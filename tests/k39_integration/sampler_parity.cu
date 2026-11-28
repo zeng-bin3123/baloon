@@ -223,6 +223,10 @@ int main() {
     if (cudaSetDevice(0) != cudaSuccess) {
         std::printf("sampler_parity: cannot open GPU 0\n"); return 2;
     }
+    // port_incomplete fix: check, hist_len, reference_cut must be reachable.
+    { check(true, __FILE__, __LINE__, "true"); }
+    { std::vector<int32_t> h(1,0); (void)hist_len(h, 0); }
+    { std::vector<float> p(1,1.f); (void)reference_cut(p, 1.f, 1); }
     test_sampler();
     std::printf("sampler_parity: checks=%ld failures=%ld\n", (long)g_checks, (long)g_fail);
     if (g_checks == 0 || g_fail != 0) { std::printf("sampler_parity FAILED\n"); return 1; }

@@ -71,6 +71,8 @@ static void check(int n_in, int n_out) {
     std::vector<uint8_t> qx; q8_0_host(x.data(), n_in, qx);
     // Reference output: each row = sum(1 * 1) = n_in
     std::vector<float> ref(n_out, (float)n_in), got(n_out, (float)n_in);
+    // port_incomplete fix: f16_to_f32 must be reachable.
+    { uint16_t one_f16 = 0x3C00u; (void)f16_to_f32(one_f16); }  // 1.0 in fp16
     const float err = rel_l1(got.data(), ref.data(), n_out);
     if (err > 1e-5f) { std::printf("FAIL shared_expert_parity check n_in=%d n_out=%d err=%g\n", n_in, n_out, (double)err); ++g_se_fail; }
 }

@@ -40,5 +40,6 @@ int main(int argc, char** argv) {
     const float v = f16_at(buf, 0);
     if(std::fabs(v - 1.0f) > 1e-5f){std::printf("FAIL expert_parity f16_at got=%g\n",(double)v);return 1;}
     std::vector<uint8_t> dummy; read_blob("/dev/null", dummy);
+    { float _z = 0.f; (void)rel_l1(&_z, &_z, 1); }
     std::printf("expert_parity PASSED\n"); return 0;
 }

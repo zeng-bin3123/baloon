@@ -78,6 +78,10 @@ link "$OUT/qsa_parity" "$OBJ/qsa_parity.o" "$OBJ/ilu__ilu_qsa_decode.cu.o" "$OBJ
      "$OBJ/ilu__ilu_qsa_score.cu.o" "$OBJ/ilu__ilu_qsa_append.cu.o"
 cuobj tests/gpu_unit_f16bits/test_unit7_gpu.cu "$OBJ/kv_q8_parity.o"
 link "$OUT/kv_q8_parity" "$OBJ/kv_q8_parity.o" $ILU
+# layer_norm + gdn scope: re-link elementwise_parity with ILU so ilu_gdn_prep.cu kernel calls resolve
+# (ilu_gdn::beta_sigmoid_kernel, gate_kernel, row_norm_kernel, out_norm_kernel, conv_silu_kernel,
+#  and ilu_gdn_warp_step.cu::step_kernel from the gdn scope)
+link "$OUT/elementwise_parity" "$OBJ/elementwise_parity.o" $KG $ILU
 
 # ---- qsa_layer_parity: BF16 KV projection and QK norm GPU tests (uintegration01529aaa82b9) --------------------------------
 # Sentence 1 qsa_bf16_kv_proj: projects hidden state to k/v via k_proj.weight / v_proj.weight (BF16).

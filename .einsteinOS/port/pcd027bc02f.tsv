@@ -330,3 +330,8 @@ src/kernels/cuda/native_gdn_preprocess.cu	row_norm_kernel	src/ilu_gdn_prep.cu	ro
 src/kernels/cuda/gdn.cu	step_kernel	src/ilu_gdn_warp_step.cu	step_kernel
 src/kernels/cuda/native_qsa.cu	norm	src/kernels/gpu/qsa_bf16_layer.cu	qsa_bf16_qk_norm_kernel
 src/kernels/cuda/native_rope.cu	apply	src/kernels/gpu/qsa_bf16_layer.cu	qsa_mrope_step_kernel
+src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
+src/kernels/cuda/shared_expert.cu	scalar_gate_kernel	src/kernels/gpu/shared_expert_k.cu	scalar_gate_kernel
+src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.cu	scale_kernel
+src/kernels/cuda/elementwise.cu	rms_norm_weighted_kernel	src/kernels/gpu/ew_ops.cu	rms_norm_weighted_kernel
+src/kernels/cuda/qsa.cu	kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel

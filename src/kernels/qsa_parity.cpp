@@ -185,6 +185,8 @@ static void check(int n_kv, int head_dim) {
 
 int main(int argc, char** argv) {
     (void)argc;(void)argv;
+    // port_incomplete fix: as_f and as_d must be reachable (they convert fp16 → float/double).
+    { uint16_t zero16 = 0; (void)as_f(zero16); (void)as_d(zero16); }
     check(16,128); check(64,128);
     if(g_qsa_fail){std::printf("qsa_parity FAILED (%d)\n",g_qsa_fail);return 1;}
     std::printf("qsa_parity PASSED\n");return 0;

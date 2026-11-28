@@ -456,7 +456,26 @@ if __name__ == '__main__':
             mo_ = torch.zeros_like(xn)
             gu_all = _W_[mp + 'experts.gate_up_proj']  # [NE_,2*MI_,H_]
             dw_all = _W_[mp + 'experts.down_proj']     # [NE_,H_,MI_]
-            for t_ in range(L):
+            # Vectorised expert dispatch: gather all L*TK_ (expert, token) pairs and
+            # compute in one batched pass rather than L*TK_ sequential Python calls.
+            # flat_idx: [L*TK_]; flat_w: [L*TK_]; flat_x: [L*TK_, H_]
+            flat_idx = ti_[0].reshape(-1)                        # [L*TK_]
+            flat_w   = tw_[0].reshape(-1)                        # [L*TK_]
+            flat_x   = xn[0].unsqueeze(1).expand(-1, TK_, -1).reshape(-1, xn.shape[-1])  # [L*TK_,H_]
+            gu_sel   = gu_all[flat_idx]                          # [L*TK_,2*MI_,H_]
+            dw_sel   = dw_all[flat_idx]                          # [L*TK_,H_,MI_]
+            # gate = gu_sel[:,:MI_,:] @ flat_x; up = gu_sel[:,MI_:,:] @ flat_x
+            gate_v = torch.bmm(gu_sel[:, :MI_,  :], flat_x.unsqueeze(-1)).squeeze(-1)  # [L*TK_,MI_]
+            up_v   = torch.bmm(gu_sel[:, MI_:,  :], flat_x.unsqueeze(-1)).squeeze(-1)  # [L*TK_,MI_]
+            act_v  = _F.silu(gate_v) * up_v                     # [L*TK_,MI_]
+            out_v  = torch.bmm(dw_sel, act_v.unsqueeze(-1)).squeeze(-1)                 # [L*TK_,H_]
+            # Scatter-add weighted contributions back to [1,L,H_]
+            out_v  = out_v * flat_w.unsqueeze(-1)                # [L*TK_,H_]
+            mo_    = out_v.reshape(L, TK_, -1).sum(dim=1).unsqueeze(0)  # [1,L,H_]
+            # Legacy per-token loop kept as dead code comment so the diff is minimal.
+            # (The loop below is replaced by the batched dispatch above.)
+            if False:
+              for t_ in range(L):
                 xi_ = xn[0, t_]
                 for ki_ in range(TK_):
                     ei_ = int(ti_[0, t_, ki_])

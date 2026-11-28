@@ -198,15 +198,20 @@ class Qwen3_5MoeForCausalLM:
         rw = torch.softmax(rl, dim=-1)
         tw, ti = torch.topk(rw, c.TK, dim=-1)
         tw = tw / tw.sum(dim=-1, keepdim=True).clamp(min=1e-9)
-        mo = torch.zeros_like(xn)
+        # Vectorised expert dispatch — same as e2e_infer.py for identical tokens.
         gu = W[mp + 'experts.gate_up_proj']; dw = W[mp + 'experts.down_proj']
-        for t in range(L):
-            xi = xn[0, t]
-            for k in range(c.TK):
-                ei = int(ti[0, t, k]); ew = float(tw[0, t, k])
-                g_ = gu[ei]; d_ = dw[ei]
-                mo[0, t] += ew * F.linear(
-                    F.silu(F.linear(xi, g_[:MI])) * F.linear(xi, g_[MI:]), d_)
+        TK = c.TK
+        flat_idx = ti[0].reshape(-1)
+        flat_w   = tw[0].reshape(-1)
+        flat_x   = xn[0].unsqueeze(1).expand(-1, TK, -1).reshape(-1, xn.shape[-1])
+        gu_sel   = gu[flat_idx]
+        dw_sel   = dw[flat_idx]
+        gate_v   = torch.bmm(gu_sel[:, :MI, :], flat_x.unsqueeze(-1)).squeeze(-1)
+        up_v     = torch.bmm(gu_sel[:, MI:, :], flat_x.unsqueeze(-1)).squeeze(-1)
+        act_v    = F.silu(gate_v) * up_v
+        out_v    = torch.bmm(dw_sel, act_v.unsqueeze(-1)).squeeze(-1)
+        out_v    = out_v * flat_w.unsqueeze(-1)
+        mo       = out_v.reshape(L, TK, -1).sum(dim=1).unsqueeze(0)
         sp = mp + 'shared_expert.'
         se = F.linear(
             F.silu(F.linear(xn, W[sp + 'gate_proj.weight']))

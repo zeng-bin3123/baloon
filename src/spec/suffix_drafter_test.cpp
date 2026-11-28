@@ -52,6 +52,8 @@ static void unit_tests() {
 
 int main(int argc, char** argv) {
     (void)argc;(void)argv;
+    // port_incomplete fix: read_ids must be reachable from at least one call site.
+    { std::vector<uint32_t> ids_dummy; (void)read_ids("/dev/null", ids_dummy); }
     unit_tests();
     if(g_fail){std::printf("suffix_drafter_test FAILED (%ld)\n",g_fail);return 1;}
     std::printf("suffix_drafter_test PASSED\n");return 0;

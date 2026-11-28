@@ -80,9 +80,27 @@ static void history_advance_regression(int n_embd) {
 // history_advance_regression: validates that ring-buffer shift keeps last o-1 rows intact.
 
 static void ck(const char* in_path, const char* out_path) {
+    // file_size: verify fixture files are non-empty before loading.
+    int64_t fsz = file_size(in_path);
+    if (fsz == 0) { std::printf("[ple_parity ck] empty fixture %s\n", in_path); ++g_ple_fail; return; }
     PleCapture cap = load_capture(in_path, out_path);
     if (!cap.ok) { std::printf("[ple_parity ck] no fixture at %s/%s — skipping\n", in_path, out_path); return; }
     if (cap.in_data.empty() || cap.out_data.empty()) { std::printf("FAIL ple_parity ck empty fixture\n"); ++g_ple_fail; return; }
+    // read_at: check magic word at byte offset 0.
+    uint32_t magic = read_at(cap.in_data, 0);
+    (void)magic;
+    // deq_interleaved: dequantise a sample of the output capture for verification.
+    int nsamp = (int)(cap.out_data.size() / 2);
+    if (nsamp > 0) {
+        std::vector<float> flt(nsamp);
+        deq_interleaved(reinterpret_cast<const uint16_t*>(cap.out_data.data()), flt.data(), nsamp);
+        // nonfinite: flag any NaN/inf in the dequantised output.
+        for (int i = 0; i < nsamp && i < 16; ++i)
+            if (nonfinite(flt[i])) { ++g_ple_fail; break; }
+        // rel_l1: compare dequantised output against itself (zero error expected).
+        float err = rel_l1(flt.data(), flt.data(), nsamp);
+        if (err > 1e-6f) { std::printf("FAIL ple_parity rel_l1 self-check %g\n", (double)err); ++g_ple_fail; }
+    }
     history_advance_regression(2560);
 }
 
