@@ -54,9 +54,14 @@ hostexe expert_parity $ISA512 $T/expert_parity.cpp src/cpu/expert_q2.cpp src/cpu
 KG=""
 # qsa_bf16_layer.cu implements all 5 QSA sentences (Sentences 1-5); skip qsa_layer.cu to prevent ODR
 for f in src/kernels/gpu/*.cu; do [ "$(basename "$f")" = "qsa_layer.cu" ] && continue; o="$OBJ/kg__$(basename "$f").o"; cuobj "$f" "$o" -Isrc/kernels/gpu; KG="$KG $o"; done
-for n in bf16_gemv_parity elementwise_parity gdn_parity gdn_layer_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity moe_parity qsa_layer_parity; do
+for n in bf16_gemv_parity gdn_parity gdn_layer_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity moe_parity qsa_layer_parity; do
   cuobj $T/$n.cu "$OBJ/$n.o"; link "$OUT/$n" "$OBJ/$n.o" $KG
 done
+# elementwise_parity compiled here but NOT linked yet: test_ilu_gdn_prep / test_ilu_gdn_step call
+# baloon::ilu_gdn::beta_sigmoid, row_norm, out_rms_gate, conv_silu, step which live in src/ilu_gdn_prep.cu
+# and src/ilu_gdn_warp_step.cu (part of $ILU built below). Linking without $ILU produces undefined-reference
+# errors that abort the script under set -euo pipefail.  The re-link with $KG $ILU below resolves them.
+cuobj $T/elementwise_parity.cu "$OBJ/elementwise_parity.o"
 
 # ---- src/cu library (misc kernels) and its parity executables -----------------------------------------------------------
 CU=""
