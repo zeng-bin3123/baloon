@@ -1,14 +1,14 @@
 {
   "holder": {
     "host": "cc-1c97a71e-b215-41d6-a746-95e635571fb5-0",
-    "pid": 2198,
-    "started": "2026-11-29T11:43:54.00449685Z",
-    "renewed": "2026-11-29T12:32:19.380296647Z"
+    "pid": 26107,
+    "started": "2026-11-29T14:43:15.796107835Z",
+    "renewed": "2026-11-29T14:51:53.463545244Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
   "ref_sha": "01529aaa82b9f5c58d2bb87264b7b3f7b823678f",
-  "theory_hash": "6f8a8e4da5bc",
+  "theory_hash": "da02b16e1c56",
   "modules": {
     "ActivationQuantize.lean": {
       "name": "ActivationQuantize.lean",
@@ -72,8 +72,8 @@
     },
     "GenerateDriver.lean": {
       "name": "GenerateDriver.lean",
-      "hash": "eb8f5c79eeef",
-      "bytes": 11338
+      "hash": "749e5669d693",
+      "bytes": 11634
     },
     "GgufLazyLoader.lean": {
       "name": "GgufLazyLoader.lean",
@@ -623,12 +623,12 @@
     },
     "GenerateDriver.lean#items: RunFits, runFits_total, dumpPositions, dumpPositions_succ, producedAfter, produced_at_end, produced_before_prompt_end, nextInput, nextInput_prompt, nextInput_sampled, nBatched, nBatched_le, posStart_lt, accept, accept_le_left, accept_le_right, accept_self, windowLen, windowLen_le, windowLen_pos, commit_le_window, pcieNum, pcieNum_le, traceLayer": {
       "hash": "eb8f5c79eeef",
-      "pass": true,
+      "pass": false,
       "unit_id": "ub25e8eba7f"
     },
     "GenerateDriver.lean#items: traceLayer_valid, autoSlots, autoSlots_fit, withProfile, withProfile_le, ceilDiv, ceilDiv_mul_ge, prefillMib, prefillMib_borrow, swapOK, swapOK_lt, decay_le, pleAdvance, pleAdvance_fst, pleAdvance_snd, imgPos, imgPos_h_lt, imgPos_w_lt, image_advance_pos, admitted, admitted_fits, producedStep, producedStep_le, producedStep_progress": {
       "hash": "eb8f5c79eeef",
-      "pass": true,
+      "pass": false,
       "unit_id": "u3a5d6ac51e"
     },
     "GgufLazyLoader.lean": {
