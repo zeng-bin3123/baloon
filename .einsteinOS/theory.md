@@ -1575,6 +1575,8 @@ end Ref.Frontend
 /-!
 # MODULE: generate_driver
 SOURCES: src/program/generate.cpp
+PROGRAM FACT (the kernel read it from theory conversation (no id)): this module's program prints the rate it generates tokens at
+PROGRAM FACT (the kernel read it from theory conversation (no id)): this module's program reads the model from files the programs of module canonical_quant_pack write
 The `ref generate` driver: validates options, runs the teacher-forced decode loop
 (`embed -> 48 layers -> head -> sample`), the speculative verify loop, the adaptive VRAM
 expert tier, the routing trace and the `--serve` request loop (including M-RoPE positions
