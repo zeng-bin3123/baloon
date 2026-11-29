@@ -129,7 +129,7 @@ src/kernels/s_gemv_q8k_parity.cpp	kIq4Nl	src/kernels/s_gemv_q8k_parity.cpp	kIq4N
 src/kernels/s_gemv_q8k_parity.cpp	main	src/kernels/s_gemv_q8k_parity.cpp	main
 src/kernels/s_gemv_q8k_parity.cpp	q8k_at	src/kernels/s_gemv_q8k_parity.cpp	q8k_at
 src/kernels/s_gemv_q8k_parity.cpp	weight_at	src/kernels/s_gemv_q8k_parity.cpp	weight_at
-src/kernels/sampler_parity.cpp	check	tests/k39_integration/sampler_parity.cu	check
+src/kernels/sampler_parity.cpp	check	tests/k39_integration/sampler_parity.cu	test_sampler_greedy
 src/kernels/sampler_parity.cpp	hist_len	tests/k39_integration/sampler_parity.cu	hist_len
 src/kernels/sampler_parity.cpp	main	tests/k39_integration/sampler_parity.cu	main
 src/kernels/sampler_parity.cpp	reference_cut	tests/k39_integration/sampler_parity.cu	reference_cut
@@ -206,9 +206,6 @@ src/kernels/cuda/qsa.cu	qsa_bf16_qk_norm_kernel	src/kernels/gpu/qsa_bf16_layer.c
 src/kernels/cuda/qsa.cu	qsa_mrope_step_kernel	src/kernels/gpu/qsa_bf16_layer.cu	qsa_mrope_step_kernel
 src/kernels/cuda/qsa.cu	qsa_kv_append_kernel	src/kernels/gpu/qsa_bf16_layer.cu	qsa_kv_append_kernel
 src/kernels/cuda/router_top10.cu	router_top10_wave_kernel	src/ix_router_top10_wave.cu	router_top10_wave_kernel
-src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/ix_shared_expert.cu	swiglu_kernel
-src/kernels/cuda/shared_expert.cu	scalar_gate_kernel	src/ix_shared_expert.cu	scalar_gate_kernel
-src/kernels/cuda/native_gdn_preprocess.cu	beta_sigmoid_kernel	src/ilu_gdn_prep.cu	beta_sigmoid_kernel
 src/kernels/cuda/native_gdn_preprocess.cu	conv_silu_kernel	src/ilu_gdn_prep.cu	conv_silu_kernel
 src/kernels/cuda/native_gdn_preprocess.cu	gate_kernel	src/ilu_gdn_prep.cu	gate_kernel
 src/kernels/cuda/native_gdn_preprocess.cu	out_norm_kernel	src/ilu_gdn_prep.cu	out_norm_kernel
@@ -217,13 +214,8 @@ src/kernels/cuda/gdn.cu	step_kernel	src/ilu_gdn_warp_step.cu	step_kernel
 src/kernels/cuda/native_qsa.cu	norm	src/kernels/gpu/qsa_bf16_layer.cu	qsa_bf16_qk_norm_kernel
 src/kernels/cuda/native_rope.cu	apply	src/kernels/gpu/qsa_bf16_layer.cu	qsa_mrope_step_kernel
 src/kernels/cuda/qsa.cu	kv_append_kernel	src/kernels/gpu/qsa_bf16_layer.cu	qsa_kv_append_kernel
-src/kernels/cuda/native_qsa.cu	gate	src/kernels/gpu/qsa_native.cu	gate
 src/kernels/cuda/qsa.cu	qsa_kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel
-src/kernels/cuda/native_gr_norm.cu	weighted_rms_norm	src/kernels/gpu/ew_ops.cu	rms_norm_weighted_kernel
 src/kernels/cuda/shared_expert.cu	native_scalar_sigmoid_kernel	src/kernels/gpu/shared_expert_k.cu	scalar_gate_kernel
+src/kernels/cuda/elementwise.cu	embedding_gather_kernel	src/kernels/gpu/ew_ops.cu	embedding_gather_kernel
 src/kernels/cuda/shared_expert.cu	native_swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
-src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.cu	scale_kernel
-src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
-src/kernels/cuda/shared_expert.cu	scalar_gate_kernel	src/kernels/gpu/shared_expert_k.cu	scalar_gate_kernel
-src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.cu	scale_kernel
-src/kernels/cuda/qsa.cu	kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel
+

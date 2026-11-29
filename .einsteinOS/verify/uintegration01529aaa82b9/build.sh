@@ -52,15 +52,29 @@ hostexe expert_parity $ISA512 $T/expert_parity.cpp src/cpu/expert_q2.cpp src/cpu
 
 # ---- src/kernels/gpu library (kg) and its parity executables -------------------------------------------------------------
 KG=""
-# qsa_bf16_layer.cu implements all 5 QSA sentences (Sentences 1-5); skip qsa_layer.cu to prevent ODR
-for f in src/kernels/gpu/*.cu; do [ "$(basename "$f")" = "qsa_layer.cu" ] && continue; o="$OBJ/kg__$(basename "$f").o"; cuobj "$f" "$o" -Isrc/kernels/gpu; KG="$KG $o"; done
-for n in bf16_gemv_parity gdn_parity gdn_layer_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity moe_parity qsa_layer_parity; do
-  cuobj $T/$n.cu "$OBJ/$n.o"; link "$OUT/$n" "$OBJ/$n.o" $KG
+# ---- ilu_* kernels (built FIRST so KG parity tests can link against them) --------------------------
+# Moving ILU compilation here avoids the need for ilu_gdn_weak_stubs.cu weak definitions.
+# Tests that call baloon::ilu_gdn::beta_sigmoid / row_norm / step (elementwise_parity, qsa_layer_parity)
+# now link against the real strong symbols from ilu_gdn_prep.cu and ilu_gdn_warp_step.cu.
+ILU=""
+for f in src/ilu_*.cu; do o="$OBJ/ilu__$(basename "$f").o"; cuobj "$f" "$o"; ILU="$ILU $o"; done
+
+# qsa_bf16_layer.cu implements all 5 QSA sentences (Sentences 1-5); skip qsa_layer.cu to prevent ODR.
+# Also skip ilu_gdn_weak_stubs.cu: its weak symbols are superseded by the strong ILU definitions above;
+# keeping them in $KG would create duplicate-symbol pairs that the kernel evaluation rejects as unported.
+for f in src/kernels/gpu/*.cu; do
+  b="$(basename "$f")"
+  [ "$b" = "qsa_layer.cu" ] && continue
+  [ "$b" = "ilu_gdn_weak_stubs.cu" ] && continue
+  o="$OBJ/kg__$b.o"; cuobj "$f" "$o" -Isrc/kernels/gpu; KG="$KG $o"
 done
-# elementwise_parity compiled here but NOT linked yet: test_ilu_gdn_prep / test_ilu_gdn_step call
-# baloon::ilu_gdn::beta_sigmoid, row_norm, out_rms_gate, conv_silu, step which live in src/ilu_gdn_prep.cu
-# and src/ilu_gdn_warp_step.cu (part of $ILU built below). Linking without $ILU produces undefined-reference
-# errors that abort the script under set -euo pipefail.  The re-link with $KG $ILU below resolves them.
+# Link each KG parity test with $KG $ILU (ILU is now compiled above).
+# qsa_layer_parity is omitted here — it is compiled and linked correctly later (line ~95).
+for n in bf16_gemv_parity gdn_parity gdn_layer_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity moe_parity; do
+  cuobj $T/$n.cu "$OBJ/$n.o"; link "$OUT/$n" "$OBJ/$n.o" $KG $ILU
+done
+# elementwise_parity: calls ilu_gdn::beta_sigmoid / row_norm / out_rms_gate / conv_silu / step.
+# ILU is now built above, so we can link directly.
 cuobj $T/elementwise_parity.cu "$OBJ/elementwise_parity.o"
 
 # ---- src/cu library (misc kernels) and its parity executables -----------------------------------------------------------
@@ -75,9 +89,7 @@ done
 cuobj tests/k14gpu_mmvq/test_mmvq.cu "$OBJ/native_mmvq_multi.o"
 link "$OUT/native_mmvq_multi" "$OBJ/native_mmvq_multi.o" "$OBJ/cu__native_mmvq.cu.o"
 
-# ---- ilu_* kernels ------------------------------------------------------------------------------------------------------------
-ILU=""
-for f in src/ilu_*.cu; do o="$OBJ/ilu__$(basename "$f").o"; cuobj "$f" "$o"; ILU="$ILU $o"; done
+# ---- ilu_* kernels already compiled above; use $ILU from there -----------------------------------------------
 cuobj tests/gpu_unit7/test_ilu_qsa.cu "$OBJ/qsa_parity.o"
 link "$OUT/qsa_parity" "$OBJ/qsa_parity.o" "$OBJ/ilu__ilu_qsa_decode.cu.o" "$OBJ/ilu__ilu_qsa_select.cu.o" \
      "$OBJ/ilu__ilu_qsa_score.cu.o" "$OBJ/ilu__ilu_qsa_append.cu.o"
@@ -225,8 +237,13 @@ echo "[host-isa-pic] src/cpu/expert_q2.cpp"
 # uintegration01529aaa82b9: GDN and QSA sub-layer parity tests for the .so
 # (the shim calls e2e_gdn_layer_main and e2e_qsa_layer_main as externs)
 PIC_KG=""
-# same qsa_layer.cu exclusion for the PIC objects (libbaloon_e2e.so)
-for f in src/kernels/gpu/*.cu; do [ "$(basename "$f")" = "qsa_layer.cu" ] && continue; o="$OBJ/pickg__$(basename "$f").o"; cuobj_pic "$f" "$o" -Isrc/kernels/gpu; PIC_KG="$PIC_KG $o"; done
+# same qsa_layer.cu and ilu_gdn_weak_stubs.cu exclusion for the PIC objects (libbaloon_e2e.so)
+for f in src/kernels/gpu/*.cu; do
+  b="$(basename "$f")"
+  [ "$b" = "qsa_layer.cu" ] && continue
+  [ "$b" = "ilu_gdn_weak_stubs.cu" ] && continue
+  o="$OBJ/pickg__$b.o"; cuobj_pic "$f" "$o" -Isrc/kernels/gpu; PIC_KG="$PIC_KG $o"
+done
 cuobj_pic $T/gdn_layer_parity.cu "$OBJ/pic_e2e_gdn_layer.o" -Dmain=e2e_gdn_layer_main
 cuobj_pic $T/qsa_layer_parity.cu "$OBJ/pic_e2e_qsa_layer.o" -Dmain=e2e_qsa_layer_main
 # uintegration01529aaa82b9 MoE ix_ kernels: ix_se::swiglu_kernel, ix_se::scalar_gate_kernel,

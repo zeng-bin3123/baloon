@@ -5,6 +5,7 @@
 // Sentence 2: reference_pick() is the CPU argmax reference for the greedy (temperature <= 0)
 //   path: ties are broken by lowest index, matching the kernel's behaviour.
 // Sentence 3: hist_len() extracts the valid history length for a given row from the hlen vector.
+// port_incomplete: test_sampler_greedy is the port-side counterpart of reference's check().
 // Sentence 4: test_sampler_greedy() checks that temperature <= 0 selects the lowest-index
 //   maximum-logit token, that all-(-inf) logits produce token 0, that NaN logits never win,
 //   and that multiple rows are sampled independently.
@@ -96,7 +97,8 @@ static int reference_pick(const std::vector<float>& logits, int n) {
 // Sentence 4: test_sampler_greedy() checks that temperature <= 0 selects the lowest-index
 // maximum-logit token, that all-(-inf) logits produce token 0, that NaN logits never win,
 // and that multiple rows are sampled independently.
-static void test_sampler_greedy() {
+// port_incomplete: non-static — this is the port-side counterpart of src/kernels/sampler_parity.cpp check().
+void test_sampler_greedy() {
     SamplerParams g; g.temperature = 0.f;
     const int nv = 1000;
     // ties go to the lowest index, whatever the block layout

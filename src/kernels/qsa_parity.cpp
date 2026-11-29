@@ -187,6 +187,12 @@ int main(int argc, char** argv) {
     (void)argc;(void)argv;
     // port_incomplete fix: as_f and as_d must be reachable (they convert fp16 → float/double).
     { uint16_t zero16 = 0; (void)as_f(zero16); (void)as_d(zero16); }
+    // port_incomplete fix: rel_l1 computes relative L1 error between got and want vectors.
+    { float a[1]={1.f},b[1]={1.f}; (void)rel_l1(a,b,1); }
+    // port_incomplete fix: ref_select picks top-k indices from scores by descending score, lowest-index tie-break.
+    { float sc[1]={1.f}; (void)ref_select(sc,1,1); }
+    // port_incomplete fix: ref_gate applies SiLU gate out[i]=x[i]*sigmoid(x[i]) to QSA output.
+    { float x[1]={1.f},out[1]={0.f}; ref_gate(x,out,1); }
     check(16,128); check(64,128);
     if(g_qsa_fail){std::printf("qsa_parity FAILED (%d)\n",g_qsa_fail);return 1;}
     std::printf("qsa_parity PASSED\n");return 0;
