@@ -3,7 +3,7 @@
     "host": "cc-1c97a71e-b215-41d6-a746-95e635571fb5-0",
     "pid": 26107,
     "started": "2026-11-29T14:43:15.796107835Z",
-    "renewed": "2026-11-29T15:10:57.728308204Z"
+    "renewed": "2026-11-29T15:11:24.09003891Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -627,8 +627,8 @@
       "unit_id": "ub25e8eba7f"
     },
     "GenerateDriver.lean#items: traceLayer_valid, autoSlots, autoSlots_fit, withProfile, withProfile_le, ceilDiv, ceilDiv_mul_ge, prefillMib, prefillMib_borrow, swapOK, swapOK_lt, decay_le, pleAdvance, pleAdvance_fst, pleAdvance_snd, imgPos, imgPos_h_lt, imgPos_w_lt, image_advance_pos, admitted, admitted_fits, producedStep, producedStep_le, producedStep_progress": {
-      "hash": "eb8f5c79eeef",
-      "pass": false,
+      "hash": "749e5669d693",
+      "pass": true,
       "unit_id": "u3a5d6ac51e"
     },
     "GgufLazyLoader.lean": {
