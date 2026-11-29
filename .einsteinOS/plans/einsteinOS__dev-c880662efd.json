@@ -3,7 +3,7 @@
     "host": "cc-1c97a71e-b215-41d6-a746-95e635571fb5-0",
     "pid": 26107,
     "started": "2026-11-29T14:43:15.796107835Z",
-    "renewed": "2026-11-29T14:51:53.463545244Z"
+    "renewed": "2026-11-29T15:07:36.872163768Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -477,7 +477,7 @@
       ],
       "scope": "items: RunFits, runFits_total, dumpPositions, dumpPositions_succ, producedAfter, produced_at_end, produced_before_prompt_end, nextInput, nextInput_prompt, nextInput_sampled, nBatched, nBatched_le, posStart_lt, accept, accept_le_left, accept_le_right, accept_self, windowLen, windowLen_le, windowLen_pos, commit_le_window, pcieNum, pcieNum_le, traceLayer",
       "reason": "3 fix attempts used",
-      "conv": "aec873dd-784f-4009-a980-48f0cb1d8fcb"
+      "conv": "00ef7626-4ef4-4c96-ac11-50e4fceb1e0d"
     },
     {
       "id": "u3a5d6ac51e",
@@ -1052,6 +1052,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "ub25e8eba7f": {
+      "compile": "pass",
+      "existing_code": "true",
+      "smoke": "pass"
+    }
+  },
   "reopen_count": {
     "p00a7a246af": 1,
     "p11b3c1e15c": 1,
@@ -1455,6 +1462,7 @@
     "u52d156705c": true,
     "u77baf5bde3": true,
     "u89be81de0b": true,
+    "ub25e8eba7f": true,
     "ubb09633f12": true,
     "uc81136f4d9": true,
     "uintegration01529aaa82b9": true
