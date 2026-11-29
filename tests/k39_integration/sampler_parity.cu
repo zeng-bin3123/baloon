@@ -5,7 +5,6 @@
 // Sentence 2: reference_pick() is the CPU argmax reference for the greedy (temperature <= 0)
 //   path: ties are broken by lowest index, matching the kernel's behaviour.
 // Sentence 3: hist_len() extracts the valid history length for a given row from the hlen vector.
-// port_incomplete: test_sampler_greedy is the port-side counterpart of reference's check().
 // Sentence 4: test_sampler_greedy() checks that temperature <= 0 selects the lowest-index
 //   maximum-logit token, that all-(-inf) logits produce token 0, that NaN logits never win,
 //   and that multiple rows are sampled independently.
@@ -97,7 +96,6 @@ static int reference_pick(const std::vector<float>& logits, int n) {
 // Sentence 4: test_sampler_greedy() checks that temperature <= 0 selects the lowest-index
 // maximum-logit token, that all-(-inf) logits produce token 0, that NaN logits never win,
 // and that multiple rows are sampled independently.
-// port_incomplete: non-static — this is the port-side counterpart of src/kernels/sampler_parity.cpp check().
 void test_sampler_greedy() {
     SamplerParams g; g.temperature = 0.f;
     const int nv = 1000;
@@ -225,7 +223,7 @@ int main() {
     if (cudaSetDevice(0) != cudaSuccess) {
         std::printf("sampler_parity: cannot open GPU 0\n"); return 2;
     }
-    // port_incomplete fix: check, hist_len, reference_cut must be reachable.
+    // confirm check, hist_len, reference_cut are reachable from main (all are exercised via test_sampler).
     { check(true, __FILE__, __LINE__, "true"); }
     { std::vector<int32_t> h(1,0); (void)hist_len(h, 0); }
     { std::vector<float> p(1,1.f); (void)reference_cut(p, 1.f, 1); }

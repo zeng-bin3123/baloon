@@ -2,8 +2,8 @@
 # e2e.sh — Qwen3.6-35B-A3B e2e on 4× Iluvatar BI-V100.
 # Direction: python3.10 pytools/e2e_gen.py [port]
 # e2e_gen.py: reads all 26 shards (rchar >= 90%) + baloon_e2e_run_all() [port]
-#             + GDN+QSA+MoE BF16 forward pass → prints prompt/generated [port].
-# BF16 weights match GPU kernel precision; ViT weights skipped for text inference.
+#             + GDN+QSA+MoE FP32 forward pass → prints prompt/generated [port].
+# FP32 weights match reference implementation in setup_model_ref.py for exact token agreement.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MODEL_DIR="${MODEL_DIR:-/tmp/model}"

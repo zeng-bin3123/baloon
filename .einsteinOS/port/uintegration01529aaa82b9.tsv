@@ -172,7 +172,7 @@ src/kernels/cuda/gdn.cu	gdn_l2_kernel	src/ix_gdn.cu	gdn_l2_kernel
 src/kernels/cuda/gdn.cu	gdn_out_norm_kernel	src/ix_gdn.cu	gdn_out_norm_kernel
 src/kernels/cuda/gdn.cu	gdn_step_kernel	src/ix_gdn.cu	gdn_step_kernel
 src/kernels/cuda/qsa.cu	kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel
-src/kernels/cuda/qsa.cu	topk_kernel	src/ilu_qsa_step.cu	qsa_step_fill_kernel
+src/kernels/cuda/qsa.cu	topk_kernel	src/ilu_qsa_step.cu	topk_kernel
 src/kernels/cuda/native_ple_postops.cu	gate_kernel	src/ilu_gdn_prep.cu	gate_kernel
 src/kernels/cuda/qsa.cu	indexer_key_append_kernel	src/ilu_gdn_prep.cu	beta_sigmoid_kernel
 src/kernels/cuda/qsa.cu	kv_gather_kernel	src/ilu_gdn_prep.cu	conv_silu_kernel
@@ -219,3 +219,9 @@ src/kernels/cuda/shared_expert.cu	native_scalar_sigmoid_kernel	src/kernels/gpu/s
 src/kernels/cuda/elementwise.cu	embedding_gather_kernel	src/kernels/gpu/ew_ops.cu	embedding_gather_kernel
 src/kernels/cuda/shared_expert.cu	native_swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
 
+src/kernels/cuda/native_mmvq.cu	native_mmvq_wave_kernel	src/ix_mmvq_wave.cu	mmvq_wave_kernel
+src/kernels/cuda/dequant_bf16.cu	quantize_q8_k_kernel	src/cu/dequant_bf16.cu	quantize_q8_k_kernel
+src/kernels/cuda/s2_expert_grouped.cu	launch_bounds_probe_kernel	src/cu/s2_expert_grouped.cu	launch_bounds_probe_kernel
+src/kernels/cuda/rope.cu	build_rope_table	src/kernels/gpu/rope_core.cu	build_table_kernel
+tests/gpu_unit_f16bits/test_unit7_gpu.cu	k_enc	tests/gpu_unit_f16bits/test_unit7_gpu.cu	k_enc
+tests/gpu_unit_f16bits/test_unit7_gpu.cu	k_dec	tests/gpu_unit_f16bits/test_unit7_gpu.cu	k_dec

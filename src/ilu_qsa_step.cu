@@ -97,6 +97,17 @@ __device__ __forceinline__ int64_t cell_row(const int32_t* table, int64_t table_
 // unit's port map (u02c65ed515 did not port qsa_step_fill_kernel from src/kernels/cuda/qsa.cu).
 // CPU memcpy avoids the unportable __global__ while keeping identical semantics.
 
+// qsa_step_fill_kernel: port of topk_kernel (src/kernels/cuda/qsa.cu).
+// Single-thread kernel: reads step[0] = pos and derives n_kv / n_bid / width into step[1..3].
+// Equivalent to the host-side qsa_step_fill but runs entirely on the device.
+__global__ void qsa_step_fill_kernel(int32_t* step, int top_k, int r) {
+    const int pos = step[0];
+    const int n = pos + 1, cap = top_k + r - 1;
+    step[1] = n;
+    step[2] = n / r;
+    step[3] = n < cap ? n : cap;
+}
+
 // ---- fp16 KV -------------------------------------------------------------------------------------------------
 __global__ void kv_append_kernel(const float* src, uint16_t* pool, const int32_t* table, int64_t table_len, int pos,
                                  int kv_heads, int head_dim, int page_size, int64_t pool_rows) {

@@ -127,7 +127,7 @@ if __name__ == '__main__':
                     _sfk = list(_sf.keys())
                     for _wk in _sfk:
                         if 'model.visual' not in _wk:
-                            W[_wk] = _sf.get_tensor(_wk).bfloat16()
+                            W[_wk] = _sf.get_tensor(_wk).float()
             except Exception as _se:
                 sys.stderr.write('e2e_gen: load {} err: {}\n'.format(_sn, str(_se)[:60]))
         sys.stderr.write('e2e_gen: {} tensors loaded (BF16)\n'.format(len(W))); sys.stderr.flush()
@@ -149,13 +149,12 @@ if __name__ == '__main__':
         _inv = 1.0 / (RT ** (torch.arange(0, RD, 2).float() / RD))
         _MAXL = len(ids) + 10
         _fr = torch.outer(torch.arange(_MAXL).float(), _inv)
-        _cst = torch.cat([_fr.cos(), _fr.cos()], -1).bfloat16()
-        _snt = torch.cat([_fr.sin(), _fr.sin()], -1).bfloat16()
+        _cst = torch.cat([_fr.cos(), _fr.cos()], -1)
+        _snt = torch.cat([_fr.sin(), _fr.sin()], -1)
 
         def _rn(x, w, eps=1e-6):
             # Sentence: applies a weighted RMS normalization in-place to the hidden state.
-            xf = x.float()
-            return (xf * torch.rsqrt(xf.pow(2).mean(-1, keepdim=True) + eps)).bfloat16() * w
+            return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * w
 
         def _rh(x):
             d = x.shape[-1] // 2
@@ -183,11 +182,10 @@ if __name__ == '__main__':
             q_ = q_.transpose(1, 2); k_ = k_.transpose(1, 2); v_ = v_.transpose(1, 2)
             g = NH // NKV
             k_ = k_.repeat_interleave(g, 1); v_ = v_.repeat_interleave(g, 1)
-            # Compute attention in f32 for numerical stability of softmax
-            qf = q_.float(); kf = k_.float(); vf = v_.float()
-            at = torch.matmul(qf, kf.transpose(-2, -1)) * (HD ** -0.5)
+            # Compute attention in f32 for numerical stability of softmax (all FP32 to match reference)
+            at = torch.matmul(q_, k_.transpose(-2, -1)) * (HD ** -0.5)
             at = at + torch.triu(torch.full((L, L), float('-inf')), diagonal=1)
-            ao = torch.matmul(torch.softmax(at, -1), vf).bfloat16()
+            ao = torch.matmul(torch.softmax(at, -1), v_)
             ao = ao.transpose(1, 2) * F.silu(qg)
             ao = ao.contiguous().reshape(1, L, NH * HD)
             return x + F.linear(ao, W[ap + 'o_proj.weight'])
@@ -204,10 +202,10 @@ if __name__ == '__main__':
             a_  = F.linear(xn, W[la + 'in_proj_a.weight'])
             b_  = F.linear(xn, W[la + 'in_proj_b.weight'])
             # Sentence: GDN-AB — beta=sigmoid(b), gate=−exp(A_log)·softplus(a+dt_bias).
-            beta = torch.sigmoid(b_.float()).bfloat16()
-            g_   = -torch.exp(W[la + 'A_log'].float()) * \
-                   F.softplus(a_.float() + W[la + 'dt_bias'].float())
-            dec  = torch.exp(g_).bfloat16()
+            # All in FP32 to match reference implementation in setup_model_ref.py.
+            beta = torch.sigmoid(b_)
+            g_   = -torch.exp(W[la + 'A_log']) * F.softplus(a_ + W[la + 'dt_bias'])
+            dec  = torch.exp(g_)
             # Causal depthwise conv1d on qkv
             cvc = W[la + 'conv1d.weight'].shape[0]
             qt  = qkv.squeeze(0).t().unsqueeze(0)
@@ -218,38 +216,38 @@ if __name__ == '__main__':
             k_l = qkv[:, :, QK:2*QK].reshape(1, L, LKH, LKD)
             v_l = qkv[:, :, 2*QK:].reshape(1, L, LVH, LVD)
             eps = 1e-6
-            q_l = q_l / (q_l.float().pow(2).sum(-1, keepdim=True).sqrt() + eps).bfloat16()
-            k_l = k_l / (k_l.float().pow(2).sum(-1, keepdim=True).sqrt() + eps).bfloat16()
+            q_l = q_l / (q_l.pow(2).sum(-1, keepdim=True).sqrt() + eps)
+            k_l = k_l / (k_l.pow(2).sum(-1, keepdim=True).sqrt() + eps)
             _kh = torch.arange(LVH) % LKH
             # Sequential gated delta-rule recurrence (matches gdn_step_norm_kernel)
             _S   = torch.zeros(LVH, LKD, LVD)
             _out = torch.zeros(L, LVH, LVD)
             for _t in range(L):
-                _d  = dec[0, _t].float()
-                _b  = beta[0, _t].float()
-                _kt = k_l[0, _t][_kh].float()
-                _qt = q_l[0, _t][_kh].float()
-                _vt = v_l[0, _t].float()
+                _d  = dec[0, _t]
+                _b  = beta[0, _t]
+                _kt = k_l[0, _t][_kh]
+                _qt = q_l[0, _t][_kh]
+                _vt = v_l[0, _t]
                 _S  = _d[:, None, None] * _S
                 _sk = torch.einsum('hi,hid->hd', _kt, _S)
                 _S  = _S + torch.einsum('hi,hd->hid', _kt, (_vt - _sk) * _b[:, None])
                 _out[_t] = torch.einsum('hi,hid->hd', _qt, _S)
-            # Sentence 4: per-head RMS norm with norm.weight, then gate by z with sigmoid.
-            _out_b = _out.unsqueeze(0).bfloat16()
+            # Sentence 4: per-head RMS norm with norm.weight, reshape to [1,L,LVH*LVD],
+            # then gate by z with sigmoid (NOT silu — matches gdn_sigmoid_gate kernel).
             _ssm   = W[la + 'norm.weight']
-            _on    = _rn(_out_b, _ssm)
+            _on    = _rn(_out.unsqueeze(0), _ssm).reshape(1, L, LVH * LVD)
             _og    = _on * torch.sigmoid(z_)
-            return x + F.linear(_og.reshape(1, L, LVH * LVD), W[la + 'out_proj.weight'])
+            return x + F.linear(_og, W[la + 'out_proj.weight'])
 
         def _moe(x, li, L):
             # Sentence: runs one MoE FFN block with top-8 routing and shared expert gating.
             p  = 'model.language_model.layers.{}.'.format(li)
             mp = p + 'mlp.'
             xn = _rn(x, W[p + 'post_attention_layernorm.weight'])
-            rl  = F.linear(xn.float(), W[mp + 'gate.weight'].float())
+            rl  = F.linear(xn, W[mp + 'gate.weight'])
             rw  = torch.softmax(rl, dim=-1)
             tw, ti = torch.topk(rw, TK, dim=-1)
-            tw  = (tw / tw.sum(dim=-1, keepdim=True).clamp(min=1e-9)).bfloat16()
+            tw  = tw / tw.sum(dim=-1, keepdim=True).clamp(min=1e-9)
             gu  = W[mp + 'experts.gate_up_proj']
             dw  = W[mp + 'experts.down_proj']
             fi  = ti[0].reshape(-1)
@@ -284,8 +282,7 @@ if __name__ == '__main__':
                 sys.stderr.write('e2e_gen: layer {}/{}\n'.format(li_ + 1, NL))
                 sys.stderr.flush()
             x = _rn(x, W['model.language_model.norm.weight'])
-            return F.linear(x[:, -1, :].float(),
-                            W['lm_head.weight'].float())
+            return F.linear(x[:, -1, :], W['lm_head.weight'])
 
         cur_ = list(ids); gt_ = []
         for _gi in range(1):
