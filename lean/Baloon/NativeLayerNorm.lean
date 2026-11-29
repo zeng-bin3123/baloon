@@ -15,7 +15,7 @@ def threadIndex (t b k : Nat) : Nat := t + k * b
 theorem full_coverage (i b : Nat) (hb : 0 < b) :
     threadIndex (i % b) b (i / b) = i := by
   unfold threadIndex
-  rw [mul_comm, Nat.add_comm]
+  rw [Nat.mul_comm (i / b) b, Nat.add_comm (i % b) (b * (i / b))]
   exact Nat.div_add_mod i b
 
 /-- With block size 256 and hidden-state width 2048 (the model dimension),
