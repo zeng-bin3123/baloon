@@ -41,6 +41,8 @@ inline uint64_t window_of(uint64_t window, uint64_t max_cells) {
 inline uint64_t cap_of(uint64_t window, uint64_t max_cells) { return (window_of(window, max_cells) + 63) / 64 * 64; }
 
 // ---- step rows -------------------------------------------------------------------------------------------------
+// staged_row(max_t) = 2*max_t-1 < 2*max_t; chain_row(max_t,j) = max_t+j-1 for 1<=j<=max_t-2.
+// All three ranges [0,T), [max_t, staged_row), {staged_row} are pairwise disjoint subsets of [0, 2*max_t).
 inline uint64_t staged_row(uint64_t max_t) { return 2 * max_t - 1; }
 inline uint64_t chain_row(uint64_t max_t, uint64_t j) { return max_t + j - 1; }
 // Valid for max_t >= 2 and chain steps 1 <= j <= max_t-2.

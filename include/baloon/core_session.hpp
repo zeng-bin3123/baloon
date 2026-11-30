@@ -2,7 +2,7 @@
 // indexing, stage-prefix timing differences and the doorbell-driven session loop.
 // session_bytes = align256(sum of region sizes) + 4096 and session_init carves each region at a 256-byte aligned cursor,
 // so the carve fits inside the reported size (<= 16 regions). GDN layers are numbered separately from QSA layers
-// (l % 4 == 3 is QSA): 36 GDN states, 12 QSA states. Stage times are differences of consecutive prefix times.
+// (l % 4 == 3 is QSA): 30 GDN states, 10 QSA states. Stage times are differences of consecutive prefix times.
 // session_loop expects ring value l+1 from layer l; the dump holds (n_layers+1)*hc*n_embd floats.
 #pragma once
 #include <cstddef>

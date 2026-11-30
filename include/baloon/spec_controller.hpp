@@ -11,6 +11,7 @@ namespace baloon {
 namespace spec {
 
 constexpr uint64_t K_MAX = 8;
+static_assert(K_MAX == 8, "K_MAX must equal the model's num_experts_per_tok (8)");
 
 // ---- cost-model indexing: n = k+1 clamped to [1, K_MAX+1], zero based ---------------------------------------------------
 inline uint64_t step_idx(uint64_t k) { return std::max<uint64_t>(1, std::min<uint64_t>(k + 1, K_MAX + 1)) - 1; }
@@ -51,6 +52,8 @@ inline uint64_t ema_step(uint64_t S, uint64_t e, uint64_t x, uint64_t h) { retur
 // Dense (shared) weights and distinct-expert traffic of an n-token verify pass relative to n = 1, indexed by n-1.
 constexpr uint32_t kDenseRatio[K_MAX + 1] = {100, 105, 130, 145, 185, 220, 260, 300, 330};
 constexpr uint32_t kDistinctRatio[K_MAX + 1] = {100, 170, 231, 288, 340, 389, 435, 480, 520};
+static_assert(sizeof(kDenseRatio) / sizeof(kDenseRatio[0]) == K_MAX + 1, "kDenseRatio must have K_MAX+1 entries");
+static_assert(sizeof(kDistinctRatio) / sizeof(kDistinctRatio[0]) == K_MAX + 1, "kDistinctRatio must have K_MAX+1 entries");
 
 // Tokens committed by one verify pass: the bonus token plus the accepted prefix (accepted clamped to k).
 inline uint64_t committed(uint64_t accepted, uint64_t k) { return 1 + std::min(accepted, k); }
@@ -91,12 +94,13 @@ public:
     // Expected committed tokens of a k-token draft from `src`: 1 + sum of running acceptance products. MTP uses the
     // per-position table; lookup uses one bucket entry (chosen by match length) for every position. k is clipped to
     // K_MAX; plain decoding commits exactly one token.
-    double expected(Source src, uint64_t k, uint64_t lookup_match = 0) const;
+    [[nodiscard]] double expected(Source src, uint64_t k, uint64_t lookup_match = 0) const;
 
     // mtp_k_max: longest MTP chain available; lookup_avail/lookup_match: size and match length of the lookup proposal.
-    Choice choose(uint64_t mtp_k_max, uint64_t lookup_avail, uint64_t lookup_match) const;
+    [[nodiscard]] Choice choose(uint64_t mtp_k_max, uint64_t lookup_avail, uint64_t lookup_match) const;
 
     // Learn from one verify round: `accepted` of `k` drafts were accepted.
+    // Updates mtp_p[0..seen(k,accepted)) or lookup_q[bucket(match)] via EMA: p += ema*(hit - p).
     void observe(Drafter d, uint64_t k, uint64_t accepted, uint64_t lookup_match = 0);
 };
 
@@ -106,7 +110,7 @@ inline Controller::Controller() {
     for (int i = 0; i < 4; ++i) lookup_q[i] = q[i];
 }
 
-inline double Controller::expected(Source src, uint64_t k, uint64_t lookup_match) const {
+[[nodiscard]] inline double Controller::expected(Source src, uint64_t k, uint64_t lookup_match) const {
     if (src == Source::None || k == 0) return 1.0;
     k = std::min(k, K_MAX);
     if (src == Source::Mtp) return spec::expected(mtp_p, k);
@@ -115,7 +119,7 @@ inline double Controller::expected(Source src, uint64_t k, uint64_t lookup_match
     return spec::expected(q, k);
 }
 
-inline Choice Controller::choose(uint64_t mtp_k_max, uint64_t lookup_avail, uint64_t lookup_match) const {
+[[nodiscard]] inline Choice Controller::choose(uint64_t mtp_k_max, uint64_t lookup_avail, uint64_t lookup_match) const {
     const double base = 1.0 / cost.step_ms(0);
     Choice best; best.rate = base;
     const uint64_t mk = std::min(mtp_k_max, K_MAX);

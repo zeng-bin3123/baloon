@@ -29,7 +29,7 @@ constexpr bool is_qsa(uint64_t l) { return l % 4 == 3; }
 // Counters (closed form of "layers before l").
 constexpr uint64_t gdn_before(uint64_t l) { return l - l / 4; }
 constexpr uint64_t qsa_before(uint64_t l) { return l / 4; }
-constexpr uint64_t kLayers = 48, kGdnLayers = 36, kQsaLayers = 12;
+constexpr uint64_t kLayers = 40, kGdnLayers = 30, kQsaLayers = 10;
 
 // Offset of QSA state i: state 0 at 0, state i>=1 at first + (i-1)*rest.
 constexpr uint64_t qsa_off(uint64_t first, uint64_t rest, uint64_t i) { return i == 0 ? 0 : first + (i - 1) * rest; }

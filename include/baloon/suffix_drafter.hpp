@@ -78,7 +78,7 @@ public:
     uint64_t key_at(uint64_t i) const;
     void append(uint32_t tok);
     // Tokens that followed the best earlier occurrence of the current suffix; empty when no match >= min_match.
-    std::vector<uint32_t> propose(uint64_t max_k) const;
+    [[nodiscard]] std::vector<uint32_t> propose(uint64_t max_k) const;
 
     // Length of the best match (for acceptance bucketing); 0 when none.
     uint64_t last_match_len() const {
@@ -148,7 +148,7 @@ inline void SuffixDrafter::append(uint32_t tok) {
     // table full of other keys: the insert is dropped
 }
 
-inline std::vector<uint32_t> SuffixDrafter::propose(uint64_t max_k) const {
+[[nodiscard]] inline std::vector<uint32_t> SuffixDrafter::propose(uint64_t max_k) const {
     std::vector<uint32_t> out;
     if (hist_.size() < 3 || max_k == 0) return out;
     const uint64_t cur = hist_.size() - 1;
