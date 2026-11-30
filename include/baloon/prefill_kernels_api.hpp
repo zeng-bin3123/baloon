@@ -22,10 +22,10 @@ constexpr int C = 10240;
 #ifndef BALOON_PK_GEOMETRY_IN_TU
 constexpr int RG = 4;
 #endif
-constexpr int kRoutedK = 10, kExperts = 512;
-constexpr int64_t kBlobBytes = 1382400;
-constexpr int64_t kGuOff = 0, kDownOff = 1280 * 640, kGuScaleOff = kDownOff + 2560 * 160,
-                  kDownScaleOff = kGuScaleOff + 1280 * 40 * 2;
+constexpr int kRoutedK = 8, kExperts = 256;
+constexpr int64_t kBlobBytes = 1105920;
+constexpr int64_t kGuOff = 0, kDownOff = 1024 * 640, kGuScaleOff = kDownOff + 2048 * 160,
+                  kDownScaleOff = kGuScaleOff + 1024 * 40 * 2;
 
 #ifndef BALOON_PK_GEOMETRY_IN_TU
 inline int64_t blocks_for(int64_t n, int64_t t) { return (n + t - 1) / t; }

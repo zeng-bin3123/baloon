@@ -26,14 +26,14 @@ BALOON_HD inline int rec_value_idx(int head, int col) { return 2 * 16 * 128 + he
 BALOON_HD inline int l2_idx(int head, int tid) { return head * 128 + tid; }
 
 // MoE
-constexpr int kExperts = 512, kLanes = 32, kPerLane = 16;
+constexpr int kExperts = 256, kLanes = 32, kPerLane = 8;
 BALOON_HD inline int lane_expert(int lane, int i) { return lane + i * kLanes; }
-constexpr int64_t kGuRows = 1280, kGuBytes = 640, kDRows = 2560, kDBytes = 160;
+constexpr int64_t kGuRows = 1024, kGuBytes = 640, kDRows = 2048, kDBytes = 160;
 constexpr int64_t O_GU_CODES = 0;
-constexpr int64_t O_D_CODES = kGuRows * kGuBytes;                       // 819200
-constexpr int64_t O_GU_SC = O_D_CODES + kDRows * kDBytes;               // 1228800
-constexpr int64_t O_D_SC = O_GU_SC + kGuRows * 40 * 2;                  // 1331200
-constexpr int64_t kExpertBlob = O_D_SC + kDRows * 10 * 2;               // 1382400
+constexpr int64_t O_D_CODES = kGuRows * kGuBytes;                       // 655360
+constexpr int64_t O_GU_SC = O_D_CODES + kDRows * kDBytes;               // 983040
+constexpr int64_t O_D_SC = O_GU_SC + kGuRows * 40 * 2;                  // 1064960
+constexpr int64_t kExpertBlob = O_D_SC + kDRows * 10 * 2;               // 1105920
 BALOON_HD inline int64_t gu_scale_idx(int64_t row, int64_t byte) { return row * 40 + byte * 4 / 64; }
 BALOON_HD inline int64_t d_scale_idx(int64_t row, int64_t byte) { return row * 10 + byte * 4 / 64; }
 BALOON_HD inline int64_t gu_out_idx(int64_t row, int64_t byte, int k) { return row * 2560 + byte * 4 + k; }

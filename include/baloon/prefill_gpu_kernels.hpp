@@ -22,16 +22,16 @@ constexpr uint64_t kHK = 16;
 constexpr uint64_t kHV = 48;
 constexpr uint64_t kC = 10240;             // GDN conv channels = q | k | v
 constexpr uint64_t kZV = kHV * kS;         // 6144
-constexpr uint64_t kQHeads = 24, kQHeadDim2 = 512;   // q projection: 24 heads of (query 256 + gate 256)
+constexpr uint64_t kQHeads = 16, kQHeadDim2 = 512;   // q projection: 16 heads of (query 256 + gate 256)
 constexpr uint64_t kQFullWidth = kQHeads * kQHeadDim2;
-constexpr uint64_t kRoutedSlots = 10;      // routed experts per token
-constexpr uint64_t kSwigluWidth = 640;     // swiglu row width; gate/up interleaved row is 2*640
+constexpr uint64_t kRoutedSlots = 8;       // routed experts per token
+constexpr uint64_t kSwigluWidth = 512;     // swiglu row width; gate/up interleaved row is 2*512
 constexpr uint64_t kRecRowGroups = 4, kRecRowsPerGroup = 32;
 
 static_assert(kD == 10240, "hc width");
 static_assert(kC == 2 * kHK * kS + kHV * kS, "qkv channels");
 static_assert(kZV == 6144, "value width");
-static_assert(kQFullWidth == 12288, "q full width");
+static_assert(kQFullWidth == 8192, "q full width");
 
 // ---- launch geometry -------------------------------------------------------------------------------------------
 inline uint64_t blocks_for(uint64_t n, uint64_t t) { return (n + t - 1) / t; }
@@ -66,15 +66,15 @@ inline uint64_t row_index(uint64_t q, uint64_t per, uint64_t r) { return q * per
 inline uint64_t gather_index(uint64_t r, uint64_t j, uint64_t per) { return r * per + j; } // gather_rows16 uint4 units
 
 // ---- expert blob layout ----------------------------------------------------------------------------------------
-constexpr uint64_t kGuRows = 1280, kGuCols = 2560, kGuCodeBytesPerRow = 640, kGuScalesPerRow = 40;
-constexpr uint64_t kDnRows = 2560, kDnCols = 640, kDnCodeBytesPerRow = 160, kDnScalesPerRow = 10;
+constexpr uint64_t kGuRows = 1024, kGuCols = 2560, kGuCodeBytesPerRow = 640, kGuScalesPerRow = 40;
+constexpr uint64_t kDnRows = 2048, kDnCols = 640, kDnCodeBytesPerRow = 160, kDnScalesPerRow = 10;
 constexpr uint64_t kScaleGroup = 64;       // weights per scale
 constexpr uint64_t O_GU_CODES = 0;
 constexpr uint64_t O_D_CODES = kGuRows * kGuCodeBytesPerRow;                       // 1280*640
 constexpr uint64_t O_GU_SC = O_D_CODES + kDnRows * kDnCodeBytesPerRow;             // + 2560*160
 constexpr uint64_t O_D_SC = O_GU_SC + kGuRows * kGuScalesPerRow * 2;               // + 1280*40 f16 scales
 constexpr uint64_t BLOB_BYTES = O_D_SC + kDnRows * kDnScalesPerRow * 2;            // + 2560*10 f16 scales
-static_assert(BLOB_BYTES == 1382400, "expert blob size");
+static_assert(BLOB_BYTES == 1105920, "expert blob size");
 static_assert(O_D_CODES < O_GU_SC && O_GU_SC < O_D_SC && O_D_SC < BLOB_BYTES, "blob regions ordered");
 
 inline uint32_t code2(uint32_t c, uint32_t k) { return (c >> (2 * k)) & 3u; }
