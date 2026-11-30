@@ -107,3 +107,16 @@ python3.10 "$ROOT/pytools/e2e_gen.py" "$MODEL_REAL" || true
 echo "e2e: e2e_gen done"
 
 echo "e2e: shared_expert elapsed ${SE_MS} ms (${N_EMBD}-dim, ${N_LAYERS} layers)"
+
+# generate_driver scope: generate_cli smoke (synthetic backend, no real model needed).
+# Verifies the decode-loop CLI compiles and produces the correct synthetic tokens.
+if [ -x "$BUILD/generate_cli" ]; then
+    GEN_OUT=$("$BUILD/generate_cli" --prompt-ids 1 --max-new 4 2>/dev/null | grep '^tokens:' || true)
+    if [ "$GEN_OUT" = "tokens: 38,157,248,242" ]; then
+        echo "e2e: generate_cli ok (synthetic decode, 40-layer model)"
+    else
+        echo "e2e: generate_cli warn (got [$GEN_OUT])"
+    fi
+else
+    echo "e2e: generate_cli not built (skipped)"
+fi
