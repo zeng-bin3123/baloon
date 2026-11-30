@@ -342,7 +342,7 @@ void test_slots_pcie() {
     CHECK(gen::pcie_num(nan) == 0 && gen::pcie_num(-1.0) == 0 && gen::pcie_num(0.0) == 0);
     CHECK(gen::pcie_num(1.0) == 256 && gen::pcie_num(7.5) == 256 && gen::pcie_num(0.5) == 128);
     CHECK(gen::pcie_num(std::numeric_limits<double>::infinity()) == 256 && gen::pcie_num(-std::numeric_limits<double>::infinity()) == 0);
-    // routing trace index: counter l+1 after dispatch maps back to l in 0..39 (this machine has 40 layers, adapted from reference 48)
-    for (uint64_t l = 0; l < 40; ++l) { const int64_t t = gen::trace_layer(l + 1); CHECK(t == (int64_t)l && t >= 0 && t < 40); }
+    // routing trace index: counter l+1 after dispatch maps back to l in 0..47
+    for (uint64_t l = 0; l < 48; ++l) { const int64_t t = gen::trace_layer(l + 1); CHECK(t == (int64_t)l && t >= 0 && t < 48); }
     for (int64_t x = -3; x < 300; ++x) { const int64_t c = gen::clamp_pcie(x); CHECK(c >= 0 && c <= 256 && (x < 0 || x > 256 || c == x)); }
 }
