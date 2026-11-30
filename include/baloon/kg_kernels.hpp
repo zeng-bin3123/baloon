@@ -137,14 +137,13 @@ cudaError_t native_moe_combine(const float* parts, const float* weights, const f
 
 // bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
 size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
-// bf16_moe_step: full BF16-weight MoE FFN for k selected experts.
-// gu_all[n_experts,2*ff,hidden] BF16; down_all[n_experts,hidden,ff] BF16; top_ids[k] int32;
-// weights[k] f32; x[hidden] f32 input; y[hidden] f32 output; scratch/scratch_bytes temp buffer.
+// bf16_moe_step: full BF16-weight MoE FFN for k selected BF16 experts; += routed contribution into out.
+// gu_all[n_experts,2*ff,hidden] BF16; down_all[n_experts,hidden,ff] BF16; x[hidden] f32 input;
+// top_ids[k] int32 selected expert ids; top_w[k] f32 router weights; out[hidden] caller pre-fills.
 cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
-                           const int32_t* top_ids, const float* weights,
-                           const float* x, float* y,
-                           int n_experts, int ff, int hidden, int k,
-                           void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
+                           const float* x, const int32_t* top_ids, const float* top_w,
+                           float* out, int ff, int hidden, int k,
+                           void* scratch, cudaStream_t s = 0);
 
 // ---- QSA sub-layer BF16-weight kernels (uintegration01529aaa82b9) -------------------------------------------------------
 // qsa_bf16_kv_proj: BF16-weight GEMV for k_proj / v_proj; w[rows,cols] BF16; x[cols] f32; y[rows] f32.
@@ -199,41 +198,6 @@ size_t native_expert_scratch_bytes(int n_embd, int n_ff);
 cudaError_t native_expert_grouped(Fmt f, const uint8_t* blob, const float* x, int n_embd, int n_ff, float* out, void* scratch, size_t scratch_bytes,
                                   const IqGrids& g, cudaStream_t s = 0);
 
-// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
-size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
-// bf16_moe_step: full BF16-weight MoE FFN for k selected experts.
-// gu_all[n_experts,2*ff,hidden] BF16; down_all[n_experts,hidden,ff] BF16.
-cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
-                           const int32_t* top_ids, const float* weights,
-                           const float* x, float* y,
-                           int n_experts, int ff, int hidden, int k,
-                           void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
-
-// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
-size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
-// bf16_moe_step: full BF16-weight MoE FFN for k selected experts (gu_all[ne,2*ff,hidden], down_all[ne,hidden,ff]).
-// s declared without default here; a later declaration in this TU adds the default if needed.
-cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
-                           const int32_t* top_ids, const float* weights,
-                           const float* x, float* y,
-                           int n_experts, int ff, int hidden, int k,
-                           void* scratch, size_t scratch_bytes, cudaStream_t s);
-
 }  // namespace kg
 }  // namespace baloon
-
-
-// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
-size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
-// bf16_moe_step: full BF16-weight MoE FFN for k selected experts.
-// Declared here without default s to avoid redeclaring the s=0 default that layer_composition adds.
-cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
-                           const int32_t* top_ids, const float* weights,
-                           const float* x, float* y,
-                           int n_experts, int ff, int hidden, int k,
-                           void* scratch, size_t scratch_bytes, cudaStream_t s);
-
-}  // namespace kg
-}  // namespace baloon
-
 

@@ -91,6 +91,7 @@ bool plan_segments(const WIndexRow& r, std::vector<WSeg>& segs) {
     return true;
 }
 
+// Sentence: converting BF16 high-halves and widening fp16 scale planes.
 uint64_t convert_segment(const WSeg& s, const WReader& read, uint8_t* dst, uint64_t dst_cap, uint64_t chunk) {
     if (!dst || s.dst_off + s.dst_bytes > dst_cap || chunk == 0) return UINT64_MAX;
     // Chunks never split an element: round the chunk down to the element group of the conversion.
@@ -136,6 +137,7 @@ uint64_t convert_segment(const WSeg& s, const WReader& read, uint8_t* dst, uint6
     return out == s.dst_bytes ? out : UINT64_MAX;
 }
 
+// Sentence: placing each tensor at a 256-byte-aligned cursor with optional skip-set compaction.
 bool WeightTable::place(const std::string& index_text, const std::set<std::string>& skip, std::string* err) {
     rows_.clear(); pool_ = 0;
     if (!parse_index(index_text, rows_, err)) return false;
@@ -155,6 +157,7 @@ const WIndexRow* WeightTable::find(const std::string& name) const {
     return nullptr;
 }
 
+// Sentence: streams model weights from safetensors files into the arena in 8-MiB chunks (CHUNK = 8388608).
 bool WeightTable::load_from(const std::string& index_text, const WReader& read, uint8_t* arena, uint64_t arena_bytes,
                             const std::set<std::string>& skip, std::string* err) {
     if (!place(index_text, skip, err)) return false;
