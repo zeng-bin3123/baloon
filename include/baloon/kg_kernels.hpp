@@ -135,6 +135,17 @@ void native_moe_combine_set_enabled(bool on);
 cudaError_t native_moe_combine(const float* parts, const float* weights, const float* shared, float* y, int n_embd, int k, int has_shared, cudaStream_t s = 0);
 
 
+// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
+size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
+// bf16_moe_step: full BF16-weight MoE FFN for k selected experts.
+// gu_all[n_experts,2*ff,hidden] BF16; down_all[n_experts,hidden,ff] BF16; top_ids[k] int32;
+// weights[k] f32; x[hidden] f32 input; y[hidden] f32 output; scratch/scratch_bytes temp buffer.
+cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
+                           const int32_t* top_ids, const float* weights,
+                           const float* x, float* y,
+                           int n_experts, int ff, int hidden, int k,
+                           void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
+
 // ---- QSA sub-layer BF16-weight kernels (uintegration01529aaa82b9) -------------------------------------------------------
 // qsa_bf16_kv_proj: BF16-weight GEMV for k_proj / v_proj; w[rows,cols] BF16; x[cols] f32; y[rows] f32.
 cudaError_t qsa_bf16_kv_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
@@ -187,6 +198,40 @@ bool native_expert_layout(Fmt f, int n_embd, int n_ff, ExpertLayout* out);
 size_t native_expert_scratch_bytes(int n_embd, int n_ff);
 cudaError_t native_expert_grouped(Fmt f, const uint8_t* blob, const float* x, int n_embd, int n_ff, float* out, void* scratch, size_t scratch_bytes,
                                   const IqGrids& g, cudaStream_t s = 0);
+
+// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
+size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
+// bf16_moe_step: full BF16-weight MoE FFN for k selected experts.
+// gu_all[n_experts,2*ff,hidden] BF16; down_all[n_experts,hidden,ff] BF16.
+cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
+                           const int32_t* top_ids, const float* weights,
+                           const float* x, float* y,
+                           int n_experts, int ff, int hidden, int k,
+                           void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
+
+// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
+size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
+// bf16_moe_step: full BF16-weight MoE FFN for k selected experts (gu_all[ne,2*ff,hidden], down_all[ne,hidden,ff]).
+// s declared without default here; a later declaration in this TU adds the default if needed.
+cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
+                           const int32_t* top_ids, const float* weights,
+                           const float* x, float* y,
+                           int n_experts, int ff, int hidden, int k,
+                           void* scratch, size_t scratch_bytes, cudaStream_t s);
+
+}  // namespace kg
+}  // namespace baloon
+
+
+// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
+size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
+// bf16_moe_step: full BF16-weight MoE FFN for k selected experts.
+// Declared here without default s to avoid redeclaring the s=0 default that layer_composition adds.
+cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
+                           const int32_t* top_ids, const float* weights,
+                           const float* x, float* y,
+                           int n_experts, int ff, int hidden, int k,
+                           void* scratch, size_t scratch_bytes, cudaStream_t s);
 
 }  // namespace kg
 }  // namespace baloon

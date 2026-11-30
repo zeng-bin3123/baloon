@@ -22,10 +22,10 @@ constexpr int WAVE = IX_WARP_SIZE;
 __device__ __forceinline__ float softplus_f(float x) { return x > 20.0f ? x : log1pf(expf(x)); }
 __device__ __forceinline__ float sigmoid_f(float x) { return 1.0f / (1.0f + expf(-x)); }
 
-__global__ void step_kernel(float* __restrict__ state, const float* __restrict__ q,
-                            const float* __restrict__ k, const float* __restrict__ v,
-                            const float* __restrict__ gate, const float* __restrict__ beta,
-                            float* __restrict__ o, int S, int h_k, int h_v) {
+__global__ void gdn_step_kernel(float* __restrict__ state, const float* __restrict__ q,
+                                const float* __restrict__ k, const float* __restrict__ v,
+                                const float* __restrict__ gate, const float* __restrict__ beta,
+                                float* __restrict__ o, int S, int h_k, int h_v) {
     __shared__ float ks[MAX_H][128];
     __shared__ float qs[MAX_H][128];
     __shared__ float dec_s[MAX_H];
@@ -55,8 +55,8 @@ __global__ void step_kernel(float* __restrict__ state, const float* __restrict__
     }
 }
 
-__global__ void conv_kernel(float* __restrict__ cs, const float* __restrict__ x, const float* __restrict__ kW,
-                            float* __restrict__ out, int C, int dc) {
+__global__ void gdn_conv_kernel(float* __restrict__ cs, const float* __restrict__ x, const float* __restrict__ kW,
+                                float* __restrict__ out, int C, int dc) {
     const int c = blockIdx.x * blockDim.x + threadIdx.x;
     if (c >= C) return;
     float* st = cs + (size_t) c * (dc - 1);
@@ -71,7 +71,7 @@ __global__ void conv_kernel(float* __restrict__ cs, const float* __restrict__ x,
 
 // One wave per row; launch <<<rows, 64>>>. float butterfly (__shfl_xor width=64) so every lane holds the full sum.
 // ivcore10 (BI-V100): double shuffles (__shfl_down/__shfl_xor on double) corrupt the driver; use float throughout.
-__global__ void l2_kernel(float* __restrict__ x, int cols, float eps) {
+__global__ void gdn_l2_kernel(float* __restrict__ x, int cols, float eps) {
     float* p = x + (size_t) blockIdx.x * cols;
     float acc = 0.f;
     for (int i = threadIdx.x; i < cols; i += blockDim.x) acc += p[i] * p[i];
@@ -88,8 +88,8 @@ __global__ void l2_kernel(float* __restrict__ x, int cols, float eps) {
 // The sigmoid(z) factor is the z-gate from in_proj_z applied element-wise to the normed SSM output.
 // y = rms_norm(o, eps) * ssm_norm * sigmoid(z), one wave per head; launch <<<h_v, 64>>>.
 // ivcore10 (BI-V100): double shuffles corrupt the driver; float butterfly (__shfl_xor width=64) used instead.
-__global__ void out_norm_kernel(const float* __restrict__ o, const float* __restrict__ z,
-                                const float* __restrict__ ssm_norm, float* __restrict__ y, int S, float eps) {
+__global__ void gdn_out_norm_kernel(const float* __restrict__ o, const float* __restrict__ z,
+                                    const float* __restrict__ ssm_norm, float* __restrict__ y, int S, float eps) {
     const int h = blockIdx.x;
     const float* po = o + (size_t) h * S; const float* pz = z + (size_t) h * S; float* py = y + (size_t) h * S;
     float acc = 0.f;
@@ -103,7 +103,7 @@ __global__ void out_norm_kernel(const float* __restrict__ o, const float* __rest
     for (int i = threadIdx.x; i < S; i += blockDim.x) py[i] = po[i] * inv * ssm_norm[i] * sigmoid_f(pz[i]);
 }
 
-__global__ void beta_gate_kernel(float* __restrict__ beta, int n) {
+__global__ void gdn_beta_gate_kernel(float* __restrict__ beta, int n) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) beta[i] = sigmoid_f(beta[i]);
 }
@@ -113,29 +113,29 @@ inline cudaError_t ix_gdn_step(float* state, const float* q, const float* k, con
                                const float* beta, float* o, int S, int h_k, int h_v, cudaStream_t s = 0) {
     if (S <= 0 || h_k <= 0 || h_v <= 0 || S > 128) return cudaErrorInvalidValue;   // ks/qs staged as [MAX_H][128]
     const dim3 grid((unsigned) ((S + ix_gdn::JTHREADS - 1) / ix_gdn::JTHREADS), (unsigned) ((h_v + ix_gdn::MAX_H - 1) / ix_gdn::MAX_H));
-    ix_gdn::step_kernel<<<grid, ix_gdn::JTHREADS, 0, s>>>(state, q, k, v, gate, beta, o, S, h_k, h_v);
+    ix_gdn::gdn_step_kernel<<<grid, ix_gdn::JTHREADS, 0, s>>>(state, q, k, v, gate, beta, o, S, h_k, h_v);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_conv_step(float* conv_state, const float* x, const float* kW, float* out, int channels,
                                     int d_conv, cudaStream_t s = 0) {
     if (channels <= 0 || d_conv < 2) return cudaErrorInvalidValue;   // d_conv==1 would index st[-1] in Ref too
-    ix_gdn::conv_kernel<<<(channels + 255) / 256, 256, 0, s>>>(conv_state, x, kW, out, channels, d_conv);
+    ix_gdn::gdn_conv_kernel<<<(channels + 255) / 256, 256, 0, s>>>(conv_state, x, kW, out, channels, d_conv);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_l2_norm(float* x, int rows, int cols, float eps, cudaStream_t s = 0) {
     if (rows <= 0 || cols <= 0 || cols > 1024) return cudaErrorInvalidValue;
-    ix_gdn::l2_kernel<<<rows, 64, 0, s>>>(x, cols, eps);
+    ix_gdn::gdn_l2_kernel<<<rows, 64, 0, s>>>(x, cols, eps);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_beta_gate(float* beta, int h_v, cudaStream_t s = 0) {
     if (beta == nullptr || h_v <= 0) return cudaErrorInvalidValue;
-    ix_gdn::beta_gate_kernel<<<(h_v + 127) / 128, 128, 0, s>>>(beta, h_v);
+    ix_gdn::gdn_beta_gate_kernel<<<(h_v + 127) / 128, 128, 0, s>>>(beta, h_v);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_out_norm(const float* o, const float* z, const float* ssm_norm, float* y, int h_v, int S,
                                    float eps, cudaStream_t s = 0) {
     if (h_v <= 0 || S <= 0) return cudaErrorInvalidValue;
-    ix_gdn::out_norm_kernel<<<h_v, 64, 0, s>>>(o, z, ssm_norm, y, S, eps);
+    ix_gdn::gdn_out_norm_kernel<<<h_v, 64, 0, s>>>(o, z, ssm_norm, y, S, eps);
     return cudaGetLastError();
 }
 // NOTE: gdn_l2_kernel and gdn_out_norm_kernel above now use float accumulation with
