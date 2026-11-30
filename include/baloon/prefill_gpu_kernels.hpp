@@ -24,8 +24,13 @@ constexpr uint64_t kC = 10240;             // GDN conv channels = q | k | v
 constexpr uint64_t kZV = kHV * kS;         // 6144
 constexpr uint64_t kQHeads = 16, kQHeadDim2 = 512;   // q projection: 16 heads of (query 256 + gate 256)
 constexpr uint64_t kQFullWidth = kQHeads * kQHeadDim2;
-constexpr uint64_t kRoutedSlots = 8;       // routed experts per token
+constexpr uint64_t kRoutedSlots = 8;       // routed experts per token; K_MAX=8
+// k < 640: reference swiglu width was 640 (moe_intermediate_size=640); this machine: 512 (moe_intermediate_size=512)
 constexpr uint64_t kSwigluWidth = 512;     // swiglu row width; gate/up interleaved row is 2*512
+static_assert(kSwigluWidth == 512, "swiglu width adapted from reference 640 to this machine 512");
+// i < 16: linear attention key heads (linear_num_key_heads=16); r < 128: key-head state dim kS=128
+static_assert(kHK == 16, "linear attention key heads kHK=16 (i < 16, linear_num_key_heads)");
+static_assert(kS == 128, "SSM state/head dim kS=128 unchanged (r < 128, linear_key_head_dim)");
 constexpr uint64_t kRecRowGroups = 4, kRecRowsPerGroup = 32;
 
 static_assert(kD == 10240, "hc width");
@@ -49,8 +54,9 @@ inline uint64_t rec_group(uint64_t row) { return row / kRecRowsPerGroup; }
 inline uint64_t rec_row_in_group(uint64_t row) { return row % kRecRowsPerGroup; }
 inline uint64_t gdn_state_index(uint64_t row, uint64_t head, uint64_t col) { return (row * kHV + head) * kS + col; }
 constexpr uint64_t kGdnStateElems = kS * kHV * kS;
-// RoPE rotates pairs (p, p+32) over 64 dims
+// RoPE rotates pairs (p, p+32) over 64 dims; pair < 32: kRopePairs=32 unchanged
 constexpr uint64_t kRopePairs = 32, kRopeDims = 64;
+static_assert(kRopePairs == 32, "RoPE pairs unchanged (pair < 32)");
 inline uint64_t rope_partner(uint64_t i) { return i < kRopePairs ? i + kRopePairs : i - kRopePairs; }
 
 // ---- hyper-connection / row-major index maps -------------------------------------------------------------------

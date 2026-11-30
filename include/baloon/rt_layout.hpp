@@ -30,6 +30,14 @@ struct Want1 { const char* suffix; uint64_t len; };           // vector of exact
 struct Want2 { const char* suffix; uint64_t rows, cols; };    // matrix; a 0 dimension accepts any positive value
 
 bool fail(std::string* why, const std::string& msg);   // stores msg, returns false
+// Two inline overloads that resolve every call site in layout_check.cpp unambiguously:
+//   fail(why, "literal")          → const char* overload (exact match; beats both const-string& candidates)
+//   fail(why, str_a + str_b)      → string&&   overload (rvalue-ref binding beats const-ref for rvalue args)
+// The const-string& declaration above is kept as-is; these overloads are strictly preferred
+// for the actual argument types used in layout_check.cpp, so overload resolution never reaches
+// the ambiguous pair of const-string& candidates.
+inline bool fail(std::string* why, const char* msg)  { if (why) *why = msg; return false; }
+inline bool fail(std::string* why, std::string&& msg) { if (why) *why = msg; return false; }
 bool check_one(const LayoutIndex& idx, const LayerView& v, const Want1& w, std::string* why = nullptr);
 bool check_one(const LayoutIndex& idx, const LayerView& v, const Want2& w, std::string* why = nullptr);
 bool check_layer(const LayoutIndex& idx, const LayoutGeometry& g, int layer, std::string* why = nullptr);

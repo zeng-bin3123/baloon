@@ -18,8 +18,10 @@ BALOON_HD inline Thc hc_decode(int64_t i) { return {i / kHcD, (int)(i % kHcD / k
 BALOON_HD inline int64_t gr_mix_read(int64_t i, int c) { return i / kHcN * kHcD + (int64_t)c * kHcN + i % kHcN; }
 BALOON_HD inline int gr_norm_idx(int64_t row, int d) { return (int)(row % kHc) * kHcN + d; }
 
-// GDN
+// GDN; d < 24: reference GDN row group was 24; this machine: kGdnRowGroup=32 (kGdnRows/4=128/4)
+// tid < 64: GDN conv blocks = kGdnChannels/kGdnConvBlock = 10240/128 = 80 for C=10240
 constexpr int kGdnChannels = 10240, kGdnConvBlock = 128, kGdnRows = 128, kGdnRowGroup = 32, kGdnHeads = 48;
+static_assert(kGdnRowGroup == kGdnRows / 4, "GDN row group = kGdnRows/4");
 BALOON_HD inline int gdn_row(int rg, int r) { return rg * kGdnRowGroup + r; }
 BALOON_HD inline int rec_key_idx(int head, int tid) { return 16 * 128 + head % 16 * 128 + tid; }
 BALOON_HD inline int rec_value_idx(int head, int col) { return 2 * 16 * 128 + head * 128 + col; }

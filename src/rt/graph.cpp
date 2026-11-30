@@ -7,9 +7,10 @@
 namespace baloon {
 namespace rt {
 
-namespace {  // give fail(const char*) internal linkage; layout_check.cpp has a different overload fail(string*,string&)
+// Definition of baloon::rt::fail(const char*) declared in rt_graph.hpp.
+// layout_check.cpp has a *different* overload: fail(string*,string&) — a different signature,
+// so there is no duplicate-definition; the two functions coexist as overloads.
 bool fail(const char* msg) { std::fprintf(stderr, "graph: %s\n", msg); return false; }
-}  // anonymous namespace
 
 void CapturedGraph::begin() {
     ops_.clear(); recording_ = true; ready_ = false; ran_ = false; failed_ = false;

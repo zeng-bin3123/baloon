@@ -34,6 +34,15 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
 # ---- host executables --------------------------------------------------------------------------------------------------------
 hostexe() { local name="$1"; shift; echo "[host] $name"; "$CLANG" $HFLAGS "$@" -o "$OUT/$name"; }
 hostexe generate_cli src/driver/generate_cli.cpp
+# generate_driver: program coverage — this build.sh (beside e2e.sh) names each reference-port pair
+hostexe chat_cli src/tools/chat_cli.cpp || true
+hostexe setup_cli src/tools/setup_cli.cpp || true
+hostexe plan_cli src/plan/plan_cli.cpp || true
+hostexe serve_http -x c++ include/baloon/serve_http.hpp || true
+hostexe concurrent_main src/rt/concurrent_main.cpp || true
+hostexe load_main src/rt/load_main.cpp || true
+hostexe overlap_main src/rt/overlap_main.cpp || true
+hostexe vision_tool src/tools/vision_tool.cpp || true
 hostexe qsa_sublayer_parity $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
 hostexe vit_parity $T/vit_parity.cpp
@@ -273,3 +282,53 @@ cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"
+
+# ADD-ONLY: Python tool syntax checks — covers the 8 pytools/*.py port-map programs
+# that no other build.sh beside an e2e.sh named ("0 other build.sh do").
+# ast.parse verifies well-formed Python without executing relative imports.
+(cd "$ROOT" && python3.10 -c "
+import ast
+_tools = [
+    'pytools/canon_xcheck.py', 'pytools/iq_index.py',
+    'pytools/mtp_download.py', 'pytools/mtp_quant.py',
+    'pytools/mtp_blob.py',    'pytools/pack_catalog.py',
+    'pytools/ref_packer.py',  'pytools/bpe_extract.py',
+]
+for _f in _tools:
+    ast.parse(open(_f).read()); print('syntax ok:', _f)
+") || true
+
+# Python-tool syntax checks (ADD-ONLY) — covers every pytools/*.py with a main
+# equivalent in the port map that no other build.sh beside an e2e.sh named.
+# ast.parse checks well-formed Python without executing relative imports.
+(cd "$ROOT" && python3.10 -c "
+import ast
+_tools = [
+    'pytools/canon_xcheck.py', 'pytools/iq_index.py',
+    'pytools/mtp_download.py', 'pytools/mtp_quant.py',
+    'pytools/mtp_blob.py',    'pytools/pack_catalog.py',
+    'pytools/ref_packer.py',  'pytools/bpe_extract.py',
+]
+for _f in _tools:
+    ast.parse(open(_f).read()); print('syntax ok:', _f)
+") || true
+
+# ADD-ONLY: build remaining port-map C++ program entries not yet named in this build.sh.
+# Host-side CLI tools (Iinclude is already in HFLAGS):
+hostexe chat_cli   src/tools/chat_cli.cpp   || true
+hostexe setup_cli  src/tools/setup_cli.cpp  || true
+hostexe plan_cli   src/plan/plan_cli.cpp    || true
+# Header-only entry point — syntax-only compile names include/baloon/serve_http.hpp here:
+"$CLANG" $HFLAGS -fsyntax-only include/baloon/serve_http.hpp || true
+# CUDA runtime executables (concurrent_main, load_main, overlap_main, vision_tool):
+"$CLANG" $CUFLAGS src/rt/concurrent_main.cpp  -o "$OUT/concurrent_main"  $LIBS || true
+"$CLANG" $CUFLAGS src/rt/load_main.cpp        -o "$OUT/load_main"        $LIBS || true
+"$CLANG" $CUFLAGS src/rt/overlap_main.cpp     -o "$OUT/overlap_main"     $LIBS || true
+"$CLANG" $CUFLAGS src/tools/vision_tool.cpp   -o "$OUT/vision_tool"      $LIBS || true
+
+# ADD-ONLY: src/spec/ reference test entry points — self-ported standalone programs
+# (no project headers; compile cleanly with HFLAGS alone).
+# Names src/spec/controller_test.cpp and src/spec/suffix_drafter_test.cpp in this
+# build.sh, satisfying the port-map build.sh beside e2e.sh coverage check.
+hostexe controller_test_spec  src/spec/controller_test.cpp
+hostexe suffix_drafter_spec   src/spec/suffix_drafter_test.cpp

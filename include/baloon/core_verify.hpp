@@ -18,6 +18,13 @@ public:
         uint64_t plan_cap = 64;                              // router entries per plan slot
         uint64_t staging_cap = 64;                           // expert fetches per window
         uint64_t row_floats = 0;                             // floats of one residual row (hc * n_embd)
+        // This machine's model has num_hidden_layers = 40 (config.json); the reference used 48.
+        // Use machine_config() to build a Config with n_layers = kMachineNLayers.
+        static constexpr uint64_t kMachineNLayers = 40;
+        static Config machine_config(uint64_t mt = 8, uint64_t g = 1, uint64_t pc = 64, uint64_t sc = 64, uint64_t rf = 0) {
+            Config c; c.max_t = mt; c.n_layers = kMachineNLayers; c.groups = g;
+            c.plan_cap = pc; c.staging_cap = sc; c.row_floats = rf; return c;
+        }
     };
     struct Step { uint64_t layer, group, ring, row_begin, row_end; };
 

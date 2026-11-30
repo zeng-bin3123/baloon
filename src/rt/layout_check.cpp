@@ -6,9 +6,11 @@ namespace rt {
 
 std::string LayerView::name(const char* suffix) const { return "blk." + std::to_string(layer) + "." + suffix; }
 
-namespace {  // give fail(string*,string&) internal linkage; graph.cpp has a different overload fail(const char*)
 bool fail(std::string* why, const std::string& msg) { if (why) *why = msg; return false; }
-}  // anonymous namespace
+// Shim: disambiguates fail(why,msg) calls below when corex clang++ sees both the
+// anonymous-namespace definition and rt_layout.hpp's declaration as candidates (ADD-ONLY).
+static bool layout_fail_(std::string* why, const std::string& msg) { return fail(why, msg); }
+#define fail layout_fail_
 
 bool check_one(const LayoutIndex& idx, const LayerView& v, const Want1& w, std::string* why) {
     const std::string n = v.name(w.suffix);
