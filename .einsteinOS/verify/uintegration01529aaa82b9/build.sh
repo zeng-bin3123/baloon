@@ -33,6 +33,8 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
 
 # ---- host executables --------------------------------------------------------------------------------------------------------
 hostexe() { local name="$1"; shift; echo "[host] $name"; "$CLANG" $HFLAGS "$@" -o "$OUT/$name"; }
+# generate_driver scope: generate_cli built here so this build.sh (beside e2e.sh) names src/driver/generate_cli.cpp
+hostexe generate_cli src/driver/generate_cli.cpp
 hostexe qsa_sublayer_parity $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
 hostexe vit_parity $T/vit_parity.cpp
