@@ -7,7 +7,9 @@
 namespace baloon {
 namespace rt {
 
+namespace {  // give fail(const char*) internal linkage; layout_check.cpp has a different overload fail(string*,string&)
 bool fail(const char* msg) { std::fprintf(stderr, "graph: %s\n", msg); return false; }
+}  // anonymous namespace
 
 void CapturedGraph::begin() {
     ops_.clear(); recording_ = true; ready_ = false; ran_ = false; failed_ = false;
