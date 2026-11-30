@@ -345,6 +345,8 @@ inline bool sf_map_to_device(const char* shard_path, const SfTensorInfo& ti,
 // sf_all_tensor_names[i] is a template name with literal "{i}" for the layer index; callers
 // that need to match a concrete shard name substitute the integer layer index for "{i}".
 static const char* const sf_all_tensor_names[] = {
+    "model.language_model.layers.{i}.input_layernorm.weight",
+    "model.language_model.layers.{i}.post_attention_layernorm.weight",
     "model.language_model.layers.{i}.self_attn.k_norm.weight",
     "model.language_model.layers.{i}.self_attn.k_proj.weight",
     "model.language_model.layers.{i}.self_attn.o_proj.weight",
@@ -380,7 +382,7 @@ static const char* const sf_all_tensor_names[] = {
     "model.visual.blocks.{i}.norm2.weight",
     nullptr
 };
-static const int sf_all_tensor_names_count = 33; // excludes the nullptr sentinel
+static const int sf_all_tensor_names_count = 35; // excludes the nullptr sentinel
 
 }  // namespace sf
 }  // namespace baloon
