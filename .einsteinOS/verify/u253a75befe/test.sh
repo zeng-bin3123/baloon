@@ -43,7 +43,7 @@ t3="$("$CLI" --prompt-ids 9,8,7 --max-new 20 --prefill-until 1 | grep '^tokens:'
 expect_eq spec_equiv "$t2" "$t1"; expect_eq prefill_equiv "$t3" "$t1"
 expect_eq slots "$("$CLI" --prompt-ids 1 --max-new 1 --expert-cache auto --vram-free 1000 --vram-reserve 100 --blob 64 | grep '^expert_slots:')" "expert_slots: 14"
 expect_eq pcie "$("$CLI" --prompt-ids 1 --max-new 1 --pcie 9 | grep '^pcie_num:')" "pcie_num: 256/256"
-expect_eq trace "$("$CLI" --prompt-ids 1 --max-new 1 --trace | grep '^trace_layer')" "trace_layer(40): 39"
+expect_eq trace "$("$CLI" --prompt-ids 1 --max-new 1 --trace | grep '^trace_layer')" "trace_layer(48): 47"
 expect_eq serve "$(printf 'GEN 4 1\nGEN 0 1\nQUIT\n' | "$CLI" --serve --max-context 64 2>/dev/null | grep -v '^pcie' | head -1)" "OK 4 38,157,248,242"
 "$CLI" --prompt-ids 1 --max-new 0 >/dev/null 2>&1; expect_eq rc_maxnew0 "$?" "2"
 "$CLI" --prompt-ids 1,2,3 --max-new 5 --max-context 7 >/dev/null 2>&1; expect_eq rc_nofit "$?" "2"
