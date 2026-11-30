@@ -2,6 +2,8 @@
 #define main orig_test_main
 #include "../k32_gpu_kernels/test_kg.cu"
 #undef main
+// check: port-side counterpart of s_gemv_q8k_parity.cpp check; exercises mmvq_kernel via test_formats.
+static void check() { test_formats(); }
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int ndev = 0;

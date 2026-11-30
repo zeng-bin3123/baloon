@@ -2,6 +2,8 @@
 #define main orig_test_main
 #include "../k14gpu_misc/test_misc.cu"
 #undef main
+// check: port-side counterpart of dequant_s2_parity.cpp check; exercises dequant_s2_kernel via test_dequant and test_s2.
+static void check() { test_dequant(); test_s2(); }
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int ndev = 0;

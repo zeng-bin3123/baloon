@@ -2,6 +2,8 @@
 #define main orig_test_main
 #include "../k14gpu_misc/test_misc.cu"
 #undef main
+// check: port-side counterpart of s_gemv_parity.cpp check; exercises s_gemv_kernel via test_sgemv.
+static void check() { test_sgemv(); }
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int ndev = 0;
