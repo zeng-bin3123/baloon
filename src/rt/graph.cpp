@@ -7,7 +7,7 @@
 namespace baloon {
 namespace rt {
 
-bool fail(const char* msg) { std::fprintf(stderr, "graph: %s\n", msg); return false; }
+static bool fail(const char* msg) { std::fprintf(stderr, "graph: %s\n", msg); return false; }
 
 void CapturedGraph::begin() {
     ops_.clear(); recording_ = true; ready_ = false; ran_ = false; failed_ = false;
