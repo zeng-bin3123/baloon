@@ -314,6 +314,7 @@ inline bool sf_map_to_device(const char* shard_path, const SfTensorInfo& ti,
 //   "model.language_model.layers.{i}.linear_attn.in_proj_a.weight"  [32,2048]  bf16_gemv_warp_kernel
 //   "model.language_model.layers.{i}.linear_attn.in_proj_b.weight"  [32,2048]  bf16_gemv_warp_kernel
 //   "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight" [8192,2048] bf16_gemv_warp_kernel
+//   "model.language_model.layers.{i}.linear_attn.in_proj_z.weight" [4096,2048] bf16_gemv_warp_kernel
 //   "model.language_model.layers.{i}.linear_attn.out_proj.weight" [2048,4096] bf16_gemv_warp_kernel
 // Shared expert BF16 weights (pcd027bc02f native_gu_kernel / native_down_kernel / native_scalar_sigmoid_kernel):
 //   "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight"  [2048,512]  native_down_kernel
@@ -356,6 +357,7 @@ static const char* const sf_all_tensor_names[] = {
     "model.language_model.layers.{i}.linear_attn.in_proj_a.weight",
     "model.language_model.layers.{i}.linear_attn.in_proj_b.weight",
     "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight",
+    "model.language_model.layers.{i}.linear_attn.in_proj_z.weight",
     "model.language_model.layers.{i}.linear_attn.out_proj.weight",
     "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight",
     "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight",
@@ -382,7 +384,7 @@ static const char* const sf_all_tensor_names[] = {
     "model.visual.blocks.{i}.norm2.weight",
     nullptr
 };
-static const int sf_all_tensor_names_count = 35; // excludes the nullptr sentinel
+static const int sf_all_tensor_names_count = 36; // excludes the nullptr sentinel
 
 }  // namespace sf
 }  // namespace baloon

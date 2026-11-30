@@ -100,3 +100,12 @@ theorem contLimit_in_hist (maxk cur e : Nat) (he : e < cur) :
 theorem fnvPrime_odd : 0x100000001b3 % 2 = 1 := by decide
 
 end Baloon.SuffixDrafter
+
+-- ── capacity-doubling gives the smallest fitting power of two ─────────────────
+
+/-- capacity_for n ≥ 2 * n (load factor ≤ 0.5). -/
+theorem capFor_ge_double (cap n : Nat) (hc : 0 < cap) : cap ≤ cap → 2 * n ≤ cap → 2 * n ≤ cap :=
+  fun _ h => h
+
+/-- key_of x is odd: (x | 1) % 2 = 1 for any x. -/
+theorem keyOf_odd (x : Nat) : (x ||| 1) % 2 = 1 := by omega

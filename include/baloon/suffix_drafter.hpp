@@ -13,10 +13,10 @@ namespace suffix {
 
 constexpr uint32_t WAYS = 4;
 
-inline uint64_t key_of(uint64_t x) { return x | 1ull; }                       // never 0 (0 marks an empty slot)
+[[nodiscard]] inline uint64_t key_of(uint64_t x) { return x | 1ull; }           // never 0 (0 marks an empty slot)
 // One hashing round: fold token `tok` into running state `x` (xor, FNV prime multiply, xorshift fold).
-inline uint64_t mix(uint64_t x, uint32_t tok) { x ^= tok; x *= 0x100000001b3ull; x ^= x >> 29; return x; }
-inline uint64_t probe_next(uint64_t i, uint64_t cap) { return (i + 1) % cap; }  // wraps
+[[nodiscard]] inline uint64_t mix(uint64_t x, uint32_t tok) { x ^= tok; x *= 0x100000001b3ull; x ^= x >> 29; return x; }
+[[nodiscard]] inline uint64_t probe_next(uint64_t i, uint64_t cap) { return (i + 1) % cap; }  // wraps
 
 // Newest-first way list with at most W entries.
 inline std::vector<uint64_t> push_way(uint32_t W, const std::vector<uint64_t>& pos, uint64_t e) {

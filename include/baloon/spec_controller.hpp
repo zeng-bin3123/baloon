@@ -14,10 +14,10 @@ constexpr uint64_t K_MAX = 8;
 static_assert(K_MAX == 8, "K_MAX must equal the model's num_experts_per_tok (8)");
 
 // ---- cost-model indexing: n = k+1 clamped to [1, K_MAX+1], zero based ---------------------------------------------------
-inline uint64_t step_idx(uint64_t k) { return std::max<uint64_t>(1, std::min<uint64_t>(k + 1, K_MAX + 1)) - 1; }
+[[nodiscard]] inline uint64_t step_idx(uint64_t k) { return std::max<uint64_t>(1, std::min<uint64_t>(k + 1, K_MAX + 1)) - 1; }
 
 // ---- lookup bucket by match length -------------------------------------------------------------------------------------
-inline uint64_t bucket(uint64_t m) { return m >= 16 ? 3 : m >= 8 ? 2 : m >= 5 ? 1 : 0; }
+[[nodiscard]] inline uint64_t bucket(uint64_t m) { return m >= 16 ? 3 : m >= 8 ? 2 : m >= 5 ? 1 : 0; }
 
 // ---- expected tokens ---------------------------------------------------------------------------------------------------
 // Integer form (the exact recursion of the invariants): tail(p, i, k, run).

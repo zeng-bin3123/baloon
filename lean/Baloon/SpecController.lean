@@ -78,3 +78,11 @@ theorem deepest_lt (k : Nat) (h1 : 1 ≤ k) (h2 : k < K_MAX) : k - 1 < K_MAX := 
   unfold K_MAX at *; omega
 
 end Baloon.SpecController
+
+-- ── lookup-clip bound ─────────────────────────────────────────────────────────
+
+/-- lookup_clip clips candidate count to K_MAX: never exceeds K_MAX. -/
+theorem lookupClip_le (av : Nat) : min av 8 ≤ 8 := Nat.min_le_right av 8
+
+/-- committed tokens = 1 + min(accepted, k): always ≥ 1. -/
+theorem committed_ge_one (accepted k : Nat) : 1 ≤ 1 + min accepted k := by omega

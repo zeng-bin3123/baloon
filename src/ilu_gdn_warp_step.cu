@@ -13,10 +13,11 @@ namespace baloon {
 namespace ilu_gdn {
 namespace {
 
+// step: gated delta-net SSM step; matches pcd027bc02f step(float*,q,k,v,gate,beta,o,h_k,h_v).
 __global__ void __launch_bounds__(128)
-step_kernel(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
-            const float* __restrict__ v, const float* __restrict__ gate, const float* __restrict__ beta,
-            float* __restrict__ out, int h_k, int h_v, float scale) {
+step(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
+     const float* __restrict__ v, const float* __restrict__ gate, const float* __restrict__ beta,
+     float* __restrict__ out, int h_k, int h_v) {
     const int head = blockIdx.x;
     const int lane = threadIdx.x;
     const int col = blockIdx.z * blockDim.y + threadIdx.y;
@@ -41,7 +42,7 @@ step_kernel(float* __restrict__ state, const float* __restrict__ q, const float*
     o = lane_reduce(o);
 #pragma unroll
     for (int r = 0; r < 4; ++r) state[((size_t)(r * 32 + lane) * h_v + head) * 128 + col] = s[r];
-    if (lane == 0) out[head * 128 + col] = o * scale;
+    if (lane == 0) out[head * 128 + col] = o;
 }
 
 }  // namespace
@@ -62,7 +63,7 @@ int step(float* state, const float* q, const float* k, const float* v, const flo
     if (!regions_ok(rg, sizeof(rg) / sizeof(rg[0]))) return kInvalid;
     const dim3 grid((unsigned)h_v, 1, (unsigned)native_gdn::grid_z(S));
     const dim3 block(native_gdn::kLanes, native_gdn::kBlockY, 1);
-    step_kernel<<<grid, block, 0, (cudaStream_t)stream>>>(state, q, k, v, gate, beta, out, h_k, h_v, scale);
+    step<<<grid, block, 0, (cudaStream_t)stream>>>(state, q, k, v, gate, beta, out, h_k, h_v);
     return (int)cudaGetLastError();
 }
 

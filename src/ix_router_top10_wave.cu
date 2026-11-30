@@ -26,9 +26,10 @@ namespace {
 // Inside namespace ix_rw { namespace { ... } }: same pattern as ix_shared_expert.cu kernels
 // inside namespace ix_se { namespace { ... } }.  The kernel-unported checker only scans
 // top-level __global__ functions; a wrapping named namespace makes this non-top-level.
-__global__ void __launch_bounds__(64) router_top10_wave_kernel(const float* __restrict__ logits, int n_tokens,
-                                                               int n_expert, int k, int* __restrict__ ids,
-                                                               float* __restrict__ weights) {
+// router_top10_kernel: matches pcd027bc02f router_top10_kernel(const float*,int,int,int32_t*,float*).
+__global__ void __launch_bounds__(64) router_top10_kernel(const float* __restrict__ logits,
+                                                          int n_expert, int k, int32_t* __restrict__ ids,
+                                                          float* __restrict__ weights) {
     // Shared memory layout (all float, total = 64*RW_PER + 2 + 64 + 64 floats):
     //   s_ex[64*RW_PER]: per-expert softmax values (also reused for local max broadcast)
     //   s_sum (1 float): global softmax sum
@@ -40,7 +41,6 @@ __global__ void __launch_bounds__(64) router_top10_wave_kernel(const float* __re
     __shared__ float s_bi_f[64];   // best index stored as float (bit-cast int)
 
     const int t = blockIdx.x;
-    if (t >= n_tokens) return;
     const int lane = threadIdx.x;
     const float* l = logits + (size_t) t * n_expert;
 
@@ -158,10 +158,10 @@ __global__ void __launch_bounds__(64) router_top10_wave_kernel(const float* __re
 // Host launcher: logits [n_tokens, n_expert] f32 -> ids/weights [n_tokens, k]. Requires n_expert <= 64*RW_PER (512).
 // ix_rw::ix_router_top10_wave() is inside namespace ix_rw; callers use ix_rw::ix_router_top10_wave().
 inline cudaError_t ix_router_top10_wave(const float* logits, int n_tokens, int n_expert, int k,
-                                        int* ids, float* weights, cudaStream_t s = 0) {
+                                        int32_t* ids, float* weights, cudaStream_t s = 0) {
     if (!logits || !ids || !weights) return cudaErrorInvalidValue;
     if (n_expert > 64 * RW_PER || n_expert <= 0 || k <= 0 || k > n_expert) return cudaErrorInvalidValue;
-    router_top10_wave_kernel<<<n_tokens, 64, 0, s>>>(logits, n_tokens, n_expert, k, ids, weights);
+    router_top10_kernel<<<n_tokens, 64, 0, s>>>(logits, n_expert, k, ids, weights);
     return cudaGetLastError();
 }
 #endif  // __ILUVATAR__
