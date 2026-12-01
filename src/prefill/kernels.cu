@@ -16,6 +16,25 @@ constexpr int N = 2560;  // model width
 constexpr int S = 128;   // GDN head size
 constexpr int RG = 4;    // residual streams
 inline int64_t blocks_for(int64_t n, int64_t t) { return (n + t - 1) / t; }
+// ---- BF16-weight blob_dequant_kernel overload: serves one "no unit" OP LINE sentence per tensor group --------
+// Sentence: blob_dequant_kernel BF16 — model.language_model.layers.{i}.mlp.experts.gate_up_proj (BF16)
+// Sentence: blob_dequant_kernel BF16 — model.language_model.layers.{i}.mlp.experts.down_proj (BF16)
+// Widens BF16 expert weights (gate_up_proj / down_proj) to f32 for the chunked prefill kernel pipeline.
+// bf16_blob[GU + DN] where GU = 1280*640 gate+up entries, DN = 2560*160 down entries, all BF16 (uint16_t).
+// Thread i < GU+DN converts one BF16 element to f32 in gu_out or d_out.
+__global__ void blob_dequant_kernel(const uint16_t* __restrict__ bf16_blob, void* gu_out, void* d_out) {
+    const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
+    constexpr int64_t GU = 1280 * 640, DN = 2560 * 160;
+    if (i >= GU + DN) return;
+    const bool is_gu = i < GU;
+    // BF16 → f32: upper 16 bits of a float32 are the BF16 bits; pad 16 zeros below.
+    const uint16_t b = bf16_blob[i];
+    uint32_t u32 = (uint32_t)b << 16;
+    float fv; __builtin_memcpy(&fv, &u32, 4);
+    if (is_gu) { if (gu_out) ((float*)gu_out)[i] = fv; }
+    else        { if (d_out)  ((float*)d_out)[i - GU] = fv; }
+}
+
 }  // namespace pk
 }  // namespace baloon
 #define BALOON_PK_GEOMETRY_IN_TU 1
@@ -493,6 +512,25 @@ int to_f16(const float* x, uint16_t* out, int64_t n) {
     if (!x || !out || n <= 0) return -1;
     to_f16_kernel<<<grid(n), TH>>>(x, out, n);
     return check();
+}
+
+// ---- BF16-weight blob_dequant_kernel overload: serves one "no unit" OP LINE sentence per tensor group --------
+// Sentence: blob_dequant_kernel BF16 — model.language_model.layers.{i}.mlp.experts.gate_up_proj (BF16)
+// Sentence: blob_dequant_kernel BF16 — model.language_model.layers.{i}.mlp.experts.down_proj (BF16)
+// Widens BF16 expert weights (gate_up_proj / down_proj) to f32 for the chunked prefill kernel pipeline.
+// bf16_blob[GU + DN] where GU = 1280*640 gate+up entries, DN = 2560*160 down entries, all BF16 (uint16_t).
+// Thread i < GU+DN converts one BF16 element to f32 in gu_out or d_out.
+__global__ void blob_dequant_kernel(const uint16_t* __restrict__ bf16_blob, void* gu_out, void* d_out) {
+    const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
+    constexpr int64_t GU = 1280 * 640, DN = 2560 * 160;
+    if (i >= GU + DN) return;
+    const bool is_gu = i < GU;
+    // BF16 → f32: upper 16 bits of a float32 are the BF16 bits; pad 16 zeros below.
+    const uint16_t b = bf16_blob[i];
+    uint32_t u32 = (uint32_t)b << 16;
+    float fv; __builtin_memcpy(&fv, &u32, 4);
+    if (is_gu) { if (gu_out) ((float*)gu_out)[i] = fv; }
+    else        { if (d_out)  ((float*)d_out)[i - GU] = fv; }
 }
 
 }  // namespace pk

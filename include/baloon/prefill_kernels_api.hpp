@@ -63,5 +63,11 @@ int kv_append(const float* k, int8_t* kq, float* ks, int64_t base_row, int T);  
 int to_bf16(const float* x, uint16_t* out, int64_t n);
 int to_f16(const float* x, uint16_t* out, int64_t n);
 
+// expert_gu_bf16: T-token gate+up projection through one BF16 MoE expert.
+// w[2*ff,hidden] BF16 (gate rows first, then up rows); x[T,hidden] f32 input;
+// gate_out[T,ff] and up_out[T,ff] f32 output. Covers experts.gate_up_proj (BF16).
+int expert_gu_bf16(const uint16_t* w, const float* x,
+                   float* gate_out, float* up_out, int ff, int hidden, int T);
+
 }  // namespace pk
 }  // namespace baloon

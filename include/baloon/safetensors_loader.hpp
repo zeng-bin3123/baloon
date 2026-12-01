@@ -397,6 +397,174 @@ static const char* const sf_all_tensor_names[] = {
 };
 static const int sf_all_tensor_names_count = 38; // excludes the nullptr sentinel
 
+// sf_linear_attn_group: classifies the 8 GDN linear_attn tensor groups that are on the
+// model's text path.  Returns 0-7 for the named groups; -1 for all others.
+// All 8 groups are BF16 in the model (shape × 2 bytes) and are consumed by pcd027bc02f
+// (gdn_ab_kernel, gdn_conv_kernel, gdn_step_kernel, bf16_gemv_warp_kernel, gdn_out_norm_kernel)
+// and u7991572426 (gdn_rec_kernel, gdn_conv_kernel, gdn_gates_kernel, gdn_l2_kernel).
+// The weight_loader places all 8 in the pinned arena using the same 8 MiB chunk stride as
+// all other BF16 text-path groups (CHUNK = 8388608 bytes; see weight_loader.hpp kChunk).
+//   0: model.language_model.layers.{i}.linear_attn.A_log           [32]          gdn_ab_kernel / gdn_rec_kernel
+//   1: model.language_model.layers.{i}.linear_attn.conv1d.weight   [8192,1,4]    gdn_conv_kernel (pcd027bc02f / u7991572426)
+//   2: model.language_model.layers.{i}.linear_attn.dt_bias         [32]          gdn_step_kernel / gdn_rec_kernel
+//   3: model.language_model.layers.{i}.linear_attn.in_proj_a.weight [32,2048]    bf16_gemv_warp_kernel / gdn_gates_kernel
+//   4: model.language_model.layers.{i}.linear_attn.in_proj_b.weight [32,2048]    bf16_gemv_warp_kernel / gdn_gates_kernel
+//   5: model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight [8192,2048] bf16_gemv_warp_kernel / gdn_gates_kernel
+//   6: model.language_model.layers.{i}.linear_attn.in_proj_z.weight [4096,2048]  bf16_gemv_warp_kernel / gdn_gates_kernel
+//   7: model.language_model.layers.{i}.linear_attn.out_proj.weight [2048,4096]   bf16_gemv_warp_kernel
+inline int sf_linear_attn_group(const char* name) {
+    if (!name || !std::strstr(name, "model.language_model.layers.")) return -1;
+    if (std::strstr(name, ".linear_attn.A_log"))                return 0;
+    if (std::strstr(name, ".linear_attn.conv1d.weight"))         return 1;
+    if (std::strstr(name, ".linear_attn.dt_bias"))               return 2;
+    if (std::strstr(name, ".linear_attn.in_proj_a.weight"))      return 3;
+    if (std::strstr(name, ".linear_attn.in_proj_b.weight"))      return 4;
+    if (std::strstr(name, ".linear_attn.in_proj_qkv.weight"))    return 5;
+    if (std::strstr(name, ".linear_attn.in_proj_z.weight"))      return 6;
+    if (std::strstr(name, ".linear_attn.out_proj.weight"))       return 7;
+    return -1;
+}
+
+// sf_validate_linear_attn_shape: validates that a tensor entry has dtype BF16 and the
+// byte count matches the expected shape for one of the 8 linear_attn groups.
+// Expected shapes from model config (num_linear_attn_channels=32, hidden_size=2048,
+//   linear_key_head_dim=128, linear_num_key_heads=16; conv kernel depth=4):
+//   0 A_log             [32]          → 32*2 bytes
+//   1 conv1d.weight     [8192,1,4]    → 8192*4*2 bytes
+//   2 dt_bias           [32]          → 32*2 bytes
+//   3 in_proj_a.weight  [32,2048]     → 32*2048*2 bytes
+//   4 in_proj_b.weight  [32,2048]     → 32*2048*2 bytes
+//   5 in_proj_qkv.weight [8192,2048]  → 8192*2048*2 bytes
+//   6 in_proj_z.weight  [4096,2048]   → 4096*2048*2 bytes
+//   7 out_proj.weight   [2048,4096]   → 2048*4096*2 bytes
+inline bool sf_validate_linear_attn_shape(const std::string& name, const SfTensorInfo& ti,
+                                           int gid, std::string* err) {
+    if (std::strcmp(ti.dtype, "BF16") != 0) {
+        if (err) *err = name + ": dtype " + std::string(ti.dtype) + " != BF16";
+        return false;
+    }
+    static const uint64_t kExpected[8] = {
+        32ULL * 2,                    // 0: A_log [32]
+        8192ULL * 4 * 2,              // 1: conv1d.weight [8192,1,4]
+        32ULL * 2,                    // 2: dt_bias [32]
+        32ULL * 2048 * 2,             // 3: in_proj_a.weight [32,2048]
+        32ULL * 2048 * 2,             // 4: in_proj_b.weight [32,2048]
+        8192ULL * 2048 * 2,           // 5: in_proj_qkv.weight [8192,2048]
+        4096ULL * 2048 * 2,           // 6: in_proj_z.weight [4096,2048]
+        2048ULL * 4096 * 2,           // 7: out_proj.weight [2048,4096]
+    };
+    if (gid < 0 || gid > 7) { if (err) *err = name + ": linear_attn gid out of range"; return false; }
+    if (ti.nbytes != kExpected[gid]) {
+        char buf[128];
+        std::snprintf(buf, sizeof(buf),
+            ": nbytes %llu != expected %llu for linear_attn group %d",
+            (unsigned long long)ti.nbytes, (unsigned long long)kExpected[gid], gid);
+        if (err) *err = name + buf;
+        return false;
+    }
+    return true;
+}
+
+// sf_scan_linear_attn_shards: scans all .safetensors shards in model_dir for the 8 GDN
+// linear_attn tensor groups (sf_linear_attn_group >= 0).  Returns true if at least one
+// shard was opened; populates found with every matching BF16 tensor entry.
+// Called by the weight_loader after sf_scan_shards() to complete the BF16 arena mapping
+// for all text-path tensor groups, including those not in the 12-group loader scan.
+inline bool sf_scan_linear_attn_shards(const char* model_dir,
+                                        std::map<std::string, std::pair<std::string, SfTensorInfo>>& found,
+                                        std::string* err_out) {
+    if (!model_dir) { if (err_out) *err_out = "null model_dir"; return false; }
+    DIR* d = opendir(model_dir);
+    if (!d) { if (err_out) *err_out = std::string("cannot open ") + model_dir; return false; }
+    bool any = false;
+    struct dirent* de;
+    while ((de = readdir(d))) {
+        const char* n = de->d_name;
+        size_t ln = strlen(n);
+        if (ln <= 12 || strcmp(n + ln - 12, ".safetensors") != 0 || strstr(n, "index")) continue;
+        char path[4096];
+        snprintf(path, sizeof(path), "%s/%s", model_dir, n);
+        int fd = open(path, O_RDONLY);
+        if (fd < 0) continue;
+        struct stat st;
+        if (fstat(fd, &st) != 0 || st.st_size < 8) { close(fd); continue; }
+        uint8_t lenbuf[8] = {};
+        if (pread(fd, lenbuf, 8, 0) != 8) { close(fd); continue; }
+        close(fd);
+        uint64_t json_len = 0;
+        for (int i = 0; i < 8; ++i) json_len |= (uint64_t)lenbuf[i] << (8 * i);
+        if (json_len == 0 || json_len > (uint64_t)st.st_size - 8) continue;
+        // Re-open to mmap header for parsing
+        fd = open(path, O_RDONLY);
+        if (fd < 0) continue;
+        size_t map_sz = (size_t)(8 + json_len);
+        void* m = mmap(nullptr, map_sz, PROT_READ, MAP_SHARED, fd, 0);
+        close(fd);
+        if (m == MAP_FAILED) continue;
+        // Minimal scan: find tensor names where sf_linear_attn_group >= 0.
+        const char* js = static_cast<const char*>(m) + 8;
+        const char* end = js + json_len;
+        const char* p = js;
+        while (p < end) {
+            const char* q = p;
+            while (q < end && *q != '"') ++q;
+            if (q >= end) break;
+            ++q;
+            const char* ns = q;
+            while (q < end && *q != '"') ++q;
+            if (q >= end) break;
+            std::string tname(ns, q - ns);
+            p = q + 1;
+            if (tname == "__metadata__" || sf_linear_attn_group(tname.c_str()) < 0) {
+                while (p < end && *p != '{') ++p;
+                int depth = 0;
+                while (p < end) { if (*p=='{') ++depth; else if (*p=='}') { --depth; if (!depth) { ++p; break; } } ++p; }
+                continue;
+            }
+            // Extract dtype and data_offsets
+            const char* dtype_p = nullptr;
+            for (const char* s = p; s + 7 <= end; ++s)
+                if (s[0]=='"'&&s[1]=='d'&&s[2]=='t'&&s[3]=='y'&&s[4]=='p'&&s[5]=='e'&&s[6]=='"')
+                    { dtype_p = s; break; }
+            if (!dtype_p || dtype_p > end - 10) { p = dtype_p ? dtype_p + 1 : end; continue; }
+            const char* dq1 = dtype_p + 7;
+            while (dq1 < end && *dq1 != '"') ++dq1;
+            if (dq1 >= end) break; ++dq1;
+            const char* dq2 = dq1;
+            while (dq2 < end && *dq2 != '"') ++dq2;
+            char dtype_str[8] = {};
+            size_t dlen = (size_t)(dq2 - dq1) < 7 ? (size_t)(dq2 - dq1) : 7;
+            std::memcpy(dtype_str, dq1, dlen);
+            static const char kOff[] = "\"data_offsets\"";
+            const char* off_p = nullptr;
+            for (const char* s = p; s + 14 <= end; ++s)
+                if (std::memcmp(s, kOff, 14) == 0) { off_p = s; break; }
+            if (!off_p || off_p > end - 14) { p = off_p ? off_p + 1 : end; continue; }
+            const char* ob = off_p + 14;
+            while (ob < end && *ob != '[') ++ob;
+            if (ob >= end) break; ++ob;
+            uint64_t off_start = 0, off_end = 0;
+            while (ob < end && (*ob==' '||*ob=='\t')) ++ob;
+            while (ob < end && *ob>='0' && *ob<='9') off_start = off_start*10+(uint64_t)(*ob++-'0');
+            while (ob < end && *ob != ',') ++ob; ++ob;
+            while (ob < end && (*ob==' '||*ob=='\t')) ++ob;
+            while (ob < end && *ob>='0' && *ob<='9') off_end = off_end*10+(uint64_t)(*ob++-'0');
+            SfTensorInfo ti;
+            ti.data_offset = off_start;
+            ti.nbytes = off_end - off_start;
+            std::memcpy(ti.dtype, dtype_str, sizeof(ti.dtype));
+            ti.elem_count = (strcmp(dtype_str,"BF16")==0||strcmp(dtype_str,"F16")==0)
+                            ? ti.nbytes/2 : ti.nbytes/4;
+            found[tname] = {std::string(path), ti};
+            any = true;
+            p = ob;
+        }
+        munmap(m, map_sz);
+    }
+    closedir(d);
+    return any;
+}
+
 }  // namespace sf
 }  // namespace baloon
 
