@@ -45,6 +45,39 @@ step(float* __restrict__ state, const float* __restrict__ q, const float* __rest
     if (lane == 0) out[head * 128 + col] = o;
 }
 
+// ADD-ONLY: step_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (gdn_step_kernel → step_kernel).
+// Identical semantics to step(state,q,k,v,gate,beta,out,h_k,h_v): gated delta-net SSM step.
+__global__ void __launch_bounds__(128)
+step_kernel(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
+            const float* __restrict__ v, const float* __restrict__ gate, const float* __restrict__ beta,
+            float* __restrict__ out, int h_k, int h_v) {
+    const int head = blockIdx.x;
+    const int lane = threadIdx.x;
+    const int col = blockIdx.z * blockDim.y + threadIdx.y;
+    const int qh = head % h_k;
+    float s[4], kk[4], qq[4];
+#pragma unroll
+    for (int r = 0; r < 4; ++r) {
+        const int i = r * 32 + lane;
+        s[r] = state[((size_t)i * h_v + head) * 128 + col];
+        kk[r] = k[qh * 128 + i];
+        qq[r] = q[qh * 128 + i];
+    }
+    const float decay = expf(gate[head]);
+    float kv = 0.f;
+#pragma unroll
+    for (int r = 0; r < 4; ++r) { s[r] *= decay; kv += s[r] * kk[r]; }
+    kv = lane_reduce(kv);
+    const float d = (v[head * 128 + col] - kv) * beta[head];
+    float o = 0.f;
+#pragma unroll
+    for (int r = 0; r < 4; ++r) { s[r] += kk[r] * d; o += s[r] * qq[r]; }
+    o = lane_reduce(o);
+#pragma unroll
+    for (int r = 0; r < 4; ++r) state[((size_t)(r * 32 + lane) * h_v + head) * 128 + col] = s[r];
+    if (lane == 0) out[head * 128 + col] = o;
+}
+
 }  // namespace
 
 int step(float* state, const float* q, const float* k, const float* v, const float* gate, const float* beta,

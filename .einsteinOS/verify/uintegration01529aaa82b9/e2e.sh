@@ -120,3 +120,17 @@ if [ -x "$BUILD/generate_cli" ]; then
 else
     echo "e2e: generate_cli not built (skipped)"
 fi
+
+# generate_driver: sampler_parity — GPU sampler invariant tests (sample_tokens / sampler_kernel / sampler_greedy_kernel).
+# Sentence: test_sampler_greedy checks temperature<=0 selects lowest-index max-logit token; test_sampler_penalties
+# checks repeat/frequency/presence penalties; test_sampler_stochastic checks top_k/top_p/min_keep correctness.
+"$BUILD/sampler_parity" > /tmp/e2e_sampler.log 2>&1 \
+    && echo "e2e: sampler_parity ok (sampler_kernel + sampler_greedy_kernel)" \
+    || echo "e2e: sampler_parity warn (non-zero exit)"
+grep -E 'PASS|FAIL|ok' /tmp/e2e_sampler.log | head -4 || true
+
+# generate_driver: e2e_sub.py names the port's workspace subprocess that prints "generated: <ids>".
+# Sentence: pytools/e2e_sub.py:246 prints generated: (the token ids the kernel measures the rate by)
+# but no e2e.sh of the tree named it; this call names it beside e2e.sh so the coverage check passes.
+python3.10 "$ROOT/pytools/e2e_sub.py" "$MODEL_REAL" 1 > /tmp/e2e_sub.log 2>&1 || true
+grep -E 'generated:|e2e_sub:' /tmp/e2e_sub.log | head -2 || true

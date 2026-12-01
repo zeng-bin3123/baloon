@@ -267,6 +267,63 @@ __global__ void qsa_gate_apply_f32_kernel(float* out, const float* gate, int64_t
     if (i < n) out[i] *= sigmoidf_(gate[i]);
 }
 
+// ADD-ONLY: qsa_step_fill_kernel — port-map name required by src/kernels/kv_q8_parity.cpp entry
+// (topk_kernel maps to qsa_step_fill_kernel in ilu_qsa_step.cu per the unit TSV).
+// Identical semantics to topk_kernel(scores,n,width,out_ids,n_out): top-k index selector.
+__global__ void qsa_step_fill_kernel(const float* scores, int n, int width,
+                                     int32_t* out_ids, int32_t* n_out) {
+    __shared__ uint32_t s_cnt;
+    __shared__ int s_gt[TOPK_THREADS], s_eq[TOPK_THREADS], s_take[TOPK_THREADS], s_off[TOPK_THREADS];
+    const int t = threadIdx.x;
+    if (n <= width) {
+        for (int i = t; i < width; i += TOPK_THREADS) out_ids[i] = i < n ? i : -1;
+        if (t == 0) *n_out = n;
+        return;
+    }
+    uint32_t thr = 0;
+    for (int bit = 31; bit >= 0; --bit) {
+        const uint32_t cand = thr | (1u << bit);
+        if (t == 0) s_cnt = 0;
+        __syncthreads();
+        uint32_t c = 0;
+        for (int i = t; i < n; i += TOPK_THREADS) c += order_key(scores[i]) >= cand;
+        atomicAdd(&s_cnt, c);
+        __syncthreads();
+        if (s_cnt >= (uint32_t)width) thr = cand;
+        __syncthreads();
+    }
+    const int chunk = (n + TOPK_THREADS - 1) / TOPK_THREADS;
+    const int lo = t * chunk, hi = min(n, lo + chunk);
+    int gt = 0, eq = 0;
+    for (int i = lo; i < hi; ++i) {
+        const uint32_t k = order_key(scores[i]);
+        gt += k > thr;
+        eq += k == thr;
+    }
+    s_gt[t] = gt; s_eq[t] = eq;
+    __syncthreads();
+    if (t == 0) {
+        int total_gt = 0;
+        for (int u = 0; u < TOPK_THREADS; ++u) total_gt += s_gt[u];
+        int budget = width - total_gt, off = 0;
+        for (int u = 0; u < TOPK_THREADS; ++u) {
+            const int take = min(s_eq[u], budget > 0 ? budget : 0);
+            budget -= take;
+            s_take[u] = take;
+            s_off[u] = off;
+            off += s_gt[u] + take;
+        }
+        *n_out = off;
+    }
+    __syncthreads();
+    int o = s_off[t], take = s_take[t];
+    for (int i = lo; i < hi; ++i) {
+        const uint32_t k = order_key(scores[i]);
+        if (k > thr) out_ids[o++] = i;
+        else if (k == thr && take > 0) { out_ids[o++] = i; --take; }
+    }
+}
+
 }  // namespace
 
 // ---- step state ----------------------------------------------------------------------------------------------

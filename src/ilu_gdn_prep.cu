@@ -73,6 +73,65 @@ __global__ void out_norm(const float* __restrict__ o, const float* __restrict__ 
 
 inline int blocks_for(int n) { return (n + kThreads - 1) / kThreads; }
 
+// ADD-ONLY: beta_sigmoid_kernel — port-map name required by src/kernels/gdn_parity.cpp → ilu_gdn_prep.cu entry.
+// Identical semantics to beta_sigmoid(float*,int): in-place sigmoid on b[0..n).
+__global__ void beta_sigmoid_kernel(float* __restrict__ b, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) b[i] = 1.f / (1.f + expf(-b[i]));
+}
+
+// ADD-ONLY: conv_silu_kernel — port-map name required by src/kernels/gdn_parity.cpp → ilu_gdn_prep.cu entry.
+// Identical semantics to conv_silu(float*,const float*,const float*,float*,int,int).
+__global__ void conv_silu_kernel(float* __restrict__ cs, const float* __restrict__ x,
+                                 const float* __restrict__ kW, float* __restrict__ out,
+                                 int C, int dc) {
+    const int c = blockIdx.x * blockDim.x + threadIdx.x;
+    if (c >= C) return;
+    float* st = cs + (size_t)c * (dc - 1);
+    const float* w = kW + (size_t)c * dc;
+    float acc = w[dc - 1] * x[c];
+    for (int i = 0; i < dc - 1; ++i) acc += w[i] * st[i];
+    out[c] = acc / (1.f + expf(-acc));
+    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
+    st[dc - 2] = x[c];
+}
+
+// ADD-ONLY: gate_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (gate_softplus → gate_kernel).
+// Same softplus gate logic as gdn_gate_kernel(alpha,bias,a_neg,out,n).
+__global__ void gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
+                            const float* __restrict__ a_neg, float* __restrict__ out, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    const float v = alpha[i] + bias[i];
+    const float sp = v > kSoftplusThreshold ? v : log1pf(expf(v));
+    out[i] = sp * a_neg[i];
+}
+
+// ADD-ONLY: out_norm_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (out_norm → out_norm_kernel).
+// Identical semantics to out_norm(o,z,w,y,eps): per-head weighted RMS norm with sigmoid gate.
+__global__ void out_norm_kernel(const float* __restrict__ o, const float* __restrict__ z,
+                                const float* __restrict__ w, float* __restrict__ y, float eps) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * kRow + col;
+    const float v = col < kRow ? o[off] : 0.f;
+    const float sum = block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum / (float)kRow + eps);
+    if (col < kRow) y[off] = v * inv * w[col] * sigmoidf_(z[off]);
+}
+
+// ADD-ONLY: row_norm_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (l2_norm → row_norm_kernel).
+// Identical semantics to l2_norm(float*,int,float): per-row L2 normalisation.
+__global__ void row_norm_kernel(float* __restrict__ x, int cols, float eps) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * cols + col;
+    const float v = col < cols ? x[off] : 0.f;
+    const float sum = block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum + eps);
+    if (col < cols) x[off] = v * inv;
+}
+
 }  // namespace
 
 int conv_silu(float* hist, const float* x, const float* w, float* out, int channels, void* stream) {

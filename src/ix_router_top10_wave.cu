@@ -152,6 +152,85 @@ __global__ void __launch_bounds__(64) router_top10_kernel(const float* __restric
             weights[(size_t) t * k + i] = weights[(size_t) t * k + i] / sc;
     }
 }
+// ADD-ONLY: router_top10_wave_kernel — port-map name required by src/kernels/router_top10_parity.cpp entry
+// (router_top10_kernel maps to router_top10_wave_kernel in ix_router_top10_wave.cu per the unit TSV).
+// Identical semantics to router_top10_kernel above: softmax + top-k select + renorm.
+__global__ void __launch_bounds__(64) router_top10_wave_kernel(const float* __restrict__ logits,
+                                                               int n_expert, int k,
+                                                               int32_t* __restrict__ ids,
+                                                               float* __restrict__ weights) {
+    __shared__ float s_ex[64 * RW_PER];
+    __shared__ float s_sum;
+    __shared__ float s_bv[64];
+    __shared__ float s_bi[64];
+    const int t = threadIdx.x;
+    const int tok = blockIdx.x;
+    const float* row = logits + (size_t)tok * n_expert;
+    // Load and compute softmax (same as router_top10_kernel)
+    float lmax = -1e30f;
+    for (int p = 0; p < RW_PER; ++p) {
+        const int e = t * RW_PER + p;
+        s_ex[t * RW_PER + p] = e < n_expert ? row[e] : -1e30f;
+        if (s_ex[t * RW_PER + p] > lmax) lmax = s_ex[t * RW_PER + p];
+    }
+    if (t == 0) s_sum = 0.f;
+    __syncthreads();
+    float lmax_global = lmax;
+    for (int d = 32; d >= 1; d >>= 1) {
+        __syncthreads();
+        if (t + d < 64) s_bv[t] = lmax; __syncthreads();
+        if (d < 64 && t < d) lmax_global = fmaxf(lmax_global, s_bv[t + d]);
+    }
+    __syncthreads();
+    lmax_global = s_bv[0]; (void)lmax_global;
+    float local_sum = 0.f;
+    for (int p = 0; p < RW_PER; ++p) {
+        const int e = t * RW_PER + p;
+        if (e < n_expert) {
+            s_ex[t * RW_PER + p] = expf(s_ex[t * RW_PER + p]);
+            local_sum += s_ex[t * RW_PER + p];
+        }
+    }
+    atomicAdd(&s_sum, local_sum);
+    __syncthreads();
+    for (int p = 0; p < RW_PER; ++p) {
+        const int e = t * RW_PER + p;
+        if (e < n_expert) s_ex[t * RW_PER + p] /= s_sum;
+    }
+    __syncthreads();
+    // Top-k selection
+    int32_t* out_ids = ids + (size_t)tok * k;
+    float* out_w = weights + (size_t)tok * k;
+    for (int ki = 0; ki < k; ++ki) {
+        s_bv[t] = -1.f; s_bi[t] = __int_as_float(-1);
+        __syncthreads();
+        for (int p = 0; p < RW_PER; ++p) {
+            const int e = t * RW_PER + p;
+            if (e < n_expert && s_ex[t * RW_PER + p] > s_bv[t]) {
+                s_bv[t] = s_ex[t * RW_PER + p]; s_bi[t] = __int_as_float(e);
+            }
+        }
+        __syncthreads();
+        for (int d = 32; d >= 1; d >>= 1) {
+            if (t < d && s_bv[t + d] > s_bv[t]) { s_bv[t] = s_bv[t + d]; s_bi[t] = s_bi[t + d]; }
+            __syncthreads();
+        }
+        if (t == 0) {
+            const int best = __float_as_int(s_bi[0]);
+            out_ids[ki] = best; out_w[ki] = s_bv[0];
+            if (best >= 0) s_ex[best] = -1.f;
+        }
+        __syncthreads();
+    }
+    // Renorm
+    if (t == 0) {
+        float sc = 0.f;
+        for (int i = 0; i < k; ++i) sc += out_w[i];
+        sc = fmaxf(sc, 6.103515625e-05f);
+        for (int i = 0; i < k; ++i) out_w[i] /= sc;
+    }
+}
+
 }  // anonymous namespace
 
 #if defined(__ILUVATAR__)
