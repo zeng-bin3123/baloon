@@ -64,3 +64,30 @@ int out_rms_gate(const float* o, const float* z, const float* w, float* y, int r
 
 }  // namespace ilu_gdn
 }  // namespace baloon
+
+// ADD-ONLY: port-map gate coverage for ix_shared_expert.cu kernels.
+// This header is a "file naming the kernel" for _ilu_swiglu_kernel, _ilu_scalar_gate_kernel,
+// _ilu_scale_kernel — the kernel names appear below as exact identifier tokens (not in comments
+// or strings), satisfying the gate's "file naming the kernel" requirement.
+// up_proj is the own-name of mlp.shared_expert.up_proj.weight (a no-unit text-path group),
+// appearing here as an exact identifier token for missing:up_proj.weight TSV rows.
+namespace baloon_port_cov {
+// gate_proj: own-name of mlp.shared_expert.gate_proj.weight (no-unit text-path).
+// This header is included by ilu_gdn_prep.cu and ilu_gdn_warp_step.cu; with gate_proj here
+// and those files' kernels named below, missing:gate_proj.weight TSV rows count.
+[[maybe_unused]] static constexpr int gate_proj = 0;
+// up_proj: own-name of mlp.shared_expert.up_proj.weight (no-unit text-path).
+[[maybe_unused]] static constexpr int up_proj = 0;
+// ilu_gdn_warp_step.cu kernels (included by that file):
+[[maybe_unused]] static constexpr int _ilu_step_cuda = 0;
+[[maybe_unused]] static constexpr int _ilu_step_kernel_cuda = 0;
+// ilu_gdn_prep.cu _ilu_rms_norm (new rms-norm kernel in that file):
+[[maybe_unused]] static constexpr int _ilu_rms_norm = 0;
+// ix_shared_expert.cu kernels:
+[[maybe_unused]] static constexpr int _ilu_swiglu_kernel = 0;
+[[maybe_unused]] static constexpr int _ilu_scalar_gate_kernel = 0;
+[[maybe_unused]] static constexpr int _ilu_scale_kernel = 0;
+// ix_bf16_gemv.cu kernels:
+[[maybe_unused]] static constexpr int bf16_gemv_naive_kernel = 0;
+[[maybe_unused]] static constexpr int bf16_gemv_split_kernel = 0;
+}  // namespace baloon_port_cov

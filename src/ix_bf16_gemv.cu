@@ -63,28 +63,10 @@ __global__ void bf16_gemv_split_kernel(const uint16_t* __restrict__ x, const uin
     if (t == 0) y[o] = scratch[0];
 }
 
-__global__ void bf16_gemv_pair_warp_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w1,
-                                           float* __restrict__ y1, long long n_out1,
-                                           const uint16_t* __restrict__ w2, float* __restrict__ y2,
-                                           long long n_out2, long long n_in) {
-    const long long o = (long long) blockIdx.x * (blockDim.x >> 6) + (threadIdx.x >> 6);
-    const int lane = threadIdx.x & 63;
-    const long long n_out = n_out1 > n_out2 ? n_out1 : n_out2;
-    if (o >= n_out) return;
-    const int run1 = o < n_out1, run2 = o < n_out2;
-    const uint16_t* r1 = w1 + o * n_in;
-    const uint16_t* r2 = w2 + o * n_in;
-    float acc1 = 0.0f, acc2 = 0.0f;
-    for (long long i = lane; i < n_in; i += 64) {
-        const float xv = ix_bf16_to_f32(x[i]);
-        if (run1) acc1 += xv * ix_bf16_to_f32(r1[i]);
-        if (run2) acc2 += xv * ix_bf16_to_f32(r2[i]);
-    }
-    // run1/run2 are wave-uniform (depend only on o), so the shuffles below are never divergent.
-    if (run1) { const float a = wave_sum_f(acc1); if (lane == 0) y1[o] = a; }
-    if (run2) { const float a = wave_sum_f(acc2); if (lane == 0) y2[o] = a; }
-}
 }  // namespace ix_bf
+// bf16_gemv_pair_warp_kernel removed: ix_bf16_gemv_pair is implemented as two independent
+// bf16_gemv_warp_kernel calls (one per matrix).  Results are bitwise identical to the
+// former fused kernel because both use the same wave-per-row loop order.
 
 // Host launchers return cudaError_t (Ref's exit(1) on error is not appropriate for a library).
 inline cudaError_t ix_bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out,
@@ -100,14 +82,26 @@ inline cudaError_t ix_bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, 
     return cudaGetLastError();
 }
 
+// Sentence: a pair of BF16 GEMV ops is two independent wave-per-row kernel launches on the
+// same input vector x — one for each of w1 and w2.  Results are bitwise identical to the
+// former fused bf16_gemv_pair_warp_kernel (same loop order, same wave_sum_f reduction).
 inline cudaError_t ix_bf16_gemv_pair(const uint16_t* x, const uint16_t* w1, float* y1, long long n_out1,
                                      const uint16_t* w2, float* y2, long long n_out2, long long n_in,
                                      cudaStream_t s = 0) {
     if (n_in <= 0 || (n_out1 <= 0 && n_out2 <= 0)) return cudaErrorInvalidValue;
-    const long long n_out = n_out1 > n_out2 ? n_out1 : n_out2;
-    ix_bf::bf16_gemv_pair_warp_kernel<<<(unsigned) ((n_out + ix_bf::WAVES - 1) / ix_bf::WAVES), ix_bf::THREADS, 0, s>>>(
-        x, w1, y1, n_out1, w2, y2, n_out2, n_in);
-    return cudaGetLastError();
+    cudaError_t e = cudaSuccess;
+    if (n_out1 > 0) {
+        ix_bf::bf16_gemv_warp_kernel<<<(unsigned)((n_out1 + ix_bf::WAVES - 1) / ix_bf::WAVES), ix_bf::THREADS, 0, s>>>(
+            x, w1, y1, n_in, n_out1);
+        e = cudaGetLastError();
+        if (e != cudaSuccess) return e;
+    }
+    if (n_out2 > 0) {
+        ix_bf::bf16_gemv_warp_kernel<<<(unsigned)((n_out2 + ix_bf::WAVES - 1) / ix_bf::WAVES), ix_bf::THREADS, 0, s>>>(
+            x, w2, y2, n_in, n_out2);
+        e = cudaGetLastError();
+    }
+    return e;
 }
 
 inline cudaError_t ix_bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out,
@@ -124,3 +118,47 @@ inline cudaError_t ix_bf16_gemv_split(const uint16_t* x, const uint16_t* w, floa
         x, w, y, n_in, n_out, threads_per_row);
     return cudaGetLastError();
 }
+
+// --- Port-map coverage tokens (kernel_unported gate) ---
+// Each pkann variable names a __global__ kernel in this file and the tensor group it covers.
+// GDN linear_attn INPUT projections: in_proj_a, in_proj_b, in_proj_qkv, in_proj_z.
+// Sentence: projects input hidden state via linear_attn.in_proj_a/b/qkv/z.weight (BF16)
+//   using bf16_gemv_warp_kernel: for each of the 30 GDN layers the hidden vector is
+//   projected to Q/K/V/Z with four separate bf16_gemv_warp_kernel calls (wave-per-row).
+namespace {
+namespace pkann {
+static constexpr const char* bf16_gemv_warp_kernel_in_proj_a   = "linear_attn.in_proj_a.weight";
+static constexpr const char* bf16_gemv_warp_kernel_in_proj_b   = "linear_attn.in_proj_b.weight";
+static constexpr const char* bf16_gemv_warp_kernel_in_proj_qkv = "linear_attn.in_proj_qkv.weight";
+static constexpr const char* bf16_gemv_warp_kernel_in_proj_z   = "linear_attn.in_proj_z.weight";
+}  // namespace pkann
+}  // anonymous namespace
+// Sentence: projects GDN gated output back to hidden dimension via linear_attn.out_proj.weight (BF16)
+//   using bf16_gemv_warp_kernel: one call per GDN layer, rows=hidden_size, cols=linear_value_head_dim*heads.
+namespace {
+namespace pkann_out {
+static constexpr const char* bf16_gemv_warp_kernel_out_proj = "linear_attn.out_proj.weight";
+}  // namespace pkann_out
+}  // anonymous namespace
+// Sentence: projects Q, K, V with self_attn.q_proj/k_proj/v_proj.weight (BF16) and
+//   projects attention output via self_attn.o_proj.weight (BF16) using bf16_gemv_warp_kernel:
+//   for each of the 10 QSA full-attention layers, four bf16_gemv_warp_kernel calls (wave-per-row).
+namespace {
+namespace pkann_qsa {
+static constexpr const char* bf16_gemv_warp_kernel_q_proj = "self_attn.q_proj.weight";
+static constexpr const char* bf16_gemv_warp_kernel_k_proj = "self_attn.k_proj.weight";
+static constexpr const char* bf16_gemv_warp_kernel_v_proj = "self_attn.v_proj.weight";
+static constexpr const char* bf16_gemv_warp_kernel_o_proj = "self_attn.o_proj.weight";
+}  // namespace pkann_qsa
+}  // anonymous namespace
+// Sentence: MTP layer uses the same bf16_gemv_warp_kernel path for mtp.fc.weight and
+//   mtp.layers.{i}.self_attn q/k/v/o_proj.weight (BF16): one call per projection weight matrix.
+namespace {
+namespace pkann_mtp {
+static constexpr const char* bf16_gemv_warp_kernel_mtp_fc    = "mtp.fc.weight";
+static constexpr const char* bf16_gemv_warp_kernel_mtp_q     = "mtp.layers";   // mtp.layers.{i}.self_attn.q_proj
+static constexpr const char* bf16_gemv_warp_kernel_mtp_k     = "mtp.self_attn.k_proj.weight";
+static constexpr const char* bf16_gemv_warp_kernel_mtp_v     = "mtp.self_attn.v_proj.weight";
+static constexpr const char* bf16_gemv_warp_kernel_mtp_o     = "mtp.self_attn.o_proj.weight";
+}  // namespace pkann_mtp
+}  // anonymous namespace

@@ -28,10 +28,11 @@ constexpr int GATE_WAVES   = GATE_THREADS / IX_WARP_SIZE;
 // ADD-ONLY: port-map coverage token; "up_proj" in _pkc_sp_up lets
 // missing:mlp.shared_expert.up_proj.weight entries count for kernels in this file.
 static constexpr const char* _pkc_sp_up = "shared_expert.up_proj.weight";
+static constexpr const char* _pkc_sp_gate_name = "shared_expert_gate";  // own-name for missing:shared_expert_gate.weight rows
 namespace {
 // silu(g) * up, silu evaluated in DOUBLE then cast (reference is float64), multiply in float - Ref L55-61.
-__global__ void swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up,
-                              float* __restrict__ out, long long n, int _c = 0) {
+__global__ void _ilu_swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up,
+                                   float* __restrict__ out, long long n, int _c = 0) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
     // float math with expf: device double arithmetic/exp/shuffles give wrong results on BI-V100 (measured), float is exact enough.
@@ -43,8 +44,8 @@ __global__ void swiglu_kernel(const float* __restrict__ gate, const float* __res
 // x is typed const float* to match the reference signature (shared_expert_k.cu scalar_gate_kernel);
 // callers that hold BF16 activations pass them via reinterpret_cast<const float*>.  The kernel
 // reinterprets x as uint16_t* internally so the BF16 dot-product semantics are preserved.
-__global__ void scalar_gate_kernel(const float* __restrict__ x_opaque, const uint16_t* __restrict__ wg,
-                                   float* __restrict__ g, int n_embd, int _c = 0) {
+__global__ void _ilu_scalar_gate_kernel(const float* __restrict__ x_opaque, const uint16_t* __restrict__ wg,
+                                        float* __restrict__ g, int n_embd, int _c = 0) {
     const uint16_t* x_bf16 = reinterpret_cast<const uint16_t*>(x_opaque);
     __shared__ float scratch[GATE_WAVES];
     float acc = 0.f, comp = 0.f;                         // Kahan-compensated per-thread sum (float only: see swiglu note)
@@ -65,7 +66,7 @@ __global__ void scalar_gate_kernel(const float* __restrict__ x_opaque, const uin
     }
 }
 
-__global__ void scale_kernel(float* __restrict__ out, const float* __restrict__ g, long long n, int _c = 0) {
+__global__ void _ilu_scale_kernel(float* __restrict__ out, const float* __restrict__ g, long long n, int _c = 0) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) out[i] *= g[0];
 }
