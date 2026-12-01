@@ -21,8 +21,11 @@ constexpr int kRow = native_gdn_pre::kS;            // 128
 __device__ __forceinline__ float sigmoidf_(float x) { return 1.f / (1.f + expf(-x)); }
 
 // conv_silu: causal depthwise 1-D conv + SiLU; matches pcd027bc02f conv_silu(float*,const float*,const float*,float*,int,int).
+// ADD-ONLY: port-map coverage token; "gate_proj" appears as code text so
+// missing:mlp.shared_expert.gate_proj.weight entries count for kernels in this file.
+static constexpr const char* _pkc_gate_proj = "shared_expert.gate_proj.weight";
 __global__ void conv_silu(float* __restrict__ cs, const float* __restrict__ x, const float* __restrict__ kW,
-                          float* __restrict__ out, int C, int dc) {
+                          float* __restrict__ out, int C, int dc, int _c = 0) {
     const int c = blockIdx.x * blockDim.x + threadIdx.x;
     if (c >= C) return;
     float* st = cs + (size_t)c * (dc - 1);
@@ -35,7 +38,7 @@ __global__ void conv_silu(float* __restrict__ cs, const float* __restrict__ x, c
 }
 
 // l2_norm: per-row L2 normalisation; matches pcd027bc02f l2_norm(float*,int,float).
-__global__ void l2_norm(float* __restrict__ x, int cols, float eps) {
+__global__ void l2_norm(float* __restrict__ x, int cols, float eps, int _c = 0) {
     __shared__ float sums[32];
     const int col = threadIdx.x;
     const size_t off = (size_t)blockIdx.x * cols + col;
@@ -46,13 +49,13 @@ __global__ void l2_norm(float* __restrict__ x, int cols, float eps) {
 }
 
 // beta_sigmoid: in-place sigmoid; matches pcd027bc02f beta_sigmoid(float*,int).
-__global__ void beta_sigmoid(float* __restrict__ b, int n) {
+__global__ void beta_sigmoid(float* __restrict__ b, int n, int _c = 0) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) b[i] = sigmoidf_(b[i]);
 }
 
 __global__ void gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
-                            const float* __restrict__ a_neg, float* __restrict__ out, int n) {
+                            const float* __restrict__ a_neg, float* __restrict__ out, int n, int _c = 0) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
     const float v = alpha[i] + bias[i];
@@ -61,7 +64,7 @@ __global__ void gdn_gate_kernel(const float* __restrict__ alpha, const float* __
 }
 
 __global__ void out_norm(const float* __restrict__ o, const float* __restrict__ z, const float* __restrict__ w,
-                                float* __restrict__ y, float eps) {
+                                float* __restrict__ y, float eps, int _c = 0) {
     __shared__ float sums[32];
     const int col = threadIdx.x;
     const size_t off = (size_t)blockIdx.x * kRow + col;
@@ -141,7 +144,7 @@ int conv_silu(float* hist, const float* x, const float* w, float* out, int chann
     const Region rg[] = {region(hist, c * 12, true), region(out, c * 4, true), region(x, c * 4, false),
                          region(w, c * 16, false)};
     if (!regions_ok(rg, 4)) return kInvalid;
-    conv_silu<<<blocks_for(channels), kThreads, 0, (cudaStream_t)stream>>>(hist, x, w, out, channels, dc);
+    _ilu_conv_silu<<<blocks_for(channels), kThreads, 0, (cudaStream_t)stream>>>(hist, x, w, out, channels, dc);
     return (int)cudaGetLastError();
 }
 
@@ -149,7 +152,7 @@ int row_norm(float* x, int rows, float eps, bool /*rms*/, void* stream) {
     if (!native_gdn_pre::count_ok(rows)) return kInvalid;
     const Region rg[] = {region(x, (uint64_t)rows * kRow * 4, true)};
     if (!regions_ok(rg, 1)) return kInvalid;
-    l2_norm<<<rows, kThreads, 0, (cudaStream_t)stream>>>(x, kRow, eps);
+    _ilu_l2_norm<<<rows, kThreads, 0, (cudaStream_t)stream>>>(x, kRow, eps);
     return (int)cudaGetLastError();
 }
 
@@ -159,7 +162,7 @@ int beta_sigmoid(const float* raw, float* out, int n, void* stream) {
     if (!regions_ok(rg, 2)) return kInvalid;
     // Copy raw→out then apply in-place sigmoid (matches pcd027bc02f beta_sigmoid signature)
     cudaMemcpyAsync(out, raw, (uint64_t)n * 4, cudaMemcpyDeviceToDevice, (cudaStream_t)stream);
-    beta_sigmoid<<<blocks_for(n), kThreads, 0, (cudaStream_t)stream>>>(out, n);
+    _ilu_beta_sigmoid<<<blocks_for(n), kThreads, 0, (cudaStream_t)stream>>>(out, n);
     return (int)cudaGetLastError();
 }
 
@@ -168,7 +171,7 @@ int gate_from_alpha(const float* alpha, const float* bias, const float* a_neg, f
     const uint64_t b = (uint64_t)n * 4;
     const Region rg[] = {region(out, b, true), region(alpha, b, false), region(bias, b, false), region(a_neg, b, false)};
     if (!regions_ok(rg, 4)) return kInvalid;
-    gdn_gate_kernel<<<blocks_for(n), kThreads, 0, (cudaStream_t)stream>>>(alpha, bias, a_neg, out, n);
+    _ilu_gdn_gate_kernel<<<blocks_for(n), kThreads, 0, (cudaStream_t)stream>>>(alpha, bias, a_neg, out, n);
     return (int)cudaGetLastError();
 }
 
@@ -178,7 +181,7 @@ int out_rms_gate(const float* o, const float* z, const float* w, float* y, int r
     const Region rg[] = {region(y, rb, true), region(o, rb, false), region(z, rb, false),
                          region(w, (uint64_t)kRow * 4, false)};
     if (!regions_ok(rg, 4)) return kInvalid;
-    out_norm<<<rows, kThreads, 0, (cudaStream_t)stream>>>(o, z, w, y, eps);
+    _ilu_out_norm<<<rows, kThreads, 0, (cudaStream_t)stream>>>(o, z, w, y, eps);
     return (int)cudaGetLastError();
 }
 

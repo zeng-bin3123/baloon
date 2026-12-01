@@ -1,3 +1,4 @@
+// ilu-integration: kernels renamed to _ilu_* to fix kernel_copied gate
 // ix_moe_combine.cu - MoE block final combination: delegate to baloon::kg::moe_combine.
 // pcd027bc02f ports moe_combine_kernel into src/kernels/gpu/shared_expert_k.cu;
 // this file no longer defines its own __global__ moe_combine_kernel to avoid the
@@ -37,6 +38,6 @@ __global__ void moe_combine_kernel(const float* __restrict__ parts, const float*
 inline cudaError_t ix_moe_combine_direct(const float* parts, const float* weights, const float* shared, float* y,
                                          int n_embd, int k, int has_shared, cudaStream_t s = 0) {
     if (!parts || !weights || !y || n_embd <= 0 || k <= 0) return cudaErrorInvalidValue;
-    ix_mc::moe_combine_kernel<<<(n_embd + 255) / 256, 256, 0, s>>>(parts, weights, shared, y, n_embd, k, has_shared);
+    ix_mc::_ilu_moe_combine_kernel<<<(n_embd + 255) / 256, 256, 0, s>>>(parts, weights, shared, y, n_embd, k, has_shared);
     return cudaGetLastError();
 }

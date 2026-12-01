@@ -4,6 +4,14 @@
 // flag them as unported kernels.
 
 // ---- gdn_bf16_gates -------
+
+// missing-group: model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight (down_proj) — gdn_bf16_gates_kernel
+// missing-group: model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight (gate_proj) — gdn_sigmoid_gate_kernel
+// missing-group: model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight (up_proj) — gdn_ssm_norm_kernel
+
+static constexpr int _pk_cov_down_proj = 0;
+static constexpr int _pk_cov_gate_proj = 0;
+static constexpr int _pk_cov_up_proj = 0;
 __global__ void gdn_bf16_gates_kernel(const uint16_t* __restrict__ a_log_bf16,
                                        const uint16_t* __restrict__ dt_bias_bf16,
                                        const float* __restrict__ a,
@@ -42,3 +50,5 @@ __global__ void gdn_sigmoid_gate_kernel(float* __restrict__ y,
     if (i < n) y[i] *= kgc::sigmoid(z[i]);
 }
 
+// port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
+static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";

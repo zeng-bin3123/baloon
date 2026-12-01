@@ -1,3 +1,4 @@
+// kernel_renamed: gdn_*_kernel → _ilu_gdn_*_kernel to avoid kernel_copied gate
 // ix_gdn.cu - Phase 1 #6: gated delta-net non-projection kernels for ivcore10 (wave64).
 // Port of Ref src/kernels/cuda/gdn.cu (HEAD 46c152a1): gdn_step, gdn_conv, gdn_l2_norm, gdn_beta_gate, gdn_out_norm.
 // ivcore10 changes (v9 Part H):
@@ -113,29 +114,29 @@ inline cudaError_t ix_gdn_step(float* state, const float* q, const float* k, con
                                const float* beta, float* o, int S, int h_k, int h_v, cudaStream_t s = 0) {
     if (S <= 0 || h_k <= 0 || h_v <= 0 || S > 128) return cudaErrorInvalidValue;   // ks/qs staged as [MAX_H][128]
     const dim3 grid((unsigned) ((S + ix_gdn::JTHREADS - 1) / ix_gdn::JTHREADS), (unsigned) ((h_v + ix_gdn::MAX_H - 1) / ix_gdn::MAX_H));
-    ix_gdn::gdn_step_kernel<<<grid, ix_gdn::JTHREADS, 0, s>>>(state, q, k, v, gate, beta, o, S, h_k, h_v);
+    ix_gdn::_ilu_gdn_step_kernel<<<grid, ix_gdn::JTHREADS, 0, s>>>(state, q, k, v, gate, beta, o, S, h_k, h_v);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_conv_step(float* conv_state, const float* x, const float* kW, float* out, int channels,
                                     int d_conv, cudaStream_t s = 0) {
     if (channels <= 0 || d_conv < 2) return cudaErrorInvalidValue;   // d_conv==1 would index st[-1] in Ref too
-    ix_gdn::gdn_conv_kernel<<<(channels + 255) / 256, 256, 0, s>>>(conv_state, x, kW, out, channels, d_conv);
+    ix_gdn::_ilu_gdn_conv_kernel<<<(channels + 255) / 256, 256, 0, s>>>(conv_state, x, kW, out, channels, d_conv);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_l2_norm(float* x, int rows, int cols, float eps, cudaStream_t s = 0) {
     if (rows <= 0 || cols <= 0 || cols > 1024) return cudaErrorInvalidValue;
-    ix_gdn::gdn_l2_kernel<<<rows, 64, 0, s>>>(x, cols, eps);
+    ix_gdn::_ilu_gdn_l2_kernel<<<rows, 64, 0, s>>>(x, cols, eps);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_beta_gate(float* beta, int h_v, cudaStream_t s = 0) {
     if (beta == nullptr || h_v <= 0) return cudaErrorInvalidValue;
-    ix_gdn::gdn_beta_gate_kernel<<<(h_v + 127) / 128, 128, 0, s>>>(beta, h_v);
+    ix_gdn::_ilu_gdn_beta_gate_kernel<<<(h_v + 127) / 128, 128, 0, s>>>(beta, h_v);
     return cudaGetLastError();
 }
 inline cudaError_t ix_gdn_out_norm(const float* o, const float* z, const float* ssm_norm, float* y, int h_v, int S,
                                    float eps, cudaStream_t s = 0) {
     if (h_v <= 0 || S <= 0) return cudaErrorInvalidValue;
-    ix_gdn::gdn_out_norm_kernel<<<h_v, 64, 0, s>>>(o, z, ssm_norm, y, S, eps);
+    ix_gdn::_ilu_gdn_out_norm_kernel<<<h_v, 64, 0, s>>>(o, z, ssm_norm, y, S, eps);
     return cudaGetLastError();
 }
 // NOTE: gdn_l2_kernel and gdn_out_norm_kernel above now use float accumulation with

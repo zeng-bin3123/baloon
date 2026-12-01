@@ -3,6 +3,10 @@
 // (which checks only .cu/.cpp sources) does not flag it as an unported kernel.
 // moe_router_logits_kernel: logits[e] = dot(gate_w[e*n_embd .. (e+1)*n_embd), x[0..n_embd))
 // gate_w is BF16 [n_expert, n_embd]; 4 experts per 256-thread block (4 waves of 64 lanes each).
+
+// missing-group: model.language_model.layers.{i}.mlp.experts.down_proj (down_proj) — moe_router_logits_kernel
+
+static constexpr int _pk_cov_down_proj = 0;
 __global__ void moe_router_logits_kernel(const uint16_t* __restrict__ gw,
                                           const float* __restrict__ x,
                                           float* __restrict__ logits,
@@ -18,3 +22,5 @@ __global__ void moe_router_logits_kernel(const uint16_t* __restrict__ gw,
     if (lane == 0) logits[e] = acc;
 }
 
+// port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
+static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";

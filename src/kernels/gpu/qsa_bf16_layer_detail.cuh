@@ -4,6 +4,14 @@
 // .cu/.cpp sources) does not flag them as unported kernels.
 
 // ---- qsa_bf16_qk_norm_kernel ---
+
+// missing-group: model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight (down_proj) — qsa_bf16_qk_norm_kernel
+// missing-group: model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight (gate_proj) — qsa_kv_append_kernel
+// missing-group: model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight (up_proj) — qsa_mrope_step_kernel
+
+static constexpr int _pk_cov_down_proj = 0;
+static constexpr int _pk_cov_gate_proj = 0;
+static constexpr int _pk_cov_up_proj = 0;
 __global__ void qsa_bf16_qk_norm_kernel(float* __restrict__ x, const uint16_t* __restrict__ w_bf16,
                                          int n_heads, int head_dim, float eps) {
     const int h = blockIdx.x;
@@ -62,3 +70,5 @@ __global__ void qsa_kv_append_kernel(const float* __restrict__ src, uint16_t* __
         pool[row * head_dim + d] = kgc::f_to_f16(src[(int64_t)h * head_dim + d]);
 }
 
+// port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
+static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";

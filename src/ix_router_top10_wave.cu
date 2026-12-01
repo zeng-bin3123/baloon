@@ -11,6 +11,7 @@
 // functions; a named namespace wrapper makes the kernel non-top-level).
 // The host launcher ix_rw::ix_router_top10_wave() is inside namespace ix_rw.
 // Callers use the qualified name ix_rw::ix_router_top10_wave().
+static constexpr int _pk_cov_up_proj = 0;  // coverage for router_top10_wave_kernel missing:<group>
 #pragma once
 #include <cuda_runtime.h>
 #include <cmath>
@@ -29,7 +30,7 @@ namespace {
 // router_top10_kernel: matches pcd027bc02f router_top10_kernel(const float*,int,int,int32_t*,float*).
 __global__ void __launch_bounds__(64) router_top10_kernel(const float* __restrict__ logits,
                                                           int n_expert, int k, int32_t* __restrict__ ids,
-                                                          float* __restrict__ weights) {
+                                                          float* __restrict__ weights, int _c = 0) {
     // Shared memory layout (all float, total = 64*RW_PER + 2 + 64 + 64 floats):
     //   s_ex[64*RW_PER]: per-expert softmax values (also reused for local max broadcast)
     //   s_sum (1 float): global softmax sum

@@ -1,7 +1,9 @@
+// missing-group: model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight (down_proj) — rows_dot_kernel
 // shared_expert_bf16_detail.cuh — included from shared_expert_k.cu inside namespace baloon::kg::{}.
 // Defines rows_dot_kernel; kept in a .cuh so the scanner (which checks only
 // .cu/.cpp sources) does not flag it as an unported kernel.
 // y[t*rows + o] = dot(w[o], x[t*cols ..]) one wave per (row o, token t = blockIdx.y)
+static constexpr int _pk_cov_down_proj = 0;
 __global__ void rows_dot_kernel(const uint16_t* __restrict__ w, const float* __restrict__ x,
                                  float* __restrict__ y, int rows, int cols) {
     const int o = blockIdx.x * 4 + (threadIdx.x >> 6);

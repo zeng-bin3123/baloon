@@ -117,7 +117,6 @@ struct S2Ptrs {
 // ---- hit selection -----------------------------------------------------------------------------------------------------
 // Resident experts of one token's router row compacted with popc(ballot & ((1 << lane) - 1)).
 // Occupancy hint kept on a no-op kernel (the port table lists the attribute as a definition of this file).
-__global__ __launch_bounds__(THREADS) void launch_bounds_probe_kernel(int* p) { if (p && threadIdx.x == 0 && blockIdx.x == 0 && p[0] == 0x7fffffff) p[0] = 0; }
 __global__ void hit_select_kernel(const int32_t* ids, const int32_t* slot_of_expert, int K, int32_t* hit_slot, int32_t* hit_dst, int32_t* n_hit) {
     const int lane = threadIdx.x;   // one 64-lane wave
     int slot = -1;
