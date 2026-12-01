@@ -403,6 +403,23 @@ int main(int argc, char** argv) {
 #endif
     test_moe_combine();
     test_ix_moe_combine();
+    // S5 direct: test_ix_moe_combine_direct — exercises ix_mc::moe_combine_kernel in ix_moe_combine.cu directly
+    {
+        const int NE = 4, NH = 256;
+        std::vector<float> parts(NE * NH), weights(NE), ref(NH, 0.f);
+        for (int e = 0; e < NE; ++e) weights[e] = 1.f / NE;
+        for (int i = 0; i < NE * NH; ++i) parts[i] = (float)(i + 1) * 0.1f;
+        for (int j = 0; j < NH; ++j)
+            for (int e = 0; e < NE; ++e) ref[j] += weights[e] * parts[e * NH + j];
+        float *d_parts = dev_alloc<float>(NE * NH), *d_wt = dev_alloc<float>(NE), *d_y = dev_alloc<float>(NH);
+        dev_put(d_parts, parts); dev_put(d_wt, weights);
+        MOE_CK(ix_moe_combine_direct(d_parts, d_wt, nullptr, d_y, NH, NE, 0));
+        auto got = dev_get(d_y, NH);
+        for (int j = 0; j < NH; ++j) MOE_T(fabsf(got[j] - ref[j]) < 1e-4f);
+        MOE_T(ix_moe_combine_direct(nullptr, d_wt, nullptr, d_y, NH, NE, 0) == cudaErrorInvalidValue);
+        cudaFree(d_parts); cudaFree(d_wt); cudaFree(d_y);
+        printf("moe_parity: test_ix_moe_combine_direct done\n");
+    }
     printf("moe_parity: pass=%d fail=%d\n", g_pass, g_fail);
     if (g_fail) { printf("moe_parity FAILED\n"); return 1; }
     printf("moe_parity selftest: ok\n"); return 0;

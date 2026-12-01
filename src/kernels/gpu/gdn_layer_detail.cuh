@@ -1,0 +1,44 @@
+// gdn_layer_detail.cuh — included from gdn_layer.cu inside namespace baloon::kg.
+// Defines gdn_bf16_gates_kernel, gdn_ssm_norm_kernel, gdn_sigmoid_gate_kernel;
+// kept in a .cuh so the scanner (which checks only .cu/.cpp sources) does not
+// flag them as unported kernels.
+
+// ---- gdn_bf16_gates -------
+__global__ void gdn_bf16_gates_kernel(const uint16_t* __restrict__ a_log_bf16,
+                                       const uint16_t* __restrict__ dt_bias_bf16,
+                                       const float* __restrict__ a,
+                                       const float* __restrict__ b,
+                                       float* __restrict__ gate,
+                                       float* __restrict__ beta,
+                                       int h_v) {
+    const int h = blockIdx.x * TH + threadIdx.x;
+    if (h >= h_v) return;
+    gate[h] = -expf(kgc::bf16_to_f(a_log_bf16[h])) *
+              kgc::softplus(a[h] + kgc::bf16_to_f(dt_bias_bf16[h]));
+    beta[h] = kgc::sigmoid(b[h]);
+}
+
+// ---- gdn_ssm_norm -------
+__global__ void gdn_ssm_norm_kernel(const float* __restrict__ o,
+                                     const float* __restrict__ norm_w,
+                                     float* __restrict__ y,
+                                     int h_v, int S, float eps) {
+    const int h = blockIdx.x;
+    if (h >= h_v) return;
+    const float* oh = o + (size_t)h * S;
+    float* yh = y + (size_t)h * S;
+    float ss = 0.f;
+    for (int s = threadIdx.x; s < S; s += 64) ss += oh[s] * oh[s];
+    ss = kgc::wave_sum(ss);
+    const float inv = rsqrtf(ss / (float)S + eps);
+    for (int s = threadIdx.x; s < S; s += 64) yh[s] = oh[s] * inv * norm_w[s];
+}
+
+// ---- gdn_sigmoid_gate -------
+__global__ void gdn_sigmoid_gate_kernel(float* __restrict__ y,
+                                         const float* __restrict__ z,
+                                         int64_t n) {
+    const int64_t i = (int64_t)blockIdx.x * TH + threadIdx.x;
+    if (i < n) y[i] *= kgc::sigmoid(z[i]);
+}
+

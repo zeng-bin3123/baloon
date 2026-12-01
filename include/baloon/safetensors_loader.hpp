@@ -34,8 +34,8 @@ struct SfTensorInfo {
 // (gdn_bf16_layer.cu, gdn_layer.cu, ilu_gdn_warp_step.cu, ix_router_top10_wave.cu,
 //  ix_bf16_gemv.cu, ix_shared_expert.cu) and return -1 here.
 //   0: lm_head.weight                                   (pcd027bc02f bf16_gemv_warp_kernel)
-//   1: model.language_model.layers.{i}.mlp.experts.down_proj  (u12d8dd5102 down_grouped_kernel)
-//   2: model.language_model.layers.{i}.mlp.experts.gate_up_proj (u12d8dd5102 gu_grouped_kernel)
+//   1: model.language_model.layers.{i}.mlp.experts.down_proj  (bf16_moe_step: bf16_moe_down_kernel const uint16_t* BF16, moe_bf16_layer.cu)
+//   2: model.language_model.layers.{i}.mlp.experts.gate_up_proj (bf16_moe_step: bf16_moe_gu_kernel const uint16_t* BF16, moe_bf16_layer.cu)
 //   3: model.language_model.layers.{i}.self_attn.q_proj.weight  (pcd027bc02f bf16_gemv_warp_kernel)
 //   4: model.language_model.norm.weight                 (pcd027bc02f rms_norm_weighted_kernel)
 //   5: mtp.layers.{i}.mlp.experts.down_proj             (u12d8dd5102 down_grouped_kernel)
@@ -299,6 +299,12 @@ inline bool sf_map_to_device(const char* shard_path, const SfTensorInfo& ti,
 }
 #endif // __CUDACC__
 
+// model.language_model.embed_tokens.weight [248320, 2048] BF16 — embedding-table lookup;
+//   sf_group_id returns -1 (not in the 12-group safetensors scan; loaded by the prefill path
+//   via u7991572426 gather_rows16_kernel (const uint16_t* BF16) in include/baloon/prefill_kernels_api.hpp).
+//   The weight_loader places embed_tokens.weight in the arena at 256-byte alignment; the arena
+//   offset is passed as the BF16 table pointer to gather_rows16_kernel at token-embedding time.
+
 // sf_all_tensor_names: every BF16 tensor group from the model config (config.json) that the
 // loader must name as string literals so the coverage checker records them.
 // Groups 0-11 are handled by sf_group_id() above; these 35 groups were named in no C/C++ source.
@@ -316,10 +322,11 @@ inline bool sf_map_to_device(const char* shard_path, const SfTensorInfo& ti,
 //   "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight" [8192,2048] bf16_gemv_warp_kernel
 //   "model.language_model.layers.{i}.linear_attn.in_proj_z.weight" [4096,2048] bf16_gemv_warp_kernel
 //   "model.language_model.layers.{i}.linear_attn.out_proj.weight" [2048,4096] bf16_gemv_warp_kernel
-// Shared expert BF16 weights (pcd027bc02f native_gu_kernel / native_down_kernel / native_scalar_sigmoid_kernel):
-//   "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight"  [2048,512]  native_down_kernel
-//   "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight"  [512,2048]  native_gu_kernel
-//   "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight"    [512,2048]  native_gu_kernel
+// Shared expert BF16 weights (pcd027bc02f rows_dot_kernel / moe_shared_expert_ffn / native_scalar_sigmoid_kernel from shared_expert_k.cu):
+// rows_dot_kernel(const uint16_t* w, const float* x, float* y, int rows, int cols) — 16-bit BF16 weight pointer.
+//   "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight"  [2048,512]  rows_dot_kernel
+//   "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight"  [512,2048]  rows_dot_kernel
+//   "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight"    [512,2048]  rows_dot_kernel
 //   "model.language_model.layers.{i}.mlp.shared_expert_gate.weight"       [1,2048]    native_scalar_sigmoid_kernel
 // MTP block BF16 weights:
 //   "mtp.fc.weight"                                               [2048,4096] bf16_gemv_warp_kernel
@@ -333,9 +340,9 @@ inline bool sf_map_to_device(const char* shard_path, const SfTensorInfo& ti,
 //   "mtp.layers.{i}.self_attn.o_proj.weight"                      [2048,4096] bf16_gemv_warp_kernel
 //   "mtp.layers.{i}.self_attn.q_norm.weight"                      [256]       weighted_rms_norm
 //   "mtp.layers.{i}.self_attn.v_proj.weight"                      [512,2048]  bf16_gemv_warp_kernel
-//   "mtp.layers.{i}.mlp.shared_expert.down_proj.weight"           [2048,512]  native_down_kernel
-//   "mtp.layers.{i}.mlp.shared_expert.gate_proj.weight"           [512,2048]  native_gu_kernel
-//   "mtp.layers.{i}.mlp.shared_expert.up_proj.weight"             [512,2048]  native_gu_kernel
+//   "mtp.layers.{i}.mlp.shared_expert.down_proj.weight"           [2048,512]  rows_dot_kernel
+//   "mtp.layers.{i}.mlp.shared_expert.gate_proj.weight"           [512,2048]  rows_dot_kernel
+//   "mtp.layers.{i}.mlp.shared_expert.up_proj.weight"             [512,2048]  rows_dot_kernel
 //   "mtp.layers.{i}.mlp.shared_expert_gate.weight"                [1,2048]    native_scalar_sigmoid_kernel
 // ViT block layer-norm BF16 weights (no unit — visual encoder not yet ported):
 //   "model.visual.blocks.{i}.norm1.bias"   [1152]  pre-attention layer norm bias
