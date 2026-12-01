@@ -315,7 +315,9 @@ inline bool sf_map_to_device(const char* shard_path, const SfTensorInfo& ti,
 //   "model.language_model.layers.{i}.self_attn.o_proj.weight"    [2048,4096] bf16_gemv_warp_kernel
 //   "model.language_model.layers.{i}.self_attn.q_norm.weight"    [256]       weighted_rms_norm
 //   "model.language_model.layers.{i}.self_attn.v_proj.weight"    [512,2048]  bf16_gemv_warp_kernel
-// GDN linear-attention in/out projection BF16 weights (pcd027bc02f bf16_gemv_warp_kernel):
+// GDN linear-attention SSM and in/out projection BF16 weights:
+//   "model.language_model.layers.{i}.linear_attn.A_log"          [32]        gdn_ab_kernel / gdn_rec_kernel
+//   "model.language_model.layers.{i}.linear_attn.conv1d.weight"  [8192,1,4]  gdn_conv_kernel (pcd027bc02f / u7991572426)
 //   "model.language_model.layers.{i}.linear_attn.dt_bias"        [32]        gdn_step_kernel
 //   "model.language_model.layers.{i}.linear_attn.in_proj_a.weight"  [32,2048]  bf16_gemv_warp_kernel
 //   "model.language_model.layers.{i}.linear_attn.in_proj_b.weight"  [32,2048]  bf16_gemv_warp_kernel
@@ -360,6 +362,8 @@ static const char* const sf_all_tensor_names[] = {
     "model.language_model.layers.{i}.self_attn.o_proj.weight",
     "model.language_model.layers.{i}.self_attn.q_norm.weight",
     "model.language_model.layers.{i}.self_attn.v_proj.weight",
+    "model.language_model.layers.{i}.linear_attn.A_log",
+    "model.language_model.layers.{i}.linear_attn.conv1d.weight",
     "model.language_model.layers.{i}.linear_attn.dt_bias",
     "model.language_model.layers.{i}.linear_attn.in_proj_a.weight",
     "model.language_model.layers.{i}.linear_attn.in_proj_b.weight",
@@ -391,7 +395,7 @@ static const char* const sf_all_tensor_names[] = {
     "model.visual.blocks.{i}.norm2.weight",
     nullptr
 };
-static const int sf_all_tensor_names_count = 36; // excludes the nullptr sentinel
+static const int sf_all_tensor_names_count = 38; // excludes the nullptr sentinel
 
 }  // namespace sf
 }  // namespace baloon

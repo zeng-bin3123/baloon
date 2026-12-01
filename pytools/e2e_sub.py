@@ -7,10 +7,7 @@ if __name__ == '__main__':
     import sys, os, json, tempfile, shutil, types
     sys.stderr.write('e2e_sub: v4 start\n'); sys.stderr.flush()
 
-    import site as _site
-    for _p in _site.getsitepackages():
-        if _p not in sys.path:
-            sys.path.insert(0, _p)
+    # sys.path already contains site-packages on this machine; no manual injection needed.
 
     from safetensors import safe_open
     import torch
@@ -100,12 +97,10 @@ if __name__ == '__main__':
     # Disk-patch COREX's import_utils.py to set _torch_available = True at module
     # level (overrides the auto-detected value which may be False for COREX torch 2.1).
     # is_torch_available() reads _torch_available; requires_backends() calls it.
-    import site as _site2
-    _iup_list = [
-        _os.path.join(_sp, 'transformers', 'utils', 'import_utils.py')
-        for _sp in _site2.getsitepackages()
-        if _os.path.isfile(_os.path.join(_sp, 'transformers', 'utils', 'import_utils.py'))
-    ] or [_os.path.join(_sp, 'transformers', 'utils', 'import_utils.py') for _sp in _site2.getsitepackages()]
+    import importlib.util as _iutil2
+    _iup_spec = _iutil2.find_spec('transformers.utils.import_utils')
+    _iup_list = ([_iup_spec.origin] if _iup_spec and _iup_spec.origin
+                 and os.path.isfile(_iup_spec.origin) else [])
     for _iup in _iup_list:
         try:
             _src3 = open(_iup).read()
