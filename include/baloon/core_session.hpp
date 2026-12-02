@@ -106,5 +106,38 @@ uint64_t session_dump_layer_offset(uint64_t layer, uint64_t hc, uint64_t n_embd)
 // session_dump_valid: true when layer l's slot fits within the dump buffer for the given n_layers.
 bool session_dump_valid(uint64_t layer, uint64_t n_layers, uint64_t hc, uint64_t n_embd);
 
+// ADD-ONLY: token-graph capture and replay helpers (40-layer model: 42 nodes = 1 embed + 40 layers + 1 head).
+bool session_captured(const Session& s);    // true when the token graph is captured and ready to replay
+int  session_node_count(const Session& s);  // node count in the token graph (0 when not captured)
+
+// ADD-ONLY: dump-buffer layout helpers (slot 0 = embed, slot l+1 = layer l's output).
+void session_dump_slot_range(uint64_t slot, uint64_t hc, uint64_t n_embd,
+                              uint64_t* start, uint64_t* end); // [start,end) float range for dump slot
+uint64_t session_dump_total_bytes(uint64_t n_layers, uint64_t hc, uint64_t n_embd); // buffer size in bytes
+
+// ADD-ONLY: stage-prefix timing difference helpers.
+int64_t session_replay_stage_min_ns(Session& s, int k, int reps); // min prefix-k time over reps runs; -1 on error
+int64_t session_stage_total_ns(Session& s);                        // sum of all stage times; -1 when uncaptured
+
+// ADD-ONLY: per-layer GDN/QSA state index helpers (30 GDN slots, 10 QSA slots for the 40-layer model).
+int session_layer_index(int layer, bool* is_qsa);                              // kind-specific slot index; sets *is_qsa
+bool session_model_slot_check(int n_layers, int expected_gdn, int expected_qsa); // true when counts match
+
+// ADD-ONLY: session arena sizing and carving helpers.
+int session_carved_regions(const Session& s);   // number of non-zero-size carved region slots
+bool session_arena_check(const Session& s);     // true when arena is non-empty and every live region fits
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: declarations for session arena helpers (implementations in session.cpp).
+// Sentence: session_carved_regions counts how many of the kSessionRegions slots are live (size > 0).
+int session_carved_regions(const Session& s);
+// Sentence: session_arena_check returns true when every live region fits inside the arena buffer.
+bool session_arena_check(const Session& s);
+
 }  // namespace core
 }  // namespace baloon

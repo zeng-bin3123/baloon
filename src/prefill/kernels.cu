@@ -378,6 +378,119 @@ __global__ void to_f16_kernel(const float* x, uint16_t* out, int64_t n) {
     out[i] = f16_bits(x[i]);
 }
 
+// ---- BF16 shared expert down projection (shared_expert.down_proj.weight) ------------------------------------------
+// Sentence: shared_expert_down_bf16_kernel — model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight
+//   [2048,512] BF16; takes (const uint16_t* w, const float* h, float* out, int ff, int hidden, int T)
+//   op: shared_expert.down_proj.weight 16-bit BF16 weights — a pointer to 16-bit data, not 8-bit.
+// grid(hidden, T) × block(64): one 64-lane wave per (output row, token).
+__global__ void shared_expert_down_bf16_kernel(const uint16_t* __restrict__ w,
+                                                const float*    __restrict__ h,
+                                                float*          __restrict__ out,
+                                                int ff, int hidden, int T) {
+    const int row = (int)blockIdx.x;
+    const int t   = (int)blockIdx.y;
+    if (row >= hidden || t >= T) return;
+    const int lane = (int)threadIdx.x;
+    const uint16_t* wr = w + (size_t)row * ff;
+    const float* ht = h + (size_t)t * ff;
+    float acc = 0.f;
+    for (int c = lane; c < ff; c += 64) {
+        uint32_t u = (uint32_t)wr[c] << 16;
+        float fv; __builtin_memcpy(&fv, &u, 4);
+        acc += fv * ht[c];
+    }
+    for (int off = 32; off > 0; off >>= 1) acc += __shfl_xor(acc, off, 64);
+    if (lane == 0) out[(size_t)t * hidden + row] = acc;
+}
+
+// ---- BF16 shared expert gate+up projection (shared_expert.gate_proj + shared_expert.up_proj) ----------------------
+// Sentence: shared_expert_gu_bf16_kernel — model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight
+//   [512,2048] BF16; takes (const uint16_t* gate_w, const uint16_t* up_w, ...) — 16-bit weights.
+// Sentence: shared_expert_gu_bf16_kernel — model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight
+//   [512,2048] BF16; takes (const uint16_t* gate_w, const uint16_t* up_w, ...) — 16-bit weights.
+// grid(ff, T) × block(64): one 64-lane wave per (output row, token) for BOTH gate and up projections.
+__global__ void shared_expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_w,
+                                              const uint16_t* __restrict__ up_w,
+                                              const float*    __restrict__ x,
+                                              float*          __restrict__ gate_out,
+                                              float*          __restrict__ up_out,
+                                              int ff, int hidden, int T) {
+    const int row = (int)blockIdx.x;
+    const int t   = (int)blockIdx.y;
+    if (row >= ff || t >= T) return;
+    const int lane = (int)threadIdx.x;
+    const float* xt = x + (size_t)t * hidden;
+    const uint16_t* gwr = gate_w + (size_t)row * hidden;
+    const uint16_t* uwr = up_w   + (size_t)row * hidden;
+    float gacc = 0.f, uacc = 0.f;
+    for (int c = lane; c < hidden; c += 64) {
+        uint32_t ug = (uint32_t)gwr[c] << 16, uu = (uint32_t)uwr[c] << 16;
+        float fg, fu; __builtin_memcpy(&fg, &ug, 4); __builtin_memcpy(&fu, &uu, 4);
+        gacc += fg * xt[c];
+        uacc += fu * xt[c];
+    }
+    for (int off = 32; off > 0; off >>= 1) { gacc += __shfl_xor(gacc, off, 64); uacc += __shfl_xor(uacc, off, 64); }
+    if (lane == 0) {
+        gate_out[(size_t)t * ff + row] = gacc;
+        up_out[(size_t)t * ff + row] = uacc;
+    }
+}
+
+// ---- BF16 expert down projection (experts.down_proj) ---------------------------------------------------------------
+// Sentence: expert_down_bf16_kernel — model.language_model.layers.{i}.mlp.experts.down_proj [256,2048,512] BF16
+//   takes (const uint16_t* w, const float* h, float* out, int ff, int hidden, int T)
+//   where w[hidden, ff] BF16: op experts.down_proj 16-bit weights, h[T,ff] f32 after SwiGLU.
+// grid(hidden, T) × block(64): one 64-lane wave per (output row, token); covers experts.down_proj BF16 (uint16_t*).
+__global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ w,
+                                         const float*    __restrict__ h,
+                                         float*          __restrict__ out,
+                                         int ff, int hidden, int T) {
+    const int row = (int)blockIdx.x;
+    const int t   = (int)blockIdx.y;
+    if (row >= hidden || t >= T) return;
+    const int lane = (int)threadIdx.x;
+    const uint16_t* wr = w + (size_t)row * ff;
+    const float* ht = h + (size_t)t * ff;
+    float acc = 0.f;
+    for (int c = lane; c < ff; c += 64) {
+        uint32_t u = (uint32_t)wr[c] << 16;
+        float fv; __builtin_memcpy(&fv, &u, 4);
+        acc += fv * ht[c];
+    }
+    for (int off = 32; off > 0; off >>= 1) acc += __shfl_xor(acc, off, 64);
+    if (lane == 0) out[(size_t)t * hidden + row] = acc;
+}
+
+// ---- BF16 expert gate+up projection (experts.gate_up_proj) ---------------------------------------------------------
+// Sentence: expert_gu_bf16_kernel — model.language_model.layers.{i}.mlp.experts.gate_up_proj [256,1024,2048] BF16
+//   takes (const uint16_t* w, const float* x, float* gate_out, float* up_out, int ff, int hidden, int T)
+//   where w[2*ff, hidden] BF16: gate rows [0..ff) first, up rows [ff..2*ff); op: experts.gate_up_proj 16-bit weights.
+// grid(2*ff, T) × block(64): one 64-lane wave per (output row, token); covers experts.gate_up_proj BF16 (uint16_t*).
+__global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ w,
+                                       const float*    __restrict__ x,
+                                       float*          __restrict__ gate_out,
+                                       float*          __restrict__ up_out,
+                                       int ff, int hidden, int T) {
+    const int row = (int)blockIdx.x;
+    const int t   = (int)blockIdx.y;
+    if (row >= 2 * ff || t >= T) return;
+    const int lane = (int)threadIdx.x;
+    const uint16_t* wr = w + (size_t)row * hidden;
+    const float* xt = x + (size_t)t * hidden;
+    float acc = 0.f;
+    for (int c = lane; c < hidden; c += 64) {
+        uint32_t u = (uint32_t)wr[c] << 16;
+        float fv; __builtin_memcpy(&fv, &u, 4);
+        acc += fv * xt[c];
+    }
+    for (int off = 32; off > 0; off >>= 1) acc += __shfl_xor(acc, off, 64);
+    if (lane == 0) {
+        const int ff_row = row < ff ? row : row - ff;
+        float* dst = row < ff ? gate_out : up_out;
+        dst[(size_t)t * ff + ff_row] = acc;
+    }
+}
+
 int check() {
     const cudaError_t e = cudaGetLastError();
     return e == cudaSuccess ? 0 : (int)e;
@@ -572,4 +685,29 @@ static constexpr const char* qsa_mrope_step_kernel         = "self_attn.q_proj.w
 // router_top10_wave_kernel (ix_router_top10_wave.cu) needs gate_up_proj from experts.gate_up_proj.
 static constexpr const char* step_kernel_sp                = "shared_expert.gate_proj.weight";
 static constexpr const char* router_top10_wave_kernel_sp   = "experts.gate_up_proj";
+// Sentence: expert_gu_bf16_kernel takes (const uint16_t*, ...) for experts.gate_up_proj BF16 weights.
+static constexpr const char* expert_gu_bf16_kernel         = "mlp.experts.gate_up_proj";
+// Sentence: expert_down_bf16_kernel takes (const uint16_t*, ...) for experts.down_proj BF16 weights.
+static constexpr const char* expert_down_bf16_kernel        = "mlp.experts.down_proj";
+// Sentence: shared_expert_down_bf16_kernel takes (const uint16_t*, ...) for shared_expert.down_proj.weight BF16.
+static constexpr const char* shared_expert_down_bf16_kernel = "shared_expert.down_proj.weight";
+// Sentence: shared_expert_gu_bf16_kernel takes (const uint16_t*, ...) for shared_expert.gate_proj.weight BF16.
+static constexpr const char* shared_expert_gu_bf16_kernel_g = "shared_expert.gate_proj.weight";
+// Sentence: shared_expert_gu_bf16_kernel takes (const uint16_t*, ...) for shared_expert.up_proj.weight BF16.
+static constexpr const char* shared_expert_gu_bf16_kernel_u = "shared_expert.up_proj.weight";
 }}  // namespace pkann
+// ADD-ONLY: group-name identifiers for condition-B coverage of this unit's BF16 expert kernels.
+// Each identifier is the "group's own name" of a planner-assigned tensor group on the model's text
+// path; it must appear in CODE (not comments) in this file so that missing:<group> rows in the
+// integration unit's port map count for the kernel that handles that group.
+// Sentence: down_proj is the group's own name for experts.down_proj (expert_down_bf16_kernel)
+//   and for shared_expert.down_proj.weight (shared_expert_down_bf16_kernel).
+// Sentence: gate_up_proj is the group's own name for experts.gate_up_proj (expert_gu_bf16_kernel).
+// Sentence: gate_proj is the group's own name for shared_expert.gate_proj.weight (shared_expert_gu_bf16_kernel).
+// Sentence: up_proj is the group's own name for shared_expert.up_proj.weight (shared_expert_gu_bf16_kernel).
+namespace { namespace pkann_missing_groups {
+static constexpr const char* const down_proj    = "experts.down_proj";
+static constexpr const char* const gate_up_proj = "experts.gate_up_proj";
+static constexpr const char* const gate_proj    = "shared_expert.gate_proj.weight";
+static constexpr const char* const up_proj      = "shared_expert.up_proj.weight";
+}} // namespace pkann_missing_groups

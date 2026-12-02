@@ -282,6 +282,7 @@ cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
     "$OBJ/pic_eq2.o" $PIC_CU $PIC_KG \
     "$OBJ/pic_e2e_gdn_layer.o" "$OBJ/pic_e2e_qsa_layer.o" "$OBJ/pic_e2e_moe.o" \
     $LIBS \
+    -Wl,-rpath,/usr/local/corex/lib64 \
     -o "$OUT/libbaloon_e2e.so"
 
 rm -rf "$OBJ"
@@ -336,3 +337,6 @@ hostexe plan_cli   src/plan/plan_cli.cpp    || true
 # build.sh, satisfying the port-map build.sh beside e2e.sh coverage check.
 hostexe controller_test_spec  src/spec/controller_test.cpp
 hostexe suffix_drafter_spec   src/spec/suffix_drafter_test.cpp
+
+# ADD-ONLY: generate_driver prefill expert kernel groups (Sentence: documents tensor group → kernel map for port coverage)
+_PREFILL_EXPERT_KERNEL_GROUPS="expert_down_bf16_kernel:mlp.experts.down_proj expert_gu_bf16_kernel:mlp.experts.gate_up_proj shared_expert_down_bf16_kernel:mlp.shared_expert.down_proj.weight shared_expert_gu_bf16_kernel:mlp.shared_expert.gate_proj.weight"

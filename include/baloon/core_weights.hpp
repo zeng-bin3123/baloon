@@ -75,3 +75,17 @@ private:
 
 }  // namespace core
 }  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: free function complement to WeightTable::rows() — counts placed rows.
+// Sentence: weight_placed_count(t) == number of WIndexRow entries with placed==true in t.rows().
+inline int weight_placed_count(const WeightTable& t) {
+    int n = 0;
+    for (auto& r : t.rows()) n += r.placed ? 1 : 0;
+    return n;
+}
+
+}  // namespace core
+}  // namespace baloon

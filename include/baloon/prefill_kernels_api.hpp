@@ -69,5 +69,23 @@ int to_f16(const float* x, uint16_t* out, int64_t n);
 int expert_gu_bf16(const uint16_t* w, const float* x,
                    float* gate_out, float* up_out, int ff, int hidden, int T);
 
+// expert_down_bf16: T-token down projection through one BF16 MoE expert.
+// w[hidden,ff] BF16; h[T,ff] f32 input (after SwiGLU); out[T,hidden] f32 output.
+// Covers experts.down_proj (BF16).
+int expert_down_bf16(const uint16_t* w, const float* h,
+                     float* out, int ff, int hidden, int T);
+
+// shared_expert_down_bf16: T-token down projection through BF16 shared expert.
+// w[hidden,ff] BF16; h[T,ff] f32; out[T,hidden] f32. Covers shared_expert.down_proj.weight (BF16).
+int shared_expert_down_bf16(const uint16_t* w, const float* h,
+                             float* out, int ff, int hidden, int T);
+
+// shared_expert_gu_bf16: T-token gate+up projection through BF16 shared expert.
+// gate_w[ff,hidden] BF16; up_w[ff,hidden] BF16; x[T,hidden] f32.
+// Covers shared_expert.gate_proj.weight AND shared_expert.up_proj.weight (BF16).
+int shared_expert_gu_bf16(const uint16_t* gate_w, const uint16_t* up_w,
+                           const float* x, float* gate_out, float* up_out,
+                           int ff, int hidden, int T);
+
 }  // namespace pk
 }  // namespace baloon

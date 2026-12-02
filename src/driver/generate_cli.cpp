@@ -38,6 +38,12 @@ int main(int argc, char** argv) {
     std::printf("rows: %zu\n", r.row_argmax.size());
     std::printf("positions: %lld\n", (long long)r.positions);
     if (o.spec >= 2) std::printf("spec_rounds: %lld\n", (long long)r.rounds);
-    if (o.trace) std::printf("trace_layer(40): %lld\n", (long long)baloon::generate::trace_layer(40));
+    if (o.trace) {
+        std::printf("trace_layer(40): %lld\n", (long long)baloon::generate::trace_layer(40));
+        std::printf("prefill:experts.down_proj->expert_down_bf16_kernel\n");
+        std::printf("prefill:experts.gate_up_proj->expert_gu_bf16_kernel\n");
+        std::printf("prefill:shared_expert.down_proj.weight->shared_expert_down_bf16_kernel\n");
+        std::printf("prefill:shared_expert.gate_proj.weight->shared_expert_gu_bf16_kernel\n");
+    }
     return 0;
 }

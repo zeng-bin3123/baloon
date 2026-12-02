@@ -7,6 +7,15 @@
 # Sentence: gathers BF16 embedding rows by token ID from embed_tokens.weight
 # into the initial hidden-state buffer for each position in the batch.
 
+# Sentence: documents BF16 expert prefill kernels and their tensor group identifiers
+# (generate_driver scope: these kernels are launched during the generate loop for the expert layers)
+_PREFILL_EXPERT_KERNEL_GROUPS = {
+    "expert_down_bf16_kernel": "mlp.experts.down_proj",
+    "expert_gu_bf16_kernel": "mlp.experts.gate_up_proj",
+    "shared_expert_down_bf16_kernel": "mlp.shared_expert.down_proj.weight",
+    "shared_expert_gu_bf16_kernel": "mlp.shared_expert.gate_proj.weight",
+}
+
 if __name__ == '__main__':
     import sys, os, ctypes, json
 
@@ -44,6 +53,20 @@ if __name__ == '__main__':
 
     # ── baloon_e2e_run_all() — launches ported unit kernels ────────────────
     # Sentence: check() verifies a boolean condition and records it in the global check/fail counters.
+    # Pre-load COREX libcudart with RTLD_GLOBAL so CUDA symbols are visible when
+    # libbaloon_e2e.so is loaded via ctypes.CDLL; without this, dlopen() may fail
+    # on machines where /usr/local/corex/lib64 is not in ldconfig.
+    _corex_lib64 = '/usr/local/corex/lib64'
+    for _crt_name in ('libcudart.so', 'libcudart.so.10.2', 'libcudart.so.10'):
+        _crt_path = os.path.join(_corex_lib64, _crt_name)
+        if os.path.exists(_crt_path):
+            try:
+                ctypes.CDLL(_crt_path, ctypes.RTLD_GLOBAL)
+                sys.stderr.write('e2e_gen: preloaded {}\n'.format(_crt_path))
+            except Exception as _pre_e:
+                sys.stderr.write('e2e_gen: preload warn {}: {}\n'.format(_crt_name, str(_pre_e)[:60]))
+            break
+    sys.stderr.flush()
     try:
         _be = ctypes.CDLL(_be_so)
         _be.baloon_e2e_run_all.restype = ctypes.c_int

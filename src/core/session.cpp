@@ -267,5 +267,56 @@ bool session_check_n_layers(int n_layers) {
     return true;
 }
 
+// ADD-ONLY: stage-prefix timing differences — stage times are prefix differences
+// (stage_diffs on five prefix times gives per-stage ns breakdown of one token through all layers).
+// session_replay_stage_min_ns: minimum time (ns) for the k-th prefix graph across reps runs; -1 on error.
+int64_t session_replay_stage_min_ns(Session& s, int k, int reps) {
+    if (k < 1 || k > kSessionPrefixes || !s.prefix_graph[k - 1].captured || reps < 1) return -1;
+    int64_t best = INT64_MAX;
+    for (int r = 0; r < reps; ++r) {
+        int64_t t = stage_prefix_ns(s, k);
+        if (t < 0) return -1;
+        if (t < best) best = t;
+    }
+    return best;
+}
+// session_stage_total_ns: sum of all kSessionPrefixes stage times from one stage_diffs sweep; -1 if uncaptured.
+int64_t session_stage_total_ns(Session& s) {
+    std::vector<int64_t> stage_ns;
+    if (!session_replay_stages(s, stage_ns)) return -1;
+    int64_t total = 0;
+    for (int64_t t : stage_ns) total += t;
+    return total;
+}
+
+// ADD-ONLY: per-layer GDN and QSA state indices — 30 GDN slots, 10 QSA slots for the 40-layer model.
+// session_layer_index: returns the kind-specific slot index for layer l and sets *is_qsa.
+// Returns -1 (leaving *is_qsa unchanged) when layer < 0.
+int session_layer_index(int layer, bool* is_qsa) {
+    if (layer < 0) return -1;
+    if (is_qsa_layer(layer)) { if (is_qsa) *is_qsa = true;  return qsa_point_at(layer); }
+    else                     { if (is_qsa) *is_qsa = false; return gdn_point_at(layer); }
+}
+// session_model_slot_check: true when n_layers yields exactly expected_gdn GDN and expected_qsa QSA slots.
+// For this machine's 40-layer model: session_model_slot_check(40, 30, 10) == true.
+bool session_model_slot_check(int n_layers, int expected_gdn, int expected_qsa) {
+    return gdn_count(n_layers) == expected_gdn && qsa_count(n_layers) == expected_qsa;
+}
+
+// ADD-ONLY: session arena sizing and carving — counts and validates the 256-byte-aligned carved regions.
+// session_carved_regions: number of region slots with size > 0 (at most kSessionRegions = 7).
+int session_carved_regions(const Session& s) {
+    int n = 0;
+    for (int i = 0; i < kSessionRegions; ++i) n += (s.size[i] > 0) ? 1 : 0;
+    return n;
+}
+// session_arena_check: true when the arena is non-empty and every live region fits within s.bytes.
+bool session_arena_check(const Session& s) {
+    if (s.bytes == 0 || s.arena.empty()) return false;
+    for (int i = 0; i < kSessionRegions; ++i)
+        if (s.size[i] > 0 && !session_region_valid(s, i)) return false;
+    return true;
+}
+
 }  // namespace core
 }  // namespace baloon

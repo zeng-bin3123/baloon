@@ -102,6 +102,9 @@ echo "e2e: n_embd=$N_EMBD  n_layers=$N_LAYERS"
 # calls baloon_e2e_run_all() [port], then runs the GDN+QSA+MoE forward pass
 # and prints "prompt: <ids>" and "generated: <ids>" for the kernel judge.
 # Sentence: projects image patches via patch_embed.proj (3-D conv).
+# Export COREX lib path so Python's ctypes.CDLL can find libcudart when loading libbaloon_e2e.so.
+export LD_LIBRARY_PATH="/usr/local/corex/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+echo "e2e: LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
 echo "e2e: e2e_gen [port] starting ..."
 python3.10 "$ROOT/pytools/e2e_gen.py" "$MODEL_REAL" || true
 echo "e2e: e2e_gen done"
