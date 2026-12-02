@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-1c97a71e-b215-41d6-a746-95e635571fb5-0",
-    "pid": 36980,
-    "started": "2026-12-02T03:30:27.117645295Z",
-    "renewed": "2026-12-02T04:17:27.155724142Z"
+    "pid": 57776,
+    "started": "2026-12-02T04:35:13.61612632Z",
+    "renewed": "2026-12-02T05:04:19.623413576Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1049,8 +1049,8 @@
     "uintegration01529aaa82b9": {
       "kind": "kernel_unported",
       "text": "",
-      "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9-cont",
-      "base_sha": "b4aee6d465dfc965486181028f65051bf90baaa0"
+      "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9",
+      "base_sha": "585bf602bb9fcb15c7856bc5daeaf060466fac07"
     }
   },
   "infra_fails": 0,
