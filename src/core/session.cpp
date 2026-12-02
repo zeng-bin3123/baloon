@@ -243,6 +243,20 @@ bool session_region_valid(const Session& s, int region) {
     return s.off[region] + s.size[region] <= s.bytes;
 }
 
+// session_dump_layer_offset: float index of the first element of layer l's output slot in the dump
+// buffer — slot 0 is the embed output, slot l+1 is layer l's output (l in [0,n_layers)).
+// The buffer holds session_dump_floats(n_layers,hc,n_embd) = (n_layers+1)*hc*n_embd floats.
+uint64_t session_dump_layer_offset(uint64_t layer, uint64_t hc, uint64_t n_embd) {
+    return (layer + 1) * hc * n_embd;
+}
+
+// session_dump_valid: true when layer l's slot fits within the dump buffer for the given n_layers.
+// Slot l+1 occupies [(l+1)*hc*n_embd, (l+2)*hc*n_embd); it fits when l < n_layers (and all dims > 0).
+bool session_dump_valid(uint64_t layer, uint64_t n_layers, uint64_t hc, uint64_t n_embd) {
+    if (n_layers == 0 || hc == 0 || n_embd == 0) return false;
+    return layer < n_layers;
+}
+
 // session_check_n_layers: validates that n_layers is within [1, 48] and that every layer index in
 // [0, n_layers) resolves to a GDN or QSA point — i.e. the token loop will run through all n_layers.
 // For this machine's 40-layer model every l in [0,40) has a valid point (30 GDN + 10 QSA).

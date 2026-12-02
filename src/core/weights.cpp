@@ -40,6 +40,7 @@ static void set_err(std::string* e, const std::string& m) { if (e) *e = m; }
 }  // namespace weights_impl
 using namespace weights_impl;
 
+// Sentence: parses each index.txt line into a named WIndexRow with source byte range, destination size, quantization plane sizes (codes/scales/offset), and the fp16 scale flag.
 bool parse_index(const std::string& text, std::vector<WIndexRow>& rows, std::string* err) {
     rows.clear();
     std::istringstream in(text);
@@ -64,6 +65,7 @@ bool parse_index(const std::string& text, std::vector<WIndexRow>& rows, std::str
     return true;
 }
 
+// Sentence: splits each tensor row plane by plane into segments — codes, scales (copied or fp16-widened to f32), and offset — checking that the segment byte totals match the index src_bytes and dst_bytes.
 bool plan_segments(const WIndexRow& r, std::vector<WSeg>& segs) {
     segs.clear();
     const bool quantized = r.codes != 0 || r.scales != 0 || r.offset != 0;
@@ -177,6 +179,7 @@ bool WeightTable::load_from(const std::string& index_text, const WReader& read, 
     return true;
 }
 
+// Sentence: opens dir/index.txt and dir/weights.bin, reads all BF16 dense weights into the arena via load_from, closing both files whether or not the load succeeds.
 bool WeightTable::load(const std::string& dir, uint8_t* arena, uint64_t arena_bytes, const std::set<std::string>& skip,
                        std::string* err) {
     std::FILE* fi = std::fopen(file_name(dir, "index.txt").c_str(), "rb");

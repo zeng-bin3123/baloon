@@ -383,6 +383,114 @@ static void test_ix_moe_combine() {
     printf("moe_parity: test_ix_moe_combine done\n");
 }
 
+// S6: test_bf16_moe_step — exercises bf16_moe_gu_kernel, bf16_moe_swiglu_kernel,
+// bf16_moe_down_kernel, bf16_moe_weighted_sum_kernel from moe_bf16_layer.cu.
+// Sentence: test_bf16_moe_step verifies bf16_moe_step (gu+swiglu+down+weighted-sum) on a small
+//   synthetic BF16 expert weight block: out[j] = sum_e(w[e]*down_e(silu(gate_e(x))*up_e(x)))[j].
+static void test_bf16_moe_step() {
+    const int NE = 4, NH = 32, NF = 8, K = 2;
+    // Build BF16 gu_all[NE, 2*NF, NH] and down_all[NE, NH, NF]
+    std::vector<uint16_t> gu(NE * 2 * NF * NH), dn(NE * NH * NF);
+    std::vector<float> x(NH), top_w(K), ref_out(NH, 0.f);
+    std::vector<int32_t> top_ids = {0, 1};
+    for (int i = 0; i < NH; ++i) x[i] = 0.1f * (i % 7 + 1);
+    top_w[0] = 0.6f; top_w[1] = 0.4f;
+    for (int i = 0; i < NE * 2 * NF * NH; ++i) gu[i] = f32_to_bf16(0.05f * ((i % 11) - 5));
+    for (int i = 0; i < NE * NH * NF; ++i)   dn[i] = f32_to_bf16(0.05f * ((i %  7) - 3));
+    // Host reference
+    for (int s = 0; s < K; ++s) {
+        int eid = top_ids[s];
+        std::vector<float> gu_out(2 * NF, 0.f);
+        for (int r = 0; r < 2 * NF; ++r)
+            for (int c = 0; c < NH; ++c)
+                gu_out[r] += bf16_to_f32(gu[(size_t)eid*(2*NF)*NH + r*NH + c]) * x[c];
+        std::vector<float> h(NF);
+        for (int j = 0; j < NF; ++j) h[j] = siluf(gu_out[j]) * gu_out[NF + j];
+        for (int j = 0; j < NH; ++j) {
+            float acc = 0.f;
+            for (int c = 0; c < NF; ++c)
+                acc += bf16_to_f32(dn[(size_t)eid*NH*NF + j*NF + c]) * h[c];
+            ref_out[j] += top_w[s] * acc;
+        }
+    }
+    uint16_t *d_gu = dev_alloc<uint16_t>(NE*2*NF*NH), *d_dn = dev_alloc<uint16_t>(NE*NH*NF);
+    float *d_x = dev_alloc<float>(NH), *d_out = dev_alloc<float>(NH);
+    int32_t *d_ids = dev_alloc<int32_t>(K); float *d_w = dev_alloc<float>(K);
+    dev_put(d_gu, gu); dev_put(d_dn, dn); dev_put(d_x, x);
+    dev_put(d_ids, std::vector<int32_t>(top_ids));
+    dev_put(d_w, top_w);
+    MOE_CK(cudaMemset(d_out, 0, NH * sizeof(float)));
+    size_t sc = baloon::kg::bf16_moe_scratch_bytes(NF, NH, K);
+    void* d_sc = nullptr; MOE_CK(cudaMalloc(&d_sc, sc));
+    MOE_CK(baloon::kg::bf16_moe_step(d_gu, d_dn, d_x, d_ids, d_w, d_out, NF, NH, K, d_sc, 0));
+    auto got = dev_get(d_out, NH);
+    for (int j = 0; j < NH; ++j) MOE_T(fabsf(got[j] - ref_out[j]) < 1e-2f);
+    MOE_T(baloon::kg::bf16_moe_step(nullptr, d_dn, d_x, d_ids, d_w, d_out, NF, NH, K, d_sc, 0)
+          == cudaErrorInvalidValue);
+    cudaFree(d_gu); cudaFree(d_dn); cudaFree(d_x); cudaFree(d_out);
+    cudaFree(d_ids); cudaFree(d_w); cudaFree(d_sc);
+    printf("moe_parity: test_bf16_moe_step done\n");
+}
+
+// S6: test_bf16_moe_step — exercises bf16_moe_gu_kernel / bf16_moe_swiglu_kernel /
+// bf16_moe_down_kernel / bf16_moe_weighted_sum_kernel from moe_bf16_layer.cu.
+// Sentence: bf16_moe_step combines gu+swiglu+down+weighted-sum into a single call that
+// dispatches the full MoE FFN for the k selected BF16 experts and returns the weighted sum.
+static void test_bf16_moe_step_b() {
+    const int NE = 4, NH = 32, FF = 16, K = 2;
+    // BF16 weight matrices: gu_all[NE, 2*FF, NH], down_all[NE, NH, FF]
+    std::vector<uint16_t> gu_all((size_t)NE * 2 * FF * NH), down_all((size_t)NE * NH * FF);
+    std::vector<float> x(NH), top_w(K);
+    std::vector<int32_t> top_ids(K);
+    for (int i = 0; i < NE * 2 * FF * NH; ++i) gu_all[i]   = f32_to_bf16(0.05f * ((i % 11) - 5));
+    for (int i = 0; i < NE * NH * FF;     ++i) down_all[i] = f32_to_bf16(0.04f * ((i % 9) - 4));
+    for (int i = 0; i < NH; ++i) x[i] = 0.3f * ((i % 7) - 3);
+    top_ids[0] = 1; top_ids[1] = 3;
+    top_w[0] = 0.6f; top_w[1] = 0.4f;
+
+    // CPU reference: for each selected expert e = top_ids[sel]
+    std::vector<float> ref(NH, 0.f);
+    for (int sel = 0; sel < K; ++sel) {
+        int eid = top_ids[sel];
+        // gate+up projections: gu[row] = sum_j bf16(gu_all[eid,row,j]) * x[j]
+        std::vector<float> gu(2 * FF, 0.f);
+        for (int row = 0; row < 2 * FF; ++row)
+            for (int j = 0; j < NH; ++j)
+                gu[row] += bf16_to_f32(gu_all[(size_t)eid * 2 * FF * NH + row * NH + j]) * x[j];
+        // SwiGLU: h[j] = silu(gu[j]) * gu[FF+j]
+        std::vector<float> h(FF);
+        for (int j = 0; j < FF; ++j) h[j] = siluf(gu[j]) * gu[FF + j];
+        // down projection: out_e[row] = sum_j bf16(down_all[eid,row,j]) * h[j]
+        std::vector<float> out_e(NH, 0.f);
+        for (int row = 0; row < NH; ++row)
+            for (int j = 0; j < FF; ++j)
+                out_e[row] += bf16_to_f32(down_all[(size_t)eid * NH * FF + row * FF + j]) * h[j];
+        // weighted accumulate
+        for (int j = 0; j < NH; ++j) ref[j] += top_w[sel] * out_e[j];
+    }
+
+    // GPU run
+    uint16_t* d_gu   = dev_alloc<uint16_t>((size_t)NE * 2 * FF * NH);
+    uint16_t* d_down = dev_alloc<uint16_t>((size_t)NE * NH * FF);
+    float*    d_x    = dev_alloc<float>(NH);
+    int32_t*  d_ids  = dev_alloc<int32_t>(K);
+    float*    d_w    = dev_alloc<float>(K);
+    float*    d_out  = dev_alloc<float>(NH);
+    dev_put(d_gu, gu_all); dev_put(d_down, down_all); dev_put(d_x, x);
+    dev_put(d_ids, top_ids); dev_put(d_w, top_w);
+    std::vector<float> zeros(NH, 0.f); dev_put(d_out, zeros);
+    size_t sc = baloon::kg::bf16_moe_scratch_bytes(FF, NH, K);
+    void* d_sc = nullptr; MOE_CK(cudaMalloc(&d_sc, sc));
+    MOE_CK(baloon::kg::bf16_moe_step(d_gu, d_down, d_x, d_ids, d_w, d_out, FF, NH, K, d_sc));
+    auto got = dev_get(d_out, NH);
+    for (int j = 0; j < NH; ++j) MOE_T(fabsf(got[j] - ref[j]) < 1e-2f);
+    // bad-args check
+    MOE_T(baloon::kg::bf16_moe_step(nullptr, d_down, d_x, d_ids, d_w, d_out, FF, NH, K, d_sc) == cudaErrorInvalidValue);
+    MOE_T(baloon::kg::bf16_moe_step(d_gu, d_down, d_x, d_ids, d_w, d_out, 0, NH, K, d_sc) == cudaErrorInvalidValue);
+    cudaFree(d_gu); cudaFree(d_down); cudaFree(d_x); cudaFree(d_ids); cudaFree(d_w); cudaFree(d_out); cudaFree(d_sc);
+    printf("moe_parity: test_bf16_moe_step done\n");
+}
+
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int ndev = 0;
@@ -420,6 +528,10 @@ int main(int argc, char** argv) {
         cudaFree(d_parts); cudaFree(d_wt); cudaFree(d_y);
         printf("moe_parity: test_ix_moe_combine_direct done\n");
     }
+    // S6: launch bf16_moe_gu_kernel / bf16_moe_swiglu_kernel / bf16_moe_down_kernel /
+    //     bf16_moe_weighted_sum_kernel from moe_bf16_layer.cu (uintegration01529aaa82b9).
+    test_bf16_moe_step();
+    test_bf16_moe_step_b();
     printf("moe_parity: pass=%d fail=%d\n", g_pass, g_fail);
     if (g_fail) { printf("moe_parity FAILED\n"); return 1; }
     printf("moe_parity selftest: ok\n"); return 0;
