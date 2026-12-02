@@ -214,5 +214,44 @@ bool session_loop(Doorbell& ring, int n_layers, const std::function<void(int)>& 
     return true;
 }
 
+// stage_prefix_ns: time in ns to replay the k-th prefix graph (k = 1..kSessionPrefixes).
+// Returns -1 when prefix is out of range or the graph has not been captured.
+// Taking stage_diffs({stage_prefix_ns(s,1),...,stage_prefix_ns(s,5)}) yields per-stage ns differences.
+int64_t stage_prefix_ns(Session& s, int prefix) {
+    if (prefix < 1 || prefix > kSessionPrefixes || !s.prefix_graph[prefix - 1].captured) return -1;
+    const int64_t t0 = now_ns(s);
+    run_graph(s.prefix_graph[prefix - 1]);
+    return now_ns(s) - t0;
+}
+
+// gdn_count: number of GDN (linear-attention) layers in an n-layer model.
+// For this machine's 40-layer model gdn_count(40)==30 (is_qsa_layer = l%4==3, so 10 of 40 are QSA).
+int gdn_count(int n_layers) {
+    int n = 0;
+    for (int l = 0; l < n_layers; ++l) n += is_qsa_layer(l) ? 0 : 1;
+    return n;
+}
+// qsa_count: number of QSA (full-attention) layers in an n-layer model.
+// For this machine's 40-layer model qsa_count(40)==10 (layers 3,7,11,...,39).
+int qsa_count(int n_layers) { return n_layers - gdn_count(n_layers); }
+
+// session_region_valid: returns true when region i is in [0, kSessionRegions), the arena is non-empty,
+// and the 256-byte-aligned carved slice [off[i], off[i]+size[i]) lies entirely within arena bytes.
+// session_init aligns every region to SESSION_STATE_ALIGN=256, so valid regions never overlap.
+bool session_region_valid(const Session& s, int region) {
+    if (region < 0 || region >= kSessionRegions || s.bytes == 0) return false;
+    return s.off[region] + s.size[region] <= s.bytes;
+}
+
+// session_check_n_layers: validates that n_layers is within [1, 48] and that every layer index in
+// [0, n_layers) resolves to a GDN or QSA point — i.e. the token loop will run through all n_layers.
+// For this machine's 40-layer model every l in [0,40) has a valid point (30 GDN + 10 QSA).
+bool session_check_n_layers(int n_layers) {
+    if (n_layers <= 0 || n_layers > 48) return false;
+    for (int l = 0; l < n_layers; ++l)
+        if (gdn_point_at(l) < 0 && qsa_point_at(l) < 0) return false;
+    return true;
+}
+
 }  // namespace core
 }  // namespace baloon

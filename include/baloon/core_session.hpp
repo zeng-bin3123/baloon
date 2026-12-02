@@ -81,5 +81,30 @@ constexpr bool spin_boundary(uint64_t spins) { return (spins + 1) % 1024 == 0; }
 bool session_loop(Doorbell& ring, int n_layers, const std::function<void(int layer)>& consume,
                   uint64_t max_spins = UINT64_MAX, const std::function<bool()>& escalate = nullptr);
 
+// session_check_n_layers: true when n_layers is in [1, 48] and every layer l in [0, n_layers) has a
+// valid GDN or QSA point index — i.e. the token loop runs one step through all n_layers layers.
+bool session_check_n_layers(int n_layers);
+
+// session_region_valid: true when region i is within [0, kSessionRegions), the arena is non-empty,
+// and the 256-byte-aligned carved slice [off[i], off[i]+size[i]) lies entirely within arena bytes.
+bool session_region_valid(const Session& s, int region);
+
+// gdn_count / qsa_count: number of GDN / QSA layers in an n-layer model (is_qsa_layer = l%4==3).
+// For the 40-layer machine model: gdn_count(40)==30, qsa_count(40)==10.
+int gdn_count(int n_layers);
+int qsa_count(int n_layers);
+
+// stage_prefix_ns: time in nanoseconds to replay the k-th prefix graph (k = 1..kSessionPrefixes).
+// Returns -1 when the graph is not captured or k is out of range.
+// stage_diffs on the five prefix times gives the per-stage timing breakdown.
+int64_t stage_prefix_ns(Session& s, int prefix);
+
+// session_dump_layer_offset: float index of the first element of layer l's output slot in the dump
+// buffer — slot 0 is the embed output, slot l+1 is layer l's output (l in [0,n_layers)).
+// The buffer holds session_dump_floats(n_layers,hc,n_embd) floats in total.
+uint64_t session_dump_layer_offset(uint64_t layer, uint64_t hc, uint64_t n_embd);
+// session_dump_valid: true when layer l's slot fits within the dump buffer for the given n_layers.
+bool session_dump_valid(uint64_t layer, uint64_t n_layers, uint64_t hc, uint64_t n_embd);
+
 }  // namespace core
 }  // namespace baloon

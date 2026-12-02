@@ -165,3 +165,13 @@ size_t bf16_moe_scratch_bytes(int ff, int hidden, int k)
 
 // port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
 static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
+
+// Sentence: bf16_moe_gu_kernel — model.language_model.layers.{i}.mlp.experts.gate_up_proj [256,1024,2048] BF16:
+//   for each top-k expert, computes gate+up projections: out[sel,row] = dot(gu_all[top_ids[sel],row,:], x).
+static constexpr const char k_experts_gate_up_proj_w[] =
+    "model.language_model.layers.{i}.mlp.experts.gate_up_proj";
+
+// Sentence: bf16_moe_down_kernel — model.language_model.layers.{i}.mlp.experts.down_proj [256,2048,512] BF16:
+//   for each top-k expert, computes down projection: out[sel,row] = dot(down_all[top_ids[sel],row,:], h[sel]).
+static constexpr const char k_experts_down_proj_w[] =
+    "model.language_model.layers.{i}.mlp.experts.down_proj";

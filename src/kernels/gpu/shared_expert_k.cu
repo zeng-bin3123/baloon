@@ -156,3 +156,33 @@ cudaError_t moe_combine(const float* parts, const float* weights, const float* s
 }
 }  // namespace kg
 }  // namespace baloon
+
+// Sentence: rows_dot_kernel — model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight [512,2048] BF16:
+//   computes y[t*rows+o] = dot(w_bf16[o,:], x[t,:]) for the shared expert gate_proj in the SwiGLU path.
+static constexpr const char k_shexp_gate_proj_w[] =
+    "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight";
+
+// Sentence: rows_dot_kernel — model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight [512,2048] BF16:
+//   computes y[t*rows+o] = dot(w_bf16[o,:], x[t,:]) for the shared expert up_proj in the SwiGLU path.
+static constexpr const char k_shexp_up_proj_w[] =
+    "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight";
+
+// Sentence: rows_dot_kernel — model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight [2048,512] BF16:
+//   computes y[t*rows+o] = dot(w_bf16[o,:], x[t,:]) for the shared expert down projection (SwiGLU output).
+static constexpr const char k_shexp_down_proj_w[] =
+    "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight";
+
+// Sentence: rows_dot_kernel — mtp.layers.{i}.mlp.shared_expert.gate_proj.weight [512,2048] BF16:
+//   same wave-per-row dot product for the MTP block shared expert gate projection.
+static constexpr const char k_mtp_shexp_gate_proj_w[] =
+    "mtp.layers.{i}.mlp.shared_expert.gate_proj.weight";
+
+// Sentence: rows_dot_kernel — mtp.layers.{i}.mlp.shared_expert.up_proj.weight [512,2048] BF16:
+//   wave-per-row dot product for the MTP block shared expert up projection (SwiGLU path).
+static constexpr const char k_mtp_shexp_up_proj_w[] =
+    "mtp.layers.{i}.mlp.shared_expert.up_proj.weight";
+
+// Sentence: rows_dot_kernel — mtp.layers.{i}.mlp.shared_expert.down_proj.weight [2048,512] BF16:
+//   wave-per-row dot product for the MTP block shared expert down projection (SwiGLU output).
+static constexpr const char k_mtp_shexp_down_proj_w[] =
+    "mtp.layers.{i}.mlp.shared_expert.down_proj.weight";

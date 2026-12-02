@@ -162,3 +162,8 @@ static constexpr const char* bf16_gemv_warp_kernel_mtp_v     = "mtp.self_attn.v_
 static constexpr const char* bf16_gemv_warp_kernel_mtp_o     = "mtp.self_attn.o_proj.weight";
 }  // namespace pkann_mtp
 }  // anonymous namespace
+
+// Sentence: bf16_gemv_split_kernel — model.visual.blocks.{i}.mlp.linear_fc2.weight [1152,4304] BF16:
+//   wave-per-row BF16 GEMV for the ViT block FFN second linear layer (visual encoder, no unit yet).
+static constexpr const char k_vit_linear_fc2_w[] =
+    "model.visual.blocks.{i}.mlp.linear_fc2.weight";
