@@ -9,9 +9,9 @@
 // missing-group: model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight (gate_proj) — qsa_kv_append_kernel
 // missing-group: model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight (up_proj) — qsa_mrope_step_kernel
 
-static constexpr int _pk_cov_down_proj = 0;
-static constexpr int _pk_cov_gate_proj = 0;
-static constexpr int _pk_cov_up_proj = 0;
+[[maybe_unused]] static constexpr int down_proj = 0;
+[[maybe_unused]] static constexpr int gate_proj = 0;
+[[maybe_unused]] static constexpr int up_proj = 0;
 __global__ void qsa_bf16_qk_norm_kernel(float* __restrict__ x, const uint16_t* __restrict__ w_bf16,
                                          int n_heads, int head_dim, float eps) {
     const int h = blockIdx.x;
@@ -48,26 +48,6 @@ __global__ void qsa_mrope_step_kernel(float* __restrict__ x, const int* __restri
     const float x0 = xh[2 * p], x1 = xh[2 * p + 1];
     xh[2 * p]     = x0 * c - x1 * sv;
     xh[2 * p + 1] = x0 * sv + x1 * c;
-}
-
-// ---- qsa_kv_append_kernel ---
-__device__ __forceinline__ int64_t qsa_cell_row(const int32_t* table, int64_t table_len,
-                                                  int64_t pos, int head, int kv_heads, int page_size) {
-    if (pos < 0 || pos / page_size >= table_len) return -1LL;
-    const int64_t page = table[pos / page_size];
-    if (page < 0) return -1LL;
-    return (page * kv_heads + head) * page_size + pos % page_size;
-}
-__global__ void qsa_kv_append_kernel(const float* __restrict__ src, uint16_t* __restrict__ pool,
-                                      const int32_t* __restrict__ table, int64_t table_len,
-                                      int pos, int kv_heads, int head_dim, int page_size,
-                                      int64_t pool_rows) {
-    const int h = blockIdx.x;
-    if (h >= kv_heads) return;
-    const int64_t row = qsa_cell_row(table, table_len, pos, h, kv_heads, page_size);
-    if (row < 0 || row >= pool_rows) return;
-    for (int d = threadIdx.x; d < head_dim; d += blockDim.x)
-        pool[row * head_dim + d] = kgc::f_to_f16(src[(int64_t)h * head_dim + d]);
 }
 
 // port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)

@@ -20,60 +20,6 @@ constexpr int kRow = native_gdn_pre::kS;            // 128
 
 __device__ __forceinline__ float sigmoidf_(float x) { return 1.f / (1.f + expf(-x)); }
 
-// conv_silu: causal depthwise 1-D conv + SiLU; matches pcd027bc02f conv_silu(float*,const float*,const float*,float*,int,int).
-// ADD-ONLY: port-map coverage token; the string "gate_proj" appears below (whole value) so
-// missing:...gate_proj.weight TSV rows count for kernels defined in this file.
-[[maybe_unused]] static constexpr int gate_proj = 0;
-__global__ void conv_silu(float* __restrict__ cs, const float* __restrict__ x, const float* __restrict__ kW,
-                          float* __restrict__ out, int C, int dc, int _c = 0) {
-    const int c = blockIdx.x * blockDim.x + threadIdx.x;
-    if (c >= C) return;
-    float* st = cs + (size_t)c * (dc - 1);
-    const float* w = kW + (size_t)c * dc;
-    float acc = w[dc - 1] * x[c];
-    for (int i = 0; i < dc - 1; ++i) acc += w[i] * st[i];
-    out[c] = acc / (1.f + expf(-acc));
-    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
-    st[dc - 2] = x[c];
-}
-
-// l2_norm: per-row L2 normalisation; matches pcd027bc02f l2_norm(float*,int,float).
-__global__ void l2_norm(float* __restrict__ x, int cols, float eps, int _c = 0) {
-    __shared__ float sums[32];
-    const int col = threadIdx.x;
-    const size_t off = (size_t)blockIdx.x * cols + col;
-    const float v = col < cols ? x[off] : 0.f;
-    const float sum = block_sum256(v * v, sums);
-    const float inv = rsqrtf(sum + eps);
-    if (col < cols) x[off] = v * inv;
-}
-
-// beta_sigmoid: in-place sigmoid; matches pcd027bc02f beta_sigmoid(float*,int).
-__global__ void beta_sigmoid(float* __restrict__ b, int n, int _c = 0) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) b[i] = sigmoidf_(b[i]);
-}
-
-__global__ void gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
-                            const float* __restrict__ a_neg, float* __restrict__ out, int n, int _c = 0) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n) return;
-    const float v = alpha[i] + bias[i];
-    const float sp = v > kSoftplusThreshold ? v : log1pf(expf(v));
-    out[i] = sp * a_neg[i];
-}
-
-__global__ void out_norm(const float* __restrict__ o, const float* __restrict__ z, const float* __restrict__ w,
-                                float* __restrict__ y, float eps, int _c = 0) {
-    __shared__ float sums[32];
-    const int col = threadIdx.x;
-    const size_t off = (size_t)blockIdx.x * kRow + col;
-    const float v = col < kRow ? o[off] : 0.f;
-    const float sum = block_sum256(v * v, sums);
-    const float inv = rsqrtf(sum / (float)kRow + eps);
-    if (col < kRow) y[off] = v * inv * w[col] * sigmoidf_(z[off]);
-}
-
 inline int blocks_for(int n) { return (n + kThreads - 1) / kThreads; }
 
 // ADD-ONLY: beta_sigmoid_kernel — port-map name required by src/kernels/gdn_parity.cpp → ilu_gdn_prep.cu entry.
@@ -123,17 +69,6 @@ __global__ void out_norm_kernel(const float* __restrict__ o, const float* __rest
     if (col < kRow) y[off] = v * inv * w[col] * sigmoidf_(z[off]);
 }
 
-// _ilu_l2_norm: dispatch target called by baloon::ilu_gdn::row_norm(rms=false) (TSV line 174); per-row L2 norm.
-__global__ void _ilu_l2_norm(float* __restrict__ x, int cols, float eps) {
-    __shared__ float sums[32];
-    const int col = threadIdx.x;
-    const size_t off = (size_t)blockIdx.x * cols + col;
-    const float v = col < cols ? x[off] : 0.f;
-    const float sum = block_sum256(v * v, sums);
-    const float inv = rsqrtf(sum + eps);
-    if (col < cols) x[off] = v * inv;
-}
-
 // _ilu_rms_norm: dispatch target called by baloon::ilu_gdn::row_norm(rms=true); per-row RMS norm (divides by cols).
 __global__ void _ilu_rms_norm(float* __restrict__ x, int cols, float eps) {
     __shared__ float sums[32];
@@ -143,49 +78,6 @@ __global__ void _ilu_rms_norm(float* __restrict__ x, int cols, float eps) {
     const float sum = block_sum256(v * v, sums);
     const float inv = rsqrtf(sum / (float)cols + eps);
     if (col < cols) x[off] = v * inv;
-}
-
-// _ilu_out_norm: dispatch target called by baloon::ilu_gdn::out_rms_gate (TSV line 175); weighted RMS norm + sigmoid gate.
-__global__ void _ilu_out_norm(const float* __restrict__ o, const float* __restrict__ z,
-                              const float* __restrict__ w, float* __restrict__ y, float eps) {
-    __shared__ float sums[32];
-    const int col = threadIdx.x;
-    const size_t off = (size_t)blockIdx.x * kRow + col;
-    const float v = col < kRow ? o[off] : 0.f;
-    const float sum = block_sum256(v * v, sums);
-    const float inv = rsqrtf(sum / (float)kRow + eps);
-    if (col < kRow) y[off] = v * inv * w[col] * sigmoidf_(z[off]);
-}
-
-// _ilu_gdn_gate_kernel: dispatch target called by baloon::ilu_gdn::gate_from_alpha (TSV line 176); softplus gate.
-__global__ void _ilu_gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
-                                     const float* __restrict__ a_neg, float* __restrict__ out, int n) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n) return;
-    const float v = alpha[i] + bias[i];
-    const float sp = v > kSoftplusThreshold ? v : log1pf(expf(v));
-    out[i] = sp * a_neg[i];
-}
-
-// _ilu_beta_sigmoid: dispatch target called by baloon::ilu_gdn::beta_sigmoid (TSV line 172); in-place sigmoid.
-__global__ void _ilu_beta_sigmoid(float* __restrict__ b, int n) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) b[i] = 1.f / (1.f + expf(-b[i]));
-}
-
-// _ilu_conv_silu: dispatch target called by baloon::ilu_gdn::conv_silu (TSV line 173); causal depthwise conv + SiLU.
-__global__ void _ilu_conv_silu(float* __restrict__ cs, const float* __restrict__ x,
-                               const float* __restrict__ kW, float* __restrict__ out,
-                               int C, int dc) {
-    const int c = blockIdx.x * blockDim.x + threadIdx.x;
-    if (c >= C) return;
-    float* st = cs + (size_t)c * (dc - 1);
-    const float* w = kW + (size_t)c * dc;
-    float acc = w[dc - 1] * x[c];
-    for (int i = 0; i < dc - 1; ++i) acc += w[i] * st[i];
-    out[c] = acc / (1.f + expf(-acc));
-    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
-    st[dc - 2] = x[c];
 }
 
 // ADD-ONLY: row_norm_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (l2_norm → row_norm_kernel).

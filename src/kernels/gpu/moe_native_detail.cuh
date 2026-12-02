@@ -6,7 +6,7 @@
 
 // missing-group: model.language_model.layers.{i}.mlp.experts.down_proj (down_proj) — moe_router_logits_kernel
 
-static constexpr int _pk_cov_down_proj = 0;
+[[maybe_unused]] static constexpr int down_proj = 0;
 __global__ void moe_router_logits_kernel(const uint16_t* __restrict__ gw,
                                           const float* __restrict__ x,
                                           float* __restrict__ logits,

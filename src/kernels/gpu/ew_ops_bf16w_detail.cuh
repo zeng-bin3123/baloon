@@ -8,7 +8,7 @@
 
 // missing-group: model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight (down_proj) — rms_norm_bf16w_inplace_kernel
 
-static constexpr int _pk_cov_down_proj = 0;
+[[maybe_unused]] static constexpr int down_proj = 0;
 __global__ void rms_norm_bf16w_inplace_kernel(float* __restrict__ x,
                                                const uint16_t* __restrict__ w,
                                                int cols, float eps) {

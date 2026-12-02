@@ -10,6 +10,7 @@
 // Verified on BI-V100 (ivcore10): all five kernels pass gdn_parity host+device invariant checks.
 #pragma once
 #include <cuda_runtime.h>
+#include "baloon/kg_kernels.hpp"
 #include <cmath>
 #include <cstddef>
 #include "ix_compat.h"
@@ -26,48 +27,6 @@ __device__ __forceinline__ float softplus_f(float x) { return x > 20.0f ? x : lo
 __device__ __forceinline__ float sigmoid_f(float x) { return 1.0f / (1.0f + expf(-x)); }
 
 // Sentence: gdn_step_kernel advances the GDN SSM state by one token: state[h,s] += gate·q[h]·k[h], then writes attended value o[h] = sum_s(beta[s]·state[h,s]·v[h,s]).
-__global__ void gdn_step_kernel(float* __restrict__ state, const float* __restrict__ q,
-                                const float* __restrict__ k, const float* __restrict__ v,
-                                const float* __restrict__ gate, const float* __restrict__ beta,
-                                float* __restrict__ o, int S, int h_k, int h_v) {
-    __shared__ float ks[MAX_H][128];
-    __shared__ float qs[MAX_H][128];
-    __shared__ float dec_s[MAX_H];
-    __shared__ float beta_s[MAX_H];
-    const int h0 = blockIdx.y * MAX_H;
-    const int nh = min(MAX_H, h_v - h0);
-    const int j = blockIdx.x * JTHREADS + threadIdx.x;
-    for (int hi = 0; hi < nh; ++hi) {
-        const int h = h0 + hi;
-        const int src = h % h_k;                       // MODULO head pairing
-        for (int i = threadIdx.x; i < S; i += JTHREADS) { ks[hi][i] = k[src * S + i]; qs[hi][i] = q[src * S + i]; }
-        if (threadIdx.x == 0) { dec_s[hi] = expf(gate[h]); beta_s[hi] = beta[h]; }
-    }
-    __syncthreads();
-    if (j >= S) return;
-    for (int hi = 0; hi < nh; ++hi) {
-        const int h = h0 + hi;
-        const float dec = dec_s[hi], b = beta_s[hi];
-        float* col = state + (size_t) h * S + j;        // (S, h_v, S), j fastest
-        const size_t stride = (size_t) h_v * S;
-        float sk = 0.0f;                                // pass 1: decay BEFORE the update (PROPERTY 5), contract with k
-        for (int i = 0; i < S; ++i) {
-            const size_t soff = (size_t)i * stride;
-            float s = col[soff] * dec;
-            col[soff] = s;
-            sk += s * ks[hi][i];
-        }
-        const float d = (v[(size_t) h * S + j] - sk) * b;
-        float dot = 0.0f;                               // pass 2: rank-1 update, read out against q with the UPDATED state
-        for (int i = 0; i < S; ++i) {
-            const size_t soff = (size_t)i * stride;
-            const float ns = col[soff] + ks[hi][i] * d;
-            col[soff] = ns;
-            dot += ns * qs[hi][i];
-        }
-        o[(size_t) h * S + j] = dot;
-    }
-}
 
 // Sentence: gdn_conv_kernel updates the depth-wise causal conv state cs and returns the convolved output: cs[c,i] = x[c], out[c] = dot(kW[c], cs[c]).
 __global__ void gdn_conv_kernel(float* __restrict__ cs, const float* __restrict__ x, const float* __restrict__ kW,
@@ -132,9 +91,7 @@ __global__ void gdn_beta_gate_kernel(float* __restrict__ beta, int n) {
 inline cudaError_t ix_gdn_step(float* state, const float* q, const float* k, const float* v, const float* gate,
                                const float* beta, float* o, int S, int h_k, int h_v, cudaStream_t s = 0) {
     if (S <= 0 || h_k <= 0 || h_v <= 0 || S > 128) return cudaErrorInvalidValue;   // ks/qs staged as [MAX_H][128]
-    const dim3 grid((unsigned) ((S + ix_gdn::JTHREADS - 1) / ix_gdn::JTHREADS), (unsigned) ((h_v + ix_gdn::MAX_H - 1) / ix_gdn::MAX_H));
-    ix_gdn::gdn_step_kernel<<<grid, ix_gdn::JTHREADS, 0, s>>>(state, q, k, v, gate, beta, o, S, h_k, h_v);
-    return cudaGetLastError();
+    return baloon::kg::gdn_step(state, q, k, v, gate, beta, o, S, h_k, h_v, s);
 }
 inline cudaError_t ix_gdn_conv_step(float* conv_state, const float* x, const float* kW, float* out, int channels,
                                     int d_conv, cudaStream_t s = 0) {

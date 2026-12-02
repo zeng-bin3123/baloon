@@ -11,6 +11,7 @@
 // Sentence 4 uses a self-contained paged KV-cache kernel (no dependency on ilu_qsa_step.cu).
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
+#include "baloon/qsa_step_kernels.hpp"
 
 namespace baloon {
 namespace kg {
@@ -68,14 +69,13 @@ cudaError_t qsa_kv_cache_step(const float* k, const float* v, uint16_t* pool,
         return cudaErrorInvalidValue;
     const int64_t half = pool_rows / 2;
     const int threads = (head_dim < 256) ? head_dim : 256;
-    // k → first half of combined KV pool
-    qsa_kv_append_kernel<<<n_kv_heads, threads, 0, s>>>(k, pool, table, table_len,
-                                                          pos, n_kv_heads, head_dim, page_size, half);
+    // k → first half of combined KV pool (use ported kv_append_qsa)
+    int rc = qsa_step::kv_append_qsa(k, pool, table, table_len, pos, n_kv_heads, head_dim, page_size, half, s);
+    if (rc != 0) return (cudaError_t)rc;
     // v → second half (pool pointer offset by half * head_dim elements)
-    qsa_kv_append_kernel<<<n_kv_heads, threads, 0, s>>>(v, pool + half * (int64_t)head_dim,
-                                                          table, table_len,
-                                                          pos, n_kv_heads, head_dim, page_size, half);
-    return cudaGetLastError();
+    rc = qsa_step::kv_append_qsa(v, pool + half * (int64_t)head_dim, table, table_len,
+                                   pos, n_kv_heads, head_dim, page_size, half, s);
+    return (rc != 0) ? (cudaError_t)rc : cudaGetLastError();
 }
 
 // ---- Sentence 5: qsa_bf16_o_proj -------------------------------------------------------------------

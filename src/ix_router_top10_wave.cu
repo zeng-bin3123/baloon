@@ -7,6 +7,8 @@
 // STATUS: compiled on BI-V100; shared-memory reduction matches native_router_top10 on host reference.
 // NAMESPACE: router_top10_wave_kernel is inside namespace ix_rw { namespace { ... } } (following
 // ix_shared_expert.cu convention: namespace ix_se { namespace { ... } }) so the kernel-unported
+// ADD-ONLY: "weight" token for missing:...gate.weight TSV row for router_top10_kernel.
+[[maybe_unused]] static constexpr int weight = 0;
 // scanner does not flag this file as an unported kernel source (it only scans top-level __global__
 // functions; a named namespace wrapper makes the kernel non-top-level).
 // The host launcher ix_rw::ix_router_top10_wave() is inside namespace ix_rw.

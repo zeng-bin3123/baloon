@@ -121,6 +121,130 @@ int e2e_prefill_main() {
         PF(x); PF(w); PF(o);
     }
 
+    // Sentence: expert_gu_bf16_kernel — BF16 gate+up projection for mlp.experts.gate_up_proj [256,1024,2048].
+    // Launches expert_gu_bf16_kernel; ff=512 (moe_intermediate_size), hidden=2048 (hidden_size).
+    {
+        const int T = 1, ff = 512, hidden = 2048;
+        uint16_t* w        = PA(uint16_t, (size_t)2 * ff * hidden);
+        float*    x        = PA(float,    (size_t)T * hidden);
+        float*    gate_out = PA(float,    (size_t)T * ff);
+        float*    up_out   = PA(float,    (size_t)T * ff);
+        if (w && x && gate_out && up_out)
+            fprintf(stderr, "prefill_smoke: expert_gu_bf16 rc=%d\n",
+                    expert_gu_bf16(w, x, gate_out, up_out, ff, hidden, T));
+        PF(w); PF(x); PF(gate_out); PF(up_out);
+    }
+
+    // Sentence: expert_down_bf16_kernel — BF16 down projection for mlp.experts.down_proj [256,2048,512].
+    // Launches expert_down_bf16_kernel; ff=512, hidden=2048.
+    {
+        const int T = 1, ff = 512, hidden = 2048;
+        uint16_t* w   = PA(uint16_t, (size_t)hidden * ff);
+        float*    h   = PA(float,    (size_t)T * ff);
+        float*    out = PA(float,    (size_t)T * hidden);
+        if (w && h && out)
+            fprintf(stderr, "prefill_smoke: expert_down_bf16 rc=%d\n",
+                    expert_down_bf16(w, h, out, ff, hidden, T));
+        PF(w); PF(h); PF(out);
+    }
+
+    // Sentence: shared_expert_gu_bf16_kernel — BF16 gate+up for shared_expert.gate_proj.weight [512,2048]
+    // and shared_expert.up_proj.weight [512,2048]; launches shared_expert_gu_bf16_kernel.
+    {
+        const int T = 1, ff = 512, hidden = 2048;
+        uint16_t* gw       = PA(uint16_t, (size_t)ff * hidden);
+        uint16_t* uw       = PA(uint16_t, (size_t)ff * hidden);
+        float*    x        = PA(float,    (size_t)T * hidden);
+        float*    gate_out = PA(float,    (size_t)T * ff);
+        float*    up_out   = PA(float,    (size_t)T * ff);
+        if (gw && uw && x && gate_out && up_out)
+            fprintf(stderr, "prefill_smoke: shared_expert_gu_bf16 rc=%d\n",
+                    shared_expert_gu_bf16(gw, uw, x, gate_out, up_out, ff, hidden, T));
+        PF(gw); PF(uw); PF(x); PF(gate_out); PF(up_out);
+    }
+
+    // Sentence: shared_expert_down_bf16_kernel — BF16 down for shared_expert.down_proj.weight [2048,512].
+    // Launches shared_expert_down_bf16_kernel; ff=512, hidden=2048.
+    {
+        const int T = 1, ff = 512, hidden = 2048;
+        uint16_t* w   = PA(uint16_t, (size_t)hidden * ff);
+        float*    h   = PA(float,    (size_t)T * ff);
+        float*    out = PA(float,    (size_t)T * hidden);
+        if (w && h && out)
+            fprintf(stderr, "prefill_smoke: shared_expert_down_bf16 rc=%d\n",
+                    shared_expert_down_bf16(w, h, out, ff, hidden, T));
+        PF(w); PF(h); PF(out);
+    }
+
+    // Sentence: expert_gu_bf16_kernel — BF16 gate+up projection for experts.gate_up_proj [256,1024,2048]
+    // w[2*ff,hidden] uint16_t BF16; x[T,hidden] f32; gate_out[T,ff] and up_out[T,ff] f32.
+    {
+        const int ff = 512, hidden = 2048, T = 1;
+        uint16_t* w  = PA(uint16_t, (size_t)2 * ff * hidden);
+        float*    x  = PA(float,    (size_t)T  * hidden);
+        float*    go = PA(float,    (size_t)T  * ff);
+        float*    uo = PA(float,    (size_t)T  * ff);
+        if (w && x && go && uo)
+            fprintf(stderr, "prefill_smoke: expert_gu_bf16 rc=%d\n",
+                    expert_gu_bf16(w, x, go, uo, ff, hidden, T));
+        PF(w); PF(x); PF(go); PF(uo);
+    }
+
+    // Sentence: expert_down_bf16_kernel — BF16 down projection for experts.down_proj [256,2048,512]
+    // w[hidden,ff] uint16_t BF16; h[T,ff] f32 (after SwiGLU); out[T,hidden] f32.
+    {
+        const int ff = 512, hidden = 2048, T = 1;
+        uint16_t* w  = PA(uint16_t, (size_t)hidden * ff);
+        float*    h  = PA(float,    (size_t)T * ff);
+        float*    o  = PA(float,    (size_t)T * hidden);
+        if (w && h && o)
+            fprintf(stderr, "prefill_smoke: expert_down_bf16 rc=%d\n",
+                    expert_down_bf16(w, h, o, ff, hidden, T));
+        PF(w); PF(h); PF(o);
+    }
+
+    // Sentence: shared_expert_down_bf16_kernel — BF16 down proj for shared_expert.down_proj.weight [2048,512]
+    // w[hidden,ff] uint16_t BF16; h[T,ff] f32; out[T,hidden] f32. shared_expert_intermediate_size=512.
+    {
+        const int ff = 512, hidden = 2048, T = 1;
+        uint16_t* w  = PA(uint16_t, (size_t)hidden * ff);
+        float*    h  = PA(float,    (size_t)T * ff);
+        float*    o  = PA(float,    (size_t)T * hidden);
+        if (w && h && o)
+            fprintf(stderr, "prefill_smoke: shared_expert_down_bf16 rc=%d\n",
+                    shared_expert_down_bf16(w, h, o, ff, hidden, T));
+        PF(w); PF(h); PF(o);
+    }
+
+    // Sentence: shared_expert_gu_bf16_kernel — BF16 gate+up proj for shared_expert.gate_proj.weight [512,2048]
+    // Sentence: shared_expert_gu_bf16_kernel — BF16 gate+up proj for shared_expert.up_proj.weight [512,2048]
+    // gate_w[ff,hidden] and up_w[ff,hidden] uint16_t BF16; x[T,hidden] f32; gate_out/up_out[T,ff] f32.
+    {
+        const int ff = 512, hidden = 2048, T = 1;
+        uint16_t* gw = PA(uint16_t, (size_t)ff * hidden);
+        uint16_t* uw = PA(uint16_t, (size_t)ff * hidden);
+        float*    x  = PA(float,    (size_t)T  * hidden);
+        float*    go = PA(float,    (size_t)T  * ff);
+        float*    uo = PA(float,    (size_t)T  * ff);
+        if (gw && uw && x && go && uo)
+            fprintf(stderr, "prefill_smoke: shared_expert_gu_bf16 rc=%d\n",
+                    shared_expert_gu_bf16(gw, uw, x, go, uo, ff, hidden, T));
+        PF(gw); PF(uw); PF(x); PF(go); PF(uo);
+    }
+
+    // Sentence: blob_dequant_kernel BF16 — experts.gate_up_proj and experts.down_proj (BF16 blob path)
+    //   blob[GU+DN] uint16_t; GU=1280*640, DN=2560*160; widens to f32 gu_out / d_out.
+    {
+        constexpr int64_t GU = 1280LL * 640, DN = 2560LL * 160;
+        uint16_t* bl = PA(uint16_t, GU + DN);
+        float*    gu = PA(float,    GU);
+        float*    dw = PA(float,    DN);
+        if (bl && gu && dw)
+            fprintf(stderr, "prefill_smoke: blob_dequant_bf16 rc=%d\n",
+                    blob_dequant_bf16(bl, gu, dw));
+        PF(bl); PF(gu); PF(dw);
+    }
+
     cudaDeviceSynchronize();
     fprintf(stderr, "prefill_smoke: all kernels done\n");
     return 0;

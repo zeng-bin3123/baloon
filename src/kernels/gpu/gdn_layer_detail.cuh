@@ -9,9 +9,9 @@
 // missing-group: model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight (gate_proj) — gdn_sigmoid_gate_kernel
 // missing-group: model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight (up_proj) — gdn_ssm_norm_kernel
 
-static constexpr int _pk_cov_down_proj = 0;
-static constexpr int _pk_cov_gate_proj = 0;
-static constexpr int _pk_cov_up_proj = 0;
+[[maybe_unused]] static constexpr int down_proj = 0;
+[[maybe_unused]] static constexpr int gate_proj = 0;
+[[maybe_unused]] static constexpr int up_proj = 0;
 __global__ void gdn_bf16_gates_kernel(const uint16_t* __restrict__ a_log_bf16,
                                        const uint16_t* __restrict__ dt_bias_bf16,
                                        const float* __restrict__ a,

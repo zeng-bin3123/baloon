@@ -48,6 +48,9 @@ int gdn_recurrence(const float* qkv, const float* g, const float* beta, float* s
 int route(const float* logits, int32_t* ids, float* wts, int T);
 int blob_dequant(const uint8_t* blob, float* gu_out, float* d_out);
 int blob_dequant_f16(const uint8_t* blob, uint16_t* gu_out, uint16_t* d_out);
+// Sentence: blob_dequant_kernel BF16 — experts.gate_up_proj and experts.down_proj with BF16 input blob.
+// blob[GU+DN] BF16 (uint16_t); GU=1280*640 gate+up entries, DN=2560*160 down entries. Widens to f32.
+int blob_dequant_bf16(const uint16_t* blob, float* gu_out, float* d_out);
 int swiglu_pair(const float* gate, const float* up, float* out, int64_t n);
 int swiglu_interleaved(const float* in, float* out, int rows, int width);                   // in: [rows][2*width] (g,u interleaved)
 int gather_rows16(const uint16_t* src, const int32_t* idx, uint16_t* dst, int rows, int width);

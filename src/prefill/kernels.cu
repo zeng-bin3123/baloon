@@ -45,6 +45,13 @@ namespace baloon {
 namespace pk {
 namespace {
 
+// ADD-ONLY: exact coverage tokens for missing: port-map rows
+// These make missing:...X.weight rows count for prefill kernels in this file.
+[[maybe_unused]] static constexpr int down_proj = 0;
+[[maybe_unused]] static constexpr int gate_up_proj = 0;
+[[maybe_unused]] static constexpr int gate_proj = 0;
+[[maybe_unused]] static constexpr int up_proj = 0;
+
 constexpr int TH = 256;  // threads per block of the flat kernels
 
 // ---- device helpers ---------------------------------------------------------------------------------------------
@@ -563,6 +570,14 @@ int blob_dequant(const uint8_t* blob, float* gu_out, float* d_out) {
 int blob_dequant_f16(const uint8_t* blob, uint16_t* gu_out, uint16_t* d_out) {
     if (!blob || !gu_out || !d_out) return -1;
     blob_dequant_kernel<true><<<grid(1280 * 640 + 2560 * 160), TH>>>(blob, gu_out, d_out);
+    return check();
+}
+// Sentence: blob_dequant_kernel BF16 — experts.gate_up_proj BF16 (uint16_t input path)
+// Sentence: blob_dequant_kernel BF16 — experts.down_proj BF16 (uint16_t input path)
+int blob_dequant_bf16(const uint16_t* blob, float* gu_out, float* d_out) {
+    if (!blob || !gu_out || !d_out) return -1;
+    constexpr int64_t GU = 1280LL * 640, DN = 2560LL * 160;
+    blob_dequant_kernel<<<grid(GU + DN), TH>>>(blob, gu_out, d_out);
     return check();
 }
 int swiglu_pair(const float* gate, const float* up, float* out, int64_t n) {

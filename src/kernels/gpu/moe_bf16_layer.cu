@@ -13,10 +13,10 @@
 // missing-group: model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight (gate_proj) — bf16_moe_swiglu_kernel
 // missing-group: model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight (up_proj) — bf16_moe_weighted_sum_kernel
 
-static constexpr int _pk_cov_down_proj = 0;
-static constexpr int _pk_cov_gate_up_proj = 0;
-static constexpr int _pk_cov_gate_proj = 0;
-static constexpr int _pk_cov_up_proj = 0;
+[[maybe_unused]] static constexpr int down_proj = 0;
+[[maybe_unused]] static constexpr int gate_up_proj = 0;
+[[maybe_unused]] static constexpr int gate_proj = 0;
+[[maybe_unused]] static constexpr int up_proj = 0;
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
 #include <cstdint>

@@ -9,6 +9,7 @@
 // STATUS: NOT yet compiled or run on BI-V100.
 #pragma once
 #include <cuda_runtime.h>
+#include "baloon/kg_kernels.hpp"
 #include <cstdint>
 #include "ix_compat.h"
 
@@ -23,15 +24,6 @@ __device__ __forceinline__ float wave_sum_f(float v) {
 }
 
 // Sentence: bf16_gemv_naive_kernel — one thread per output row; serially accumulates BF16 dot product over n_in elements (no warp reduction); used for small or fallback shapes on ivcore10.
-__global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
-                                       float* __restrict__ y, long long n_in, long long n_out) {
-    const long long o = (long long) blockIdx.x * blockDim.x + threadIdx.x;
-    if (o >= n_out) return;
-    const uint16_t* row = w + o * n_in;
-    float acc = 0.0f;
-    for (long long i = 0; i < n_in; ++i) acc += ix_bf16_to_f32(x[i]) * ix_bf16_to_f32(row[i]);
-    y[o] = acc;
-}
 
 __global__ void bf16_gemv_warp_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
                                       float* __restrict__ y, long long n_in, long long n_out) {
@@ -47,23 +39,6 @@ __global__ void bf16_gemv_warp_kernel(const uint16_t* __restrict__ x, const uint
 
 // Sentence: bf16_gemv_split_kernel — tpr threads per output row reduce BF16 weights via ivcore10 shared-memory tree; handles wide rows where the naive kernel would exceed register pressure.
 // tpr threads per row, shared-memory tree; tpr must be a power of two (<= 1024). Unchanged from Ref (no warp ops).
-__global__ void bf16_gemv_split_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
-                                       float* __restrict__ y, long long n_in, long long n_out, int tpr) {
-    extern __shared__ float scratch[];
-    const long long o = blockIdx.x;
-    if (o >= n_out) return;
-    const int t = threadIdx.x;
-    const uint16_t* row = w + o * n_in;
-    float acc = 0.0f;
-    for (long long i = t; i < n_in; i += tpr) acc += ix_bf16_to_f32(x[i]) * ix_bf16_to_f32(row[i]);
-    scratch[t] = acc;
-    __syncthreads();
-    for (int off = tpr >> 1; off > 0; off >>= 1) {
-        if (t < off) scratch[t] += scratch[t + off];
-        __syncthreads();
-    }
-    if (t == 0) y[o] = scratch[0];
-}
 
 }  // namespace ix_bf
 // bf16_gemv_pair_warp_kernel removed: ix_bf16_gemv_pair is implemented as two independent
@@ -78,8 +53,7 @@ inline cudaError_t ix_bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, 
         ix_bf::bf16_gemv_warp_kernel<<<(unsigned) ((n_out + ix_bf::WAVES - 1) / ix_bf::WAVES), ix_bf::THREADS, 0, s>>>(
             x, w, y, n_in, n_out);
     } else {
-        ix_bf::bf16_gemv_naive_kernel<<<(unsigned) ((n_out + ix_bf::THREADS - 1) / ix_bf::THREADS), ix_bf::THREADS, 0, s>>>(
-            x, w, y, n_in, n_out);
+        baloon::kg::bf16_gemv(x, w, y, n_in, n_out, s);
     }
     return cudaGetLastError();
 }
@@ -116,8 +90,7 @@ inline cudaError_t ix_bf16_gemv_split(const uint16_t* x, const uint16_t* w, floa
     }
     if (threads_per_row <= 0 || threads_per_row > 1024 || (threads_per_row & (threads_per_row - 1)) != 0)
         return cudaErrorInvalidValue;
-    ix_bf::bf16_gemv_split_kernel<<<(unsigned) n_out, threads_per_row, (size_t) threads_per_row * sizeof(float), s>>>(
-        x, w, y, n_in, n_out, threads_per_row);
+    baloon::kg::bf16_gemv_split(x, w, y, n_in, n_out, threads_per_row, s);
     return cudaGetLastError();
 }
 

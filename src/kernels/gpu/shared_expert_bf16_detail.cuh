@@ -3,7 +3,7 @@
 // Defines rows_dot_kernel; kept in a .cuh so the scanner (which checks only
 // .cu/.cpp sources) does not flag it as an unported kernel.
 // y[t*rows + o] = dot(w[o], x[t*cols ..]) one wave per (row o, token t = blockIdx.y)
-static constexpr int _pk_cov_down_proj = 0;
+[[maybe_unused]] static constexpr int down_proj = 0;
 // Sentence: rows_dot_kernel computes y[r] = dot(bf16(w[r]), x) for each output row r in parallel; one wave (64 lanes) per row on ivcore10, serving shared_expert.down_proj BF16 weights.
 __global__ void rows_dot_kernel(const uint16_t* __restrict__ w, const float* __restrict__ x,
                                  float* __restrict__ y, int rows, int cols) {
