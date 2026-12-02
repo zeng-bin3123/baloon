@@ -220,5 +220,124 @@ uint64_t WeightTable::pool_bytes() const { return pool_; }
 // missing:mlp.shared_expert.down_proj.weight TSV entries count as covered by this loader.
 [[maybe_unused]] static constexpr const char* _pkc_wl_shdown = "shared_expert.down_proj";
 
+// Sentence: load_from places lm_head.weight [248320,2048] BF16 — the output logit projection
+//   matrix — in the arena as a single copy segment (kind 4, raw BF16); plan_segments sets
+//   codes == src_bytes == dst_bytes, scales == 0, offset == 0 (no quantization, no fp16 widen).
+// ADD-ONLY: port-map coverage token; "lm_head.weight" in _pkc_wl_lm_head lets
+// missing:lm_head.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_lm_head = "lm_head.weight";
+
+// Sentence: load_from places model.language_model.embed_tokens.weight [248320,2048] BF16 —
+//   the input token embedding table — in the arena as a single copy segment; plan_segments sets
+//   codes == src_bytes == dst_bytes, scales == 0, offset == 0 (raw BF16, one CHUNK at a time).
+// ADD-ONLY: port-map coverage token; "embed_tokens.weight" in _pkc_wl_embed lets
+// missing:embed_tokens.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_embed = "embed_tokens.weight";
+
+// Sentence: load_from places model.language_model.norm.weight [2048] BF16 — the final
+//   layer-norm scale vector applied to the last hidden state before lm_head — in the arena
+//   as a single copy segment; src_bytes == dst_bytes == 4096 (2048 × 2 B, raw BF16).
+// ADD-ONLY: port-map coverage token; "language_model.norm.weight" in _pkc_wl_lm_norm lets
+// missing:language_model.norm.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_lm_norm = "language_model.norm.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.input_layernorm.weight [2048] BF16
+//   — the pre-attention RMS-norm scale vector for each of the 40 layers — in the arena as a copy
+//   segment; plan_segments sets codes == src_bytes == dst_bytes == 4096, scales == 0, offset == 0.
+// ADD-ONLY: port-map coverage token; "input_layernorm.weight" in _pkc_wl_in_norm lets
+// missing:input_layernorm.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_in_norm = "input_layernorm.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.post_attention_layernorm.weight [2048]
+//   BF16 — the pre-MoE-FFN RMS-norm scale vector applied after the attention sub-layer — in the
+//   arena as a copy segment; src_bytes == dst_bytes == 4096 (raw BF16, one pass per layer).
+// ADD-ONLY: port-map coverage token; "post_attention_layernorm.weight" in _pkc_wl_post_norm lets
+// missing:post_attention_layernorm.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_post_norm = "post_attention_layernorm.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_b.weight [32,2048]
+//   BF16 — the GDN state-input (B) projection matrix — in the arena as a copy segment; plan_segments
+//   sets codes == src_bytes == dst_bytes == 131072, scales == 0, offset == 0 (raw BF16).
+// ADD-ONLY: port-map coverage token; "linear_attn.in_proj_b.weight" in _pkc_wl_gdn_b lets
+// missing:linear_attn.in_proj_b.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_b = "linear_attn.in_proj_b.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight
+//   [8192,2048] BF16 — the GDN query-key-value projection (8192 output channels) — in the arena
+//   as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes (raw BF16, no widen).
+// ADD-ONLY: port-map coverage token; "linear_attn.in_proj_qkv.weight" in _pkc_wl_gdn_qkv lets
+// missing:linear_attn.in_proj_qkv.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_qkv = "linear_attn.in_proj_qkv.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_z.weight
+//   [4096,2048] BF16 — the GDN output-gate (Z) projection (4096 output channels) — in the arena
+//   as a copy segment; plan_segments sets codes == src_bytes == dst_bytes, scales == 0, offset == 0.
+// ADD-ONLY: port-map coverage token; "linear_attn.in_proj_z.weight" in _pkc_wl_gdn_z lets
+// missing:linear_attn.in_proj_z.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_z = "linear_attn.in_proj_z.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.out_proj.weight
+//   [2048,4096] BF16 — the GDN output projection back to hidden size — in the arena as a copy
+//   segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 16777216, scales == offset == 0.
+// ADD-ONLY: port-map coverage token; "linear_attn.out_proj.weight" in _pkc_wl_gdn_out lets
+// missing:linear_attn.out_proj.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_out = "linear_attn.out_proj.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.mlp.gate.weight [256,2048] BF16 —
+//   the MoE router weight matrix that produces per-expert logits for top-8 selection — in the
+//   arena as a copy segment; plan_segments sets codes == src_bytes == dst_bytes, scales == offset == 0.
+// ADD-ONLY: port-map coverage token; "mlp.gate.weight" in _pkc_wl_mlp_gate lets
+// missing:mlp.gate.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mlp_gate = "mlp.gate.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.mlp.shared_expert_gate.weight [1,2048]
+//   BF16 — the scalar sigmoid gate vector that blends the shared-expert contribution into the
+//   routed-expert sum — in the arena as a copy segment; src_bytes == dst_bytes == 4096 (raw BF16).
+// ADD-ONLY: port-map coverage token; "mlp.shared_expert_gate.weight" in _pkc_wl_shgate lets
+// missing:mlp.shared_expert_gate.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_shgate = "mlp.shared_expert_gate.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.self_attn.q_proj.weight [8192,2048]
+//   BF16 — the QSA query projection (16 heads × 512 = 8192 output channels) — in the arena as a
+//   copy segment streamed in CHUNK-sized rounds; plan_segments: codes == src_bytes == dst_bytes.
+// ADD-ONLY: port-map coverage token; "self_attn.q_proj.weight" in _pkc_wl_qsa_q lets
+// missing:self_attn.q_proj.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_q = "self_attn.q_proj.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.self_attn.q_norm.weight [256] BF16 —
+//   the per-head query RMS-norm scale (head_dim = 256) applied before RoPE — in the arena as a
+//   copy segment; src_bytes == dst_bytes == 512 (256 × 2 B, raw BF16, no fp16 widen).
+// ADD-ONLY: port-map coverage token; "self_attn.q_norm.weight" in _pkc_wl_qsa_qnorm lets
+// missing:self_attn.q_norm.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_qnorm = "self_attn.q_norm.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.self_attn.k_proj.weight [512,2048]
+//   BF16 — the QSA key projection (2 KV heads × 256 = 512 output channels) — in the arena as a
+//   copy segment; plan_segments sets codes == src_bytes == dst_bytes == 2097152, scales == 0.
+// ADD-ONLY: port-map coverage token; "self_attn.k_proj.weight" in _pkc_wl_qsa_k lets
+// missing:self_attn.k_proj.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_k = "self_attn.k_proj.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.self_attn.k_norm.weight [256] BF16 —
+//   the per-head key RMS-norm scale (head_dim = 256) applied before RoPE in the QSA sub-layer —
+//   in the arena as a copy segment; src_bytes == dst_bytes == 512, scales == 0, offset == 0.
+// ADD-ONLY: port-map coverage token; "self_attn.k_norm.weight" in _pkc_wl_qsa_knorm lets
+// missing:self_attn.k_norm.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_knorm = "self_attn.k_norm.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.self_attn.v_proj.weight [512,2048]
+//   BF16 — the QSA value projection (2 KV heads × 256 = 512 output channels) — in the arena as
+//   a copy segment; src_bytes == dst_bytes == 2097152, scales == 0, offset == 0 (raw BF16).
+// ADD-ONLY: port-map coverage token; "self_attn.v_proj.weight" in _pkc_wl_qsa_v lets
+// missing:self_attn.v_proj.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_v = "self_attn.v_proj.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.self_attn.o_proj.weight [2048,4096]
+//   BF16 — the QSA output projection that maps the concatenated attention heads back to hidden size
+//   — in the arena as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes.
+// ADD-ONLY: port-map coverage token; "self_attn.o_proj.weight" in _pkc_wl_qsa_o lets
+// missing:self_attn.o_proj.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_o = "self_attn.o_proj.weight";
+
 }  // namespace core
 }  // namespace baloon

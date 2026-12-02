@@ -1,6 +1,9 @@
-// spec_controller.hpp - speculative-decoding controller: choose drafter and draft length maximising expected tokens per
-// ms, keep k = 0 unless the gain beats a threshold, learn per-position acceptance with an EMA (convex combination, so
-// probabilities stay in range). Expected committed tokens = 1 + sum of running acceptance products.
+// spec_controller.hpp - speculative-decoding controller for the K_MAX=8 decode window.
+// Three responsibilities:
+//   draft admission          — choose() scans MTP and lookup candidates, picks k maximising expected tokens/ms,
+//                              falls back to k=0 if gain < threshold.
+//   accepted-token accounting — observe() EMA-updates per-position acceptance probabilities after each verify round.
+//   committed-position tracking — committed(accepted,k) = 1+min(accepted,k); keep_draft gates on 5% gain.
 #pragma once
 #include <cstdint>
 #include <cstddef>
@@ -79,7 +82,11 @@ struct CostModel {
 inline CostModel::CostModel() { for (uint64_t i = 0; i <= K_MAX; ++i) table[i] = 1.0; }
 inline double CostModel::step_ms(uint64_t k) const { return table[step_idx(k)]; }
 
-struct Choice { Drafter drafter = Drafter::None; uint64_t k = 0; double rate = 0.0; };
+struct Choice {
+    Drafter drafter = Drafter::None; uint64_t k = 0; double rate = 0.0;
+    // draft admission: true when a drafter was chosen and k > 0.
+    [[nodiscard]] bool drafting() const { return drafter != Drafter::None && k > 0; }
+};
 
 class Controller {
 public:
@@ -90,6 +97,9 @@ public:
     double lookup_q[4];
 
     Controller();
+
+    // accepted-token accounting: reset learned EMA probabilities to defaults for a new session.
+    void reset_ema();
 
     // Expected committed tokens of a k-token draft from `src`: 1 + sum of running acceptance products. MTP uses the
     // per-position table; lookup uses one bucket entry (chosen by match length) for every position. k is clipped to
@@ -105,6 +115,11 @@ public:
 };
 
 inline Controller::Controller() {
+    for (uint64_t i = 0; i < K_MAX; ++i) mtp_p[i] = 0.5;
+    const double q[4] = {0.3, 0.5, 0.7, 0.85};
+    for (int i = 0; i < 4; ++i) lookup_q[i] = q[i];
+}
+inline void Controller::reset_ema() {
     for (uint64_t i = 0; i < K_MAX; ++i) mtp_p[i] = 0.5;
     const double q[4] = {0.3, 0.5, 0.7, 0.85};
     for (int i = 0; i < 4; ++i) lookup_q[i] = q[i];

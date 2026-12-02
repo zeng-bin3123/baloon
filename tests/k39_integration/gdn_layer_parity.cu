@@ -2,6 +2,7 @@
 // (uintegration01529aaa82b9): gdn_bf16_conv_step, gdn_bf16_gates, gdn_ssm_norm, gdn_sigmoid_gate.
 // Each kernel is compared against an independent host reference.  Exit 0 on pass.
 #include "baloon/kg_kernels.hpp"
+#include "baloon/ilu_gdn_kernels.hpp"
 #include "kg_common.cuh"
 #include <cuda_runtime.h>
 #include <cstdio>
@@ -263,4 +264,3 @@ int main(int argc, char** argv) {
     if (g_fail) { printf("gdn_layer_parity FAILED\n"); return 1; }
     printf("gdn_layer_parity selftest: ok\n"); return 0;
 }
-
