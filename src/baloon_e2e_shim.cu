@@ -25,6 +25,10 @@ int e2e_embed_main();   // embed_parity.cu                → u7991572426 gather
 int e2e_gdn_layer_main(int, char**);  // gdn_layer_parity.cu → uintegration01529aaa82b9 (GDN sub-layer)
 int e2e_qsa_layer_main(int, char**);  // qsa_layer_parity.cu → uintegration01529aaa82b9 (QSA sub-layer)
 int e2e_moe_main(int, char**);        // moe_parity.cu → uintegration01529aaa82b9 (ix_ MoE: swiglu/scalar_gate/moe_combine)
+// Sentence: e2e_prefill_main launches the 7 u7991572426 prefill kernels missing from baloon_e2e_run_all:
+// gdn_gates_kernel, gdn_conv_kernel, gdn_l2_kernel, gdn_rec_kernel, route_kernel,
+// blob_dequant_kernel, rms_rows_kernel (prefill_kernel_smoke.cu).
+int e2e_prefill_main();               // prefill_kernel_smoke.cu → u7991572426 (all prefill kernels)
 
 extern "C" {
 int baloon_e2e_run_all(void) {
@@ -57,6 +61,10 @@ int baloon_e2e_run_all(void) {
     // u7991572426: gather_rows16_kernel — stages BF16 hidden-state vector for the first layer
     fprintf(stderr, "baloon_e2e_run_all: u7991572426 (embed) start\n");
     e2e_embed_main();
+    // Sentence: u7991572426 prefill kernels — gdn_gates_kernel, gdn_conv_kernel, gdn_l2_kernel,
+    // gdn_rec_kernel, route_kernel, blob_dequant_kernel, rms_rows_kernel
+    fprintf(stderr, "baloon_e2e_run_all: u7991572426 (prefill kernels) start\n");
+    e2e_prefill_main();
     // uintegration01529aaa82b9: GDN sub-layer — gdn_bf16_conv_step gdn_bf16_gates gdn_ssm_norm gdn_sigmoid_gate
     fprintf(stderr, "baloon_e2e_run_all: uintegration01529aaa82b9 (gdn_layer) start\n");
     e2e_gdn_layer_main(0, nullptr);

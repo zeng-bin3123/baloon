@@ -224,6 +224,10 @@ cuobj_pic src/prefill/kernels.cu               "$OBJ/pic_prefill_kernels.o"
 # u7991572426: gather_rows16_kernel — prefill_kernels.cu compiled PIC separately (fix for duplicate symbols)
 cuobj_pic src/prefill/kernels.cu               "$OBJ/pic_prefill_kernels.o" -DBALOON_PK_GEOMETRY_IN_TU
 cuobj_pic $T/embed_parity.cu                   "$OBJ/pic_e2e_embed.o" -Dmain=e2e_embed_main
+# Sentence: prefill_kernel_smoke.cu compiles e2e_prefill_main() for the 7 u7991572426 kernels
+# (gdn_gates_kernel, gdn_conv_kernel, gdn_l2_kernel, gdn_rec_kernel, route_kernel,
+# blob_dequant_kernel, rms_rows_kernel) so baloon_e2e_run_all() can launch them all.
+cuobj_pic $T/prefill_kernel_smoke.cu           "$OBJ/pic_e2e_prefill.o"
 PIC_ILU=""
 for f in src/ilu_*.cu; do o="$OBJ/picilu__$(basename "$f").o"; cuobj_pic "$f" "$o"; PIC_ILU="$PIC_ILU $o"; done
 cuobj_pic src/verify_kernels.cu                "$OBJ/pic_vk.o"
@@ -272,7 +276,7 @@ cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
 "$CLANG" --shared \
     "$OBJ/pic_shim.o" \
     "$OBJ/pic_e2e_se.o" "$OBJ/pic_e2e_sgemv.o" "$OBJ/pic_e2e_vattn.o" \
-    "$OBJ/pic_e2e_kv.o" "$OBJ/pic_e2e_embed.o" "$OBJ/pic_prefill_kernels.o" $PIC_ILU \
+    "$OBJ/pic_e2e_kv.o" "$OBJ/pic_e2e_embed.o" "$OBJ/pic_prefill_kernels.o" "$OBJ/pic_e2e_prefill.o" $PIC_ILU \
     "$OBJ/pic_vk.o" "$OBJ/pic_qsadec.o" "$OBJ/pic_nfa.o" \
     "$OBJ/pic_dmlib.o" $PIC_RT \
     "$OBJ/pic_eq2.o" $PIC_CU $PIC_KG \
