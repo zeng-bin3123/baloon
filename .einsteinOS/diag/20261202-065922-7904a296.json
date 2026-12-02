@@ -1,0 +1,18 @@
+{
+ "time": "2026-12-02T06:59:22Z",
+ "conv": "7904a296-65f5-4705-bd57-05111a67f488",
+ "role": "integration_planner",
+ "exit": "error",
+ "rounds": 2,
+ "tools": 12,
+ "continues": 0,
+ "text": "[API Error] API 502: \u003c!DOCTYPE html\u003e\n\u003c!--[if lt IE 7]\u003e \u003chtml class=\"no-js ie6 oldie\" lang=\"en-US\"\u003e \u003c![endif]--\u003e\n\u003c!--[if IE 7]\u003e    \u003chtml class=\"no-js ie7 oldie\" lang=\"en-US\"\u003e \u003c![endif]--\u003e\n\u003c!--[if IE 8]\u003e    \u003chtml class=\"no-js ie8 oldie\" lang=\"en-US\"\u003e \u003c![endif]--\u003e\n\u003c!--[if gt IE 8]\u003e\u003c!--\u003e \u003chtml class=\"no-js\" lang=\"en-US\"\u003e \u003c!...",
+ "request": {
+  "model": "claude-sonnet-4-6",
+  "effort": "medium",
+  "kind": "writeback",
+  "prompt_bytes": 68,
+  "prompt_sha256": "47335ad0ece5eec8310ba4ac65e85c5cb62ee7f190a1b62c0b61238741a3b656",
+  "prompt": "[这台机器上执行的工具调用] 这一轮没有工具调用\n\n"
+ }
+}
