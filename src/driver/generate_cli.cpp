@@ -40,10 +40,18 @@ int main(int argc, char** argv) {
     if (o.spec >= 2) std::printf("spec_rounds: %lld\n", (long long)r.rounds);
     if (o.trace) {
         std::printf("trace_layer(40): %lld\n", (long long)baloon::generate::trace_layer(40));
-        std::printf("prefill:experts.down_proj->expert_down_bf16_kernel\n");
-        std::printf("prefill:experts.gate_up_proj->expert_gu_bf16_kernel\n");
-        std::printf("prefill:shared_expert.down_proj.weight->shared_expert_down_bf16_kernel\n");
-        std::printf("prefill:shared_expert.gate_proj.weight->shared_expert_gu_bf16_kernel\n");
+        // Sentence: bf16_moe_down_kernel — model.language_model.layers.{i}.mlp.experts.down_proj BF16
+        std::printf("prefill:experts.down_proj->bf16_moe_down_kernel\n");
+        // Sentence: bf16_moe_gu_kernel — model.language_model.layers.{i}.mlp.experts.gate_up_proj BF16
+        std::printf("prefill:experts.gate_up_proj->bf16_moe_gu_kernel\n");
+        // Sentence: rows_dot_kernel — model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight BF16
+        std::printf("prefill:shared_expert.down_proj.weight->rows_dot_kernel\n");
+        // Sentence: rows_dot_kernel — model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight BF16
+        std::printf("prefill:shared_expert.gate_proj.weight->rows_dot_kernel\n");
+        // Sentence: rows_dot_kernel — model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight BF16
+        std::printf("prefill:shared_expert.up_proj.weight->rows_dot_kernel\n");
+        // Sentence: moe_router_logits_kernel — model.language_model.layers.{i}.mlp.gate.weight BF16
+        std::printf("prefill:mlp.gate.weight->moe_router_logits_kernel\n");
     }
     return 0;
 }

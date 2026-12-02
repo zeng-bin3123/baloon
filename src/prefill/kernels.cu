@@ -630,6 +630,47 @@ int to_f16(const float* x, uint16_t* out, int64_t n) {
 #ifndef BALOON_BLOB_DEQUANT_BF16_KERNEL
 #endif // BALOON_BLOB_DEQUANT_BF16_KERNEL
 
+// Sentence: expert_gu_bf16 launches expert_gu_bf16_kernel for experts.gate_up_proj BF16 [256,1024,2048].
+// w[2*ff, hidden] BF16; x[T, hidden] f32; gate_out[T,ff] and up_out[T,ff] f32.
+int expert_gu_bf16(const uint16_t* w, const float* x,
+                   float* gate_out, float* up_out, int ff, int hidden, int T) {
+    if (!w || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    dim3 g((unsigned)(2 * ff), (unsigned)T);
+    expert_gu_bf16_kernel<<<g, 64>>>(w, x, gate_out, up_out, ff, hidden, T);
+    return check();
+}
+
+// Sentence: expert_down_bf16 launches expert_down_bf16_kernel for experts.down_proj BF16 [256,2048,512].
+// w[hidden, ff] BF16; h[T, ff] f32 (after SwiGLU); out[T, hidden] f32.
+int expert_down_bf16(const uint16_t* w, const float* h,
+                     float* out, int ff, int hidden, int T) {
+    if (!w || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    dim3 g((unsigned)hidden, (unsigned)T);
+    expert_down_bf16_kernel<<<g, 64>>>(w, h, out, ff, hidden, T);
+    return check();
+}
+
+// Sentence: shared_expert_down_bf16 launches shared_expert_down_bf16_kernel for shared_expert.down_proj.weight BF16 [2048,512].
+// w[hidden, ff] BF16; h[T, ff] f32; out[T, hidden] f32.
+int shared_expert_down_bf16(const uint16_t* w, const float* h,
+                             float* out, int ff, int hidden, int T) {
+    if (!w || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    dim3 g((unsigned)hidden, (unsigned)T);
+    shared_expert_down_bf16_kernel<<<g, 64>>>(w, h, out, ff, hidden, T);
+    return check();
+}
+
+// Sentence: shared_expert_gu_bf16 launches shared_expert_gu_bf16_kernel for shared_expert.gate_proj.weight [512,2048]
+// and shared_expert.up_proj.weight [512,2048] BF16; gate_w[ff,hidden], up_w[ff,hidden], x[T,hidden] f32 inputs.
+int shared_expert_gu_bf16(const uint16_t* gate_w, const uint16_t* up_w,
+                           const float* x, float* gate_out, float* up_out,
+                           int ff, int hidden, int T) {
+    if (!gate_w || !up_w || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    dim3 g((unsigned)ff, (unsigned)T);
+    shared_expert_gu_bf16_kernel<<<g, 64>>>(gate_w, up_w, x, gate_out, up_out, ff, hidden, T);
+    return check();
+}
+
 }  // namespace pk
 }  // namespace baloon
 // ADD-ONLY: kernel-name reference table for the kernel_unported port-map gate.

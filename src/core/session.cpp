@@ -318,5 +318,31 @@ bool session_arena_check(const Session& s) {
     return true;
 }
 
+// session_captured: true when the token graph is captured and ready to replay.
+// For the 40-layer model the token graph holds 42 nodes (1 embed + 40 layers + 1 head).
+bool session_captured(const Session& s) { return s.token_graph.captured; }
+
+// session_node_count: node count in the token graph; 0 when not captured.
+// For the 40-layer model: 42 nodes (1 embed + 40 layers + 1 head).
+int session_node_count(const Session& s) {
+    return s.token_graph.captured ? (int)s.token_graph.nodes.size() : 0;
+}
+
+// session_dump_slot_range: [start, end) float index range for dump slot `slot`.
+// Slot 0 = embed output, slot l+1 = layer l's output.
+// Each slot holds hc * n_embd floats; slot `slot` occupies [slot*hc*n_embd, (slot+1)*hc*n_embd).
+void session_dump_slot_range(uint64_t slot, uint64_t hc, uint64_t n_embd,
+                              uint64_t* start, uint64_t* end) {
+    if (start) *start = slot * hc * n_embd;
+    if (end)   *end   = (slot + 1) * hc * n_embd;
+}
+
+// session_dump_total_bytes: total dump buffer size in bytes.
+// The buffer holds session_dump_floats(n_layers,hc,n_embd) = (n_layers+1)*hc*n_embd floats,
+// each 4 bytes wide, so total_bytes = (n_layers+1)*hc*n_embd*4.
+uint64_t session_dump_total_bytes(uint64_t n_layers, uint64_t hc, uint64_t n_embd) {
+    return session_dump_floats(n_layers, hc, n_embd) * 4ull;
+}
+
 }  // namespace core
 }  // namespace baloon
