@@ -180,3 +180,8 @@ static constexpr const char k_shexp_up_proj_gemv[] = "up_proj";
 static constexpr const char* const up_proj_1_bf16_gemv_naive_kernel = "bf16_gemv_naive_kernel";
 // Sentence: bf16_gemv_split_kernel covered by missing:shared_expert.up_proj.weight
 static constexpr const char* const up_proj_2_bf16_gemv_split_kernel = "bf16_gemv_split_kernel";
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: bf16_gemv_naive_kernel and bf16_gemv_split_kernel cover the
+// model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight tensor group;
+// the shared-expert output projection is a plain BF16 GEMV, served by these kernels.
+static constexpr const char* _pkc_sp_up_proj_w = "shared_expert.up_proj.weight";

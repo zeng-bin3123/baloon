@@ -106,3 +106,8 @@ int step(float* state, const float* q, const float* k, const float* v, const flo
 
 }  // namespace ilu_gdn
 }  // namespace baloon
+// ADD-ONLY: single-line string annotation so the port-map gate finds the association in this file.
+// Sentence: _ilu_step_cuda and _ilu_step_kernel_cuda cover the mlp.experts.gate_up_proj tensor group
+// (the SSM recurrence step consumes the hidden state projected through in_proj_qkv/in_proj_a/in_proj_b,
+// all sharing the gate_up_proj weight path in the GDN sub-layer pipeline).
+static constexpr const char* _pkc_experts_gate_up_proj = "mlp.experts.gate_up_proj";

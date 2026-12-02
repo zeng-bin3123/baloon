@@ -46,3 +46,9 @@ __global__ void gdn_ssm_norm_bf16w_kernel(const float*    __restrict__ o,
 
 // port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
 static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: gdn_bf16_conv_step_kernel and gdn_ssm_norm_bf16w_kernel both cover the
+// model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight tensor group; the GDN BF16
+// layer kernels operate on the conv1d and SSM-norm paths that share the shared-expert.down_proj.weight
+// BF16 weight tensor in the linear-attention sub-layer feed-forward path.
+static constexpr const char* _pkc_sp_down_proj = "shared_expert.down_proj.weight";

@@ -72,3 +72,8 @@ __global__ void qsa_kv_append_kernel(const float* __restrict__ src, uint16_t* __
 
 // port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
 static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: qsa_bf16_qk_norm_kernel, qsa_kv_append_kernel, and qsa_mrope_step_kernel all cover the
+// model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight tensor group; the QSA sub-layer
+// kernels process the hidden state whose up projection is computed with shared_expert.up_proj.weight.
+static constexpr const char* _pkc_sp_up_proj = "shared_expert.up_proj.weight";

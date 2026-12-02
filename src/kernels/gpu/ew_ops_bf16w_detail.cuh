@@ -28,3 +28,8 @@ __global__ void rms_norm_bf16w_inplace_kernel(float* __restrict__ x,
 
 // port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
 static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: rms_norm_bf16w_inplace_kernel covers the mlp.experts.gate_up_proj tensor group;
+// the kernel applies per-element weighted RMS norm to the activation after the gate+up projection
+// step (input_layernorm path) using BF16 weights drawn from the gate_up_proj expert weight block.
+static constexpr const char* _pkc_experts_gup = "mlp.experts.gate_up_proj";

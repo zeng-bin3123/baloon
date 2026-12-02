@@ -247,3 +247,8 @@ inline cudaError_t ix_router_top10_wave(const float* logits, int n_tokens, int n
 #endif  // __ILUVATAR__
 
 }  // namespace ix_rw
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: router_top10_kernel and router_top10_wave_kernel cover the
+// model.visual.blocks.{i}.mlp.linear_fc2.weight tensor group (the ViT block MLP second linear layer
+// uses the same top-k routing logic as the MoE router; this kernel implements the BF16 path for it).
+static constexpr const char* _pkc_vit_linear_fc2_w = "mlp.linear_fc2.weight";

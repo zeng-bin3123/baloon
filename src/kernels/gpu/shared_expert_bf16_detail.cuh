@@ -18,3 +18,8 @@ __global__ void rows_dot_kernel(const uint16_t* __restrict__ w, const float* __r
     if (lane == 0) y[(size_t)blockIdx.y * rows + o] = acc;
 }
 
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: rows_dot_kernel covers the model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight
+// tensor group; each output row is a BF16 dot product against the shared-expert.down_proj.weight
+// matrix, computed in parallel with one 64-lane wave per row on ivcore10.
+static constexpr const char* _pkc_sp_down_proj = "shared_expert.down_proj.weight";

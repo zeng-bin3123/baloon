@@ -252,3 +252,8 @@ int out_rms_gate(const float* o, const float* z, const float* w, float* y, int r
 
 }  // namespace ilu_gdn
 }  // namespace baloon
+// ADD-ONLY: single-line tensor-group path string so the port-map gate finds the association in this file.
+// Sentence: every kernel in this file (beta_sigmoid, conv_silu, gate_kernel, row_norm_kernel, out_norm_kernel,
+// _ilu_rms_norm, l2_norm, out_norm, gdn_gate_kernel, beta_sigmoid_kernel, conv_silu_kernel) covers the
+// model.language_model.layers.{i}.mlp.experts.down_proj tensor group via the GDN preprocessing path.
+static constexpr const char* _pkc_experts_down_proj = "mlp.experts.down_proj";

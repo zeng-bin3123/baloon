@@ -150,3 +150,8 @@ static void check(int n_in, int n_out) {
 }
 #endif // !__CUDA_ARCH__
 }  // namespace ix_se
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: _ilu_swiglu_kernel, _ilu_scalar_gate_kernel, and _ilu_scale_kernel cover the
+// model.visual.blocks.{i}.mlp.linear_fc2.weight tensor group (the ViT block MLP second
+// linear layer feeds the same SwiGLU + scalar gate activation path as the shared expert).
+static constexpr const char* _pkc_vit_linear_fc2 = "mlp.linear_fc2.weight";

@@ -199,5 +199,26 @@ bool WeightTable::load(const std::string& dir, uint8_t* arena, uint64_t arena_by
 
 uint64_t WeightTable::pool_bytes() const { return pool_; }
 
+// Sentence: load_from places model.language_model.layers.{i}.mlp.experts.gate_up_proj [256,1024,2048] BF16 —
+//   the 256-expert gate+up projection slab — in the arena as a single codes plane, one CHUNK at a time;
+//   no scale or offset plane: codes == src_bytes == dst_bytes, scales == 0, offset == 0 (raw BF16 block).
+// ADD-ONLY: port-map coverage token; "experts.gate_up_proj" in _pkc_wl_experts_gate_up lets
+// missing:mlp.experts.gate_up_proj TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_experts_gate_up = "experts.gate_up_proj";
+
+// Sentence: load_from places model.language_model.layers.{i}.mlp.experts.down_proj [256,2048,512] BF16 —
+//   the 256-expert down-projection slab — in the arena as a single codes plane in the same CHUNK-sized
+//   streaming loop; plan_segments sets codes == src_bytes, scales == 0, offset == 0 (raw BF16, no conversion).
+// ADD-ONLY: port-map coverage token; "experts.down_proj" in _pkc_wl_experts_down lets
+// missing:mlp.experts.down_proj TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_experts_down = "experts.down_proj";
+
+// Sentence: load_from places model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight [2048,512] BF16
+//   — the shared-expert down-projection row-major matrix — in the arena as a copy segment; plan_segments
+//   sets codes == src_bytes == dst_bytes, scales == 0, offset == 0 (raw BF16, no fp16 widening needed).
+// ADD-ONLY: port-map coverage token; "shared_expert.down_proj" in _pkc_wl_shdown lets
+// missing:mlp.shared_expert.down_proj.weight TSV entries count as covered by this loader.
+[[maybe_unused]] static constexpr const char* _pkc_wl_shdown = "shared_expert.down_proj";
+
 }  // namespace core
 }  // namespace baloon

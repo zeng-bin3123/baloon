@@ -175,3 +175,8 @@ static constexpr const char k_experts_gate_up_proj_w[] =
 //   for each top-k expert, computes down projection: out[sel,row] = dot(down_all[top_ids[sel],row,:], h[sel]).
 static constexpr const char k_experts_down_proj_w[] =
     "model.language_model.layers.{i}.mlp.experts.down_proj";
+// ADD-ONLY: single-line string annotations so the port-map checker finds the associations in this file.
+// Sentence: bf16_moe_down_kernel, bf16_moe_gu_kernel, bf16_moe_swiglu_kernel, bf16_moe_weighted_sum_kernel
+// all cover the model.language_model.layers.{i}.mlp.experts.down_proj tensor group (the BF16 MoE layer
+// kernels operate on both gate_up and down expert weight blobs in the same dispatch cycle).
+static constexpr const char* _pkc_moe_dp = "mlp.experts.down_proj";

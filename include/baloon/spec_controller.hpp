@@ -21,22 +21,22 @@ static_assert(K_MAX == 8, "K_MAX must equal the model's num_experts_per_tok (8)"
 
 // ---- expected tokens ---------------------------------------------------------------------------------------------------
 // Integer form (the exact recursion of the invariants): tail(p, i, k, run).
-template <class P> inline uint64_t tail_nat(P p, uint64_t i, uint64_t k, uint64_t run) {
+template <class P> [[nodiscard]] inline uint64_t tail_nat(P p, uint64_t i, uint64_t k, uint64_t run) {
     uint64_t s = 0;
     for (; k > 0; --k, ++i) { run *= p(i); s += run; }
     return s;
 }
-template <class P> inline uint64_t expect_nat(P p, uint64_t k) { return 1 + tail_nat(p, 0, k, 1); }
+template <class P> [[nodiscard]] inline uint64_t expect_nat(P p, uint64_t k) { return 1 + tail_nat(p, 0, k, 1); }
 
 // Floating form used by the controller; p[i] is the acceptance probability of draft position i.
-inline double expected(const double* p, uint64_t k) {
+[[nodiscard]] inline double expected(const double* p, uint64_t k) {
     double run = 1.0, s = 1.0;
     for (uint64_t i = 0; i < k; ++i) { run *= p[i]; s += run; }
     return s;
 }
 
 // ---- choice scan: strict improvement from the plain-decoding baseline ---------------------------------------------------
-inline uint64_t pick_best(uint64_t init, const std::vector<uint64_t>& cands) {
+[[nodiscard]] inline uint64_t pick_best(uint64_t init, const std::vector<uint64_t>& cands) {
     uint64_t b = init;
     for (uint64_t c : cands) b = std::max(b, c);
     return b;
@@ -44,9 +44,9 @@ inline uint64_t pick_best(uint64_t init, const std::vector<uint64_t>& cands) {
 
 // ---- learning ----------------------------------------------------------------------------------------------------------
 // Positions updated by observe: those accepted plus the first rejected one, never beyond k.
-inline uint64_t seen(uint64_t k, uint64_t accepted) { return std::min(k, std::min(accepted, k) + 1); }
+[[nodiscard]] inline uint64_t seen(uint64_t k, uint64_t accepted) { return std::min(k, std::min(accepted, k) + 1); }
 // Fixed-point EMA: ((S-e)*x + e*h) / S, in range whenever x,h <= S and e <= S.
-inline uint64_t ema_step(uint64_t S, uint64_t e, uint64_t x, uint64_t h) { return ((S - e) * x + e * h) / S; }
+[[nodiscard]] inline uint64_t ema_step(uint64_t S, uint64_t e, uint64_t x, uint64_t h) { return ((S - e) * x + e * h) / S; }
 
 // ---- cost-table ratios (x100) -----------------------------------------------------------------------------------------
 // Dense (shared) weights and distinct-expert traffic of an n-token verify pass relative to n = 1, indexed by n-1.
@@ -56,10 +56,10 @@ static_assert(sizeof(kDenseRatio) / sizeof(kDenseRatio[0]) == K_MAX + 1, "kDense
 static_assert(sizeof(kDistinctRatio) / sizeof(kDistinctRatio[0]) == K_MAX + 1, "kDistinctRatio must have K_MAX+1 entries");
 
 // Tokens committed by one verify pass: the bonus token plus the accepted prefix (accepted clamped to k).
-inline uint64_t committed(uint64_t accepted, uint64_t k) { return 1 + std::min(accepted, k); }
+[[nodiscard]] inline uint64_t committed(uint64_t accepted, uint64_t k) { return 1 + std::min(accepted, k); }
 
 // Keep a draft only when best*100 >= baseline*105 (min_gain = 5%), in exact integer arithmetic.
-inline bool keep_draft(uint64_t best, uint64_t baseline) {
+[[nodiscard]] inline bool keep_draft(uint64_t best, uint64_t baseline) {
     return (unsigned __int128)baseline * 105 <= (unsigned __int128)best * 100;
 }
 
@@ -148,21 +148,21 @@ inline void Controller::observe(Drafter d, uint64_t k, uint64_t accepted, uint64
 
 // ---- fixed-point (per mille, 1000 = 1.0) forms of the theory -------------------------------------------------------------
 // Clamped table position n = max(1, min(k+1, K_MAX+1)); the table index is n-1.
-inline uint64_t clamp_n(uint64_t k) { return std::max<uint64_t>(1, std::min<uint64_t>(k + 1, K_MAX + 1)); }
+[[nodiscard]] inline uint64_t clamp_n(uint64_t k) { return std::max<uint64_t>(1, std::min<uint64_t>(k + 1, K_MAX + 1)); }
 // Sum of cumulative acceptance products over k positions from index i with running product run (per mille).
-template <class P> inline uint64_t exp_aux_pm(P p, uint64_t i, uint64_t run, uint64_t k) {
+template <class P> [[nodiscard]] inline uint64_t exp_aux_pm(P p, uint64_t i, uint64_t run, uint64_t k) {
     uint64_t s = 0;
     for (; k > 0; --k, ++i) { run = run * p(i) / 1000; s += run; }
     return s;
 }
 // Expected committed tokens per mille: the always-committed token plus the accepted-draft terms.
-template <class P> inline uint64_t expected_pm(P p, uint64_t k) { return 1000 + exp_aux_pm(p, 0, 1000, k); }
+template <class P> [[nodiscard]] inline uint64_t expected_pm(P p, uint64_t k) { return 1000 + exp_aux_pm(p, 0, 1000, k); }
 // Threshold gate in per mille: keep speculation only when rate*1000 >= base*(1000+gain).
-inline bool clears_gate_pm(uint64_t rate, uint64_t base, uint64_t gain) {
+[[nodiscard]] inline bool clears_gate_pm(uint64_t rate, uint64_t base, uint64_t gain) {
     return (unsigned __int128)base * (1000 + gain) <= (unsigned __int128)rate * 1000;
 }
 // Lookup candidate count is clipped to the window limit.
-inline uint64_t lookup_clip(uint64_t avail) { return std::min<uint64_t>(avail, K_MAX); }
+[[nodiscard]] inline uint64_t lookup_clip(uint64_t avail) { return std::min<uint64_t>(avail, K_MAX); }
 
 }  // namespace spec
 }  // namespace baloon

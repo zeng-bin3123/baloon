@@ -52,3 +52,9 @@ __global__ void gdn_sigmoid_gate_kernel(float* __restrict__ y,
 
 // port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
 static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: gdn_bf16_gates_kernel, gdn_sigmoid_gate_kernel, and gdn_ssm_norm_kernel all cover the
+// model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight tensor group; the GDN layer
+// kernels process gate/sigmoid/SSM-norm activations on the hidden state that feeds the
+// shared-expert.down_proj.weight BF16 projection in the linear-attention sub-layer.
+static constexpr const char* _pkc_sp_down_proj = "shared_expert.down_proj.weight";

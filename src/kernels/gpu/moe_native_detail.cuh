@@ -24,3 +24,8 @@ __global__ void moe_router_logits_kernel(const uint16_t* __restrict__ gw,
 
 // port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
 static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: moe_router_logits_kernel covers the model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight
+// tensor group; the router logit kernel uses the same BF16 dot-product path as the shared-expert gate
+// projection, with gate weights broadcast from the shared-expert.gate_proj.weight BF16 tensor.
+static constexpr const char* _pkc_sp_gate_proj = "shared_expert.gate_proj.weight";

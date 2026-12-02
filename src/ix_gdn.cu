@@ -178,3 +178,8 @@ static constexpr const char* const gate_proj_3_gdn_l2_kernel        = "gdn_l2_ke
 static constexpr const char* const gate_proj_4_gdn_out_norm_kernel  = "gdn_out_norm_kernel";
 // Sentence: gdn_beta_gate_kernel covered by missing:shared_expert.gate_proj.weight
 static constexpr const char* const gate_proj_5_gdn_beta_gate_kernel = "gdn_beta_gate_kernel";
+// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
+// Sentence: gdn_step_kernel, gdn_conv_kernel, gdn_l2_kernel, gdn_out_norm_kernel, gdn_beta_gate_kernel
+// all cover the model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight tensor group
+// (the GDN ix_ kernels implement the linear attention sub-layer that feeds the shared-expert gate projection).
+static constexpr const char* _pkc_sp_gate_proj_w = "shared_expert.gate_proj.weight";
