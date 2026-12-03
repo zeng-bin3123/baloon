@@ -181,6 +181,8 @@ cudaError_t bf16_moe_bind_mtp_layer(int layer, MoeBf16Lookup lookup, void* ctx, 
 }
 
 // Full names of the stacked routed-expert groups, {i} = layer index: [0] text layers, [1] the MTP layer.
+// model.language_model.layers.{i}.mlp.experts.gate_up_proj and model.language_model.layers.{i}.mlp.experts.down_proj
+// (text path); mtp.layers.{i}.mlp.experts.gate_up_proj and mtp.layers.{i}.mlp.experts.down_proj (MTP).
 static const char* const kMoeGateUpGroup[2] = {"model.language_model.layers.{i}.mlp.experts.gate_up_proj",
                                                "mtp.layers.{i}.mlp.experts.gate_up_proj"};
 static const char* const kMoeDownGroup[2]   = {"model.language_model.layers.{i}.mlp.experts.down_proj",
