@@ -1,6 +1,29 @@
 // session.cpp - host model of the per-token session graphs (see core_session.hpp).
 #include "baloon/core_session.hpp"
 
+#ifndef BALOON_SESSION_MODEL_DIMS   // the header's model-dims block is absent: declare it here (same definitions)
+namespace baloon {
+namespace core {
+struct SessionModelDims {
+    int n_layers = 40;
+    int lk_heads = 16, lk_dim = 128;
+    int lv_heads = 32, lv_dim = 128;
+    int conv_k = 4;
+    int n_head_kv = 2, head_dim = 256;
+    uint64_t n_embd = 2048, hc = 1;
+    uint64_t ctx = 0;
+};
+enum SessionRegion : int { kRegionGdnState = 0, kRegionQsaKv = 1, kRegionHidden = 2, kRegionDump = 3, kModelRegions = 4 };
+using LayerStateFn = std::function<void(int layer, bool is_qsa, int slot, float* state, float* hidden)>;
+int session_run_layers(Session& s, const SessionModelDims& d, int64_t token,
+                       const std::function<void(int64_t, float*)>& embed, const LayerStateFn& layer,
+                       std::vector<int64_t>* layer_ns = nullptr);
+int session_layer_index(int layer, bool* is_qsa);
+float* session_hidden(Session& s, const SessionModelDims& d);
+}  // namespace core
+}  // namespace baloon
+#endif
+
 #include <algorithm>
 #include <chrono>
 #include <thread>
@@ -448,6 +471,101 @@ int session_qsa_layer_at(int qsa_slot, int n_layers) {
     for (int l = 0; l < n_layers; ++l)
         if (qsa_point_at(l) == qsa_slot) return l;
     return -1;
+}
+
+
+// ---- model-driven arena: sizes from config.json dimensions, not from the reference's 48-head constants ----
+
+uint64_t gdn_state_floats_of(const SessionModelDims& d) {
+    const uint64_t rec = (uint64_t)d.lv_heads * (uint64_t)d.lk_dim * (uint64_t)d.lv_dim;            // recurrent state
+    const uint64_t conv_dim = 2ull * d.lk_heads * d.lk_dim + (uint64_t)d.lv_heads * d.lv_dim;        // q,k,v channels
+    return rec + conv_dim * (uint64_t)(d.conv_k > 0 ? d.conv_k - 1 : 0);                             // + conv history
+}
+
+uint64_t qsa_kv_floats_of(const SessionModelDims& d) {
+    return 2ull * d.ctx * (uint64_t)d.n_head_kv * (uint64_t)d.head_dim;
+}
+
+std::vector<uint64_t> session_parts_of(const SessionModelDims& d) {
+    std::vector<uint64_t> p(kModelRegions, 0);
+    if (d.n_layers <= 0) return p;
+    p[kRegionGdnState] = (uint64_t)gdn_count(d.n_layers) * gdn_state_floats_of(d) * 4ull;
+    p[kRegionQsaKv]    = (uint64_t)qsa_count(d.n_layers) * qsa_kv_floats_of(d) * 4ull;
+    p[kRegionHidden]   = d.hc * d.n_embd * 4ull;
+    p[kRegionDump]     = session_dump_total_bytes((uint64_t)d.n_layers, d.hc, d.n_embd);
+    return p;
+}
+
+bool session_init_model(Session& s, const SessionModelDims& d) {
+    if (!session_check_n_layers(d.n_layers) || d.n_embd == 0 || d.hc == 0 || d.lv_heads <= 0 || d.lk_dim <= 0 ||
+        d.lv_dim <= 0 || d.lk_heads <= 0 || d.conv_k <= 0)
+        return false;
+    for (int i = 0; i < kSessionRegions; ++i) { s.off[i] = 0; s.size[i] = 0; }
+    if (!session_init(s, session_parts_of(d), d.n_layers)) return false;
+    return session_arena_check(s);
+}
+
+static float* region_floats(Session& s, int region, uint64_t first, uint64_t count) {
+    if (!session_region_valid(s, region) || count == 0) return nullptr;
+    if ((first + count) * 4ull > s.size[region]) return nullptr;
+    return reinterpret_cast<float*>(s.arena.data() + s.off[region]) + first;
+}
+
+float* session_gdn_state(Session& s, const SessionModelDims& d, int layer) {
+    if (layer >= d.n_layers) return nullptr;
+    const int slot = gdn_point_at(layer);
+    if (slot < 0) return nullptr;
+    const uint64_t n = gdn_state_floats_of(d);
+    return region_floats(s, kRegionGdnState, (uint64_t)slot * n, n);
+}
+
+float* session_qsa_kv(Session& s, const SessionModelDims& d, int layer) {
+    if (layer >= d.n_layers) return nullptr;
+    const int slot = qsa_point_at(layer);
+    if (slot < 0) return nullptr;
+    const uint64_t n = qsa_kv_floats_of(d);
+    return region_floats(s, kRegionQsaKv, (uint64_t)slot * n, n);
+}
+
+float* session_hidden(Session& s, const SessionModelDims& d) {
+    return region_floats(s, kRegionHidden, 0, d.hc * d.n_embd);
+}
+
+float* session_dump_slot(Session& s, const SessionModelDims& d, uint64_t slot) {
+    if (slot > (uint64_t)d.n_layers) return nullptr;
+    uint64_t a = 0, b = 0;
+    session_dump_slot_range(slot, d.hc, d.n_embd, &a, &b);
+    return region_floats(s, kRegionDump, a, b - a);
+}
+
+int session_run_layers(Session& s, const SessionModelDims& d, int64_t token,
+                       const std::function<void(int64_t, float*)>& embed, const LayerStateFn& layer,
+                       std::vector<int64_t>* layer_ns) {
+    if (!layer || s.n_layers != d.n_layers || !session_check_n_layers(d.n_layers)) return -1;
+    float* h = session_hidden(s, d);
+    float* d0 = session_dump_slot(s, d, 0);
+    if (!h || !d0) return -1;
+    const uint64_t row = d.hc * d.n_embd;
+    s.token = token;
+    if (embed) embed(token, h);
+    std::copy(h, h + row, d0);
+    std::vector<int64_t> prefix;
+    const int64_t t0 = now_ns(s);
+    int ran = 0;
+    for (int l = 0; l < d.n_layers; ++l) {
+        bool q = false;
+        const int slot = session_layer_index(l, &q);
+        float* st = q ? session_qsa_kv(s, d, l) : session_gdn_state(s, d, l);
+        if (slot < 0 || (!q && !st)) return -1;                 // a GDN layer always owns state; QSA may have ctx 0
+        layer(l, q, slot, st, h);
+        float* dl = session_dump_slot(s, d, (uint64_t)l + 1);
+        if (!dl) return -1;
+        std::copy(h, h + row, dl);
+        if (layer_ns) prefix.push_back(now_ns(s) - t0);
+        ++ran;
+    }
+    if (layer_ns) *layer_ns = stage_diffs(prefix);
+    return ran;
 }
 
 }  // namespace core

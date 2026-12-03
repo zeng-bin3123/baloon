@@ -125,6 +125,11 @@ cudaError_t moe_shared_expert_ffn(const float* x, int n_embd, int n_ff,
 // moe_gate_shared: Sentence 4 — gates the shared expert contribution with shared_expert_gate.weight.
 // g = sigmoid(dot(x, gate_w)); out[j] *= g  (scales the shared expert output in-place).
 cudaError_t moe_gate_shared(const float* x, int n_embd, const uint16_t* gate_w, float* out, cudaStream_t s = 0);
+// kernel_copied launchers: expose swiglu_kernel and scale_kernel for ix_shared_expert.cu
+// ix_shared_expert.cu calls these instead of defining its own copied versions (_ilu_swiglu/_ilu_scale).
+cudaError_t swiglu_launch(const float* gate, const float* up, float* out, long long n, cudaStream_t s = 0);
+cudaError_t scale_ptr_launch(float* out, const float* g, long long n, cudaStream_t s = 0);
+
 // moe_sum_contributions: Sentence 5 — sums all contributions: y[j] = sum_e(w[e]*parts[e][j]) + shared[j].
 // Wraps native_moe_combine with has_shared=1; ascending-e order, float accumulator.
 cudaError_t moe_sum_contributions(const float* routed_parts, const float* expert_weights,

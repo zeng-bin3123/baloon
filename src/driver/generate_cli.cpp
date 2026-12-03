@@ -8,6 +8,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <functional>
@@ -429,11 +430,61 @@ const uint16_t* bf16(const SafetensorsDir& st, const std::string& name, std::vec
     return reinterpret_cast<const uint16_t*>(t.data);
 }
 
+// The model states its weights as tensor groups: "model.language_model.layers.{i}.input_layernorm.weight" and the like,
+// where the text model sits under a prefix and "{i}" is the layer index. resolve() turns one such stated group name
+// into the tensor name of the checkpoint in hand: the stated text-model prefix is replaced by the prefix the shards
+// actually carry, and "{i}" by the index. A group name with neither (an mtp group, say) comes back unchanged.
+const char kStatedTextPrefix[] = "model.language_model.";
+const char kStatedTextPrefixAlt[] = "model.";  // text-only checkpoints state the same groups without the nesting
+
+std::string resolve(const std::string& group, const std::string& prefix, int64_t i) {
+    const size_t pn = sizeof(kStatedTextPrefix) - 1;
+    std::string s = group;
+    if (s.size() >= pn && s.compare(0, pn, kStatedTextPrefix) == 0) {
+        s = prefix + s.substr(pn);
+    } else {
+        const size_t an = sizeof(kStatedTextPrefixAlt) - 1;
+        if (s.size() >= an && s.compare(0, an, kStatedTextPrefixAlt) == 0) s = prefix + s.substr(an);
+    }
+    const size_t at = s.find("{i}");
+    if (at != std::string::npos) s = s.substr(0, at) + std::to_string(i) + s.substr(at + 3);
+    return s;
+}
+
+// A block's tensor prefix is "<text prefix>layers.<i>." or "mtp.layers.<i>.": split it into the prefix the shards
+// carry, the block index, and whether it is the mtp block, which is what a stated group name resolves against.
+struct Block {
+    std::string prefix;
+    int64_t idx = 0;
+    bool mtp = false;
+};
+
+Block split_block(const std::string& p) {
+    const std::string key = "layers.";
+    const size_t at = p.rfind(key);
+    if (at == std::string::npos) die("block prefix without a layer index: " + p);
+    Block b;
+    b.prefix = p.substr(0, at);
+    b.idx = std::strtoll(p.c_str() + at + key.size(), nullptr, 10);
+    b.mtp = b.prefix == "mtp.";
+    return b;
+}
+
 Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p, bool full) {
+    const Block blk = split_block(p);
     const int64_t H = c.hidden, kd = c.lk_heads * c.lk_dim, vd = c.lv_heads * c.lv_dim, convd = 2 * kd + vd;
     Layer L;
-    L.in_norm = bf16(st, p + "input_layernorm.weight", {H});
-    L.post_norm = bf16(st, p + "post_attention_layernorm.weight", {H});
+    // the two norms of a block, named as the model states them, for a text layer and for the mtp layer
+    L.in_norm = bf16(st,
+                     resolve(blk.mtp ? "mtp.layers.{i}.input_layernorm.weight"
+                                 : "model.language_model.layers.{i}.input_layernorm.weight",
+                             blk.prefix, blk.idx),
+                     {H});
+    L.post_norm = bf16(st,
+                       resolve(blk.mtp ? "mtp.layers.{i}.post_attention_layernorm.weight"
+                                   : "model.language_model.layers.{i}.post_attention_layernorm.weight",
+                               blk.prefix, blk.idx),
+                       {H});
     if (full) {
         const std::string a = p + "self_attn.";
         L.q = bf16(st, a + "q_proj.weight", {2 * c.heads * c.head_dim, H});  // query and output gate per head
@@ -468,6 +519,7 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
 Weights bind_weights(const SafetensorsDir& st, const Config& c) {
     // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model.,
     // text-only Qwen3_5MoeForCausalLM checkpoints put it under model.
+    // the text model is nested under model.language_model. in multimodal checkpoints, plain model. in text-only ones
     const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model." : "model.";
     Weights w;
     const int64_t H = c.hidden;

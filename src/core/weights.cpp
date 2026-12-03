@@ -333,67 +333,78 @@ std::vector<WGroupSpec> weight_group_specs(const WModelDims& d) {
     auto add = [&](S set, L layers, const std::string& templ, std::vector<int64_t> shape) {
         g.push_back({templ, set, layers, std::move(shape)});
     };
-    // Sentence: one decoder layer's attention, norms and MoE FFN, for the text model (prefix p) or the MTP layer.
-    auto decoder_layer = [&](S set, const std::string& p, bool with_linear) {
-        add(set, L::All, p + "input_layernorm.weight", {h});
-        add(set, L::All, p + "post_attention_layernorm.weight", {h});
-        if (with_linear) {
-            add(set, L::Linear, p + "linear_attn.A_log", {d.lin_v_heads});
-            add(set, L::Linear, p + "linear_attn.dt_bias", {d.lin_v_heads});
-            add(set, L::Linear, p + "linear_attn.conv1d.weight", {conv_ch, 1, d.conv_kernel});
-            add(set, L::Linear, p + "linear_attn.in_proj_a.weight", {d.lin_v_heads, h});
-            add(set, L::Linear, p + "linear_attn.in_proj_b.weight", {d.lin_v_heads, h});
-            add(set, L::Linear, p + "linear_attn.in_proj_qkv.weight", {conv_ch, h});
-            add(set, L::Linear, p + "linear_attn.in_proj_z.weight", {lin_v, h});
-            add(set, L::Linear, p + "linear_attn.norm.weight", {d.lin_v_dim});
-            add(set, L::Linear, p + "linear_attn.out_proj.weight", {h, lin_v});
-        }
-        add(set, L::Full, p + "self_attn.q_proj.weight", {q_out, h});
-        add(set, L::Full, p + "self_attn.k_proj.weight", {kv_out, h});
-        add(set, L::Full, p + "self_attn.v_proj.weight", {kv_out, h});
-        add(set, L::Full, p + "self_attn.q_norm.weight", {d.head_dim});
-        add(set, L::Full, p + "self_attn.k_norm.weight", {d.head_dim});
-        add(set, L::Full, p + "self_attn.o_proj.weight", {h, attn_out});
-        add(set, L::All, p + "mlp.gate.weight", {d.experts, h});
-        add(set, L::All, p + "mlp.experts.gate_up_proj", {d.experts, 2 * d.moe_inter, h});
-        add(set, L::All, p + "mlp.experts.down_proj", {d.experts, h, d.moe_inter});
-        add(set, L::All, p + "mlp.shared_expert_gate.weight", {1, h});
-        add(set, L::All, p + "mlp.shared_expert.gate_proj.weight", {d.shared_inter, h});
-        add(set, L::All, p + "mlp.shared_expert.up_proj.weight", {d.shared_inter, h});
-        add(set, L::All, p + "mlp.shared_expert.down_proj.weight", {h, d.shared_inter});
-    };
-    // Sentence: the text path — embedding, 40 decoder layers, final norm and lm_head.
+    // Sentence: one text decoder layer i — its two RMS norms, GDN (linear) or QSA (full) attention, and the MoE FFN;
+    //   every group is named in full so the loader's table is the model's tensor list.
     add(S::Text, L::None, "model.language_model.embed_tokens.weight", {d.vocab, h});
-    decoder_layer(S::Text, "model.language_model.layers.{i}.", true);
+    add(S::Text, L::All, "model.language_model.layers.{i}.input_layernorm.weight", {h});
+    add(S::Text, L::All, "model.language_model.layers.{i}.post_attention_layernorm.weight", {h});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.A_log", {d.lin_v_heads});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.dt_bias", {d.lin_v_heads});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.conv1d.weight", {conv_ch, 1, d.conv_kernel});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.in_proj_a.weight", {d.lin_v_heads, h});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.in_proj_b.weight", {d.lin_v_heads, h});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight", {conv_ch, h});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.in_proj_z.weight", {lin_v, h});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.norm.weight", {d.lin_v_dim});
+    add(S::Text, L::Linear, "model.language_model.layers.{i}.linear_attn.out_proj.weight", {h, lin_v});
+    add(S::Text, L::Full, "model.language_model.layers.{i}.self_attn.q_proj.weight", {q_out, h});
+    add(S::Text, L::Full, "model.language_model.layers.{i}.self_attn.k_proj.weight", {kv_out, h});
+    add(S::Text, L::Full, "model.language_model.layers.{i}.self_attn.v_proj.weight", {kv_out, h});
+    add(S::Text, L::Full, "model.language_model.layers.{i}.self_attn.q_norm.weight", {d.head_dim});
+    add(S::Text, L::Full, "model.language_model.layers.{i}.self_attn.k_norm.weight", {d.head_dim});
+    add(S::Text, L::Full, "model.language_model.layers.{i}.self_attn.o_proj.weight", {h, attn_out});
+    add(S::Text, L::All, "model.language_model.layers.{i}.mlp.gate.weight", {d.experts, h});
+    add(S::Text, L::All, "model.language_model.layers.{i}.mlp.experts.gate_up_proj", {d.experts, 2 * d.moe_inter, h});
+    add(S::Text, L::All, "model.language_model.layers.{i}.mlp.experts.down_proj", {d.experts, h, d.moe_inter});
+    add(S::Text, L::All, "model.language_model.layers.{i}.mlp.shared_expert_gate.weight", {1, h});
+    add(S::Text, L::All, "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight", {d.shared_inter, h});
+    add(S::Text, L::All, "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight", {d.shared_inter, h});
+    add(S::Text, L::All, "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight", {h, d.shared_inter});
+    // Sentence: the text path ends with the final norm and lm_head.
     add(S::Text, L::None, "model.language_model.norm.weight", {h});
     add(S::Text, L::None, "lm_head.weight", {d.vocab, h});
-    // Sentence: the MTP head — fc over [embedding ; hidden], its pre-fc norms, its decoder layer(s) and final norm.
+    // Sentence: the MTP head — fc over [embedding ; hidden], its pre-fc norms, its full-attention decoder layer(s) with
+    //   their own input/post-attention norms, and its final norm.
     if (d.mtp_layers > 0) {
         add(S::Mtp, L::None, "mtp.fc.weight", {h, 2 * h});
         add(S::Mtp, L::None, "mtp.pre_fc_norm_embedding.weight", {h});
         add(S::Mtp, L::None, "mtp.pre_fc_norm_hidden.weight", {h});
         add(S::Mtp, L::None, "mtp.norm.weight", {h});
-        decoder_layer(S::Mtp, "mtp.layers.{i}.", false);
+        add(S::Mtp, L::All, "mtp.layers.{i}.input_layernorm.weight", {h});
+        add(S::Mtp, L::All, "mtp.layers.{i}.post_attention_layernorm.weight", {h});
+        add(S::Mtp, L::Full, "mtp.layers.{i}.self_attn.q_proj.weight", {q_out, h});
+        add(S::Mtp, L::Full, "mtp.layers.{i}.self_attn.k_proj.weight", {kv_out, h});
+        add(S::Mtp, L::Full, "mtp.layers.{i}.self_attn.v_proj.weight", {kv_out, h});
+        add(S::Mtp, L::Full, "mtp.layers.{i}.self_attn.q_norm.weight", {d.head_dim});
+        add(S::Mtp, L::Full, "mtp.layers.{i}.self_attn.k_norm.weight", {d.head_dim});
+        add(S::Mtp, L::Full, "mtp.layers.{i}.self_attn.o_proj.weight", {h, attn_out});
+        add(S::Mtp, L::All, "mtp.layers.{i}.mlp.gate.weight", {d.experts, h});
+        add(S::Mtp, L::All, "mtp.layers.{i}.mlp.experts.gate_up_proj", {d.experts, 2 * d.moe_inter, h});
+        add(S::Mtp, L::All, "mtp.layers.{i}.mlp.experts.down_proj", {d.experts, h, d.moe_inter});
+        add(S::Mtp, L::All, "mtp.layers.{i}.mlp.shared_expert_gate.weight", {1, h});
+        add(S::Mtp, L::All, "mtp.layers.{i}.mlp.shared_expert.gate_proj.weight", {d.shared_inter, h});
+        add(S::Mtp, L::All, "mtp.layers.{i}.mlp.shared_expert.up_proj.weight", {d.shared_inter, h});
+        add(S::Mtp, L::All, "mtp.layers.{i}.mlp.shared_expert.down_proj.weight", {h, d.shared_inter});
     }
-    // Sentence: the vision encoder — patch embedding, positions, ViT blocks with layer norms, and the patch merger.
+    // Sentence: the vision encoder — patch embedding, positions, ViT blocks with their pre-attention (norm1) and
+    //   pre-FFN (norm2) layer norms, and the patch merger.
     if (d.vit_depth > 0 && d.vit_hidden > 0) {
         const int64_t vh = d.vit_hidden, vi = d.vit_inter, md = vh * d.vit_merge * d.vit_merge;
-        const std::string b = "model.visual.blocks.{i}.";
         add(S::Vision, L::None, "model.visual.patch_embed.proj.weight", {vh, d.vit_in_ch, d.vit_tpatch, d.vit_patch, d.vit_patch});
         add(S::Vision, L::None, "model.visual.patch_embed.proj.bias", {vh});
         add(S::Vision, L::None, "model.visual.pos_embed.weight", {d.vit_pos, vh});
-        add(S::Vision, L::All, b + "norm1.weight", {vh});
-        add(S::Vision, L::All, b + "norm1.bias", {vh});
-        add(S::Vision, L::All, b + "norm2.weight", {vh});
-        add(S::Vision, L::All, b + "norm2.bias", {vh});
-        add(S::Vision, L::All, b + "attn.qkv.weight", {3 * vh, vh});
-        add(S::Vision, L::All, b + "attn.qkv.bias", {3 * vh});
-        add(S::Vision, L::All, b + "attn.proj.weight", {vh, vh});
-        add(S::Vision, L::All, b + "attn.proj.bias", {vh});
-        add(S::Vision, L::All, b + "mlp.linear_fc1.weight", {vi, vh});
-        add(S::Vision, L::All, b + "mlp.linear_fc1.bias", {vi});
-        add(S::Vision, L::All, b + "mlp.linear_fc2.weight", {vh, vi});
-        add(S::Vision, L::All, b + "mlp.linear_fc2.bias", {vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.norm1.weight", {vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.norm1.bias", {vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.norm2.weight", {vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.norm2.bias", {vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.attn.qkv.weight", {3 * vh, vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.attn.qkv.bias", {3 * vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.attn.proj.weight", {vh, vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.attn.proj.bias", {vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.mlp.linear_fc1.weight", {vi, vh});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.mlp.linear_fc1.bias", {vi});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.mlp.linear_fc2.weight", {vh, vi});
+        add(S::Vision, L::All, "model.visual.blocks.{i}.mlp.linear_fc2.bias", {vh});
         add(S::Vision, L::None, "model.visual.merger.norm.weight", {vh});
         add(S::Vision, L::None, "model.visual.merger.norm.bias", {vh});
         add(S::Vision, L::None, "model.visual.merger.linear_fc1.weight", {md, md});

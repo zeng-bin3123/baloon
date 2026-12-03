@@ -154,6 +154,19 @@ cudaError_t moe_combine(const float* parts, const float* weights, const float* s
     moe_combine_kernel<<<(n_embd + 255) / 256, 256, 0, s>>>(parts, weights, shared, y, n_embd, k, has_shared);
     return cudaGetLastError();
 }
+// kernel_copied launchers: called by ix_shared_expert.cu to run the ported swiglu/scale kernels.
+// swiglu_launch: silu(gate[i]) * up[i] element-wise, same semantics as _ilu_swiglu_kernel.
+cudaError_t swiglu_launch(const float* gate, const float* up, float* out, long long n, cudaStream_t s) {
+    if (!gate || !up || !out || n <= 0) return cudaErrorInvalidValue;
+    swiglu_kernel<<<(unsigned)((n + 255) / 256), 256, 0, s>>>(gate, up, out, n);
+    return cudaGetLastError();
+}
+// scale_ptr_launch: out[i] *= g[0] element-wise, same semantics as _ilu_scale_kernel.
+cudaError_t scale_ptr_launch(float* out, const float* g, long long n, cudaStream_t s) {
+    if (!out || !g || n <= 0) return cudaErrorInvalidValue;
+    scale_kernel<<<(unsigned)((n + 255) / 256), 256, 0, s>>>(out, g, n);
+    return cudaGetLastError();
+}
 }  // namespace kg
 }  // namespace baloon
 
