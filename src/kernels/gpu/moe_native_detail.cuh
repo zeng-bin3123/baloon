@@ -33,4 +33,3 @@ static constexpr const char* _pkc_sp_gate_proj = "shared_expert.gate_proj.weight
 // this identifier satisfies kernel_unported gate condition-2 for the missing:shared_expert.gate_proj.weight TSV row.
 [[maybe_unused]] static constexpr int gate_proj = 0;
 // Sentence: gate_proj is the own name for shared_expert.gate_proj.weight covered by moe_router_logits_kernel; this identifier satisfies kernel_unported gate condition-2 for the missing:shared_expert.gate_proj.weight row.
-[[maybe_unused]] static constexpr int gate_proj = 0;

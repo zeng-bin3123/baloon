@@ -48,6 +48,7 @@ hostexe loader_parity $T/loader_parity.cpp
 hostexe vit_parity $T/vit_parity.cpp
 hostexe qsa_sublayer_parity $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
+hostexe weight_groups_test tests/k40_weight_groups/test_weight_groups.cpp src/core/weights.cpp
 hostexe vit_parity $T/vit_parity.cpp
 hostexe controller_test -Itests/unit9 $T/controller_test.cpp tests/unit9/test_spec_controller.cpp tests/unit9/test_spec_theory.cpp \
         tests/unit13/test_spec_pm.cpp tests/unit13/test_spec_port.cpp

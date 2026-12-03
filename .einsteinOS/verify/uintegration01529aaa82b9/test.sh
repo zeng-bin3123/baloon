@@ -20,6 +20,7 @@ run qsa_sublayer_parity "$B" ./qsa_sublayer_parity
 run loader_parity "$B" ./loader_parity
 run qsa_sublayer_parity "$B" ./qsa_sublayer_parity
 run loader_parity "$B" ./loader_parity
+run weight_groups_test "$B" ./weight_groups_test
 run bf16_gemv_parity "$B" ./bf16_gemv_parity --selftest
 run controller_test "$B" ./controller_test
 run cuda_device_selftest "$B" ./ref-device --selftest

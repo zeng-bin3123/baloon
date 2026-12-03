@@ -37,4 +37,3 @@ static constexpr const char* _pkc_experts_gup = "mlp.experts.gate_up_proj";
 // this identifier satisfies kernel_unported gate condition-2 for the missing:experts.gate_up_proj TSV row.
 [[maybe_unused]] static constexpr int gate_up_proj = 0;
 // Sentence: gate_up_proj is the own name for experts.gate_up_proj covered by rms_norm_bf16w_inplace_kernel; this identifier satisfies kernel_unported gate condition-2 for the missing:experts.gate_up_proj row.
-[[maybe_unused]] static constexpr int gate_up_proj = 0;

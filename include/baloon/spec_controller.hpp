@@ -7,6 +7,8 @@
 //   S3 committed-position tracking — committed(accepted,k) = 1+min(accepted,k); Window advances
 //                                    the committed position by that count each verify pass;
 //                                    keep_draft / gate apply the min-gain admission gate.
+//   admit() / settle() join the three: admit opens the Window with choose()'s draft, settle
+//                      feeds the verified count to observe() and commits it in the Window.
 #pragma once
 #include <cstdint>
 #include <cstddef>
@@ -265,6 +267,34 @@ template <class P> [[nodiscard]] inline uint64_t expected_pm(P p, uint64_t k) {
 }
 // lookup_clip: S1 — clip lookup candidate count to the window limit K_MAX.
 [[nodiscard]] inline uint64_t lookup_clip(uint64_t avail) { return std::min<uint64_t>(avail, K_MAX); }
+
+// ── One verify round: S1 admission → S3 window → S2 accounting, joined ─────────────────────────
+// Round: what admit() put into the window — the drafter, the admitted length, and the lookup match
+// length whose bucket settle() updates.
+struct Round {
+    Drafter drafter = Drafter::None;
+    uint64_t k = 0;      // admitted draft length, == the window's length after admit (<= K_MAX)
+    uint64_t match = 0;  // suffix-lookup match length (bucket key for a Lookup round)
+};
+
+// admit: S1 → S3 — the controller chooses a drafter and k, and the window opens at its committed
+// position with that length (k = 0, plain decode, when the choice is not drafting).
+inline Round admit(const Controller& c, Window& w, uint64_t mtp_k_max, uint64_t lookup_avail,
+                   uint64_t lookup_match) {
+    const Choice ch = c.choose(mtp_k_max, lookup_avail, lookup_match);
+    const uint64_t k = w.open(ch.drafting() ? ch.k : 0);
+    return Round{k ? ch.drafter : Drafter::None, k, lookup_match};
+}
+
+// settle: S2 + S3 — the verify pass accepted `accepted` drafted tokens (clipped to the window);
+// the controller learns from it, then the window commits 1 + min(accepted, k) tokens and
+// advances the committed position. Returns the tokens committed.
+inline uint64_t settle(Controller& c, Window& w, const Round& r, uint64_t accepted) {
+    const uint64_t k = std::min(r.k, w.window());
+    const uint64_t acc = std::min(accepted, k);
+    c.observe(r.drafter, k, acc, r.match);
+    return w.close(acc);
+}
 
 }  // namespace spec
 }  // namespace baloon

@@ -114,3 +114,53 @@ void test_sc_choose_learn() {
     o.observe(Drafter::Lookup, 2, 0, 10);            // first position rejected: only that bucket entry decreases
     CHECK(o.lookup_q[bucket(10)] <= lq);
 }
+
+// admit / settle: the window opens with the controller's choice, commits 1 + min(accepted, k),
+// advances the position by exactly that, and the controller learns only from the admitted round.
+void test_sc_window_round() {
+    Window w0;
+    CHECK(w0.position() == 0 && w0.window() == 0 && w0.verify_size() == 1);
+    CHECK(w0.open(50) == K_MAX && w0.verify_size() == K_MAX + 1);
+    CHECK(w0.close(100) == K_MAX + 1 && w0.position() == K_MAX + 1 && w0.window() == 0);
+    CHECK(w0.close(7) == 1);                                   // closed window: plain decode commits 1
+    w0.rewind(3);
+    CHECK(w0.position() == 3 && w0.window() == 0);
+
+    // certain MTP acceptance: admit drafts K_MAX, settle commits K_MAX+1 and raises mtp_p
+    Controller c;
+    for (auto& v : c.mtp_p) v = 0.99;
+    Window w(10);
+    Round r = admit(c, w, K_MAX, 0, 0);
+    CHECK(r.drafter == Drafter::Mtp && r.k == K_MAX && w.window() == K_MAX);
+    const double p0 = c.mtp_p[0];
+    CHECK(settle(c, w, r, 99) == K_MAX + 1);
+    CHECK(w.position() == 10 + K_MAX + 1 && c.mtp_p[0] >= p0);
+
+    // no gain: admit opens k = 0 and settle commits 1 without touching the probabilities
+    Controller n;
+    for (auto& v : n.mtp_p) v = 0.0;
+    Window wn;
+    Round rn = admit(n, wn, K_MAX, 0, 0);
+    CHECK(rn.drafter == Drafter::None && rn.k == 0 && wn.window() == 0);
+    CHECK(settle(n, wn, rn, 5) == 1 && wn.position() == 1 && n.mtp_p[0] == 0.0);
+
+    // random rounds: position == start + committed_total == start + passes + accepted
+    testh::Rng rng(33);
+    Controller g;
+    Window wg(7);
+    uint64_t sum = 0;
+    for (int it = 0; it < 4000; ++it) {
+        const uint64_t before = wg.position();
+        Round rr = admit(g, wg, rng.below(K_MAX + 3), rng.below(K_MAX + 3), rng.below(30));
+        CHECK(rr.k <= K_MAX && rr.k == wg.window());
+        CHECK((rr.k == 0) == (rr.drafter == Drafter::None));
+        const uint64_t got = settle(g, wg, rr, rng.below(K_MAX + 4));
+        CHECK(got >= 1 && got <= rr.k + 1);
+        CHECK(wg.position() == before + got);
+        sum += got;
+    }
+    CHECK(wg.position() == 7 + sum && sum == wg.committed_total());
+    CHECK(wg.accepted() <= wg.drafted() && wg.passes() == 4000);
+    for (double v : g.mtp_p) CHECK(v >= 0.0 && v <= 1.0);
+    for (double v : g.lookup_q) CHECK(v >= 0.0 && v <= 1.0);
+}

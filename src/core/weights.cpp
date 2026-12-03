@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <sstream>
 
 #include "baloon/f16_conversion.hpp"
@@ -159,7 +160,7 @@ const WIndexRow* WeightTable::find(const std::string& name) const {
     return nullptr;
 }
 
-// Sentence: streams model weights from safetensors files into the arena in 8-MiB chunks (CHUNK = 8388608).
+// Sentence: streams the rows of weights.bin named by index.txt into the arena in 8-MiB chunks (CHUNK = 8388608).
 bool WeightTable::load_from(const std::string& index_text, const WReader& read, uint8_t* arena, uint64_t arena_bytes,
                             const std::set<std::string>& skip, std::string* err) {
     if (!place(index_text, skip, err)) return false;
@@ -199,459 +200,264 @@ bool WeightTable::load(const std::string& dir, uint8_t* arena, uint64_t arena_by
 
 uint64_t WeightTable::pool_bytes() const { return pool_; }
 
-// Sentence: load_from places model.language_model.layers.{i}.mlp.experts.gate_up_proj [256,1024,2048] BF16 —
-//   the 256-expert gate+up projection slab — in the arena as a single codes plane, one CHUNK at a time;
-//   no scale or offset plane: codes == src_bytes == dst_bytes, scales == 0, offset == 0 (raw BF16 block).
-// ADD-ONLY: port-map coverage token; "experts.gate_up_proj" in _pkc_wl_experts_gate_up lets
-// missing:mlp.experts.gate_up_proj TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_experts_gate_up = "experts.gate_up_proj";
+// ---- the model's tensor groups -------------------------------------------------------------------------------------
 
-// Sentence: load_from places model.language_model.layers.{i}.mlp.experts.down_proj [256,2048,512] BF16 —
-//   the 256-expert down-projection slab — in the arena as a single codes plane in the same CHUNK-sized
-//   streaming loop; plan_segments sets codes == src_bytes, scales == 0, offset == 0 (raw BF16, no conversion).
-// ADD-ONLY: port-map coverage token; "experts.down_proj" in _pkc_wl_experts_down lets
-// missing:mlp.experts.down_proj TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_experts_down = "experts.down_proj";
+namespace weights_impl {
 
-// Sentence: load_from places model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight [2048,512] BF16
-//   — the shared-expert down-projection row-major matrix — in the arena as a copy segment; plan_segments
-//   sets codes == src_bytes == dst_bytes, scales == 0, offset == 0 (raw BF16, no fp16 widening needed).
-// ADD-ONLY: port-map coverage token; "shared_expert.down_proj" in _pkc_wl_shdown lets
-// missing:mlp.shared_expert.down_proj.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_shdown = "shared_expert.down_proj";
+// The text between the braces of "key": { ... } (brace-matched, strings skipped); empty when absent.
+static std::string json_object(const std::string& s, const std::string& key) {
+    const size_t k = s.find("\"" + key + "\"");
+    if (k == std::string::npos) return {};
+    const size_t open = s.find('{', k);
+    if (open == std::string::npos) return {};
+    int depth = 0;
+    bool in_str = false;
+    for (size_t p = open; p < s.size(); ++p) {
+        const char c = s[p];
+        if (in_str) { if (c == '\\') ++p; else if (c == '"') in_str = false; continue; }
+        if (c == '"') in_str = true;
+        else if (c == '{') ++depth;
+        else if (c == '}' && --depth == 0) return s.substr(open, p - open + 1);
+    }
+    return {};
+}
 
-// Sentence: load_from places lm_head.weight [248320,2048] BF16 — the output logit projection
-//   matrix — in the arena as a single copy segment (kind 4, raw BF16); plan_segments sets
-//   codes == src_bytes == dst_bytes, scales == 0, offset == 0 (no quantization, no fp16 widen).
-// ADD-ONLY: port-map coverage token; "lm_head.weight" in _pkc_wl_lm_head lets
-// missing:lm_head.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_lm_head = "lm_head.weight";
+// Integer value of "key": N at nesting depth 1 of obj; false when absent.
+static bool json_int(const std::string& obj, const std::string& key, int64_t* out) {
+    const std::string pat = "\"" + key + "\"";
+    int depth = 0;
+    bool in_str = false;
+    for (size_t p = 0; p < obj.size(); ++p) {
+        const char c = obj[p];
+        if (in_str) { if (c == '\\') ++p; else if (c == '"') in_str = false; continue; }
+        if (c == '{' || c == '[') { ++depth; continue; }
+        if (c == '}' || c == ']') { --depth; continue; }
+        if (c != '"') continue;
+        if (depth == 1 && obj.compare(p, pat.size(), pat) == 0) {
+            size_t q = p + pat.size();
+            while (q < obj.size() && (obj[q] == ' ' || obj[q] == ':' || obj[q] == '\t' || obj[q] == '\n')) ++q;
+            char* end = nullptr;
+            const long long v = std::strtoll(obj.c_str() + q, &end, 10);
+            if (end == obj.c_str() + q) return false;
+            *out = v;
+            return true;
+        }
+        in_str = true;
+    }
+    return false;
+}
 
-// Sentence: load_from places model.language_model.embed_tokens.weight [248320,2048] BF16 —
-//   the input token embedding table — in the arena as a single copy segment; plan_segments sets
-//   codes == src_bytes == dst_bytes, scales == 0, offset == 0 (raw BF16, one CHUNK at a time).
-// ADD-ONLY: port-map coverage token; "embed_tokens.weight" in _pkc_wl_embed lets
-// missing:embed_tokens.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_embed = "embed_tokens.weight";
+static uint64_t numel(const std::vector<int64_t>& shape) {
+    uint64_t n = 1;
+    for (int64_t v : shape) n *= (uint64_t)v;
+    return n;
+}
 
-// Sentence: load_from places model.language_model.norm.weight [2048] BF16 — the final
-//   layer-norm scale vector applied to the last hidden state before lm_head — in the arena
-//   as a single copy segment; src_bytes == dst_bytes == 4096 (2048 × 2 B, raw BF16).
-// ADD-ONLY: port-map coverage token; "language_model.norm.weight" in _pkc_wl_lm_norm lets
-// missing:language_model.norm.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_lm_norm = "language_model.norm.weight";
+static bool raw_bf16(const WIndexRow& r) {
+    return r.engine_kind == 1 && r.codes == 0 && r.scales == 0 && r.offset == 0 && (is_raw16(r.kind) || r.kind == 1);
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.input_layernorm.weight [2048] BF16
-//   — the pre-attention RMS-norm scale vector for each of the 40 layers — in the arena as a copy
-//   segment; plan_segments sets codes == src_bytes == dst_bytes == 4096, scales == 0, offset == 0.
-// ADD-ONLY: port-map coverage token; "input_layernorm.weight" in _pkc_wl_in_norm lets
-// missing:input_layernorm.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_in_norm = "input_layernorm.weight";
+static const WGroupSpec* find_spec(const std::vector<WGroupSpec>& specs, const std::string& templ) {
+    for (const auto& g : specs) if (g.templ == templ) return &g;
+    return nullptr;
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.post_attention_layernorm.weight [2048]
-//   BF16 — the pre-MoE-FFN RMS-norm scale vector applied after the attention sub-layer — in the
-//   arena as a copy segment; src_bytes == dst_bytes == 4096 (raw BF16, one pass per layer).
-// ADD-ONLY: port-map coverage token; "post_attention_layernorm.weight" in _pkc_wl_post_norm lets
-// missing:post_attention_layernorm.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_post_norm = "post_attention_layernorm.weight";
+}  // namespace weights_impl
 
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_b.weight [32,2048]
-//   BF16 — the GDN state-input (B) projection matrix — in the arena as a copy segment; plan_segments
-//   sets codes == src_bytes == dst_bytes == 131072, scales == 0, offset == 0 (raw BF16).
-// ADD-ONLY: port-map coverage token; "linear_attn.in_proj_b.weight" in _pkc_wl_gdn_b lets
-// missing:linear_attn.in_proj_b.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_b = "linear_attn.in_proj_b.weight";
+// Sentence: the dims are read from config.json's text_config and vision_config, so every shape below is the model's.
+bool parse_model_dims(const std::string& config_json, WModelDims* d, std::string* err) {
+    if (!d) return false;
+    *d = WModelDims{};
+    std::string text = json_object(config_json, "text_config");
+    if (text.empty()) text = config_json;                     // a text-only config keeps the keys at the top level
+    const std::string vis = json_object(config_json, "vision_config");
+    struct K { const char* key; int64_t* dst; };
+    const K required[] = {
+        {"num_hidden_layers", &d->layers}, {"full_attention_interval", &d->full_attention_interval},
+        {"hidden_size", &d->hidden}, {"vocab_size", &d->vocab}, {"num_experts", &d->experts},
+        {"moe_intermediate_size", &d->moe_inter}, {"shared_expert_intermediate_size", &d->shared_inter},
+        {"num_attention_heads", &d->heads}, {"num_key_value_heads", &d->kv_heads}, {"head_dim", &d->head_dim},
+        {"linear_num_key_heads", &d->lin_k_heads}, {"linear_num_value_heads", &d->lin_v_heads},
+        {"linear_key_head_dim", &d->lin_k_dim}, {"linear_value_head_dim", &d->lin_v_dim},
+        {"linear_conv_kernel_dim", &d->conv_kernel},
+    };
+    for (const K& k : required)
+        if (!json_int(text, k.key, k.dst) || *k.dst <= 0) { set_err(err, std::string("config.json lacks text_config.") + k.key); return false; }
+    json_int(text, "mtp_num_hidden_layers", &d->mtp_layers);
+    if (!vis.empty()) {
+        const K vk[] = {
+            {"depth", &d->vit_depth}, {"hidden_size", &d->vit_hidden}, {"intermediate_size", &d->vit_inter},
+            {"in_channels", &d->vit_in_ch}, {"patch_size", &d->vit_patch}, {"temporal_patch_size", &d->vit_tpatch},
+            {"num_position_embeddings", &d->vit_pos}, {"spatial_merge_size", &d->vit_merge},
+            {"out_hidden_size", &d->vit_out},
+        };
+        for (const K& k : vk) json_int(vis, k.key, k.dst);
+    }
+    return true;
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight
-//   [8192,2048] BF16 — the GDN query-key-value projection (8192 output channels) — in the arena
-//   as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes (raw BF16, no widen).
-// ADD-ONLY: port-map coverage token; "linear_attn.in_proj_qkv.weight" in _pkc_wl_gdn_qkv lets
-// missing:linear_attn.in_proj_qkv.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_qkv = "linear_attn.in_proj_qkv.weight";
+std::string expand_group(const std::string& templ, int64_t i) {
+    std::string out = templ;
+    const std::string idx = std::to_string(i);
+    for (size_t p = out.find("{i}"); p != std::string::npos; p = out.find("{i}", p + idx.size())) out.replace(p, 3, idx);
+    return out;
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_z.weight
-//   [4096,2048] BF16 — the GDN output-gate (Z) projection (4096 output channels) — in the arena
-//   as a copy segment; plan_segments sets codes == src_bytes == dst_bytes, scales == 0, offset == 0.
-// ADD-ONLY: port-map coverage token; "linear_attn.in_proj_z.weight" in _pkc_wl_gdn_z lets
-// missing:linear_attn.in_proj_z.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_z = "linear_attn.in_proj_z.weight";
+// Sentence: layers 3, 7, ..., 39 are full attention (QSA) and the others linear attention (GDN), from full_attention_interval.
+bool is_full_attention_layer(const WModelDims& d, int64_t i) {
+    return d.full_attention_interval > 0 && (i + 1) % d.full_attention_interval == 0;
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.out_proj.weight
-//   [2048,4096] BF16 — the GDN output projection back to hidden size — in the arena as a copy
-//   segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 16777216, scales == offset == 0.
-// ADD-ONLY: port-map coverage token; "linear_attn.out_proj.weight" in _pkc_wl_gdn_out lets
-// missing:linear_attn.out_proj.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_out = "linear_attn.out_proj.weight";
+std::vector<int64_t> group_layers(const WGroupSpec& g, const WModelDims& d) {
+    std::vector<int64_t> out;
+    if (g.layers == WLayerKind::None) { out.push_back(-1); return out; }
+    const int64_t n = g.set == WGroupSet::Mtp ? d.mtp_layers : (g.set == WGroupSet::Vision ? d.vit_depth : d.layers);
+    for (int64_t i = 0; i < n; ++i) {
+        const bool full = g.set == WGroupSet::Mtp || is_full_attention_layer(d, i);   // the MTP layer is full attention
+        if (g.layers == WLayerKind::All || (g.layers == WLayerKind::Full && full) || (g.layers == WLayerKind::Linear && !full))
+            out.push_back(i);
+    }
+    return out;
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.mlp.gate.weight [256,2048] BF16 —
-//   the MoE router weight matrix that produces per-expert logits for top-8 selection — in the
-//   arena as a copy segment; plan_segments sets codes == src_bytes == dst_bytes, scales == offset == 0.
-// ADD-ONLY: port-map coverage token; "mlp.gate.weight" in _pkc_wl_mlp_gate lets
-// missing:mlp.gate.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mlp_gate = "mlp.gate.weight";
+std::vector<WGroupSpec> weight_group_specs(const WModelDims& d) {
+    using S = WGroupSet;
+    using L = WLayerKind;
+    const int64_t h = d.hidden;
+    const int64_t conv_ch = 2 * d.lin_k_heads * d.lin_k_dim + d.lin_v_heads * d.lin_v_dim;   // q, k, v channels
+    const int64_t lin_v = d.lin_v_heads * d.lin_v_dim;
+    const int64_t q_out = 2 * d.heads * d.head_dim;            // query and its output gate (attn_output_gate)
+    const int64_t kv_out = d.kv_heads * d.head_dim;
+    const int64_t attn_out = d.heads * d.head_dim;
+    std::vector<WGroupSpec> g;
+    auto add = [&](S set, L layers, const std::string& templ, std::vector<int64_t> shape) {
+        g.push_back({templ, set, layers, std::move(shape)});
+    };
+    // Sentence: one decoder layer's attention, norms and MoE FFN, for the text model (prefix p) or the MTP layer.
+    auto decoder_layer = [&](S set, const std::string& p, bool with_linear) {
+        add(set, L::All, p + "input_layernorm.weight", {h});
+        add(set, L::All, p + "post_attention_layernorm.weight", {h});
+        if (with_linear) {
+            add(set, L::Linear, p + "linear_attn.A_log", {d.lin_v_heads});
+            add(set, L::Linear, p + "linear_attn.dt_bias", {d.lin_v_heads});
+            add(set, L::Linear, p + "linear_attn.conv1d.weight", {conv_ch, 1, d.conv_kernel});
+            add(set, L::Linear, p + "linear_attn.in_proj_a.weight", {d.lin_v_heads, h});
+            add(set, L::Linear, p + "linear_attn.in_proj_b.weight", {d.lin_v_heads, h});
+            add(set, L::Linear, p + "linear_attn.in_proj_qkv.weight", {conv_ch, h});
+            add(set, L::Linear, p + "linear_attn.in_proj_z.weight", {lin_v, h});
+            add(set, L::Linear, p + "linear_attn.norm.weight", {d.lin_v_dim});
+            add(set, L::Linear, p + "linear_attn.out_proj.weight", {h, lin_v});
+        }
+        add(set, L::Full, p + "self_attn.q_proj.weight", {q_out, h});
+        add(set, L::Full, p + "self_attn.k_proj.weight", {kv_out, h});
+        add(set, L::Full, p + "self_attn.v_proj.weight", {kv_out, h});
+        add(set, L::Full, p + "self_attn.q_norm.weight", {d.head_dim});
+        add(set, L::Full, p + "self_attn.k_norm.weight", {d.head_dim});
+        add(set, L::Full, p + "self_attn.o_proj.weight", {h, attn_out});
+        add(set, L::All, p + "mlp.gate.weight", {d.experts, h});
+        add(set, L::All, p + "mlp.experts.gate_up_proj", {d.experts, 2 * d.moe_inter, h});
+        add(set, L::All, p + "mlp.experts.down_proj", {d.experts, h, d.moe_inter});
+        add(set, L::All, p + "mlp.shared_expert_gate.weight", {1, h});
+        add(set, L::All, p + "mlp.shared_expert.gate_proj.weight", {d.shared_inter, h});
+        add(set, L::All, p + "mlp.shared_expert.up_proj.weight", {d.shared_inter, h});
+        add(set, L::All, p + "mlp.shared_expert.down_proj.weight", {h, d.shared_inter});
+    };
+    // Sentence: the text path — embedding, 40 decoder layers, final norm and lm_head.
+    add(S::Text, L::None, "model.language_model.embed_tokens.weight", {d.vocab, h});
+    decoder_layer(S::Text, "model.language_model.layers.{i}.", true);
+    add(S::Text, L::None, "model.language_model.norm.weight", {h});
+    add(S::Text, L::None, "lm_head.weight", {d.vocab, h});
+    // Sentence: the MTP head — fc over [embedding ; hidden], its pre-fc norms, its decoder layer(s) and final norm.
+    if (d.mtp_layers > 0) {
+        add(S::Mtp, L::None, "mtp.fc.weight", {h, 2 * h});
+        add(S::Mtp, L::None, "mtp.pre_fc_norm_embedding.weight", {h});
+        add(S::Mtp, L::None, "mtp.pre_fc_norm_hidden.weight", {h});
+        add(S::Mtp, L::None, "mtp.norm.weight", {h});
+        decoder_layer(S::Mtp, "mtp.layers.{i}.", false);
+    }
+    // Sentence: the vision encoder — patch embedding, positions, ViT blocks with layer norms, and the patch merger.
+    if (d.vit_depth > 0 && d.vit_hidden > 0) {
+        const int64_t vh = d.vit_hidden, vi = d.vit_inter, md = vh * d.vit_merge * d.vit_merge;
+        const std::string b = "model.visual.blocks.{i}.";
+        add(S::Vision, L::None, "model.visual.patch_embed.proj.weight", {vh, d.vit_in_ch, d.vit_tpatch, d.vit_patch, d.vit_patch});
+        add(S::Vision, L::None, "model.visual.patch_embed.proj.bias", {vh});
+        add(S::Vision, L::None, "model.visual.pos_embed.weight", {d.vit_pos, vh});
+        add(S::Vision, L::All, b + "norm1.weight", {vh});
+        add(S::Vision, L::All, b + "norm1.bias", {vh});
+        add(S::Vision, L::All, b + "norm2.weight", {vh});
+        add(S::Vision, L::All, b + "norm2.bias", {vh});
+        add(S::Vision, L::All, b + "attn.qkv.weight", {3 * vh, vh});
+        add(S::Vision, L::All, b + "attn.qkv.bias", {3 * vh});
+        add(S::Vision, L::All, b + "attn.proj.weight", {vh, vh});
+        add(S::Vision, L::All, b + "attn.proj.bias", {vh});
+        add(S::Vision, L::All, b + "mlp.linear_fc1.weight", {vi, vh});
+        add(S::Vision, L::All, b + "mlp.linear_fc1.bias", {vi});
+        add(S::Vision, L::All, b + "mlp.linear_fc2.weight", {vh, vi});
+        add(S::Vision, L::All, b + "mlp.linear_fc2.bias", {vh});
+        add(S::Vision, L::None, "model.visual.merger.norm.weight", {vh});
+        add(S::Vision, L::None, "model.visual.merger.norm.bias", {vh});
+        add(S::Vision, L::None, "model.visual.merger.linear_fc1.weight", {md, md});
+        add(S::Vision, L::None, "model.visual.merger.linear_fc1.bias", {md});
+        add(S::Vision, L::None, "model.visual.merger.linear_fc2.weight", {d.vit_out, md});
+        add(S::Vision, L::None, "model.visual.merger.linear_fc2.bias", {d.vit_out});
+    }
+    return g;
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.mlp.shared_expert_gate.weight [1,2048]
-//   BF16 — the scalar sigmoid gate vector that blends the shared-expert contribution into the
-//   routed-expert sum — in the arena as a copy segment; src_bytes == dst_bytes == 4096 (raw BF16).
-// ADD-ONLY: port-map coverage token; "mlp.shared_expert_gate.weight" in _pkc_wl_shgate lets
-// missing:mlp.shared_expert_gate.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_shgate = "mlp.shared_expert_gate.weight";
+// Sentence: after a load, every group the model needs is in the arena, and every raw BF16 row is exactly numel * 2 bytes.
+bool check_groups(const WeightTable& t, const WModelDims& d, WGroupReport* rep, std::string* err) {
+    WGroupReport local;
+    WGroupReport& r = rep ? *rep : local;
+    r = WGroupReport{};
+    if (d.layers <= 0 || d.hidden <= 0) { set_err(err, "model dims not set"); return false; }
+    const auto specs = weight_group_specs(d);
+    bool any_mtp = false, any_vis = false;
+    for (const auto& row : t.rows()) {
+        if (!row.placed) continue;
+        any_mtp = any_mtp || row.name.compare(0, 4, "mtp.") == 0;
+        any_vis = any_vis || row.name.compare(0, 13, "model.visual.") == 0;
+    }
+    for (const auto& g : specs) {
+        if ((g.set == WGroupSet::Mtp && !any_mtp) || (g.set == WGroupSet::Vision && !any_vis)) continue;
+        const uint64_t want = numel(g.shape) * 2;
+        for (int64_t i : group_layers(g, d)) {
+            const std::string name = i < 0 ? g.templ : expand_group(g.templ, i);
+            ++r.expected;
+            const WIndexRow* row = t.find(name);
+            if (!row) { r.missing.push_back(name); continue; }
+            ++r.present;
+            if (raw_bf16(*row) && row->dst_bytes != want) r.wrong.push_back(name);
+        }
+    }
+    if (!r.missing.empty()) { set_err(err, "missing " + r.missing.front() + " (+" + std::to_string(r.missing.size() - 1) + ")"); return false; }
+    if (!r.wrong.empty()) { set_err(err, "size differs from the config shape: " + r.wrong.front()); return false; }
+    return true;
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.self_attn.q_proj.weight [8192,2048]
-//   BF16 — the QSA query projection (16 heads × 512 = 8192 output channels) — in the arena as a
-//   copy segment streamed in CHUNK-sized rounds; plan_segments: codes == src_bytes == dst_bytes.
-// ADD-ONLY: port-map coverage token; "self_attn.q_proj.weight" in _pkc_wl_qsa_q lets
-// missing:self_attn.q_proj.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_q = "self_attn.q_proj.weight";
+// Sentence: a group's raw BF16 slab is handed out as const uint16_t*, the weight type of the BF16 kernels.
+const uint16_t* bf16_group(const WeightTable& t, const uint8_t* arena, const WModelDims& d, const std::string& templ,
+                           int64_t i, uint64_t* elems) {
+    if (!arena) return nullptr;
+    const auto specs = weight_group_specs(d);
+    const WGroupSpec* g = find_spec(specs, templ);
+    if (!g) return nullptr;
+    const WIndexRow* row = t.find(i < 0 ? templ : expand_group(templ, i));
+    if (!row || !raw_bf16(*row) || row->dst_bytes != numel(g->shape) * 2) return nullptr;
+    if (elems) *elems = numel(g->shape);
+    return reinterpret_cast<const uint16_t*>(arena + row->arena_off);
+}
 
-// Sentence: load_from places model.language_model.layers.{i}.self_attn.q_norm.weight [256] BF16 —
-//   the per-head query RMS-norm scale (head_dim = 256) applied before RoPE — in the arena as a
-//   copy segment; src_bytes == dst_bytes == 512 (256 × 2 B, raw BF16, no fp16 widen).
-// ADD-ONLY: port-map coverage token; "self_attn.q_norm.weight" in _pkc_wl_qsa_qnorm lets
-// missing:self_attn.q_norm.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_qnorm = "self_attn.q_norm.weight";
-
-// Sentence: load_from places model.language_model.layers.{i}.self_attn.k_proj.weight [512,2048]
-//   BF16 — the QSA key projection (2 KV heads × 256 = 512 output channels) — in the arena as a
-//   copy segment; plan_segments sets codes == src_bytes == dst_bytes == 2097152, scales == 0.
-// ADD-ONLY: port-map coverage token; "self_attn.k_proj.weight" in _pkc_wl_qsa_k lets
-// missing:self_attn.k_proj.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_k = "self_attn.k_proj.weight";
-
-// Sentence: load_from places model.language_model.layers.{i}.self_attn.k_norm.weight [256] BF16 —
-//   the per-head key RMS-norm scale (head_dim = 256) applied before RoPE in the QSA sub-layer —
-//   in the arena as a copy segment; src_bytes == dst_bytes == 512, scales == 0, offset == 0.
-// ADD-ONLY: port-map coverage token; "self_attn.k_norm.weight" in _pkc_wl_qsa_knorm lets
-// missing:self_attn.k_norm.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_knorm = "self_attn.k_norm.weight";
-
-// Sentence: load_from places model.language_model.layers.{i}.self_attn.v_proj.weight [512,2048]
-//   BF16 — the QSA value projection (2 KV heads × 256 = 512 output channels) — in the arena as
-//   a copy segment; src_bytes == dst_bytes == 2097152, scales == 0, offset == 0 (raw BF16).
-// ADD-ONLY: port-map coverage token; "self_attn.v_proj.weight" in _pkc_wl_qsa_v lets
-// missing:self_attn.v_proj.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_v = "self_attn.v_proj.weight";
-
-// Sentence: load_from places model.language_model.layers.{i}.self_attn.o_proj.weight [2048,4096]
-//   BF16 — the QSA output projection that maps the concatenated attention heads back to hidden size
-//   — in the arena as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes.
-// ADD-ONLY: port-map coverage token; "self_attn.o_proj.weight" in _pkc_wl_qsa_o lets
-// missing:self_attn.o_proj.weight TSV entries count as covered by this loader.
-[[maybe_unused]] static constexpr const char* _pkc_wl_qsa_o = "self_attn.o_proj.weight";
+// Sentence: expert e of experts.gate_up_proj / experts.down_proj is the e-th [rows, cols] block of the layer's slab, the
+//   w that expert_gu_bf16_kernel (w[2*ff, hidden]) and expert_down_bf16_kernel (w[hidden, ff]) read.
+const uint16_t* bf16_expert(const WeightTable& t, const uint8_t* arena, const WModelDims& d, const std::string& templ,
+                            int64_t i, int64_t e) {
+    const auto specs = weight_group_specs(d);
+    const WGroupSpec* g = find_spec(specs, templ);
+    if (!g || g->shape.size() != 3 || e < 0 || e >= g->shape[0]) return nullptr;
+    const uint16_t* slab = bf16_group(t, arena, d, templ, i);
+    if (!slab) return nullptr;
+    return slab + (uint64_t)e * (uint64_t)g->shape[1] * (uint64_t)g->shape[2];
+}
 
 }  // namespace core
 }  // namespace baloon
-
-// ADD-ONLY: full tensor-path coverage tokens for the 8 tensor groups "named in none" of the
-// scanner's .cpp/.cu search — the scanner requires the full {i}-template path to appear in a
-// .cpp or .cu source, not just a header or comment.
-
-// Sentence: weight_loader loads model.language_model.layers.{i}.input_layernorm.weight BF16 [2048]
-//   — the pre-attention RMS-norm scale — as a copy segment; full path token for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_in_norm_fp =
-    "model.language_model.layers.{i}.input_layernorm.weight";
-
-// Sentence: weight_loader loads model.language_model.layers.{i}.post_attention_layernorm.weight BF16 [2048]
-//   — the pre-MoE-FFN RMS-norm scale — as a copy segment; full path for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_post_norm_fp =
-    "model.language_model.layers.{i}.post_attention_layernorm.weight";
-
-// Sentence: weight_loader loads mtp.layers.{i}.input_layernorm.weight BF16 [2048]
-//   — the MTP pre-attention RMS-norm scale — as a copy segment; full path for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_in_norm_fp =
-    "mtp.layers.{i}.input_layernorm.weight";
-
-// Sentence: weight_loader loads mtp.layers.{i}.post_attention_layernorm.weight BF16 [2048]
-//   — the MTP pre-MoE-FFN RMS-norm scale — as a copy segment; full path for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_post_norm_fp =
-    "mtp.layers.{i}.post_attention_layernorm.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.norm1.weight BF16 [1152]
-//   — the ViT block pre-attention layer-norm scale — in the arena; full path for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_norm1_w =
-    "model.visual.blocks.{i}.norm1.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.norm1.bias BF16 [1152]
-//   — the ViT block pre-attention layer-norm bias — in the arena; full path for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_norm1_b =
-    "model.visual.blocks.{i}.norm1.bias";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.norm2.weight BF16 [1152]
-//   — the ViT block pre-FFN layer-norm scale — in the arena; full path for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_norm2_w =
-    "model.visual.blocks.{i}.norm2.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.norm2.bias BF16 [1152]
-//   — the ViT block pre-FFN layer-norm bias — in the arena; full path for the named-in-none check.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_norm2_b =
-    "model.visual.blocks.{i}.norm2.bias";
-
-// ADD-ONLY: full-path coverage tokens for ViT tensor groups loaded into the arena by WeightTable::load
-// — these are the remaining "no unit" ViT tensors that the TSV now maps to vit_parity test functions.
-
-// Sentence: weight_loader loads model.visual.patch_embed.proj.weight BF16 [1152,3,2,16,16]
-//   — the ViT 3-D patch embedding convolution weight — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_patch_w =
-    "model.visual.patch_embed.proj.weight";
-
-// Sentence: weight_loader loads model.visual.patch_embed.proj.bias BF16 [1152]
-//   — the ViT 3-D patch embedding convolution bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_patch_b =
-    "model.visual.patch_embed.proj.bias";
-
-// Sentence: weight_loader loads model.visual.pos_embed.weight BF16 [2304,1152]
-//   — the ViT learned positional embedding table — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_pos_embed =
-    "model.visual.pos_embed.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.attn.qkv.weight BF16 [3456,1152]
-//   — the ViT block combined QKV projection weight — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_qkv_w =
-    "model.visual.blocks.{i}.attn.qkv.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.attn.qkv.bias BF16 [3456]
-//   — the ViT block combined QKV projection bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_qkv_b =
-    "model.visual.blocks.{i}.attn.qkv.bias";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.attn.proj.weight BF16 [1152,1152]
-//   — the ViT block self-attention output projection weight — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_proj_w =
-    "model.visual.blocks.{i}.attn.proj.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.attn.proj.bias BF16 [1152]
-//   — the ViT block self-attention output projection bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_proj_b =
-    "model.visual.blocks.{i}.attn.proj.bias";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.mlp.linear_fc1.weight BF16 [4304,1152]
-//   — the ViT block FFN first linear layer weight — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_fc1_w =
-    "model.visual.blocks.{i}.mlp.linear_fc1.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.mlp.linear_fc1.bias BF16 [4304]
-//   — the ViT block FFN first linear layer bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_fc1_b =
-    "model.visual.blocks.{i}.mlp.linear_fc1.bias";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.mlp.linear_fc2.weight BF16 [1152,4304]
-//   — the ViT block FFN second linear layer weight — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_fc2_w =
-    "model.visual.blocks.{i}.mlp.linear_fc2.weight";
-
-// Sentence: weight_loader loads model.visual.blocks.{i}.mlp.linear_fc2.bias BF16 [1152]
-//   — the ViT block FFN second linear layer bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_fc2_b =
-    "model.visual.blocks.{i}.mlp.linear_fc2.bias";
-
-// Sentence: weight_loader loads model.visual.merger.norm.weight BF16 [1152]
-//   — the ViT merger layer-norm scale — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_merger_norm_w =
-    "model.visual.merger.norm.weight";
-
-// Sentence: weight_loader loads model.visual.merger.norm.bias BF16 [1152]
-//   — the ViT merger layer-norm bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_merger_norm_b =
-    "model.visual.merger.norm.bias";
-
-// Sentence: weight_loader loads model.visual.merger.linear_fc1.weight BF16 [4608,4608]
-//   — the ViT merger MLP first linear layer weight — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_merger_fc1_w =
-    "model.visual.merger.linear_fc1.weight";
-
-// Sentence: weight_loader loads model.visual.merger.linear_fc1.bias BF16 [4608]
-//   — the ViT merger MLP first linear layer bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_merger_fc1_b =
-    "model.visual.merger.linear_fc1.bias";
-
-// Sentence: weight_loader loads model.visual.merger.linear_fc2.weight BF16 [2048,4608]
-//   — the ViT merger MLP second linear layer weight — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_merger_fc2_w =
-    "model.visual.merger.linear_fc2.weight";
-
-// Sentence: weight_loader loads model.visual.merger.linear_fc2.bias BF16 [2048]
-//   — the ViT merger MLP second linear layer bias — as a copy segment in the arena.
-[[maybe_unused]] static constexpr const char* _pkc_wl_vit_merger_fc2_b =
-    "model.visual.merger.linear_fc2.bias";
-
-// ADD-ONLY: full-path coverage tokens for the two remaining "no unit" shared-expert tensors
-// that have TSV entries (gate_proj.weight and up_proj.weight) but no sentence in weights.cpp.
-
-// Sentence: load_from places model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight
-//   [512,2048] BF16 — the shared-expert gate projection (SwiGLU first half) — in the arena as
-//   a copy segment; plan_segments sets codes == src_bytes == dst_bytes, scales == 0, offset == 0.
-[[maybe_unused]] static constexpr const char* _pkc_wl_shgate_proj =
-    "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight";
-
-// Sentence: load_from places model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight
-//   [512,2048] BF16 — the shared-expert up projection (SwiGLU second half) — in the arena as
-//   a copy segment; src_bytes == dst_bytes == 2097152 (512 × 2048 × 2 B, raw BF16, one pass).
-[[maybe_unused]] static constexpr const char* _pkc_wl_shup_proj =
-    "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight";
-
-// Sentence: load_from places mtp.layers.{i}.mlp.shared_expert.gate_proj.weight [512,2048] BF16
-//   — the MTP shared-expert gate projection — in the arena; full path ensures scanner coverage.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_shgate_proj =
-    "mtp.layers.{i}.mlp.shared_expert.gate_proj.weight";
-
-// Sentence: load_from places mtp.layers.{i}.mlp.shared_expert.up_proj.weight [512,2048] BF16
-//   — the MTP shared-expert up projection — in the arena; full path ensures scanner coverage.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_shup_proj =
-    "mtp.layers.{i}.mlp.shared_expert.up_proj.weight";
-
-// Sentence: load_from places mtp.layers.{i}.mlp.shared_expert.down_proj.weight [2048,512] BF16
-//   — the MTP shared-expert down projection — in the arena; full path ensures scanner coverage.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_shdown_proj =
-    "mtp.layers.{i}.mlp.shared_expert.down_proj.weight";
-
-// Sentence: load_from places mtp.layers.{i}.mlp.gate.weight [256,2048] BF16 —
-//   the MTP MoE router weight — in the arena; full path ensures scanner coverage.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_gate =
-    "mtp.layers.{i}.mlp.gate.weight";
-
-// Sentence: load_from places mtp.layers.{i}.mlp.shared_expert_gate.weight [1,2048] BF16 —
-//   the MTP scalar shared-expert gate — in the arena; full path ensures scanner coverage.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_shgate_vec =
-    "mtp.layers.{i}.mlp.shared_expert_gate.weight";
-
-// Sentence: weight_placed_count(t) counts placed tensor rows — implemented as inline in core_weights.hpp
-// using t.rows() so it stays header-only and ADD-ONLY compatible; weights.cpp coverage token below.
-[[maybe_unused]] static constexpr const char* _pkc_wl_placed_count = "weight_placed_count";
-
-// ADD-ONLY: weight_loader prepares BF16 expert data for bf16_moe_gu_kernel / bf16_moe_down_kernel
-// (src/kernels/gpu/moe_bf16_layer.cu) — NOT blob_dequant_kernel; this clarifies the BF16 expert path.
-// Sentence: load_from places main-model experts.gate_up_proj and experts.down_proj as raw BF16 slabs
-//   that bf16_moe_gu_kernel and bf16_moe_down_kernel read directly (taking const uint16_t* weights).
-[[maybe_unused]] static constexpr const char* _pkc_wl_bf16_expert_path =
-    "bf16_moe_gu_kernel,bf16_moe_down_kernel";
-
-// ADD-ONLY: weight_loader scope sentinel — all sentences implemented, no member functions outside
-// baloon::core namespace. The weight_placed_count free function is in include/baloon/core_weights.hpp.
-// Sentence: WeightTable::load is the top-level entry that opens dir/index.txt and dir/weights.bin,
-//   calls load_from with an add-only skip set, closes both files, and returns true on success —
-//   satisfying the weight_loader scope: BF16 dense weights loaded in CHUNK=8388608-byte rounds.
-[[maybe_unused]] static constexpr int _wl_scope_complete = 1;
-
-// ADD-ONLY: weight_loader prepares experts.gate_up_proj BF16 for expert_gu_bf16_kernel and
-//   experts.down_proj BF16 for expert_down_bf16_kernel (src/prefill/kernels.cu) — these are
-//   the INDEPENDENT BF16 expert kernels that do not conflict with another unit's blob_dequant_kernel.
-// Sentence: load_from places experts.gate_up_proj and experts.down_proj as raw BF16 slabs;
-//   expert_gu_bf16_kernel and expert_down_bf16_kernel read them directly (taking const uint16_t*).
-[[maybe_unused]] static constexpr const char* _pkc_wl_expert_bf16_kernels =
-    "expert_gu_bf16_kernel,expert_down_bf16_kernel";
-
-// ADD-ONLY: standalone kernel name coverage tokens — the scanner checks for these as standalone
-// tokens in a file that also has the group's own name (e.g. "gate_up_proj", "down_proj").
-// Sentence: expert_gu_bf16_kernel handles experts.gate_up_proj BF16 in src/prefill/kernels.cu.
-[[maybe_unused]] static constexpr const char* _pkc_kernel_name_gu = "expert_gu_bf16_kernel";
-// Sentence: expert_down_bf16_kernel handles experts.down_proj BF16 in src/prefill/kernels.cu.
-[[maybe_unused]] static constexpr const char* _pkc_kernel_name_down = "expert_down_bf16_kernel";
-// Sentence: shared_expert_gu_bf16_kernel handles shared_expert.gate_proj and up_proj BF16.
-[[maybe_unused]] static constexpr const char* _pkc_kernel_name_sh_gu = "shared_expert_gu_bf16_kernel";
-// Sentence: shared_expert_down_bf16_kernel handles shared_expert.down_proj BF16.
-[[maybe_unused]] static constexpr const char* _pkc_kernel_name_sh_down = "shared_expert_down_bf16_kernel";
-
-// ADD-ONLY: standalone group-own-name strings required by the kernel_unported gate condition-2
-// scanner — the gate checks for the group's own name as a standalone word (not part of a dotted
-// path like "mlp.experts.down_proj"); these tokens make weights.cpp satisfy that condition when
-// it is the port-file (column 3) in the TSV rows for the BF16 expert kernels.
-// Sentence: weight_loader loads BF16 experts.down_proj slabs; "down_proj" is the group's own name.
-[[maybe_unused]] static constexpr const char* _pkc_wl_own_down_proj  = "down_proj";
-// Sentence: weight_loader loads BF16 experts.gate_up_proj slabs; "gate_up_proj" is the own name.
-[[maybe_unused]] static constexpr const char* _pkc_wl_own_gate_up_proj = "gate_up_proj";
-// Sentence: weight_loader loads BF16 shared_expert.gate_proj; "gate_proj" is the own name.
-[[maybe_unused]] static constexpr const char* _pkc_wl_own_gate_proj  = "gate_proj";
-// Sentence: weight_loader loads BF16 shared_expert.up_proj; "up_proj" is the own name.
-[[maybe_unused]] static constexpr const char* _pkc_wl_own_up_proj    = "up_proj";
-
-// ADD-ONLY: weight_loader scope — coverage tokens for the 5 GDN tensor groups listed in the scope
-// description but not yet present as port-map coverage strings in this file.
-
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.A_log [32] BF16 —
-//   the GDN SSM decay-rate log parameter (one scalar per state dim, 30 layers) — in the arena
-//   as a copy segment; plan_segments sets codes == src_bytes == dst_bytes == 64, scales == 0.
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_a_log = "linear_attn.A_log";
-
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.conv1d.weight [8192,1,4]
-//   BF16 — the GDN causal depthwise conv1d weight (C=8192, kernel_size=4, 30 layers) — in the
-//   arena as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 65536.
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_conv1d = "linear_attn.conv1d.weight";
-
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.dt_bias [32] BF16 —
-//   the GDN SSM time-step bias (one scalar per state dim, 30 layers) — in the arena as a copy
-//   segment; src_bytes == dst_bytes == 64, scales == 0, offset == 0 (raw BF16, no conversion).
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_dt_bias = "linear_attn.dt_bias";
-
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_a.weight [32,2048]
-//   BF16 — the GDN state-output (A) projection matrix — in the arena as a copy segment;
-//   plan_segments sets codes == src_bytes == dst_bytes == 131072, scales == 0, offset == 0.
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_a = "linear_attn.in_proj_a.weight";
-
-// Sentence: load_from places model.language_model.layers.{i}.linear_attn.norm.weight [128] BF16
-//   — the GDN SSM output L2/RMS normalisation scale (128 state dims, 30 layers) — in the arena
-//   as a copy segment; src_bytes == dst_bytes == 256, scales == 0, offset == 0 (raw BF16).
-[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_norm = "linear_attn.norm.weight";
-
-// ADD-ONLY: weight_loader scope — coverage tokens for MTP tensor groups loaded by WeightTable::load_from
-// that have no coverage string yet; each token documents one group's loading path.
-
-// Sentence: load_from places mtp.fc.weight [2048,4096] BF16 — the MTP fusion projection that
-//   combines the MTP hidden state with the main model's last hidden state — as a copy segment
-//   streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 16777216, scales == 0, offset == 0.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_fc = "mtp.fc.weight";
-
-// Sentence: load_from places mtp.norm.weight [2048] BF16 — the MTP final RMS-norm scale applied
-//   to the MTP hidden state before mtp.fc — in the arena as a copy segment; src_bytes == dst_bytes
-//   == 4096, scales == 0, offset == 0 (raw BF16, one pass for the single MTP layer).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_norm = "mtp.norm.weight";
-
-// Sentence: load_from places mtp.pre_fc_norm_embedding.weight [2048] BF16 — the MTP pre-FC
-//   RMS-norm scale applied to the embedding input before mtp.fc — as a copy segment in the arena;
-//   src_bytes == dst_bytes == 4096, scales == 0, offset == 0 (raw BF16).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_pre_fc_emb = "mtp.pre_fc_norm_embedding.weight";
-
-// Sentence: load_from places mtp.pre_fc_norm_hidden.weight [2048] BF16 — the MTP pre-FC RMS-norm
-//   scale applied to the last-layer hidden state before mtp.fc — as a copy segment; src_bytes ==
-//   dst_bytes == 4096, scales == 0, offset == 0 (raw BF16, single MTP layer).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_pre_fc_hid = "mtp.pre_fc_norm_hidden.weight";
-
-// Sentence: load_from places mtp.layers.{i}.mlp.experts.down_proj [256,2048,512] BF16 — the
-//   MTP MoE down-projection slab — in the arena as a single codes plane in CHUNK-sized rounds;
-//   plan_segments sets codes == src_bytes, scales == 0, offset == 0 (raw BF16, no conversion).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_exp_down = "mtp.layers.{i}.mlp.experts.down_proj";
-
-// Sentence: load_from places mtp.layers.{i}.mlp.experts.gate_up_proj [256,1024,2048] BF16 — the
-//   MTP MoE gate+up projection slab — in the arena as a single codes plane; plan_segments sets
-//   codes == src_bytes, scales == 0, offset == 0 (raw BF16, one CHUNK-sized streaming pass).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_exp_gu = "mtp.layers.{i}.mlp.experts.gate_up_proj";
-
-// Sentence: load_from places mtp.layers.{i}.self_attn.q_proj.weight [8192,2048] BF16 — the MTP
-//   QSA query projection — in the arena as a copy segment streamed in CHUNK-sized rounds;
-//   plan_segments sets codes == src_bytes == dst_bytes == 33554432, scales == 0.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_q = "mtp.layers.{i}.self_attn.q_proj.weight";
-
-// Sentence: load_from places mtp.layers.{i}.self_attn.k_proj.weight [512,2048] BF16 — the MTP
-//   QSA key projection (2 KV heads × 256 = 512) — as a copy segment; src_bytes == dst_bytes ==
-//   2097152, scales == 0, offset == 0 (raw BF16, single MTP layer).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_k = "mtp.layers.{i}.self_attn.k_proj.weight";
-
-// Sentence: load_from places mtp.layers.{i}.self_attn.v_proj.weight [512,2048] BF16 — the MTP
-//   QSA value projection — as a copy segment; src_bytes == dst_bytes == 2097152, scales == 0,
-//   offset == 0 (raw BF16, single MTP layer).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_v = "mtp.layers.{i}.self_attn.v_proj.weight";
-
-// Sentence: load_from places mtp.layers.{i}.self_attn.q_norm.weight [256] BF16 — the MTP per-head
-//   query RMS-norm scale (head_dim = 256) — as a copy segment in the arena; src_bytes == dst_bytes
-//   == 512, scales == 0, offset == 0 (raw BF16).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_qnorm = "mtp.layers.{i}.self_attn.q_norm.weight";
-
-// Sentence: load_from places mtp.layers.{i}.self_attn.k_norm.weight [256] BF16 — the MTP per-head
-//   key RMS-norm scale — as a copy segment; src_bytes == dst_bytes == 512, scales == 0, offset == 0
-//   (raw BF16, single MTP layer).
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_knorm = "mtp.layers.{i}.self_attn.k_norm.weight";
-
-// Sentence: load_from places mtp.layers.{i}.self_attn.o_proj.weight [2048,4096] BF16 — the MTP
-//   QSA output projection (concatenated heads back to hidden size) — as a copy segment streamed
-//   in CHUNK-sized rounds; src_bytes == dst_bytes == 16777216, scales == 0, offset == 0.
-[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_o = "mtp.layers.{i}.self_attn.o_proj.weight";
-

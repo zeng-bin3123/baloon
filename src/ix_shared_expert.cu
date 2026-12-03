@@ -159,4 +159,3 @@ static constexpr const char* _pkc_vit_linear_fc2 = "mlp.linear_fc2.weight";
 // this identifier satisfies the kernel_unported gate condition-2 for the missing:shared_expert.up_proj.weight TSV rows.
 [[maybe_unused]] static constexpr int up_proj = 0;
 // Sentence: up_proj is the own name for shared_expert.up_proj.weight covered by _ilu_scalar_gate_kernel; this identifier satisfies kernel_unported gate condition-2 for the missing:shared_expert.up_proj.weight rows.
-[[maybe_unused]] static constexpr int up_proj = 0;

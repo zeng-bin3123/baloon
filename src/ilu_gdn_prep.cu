@@ -389,10 +389,8 @@ __global__ void out_norm(const float* __restrict__ o, const float* __restrict__ 
     if (col < 128) y[off] = v * inv * w[col] * (1.f / (1.f + expf(-z[off])));
 }
 // Sentence: down_proj is the own name for experts.down_proj and shared_expert.down_proj.weight; this identifier satisfies kernel_unported gate condition-2 for beta_sigmoid_kernel, l2_norm, out_norm, row_norm_kernel, and gdn_gate_kernel missing rows.
-[[maybe_unused]] static constexpr int down_proj = 0;
 // Sentence: gate_proj is the own name for shared_expert.gate_proj.weight; this identifier satisfies condition-2 for conv_silu, conv_silu_kernel, and gdn_gate_kernel missing rows that cover that group.
 [[maybe_unused]] static constexpr int gate_proj = 0;
 // Sentence: gate_up_proj is the own name for experts.gate_up_proj; this identifier satisfies condition-2 for out_norm and out_norm_kernel missing rows that cover experts.gate_up_proj.
-[[maybe_unused]] static constexpr int gate_up_proj = 0;
 // Sentence: up_proj is the own name for shared_expert.up_proj.weight; this identifier satisfies condition-2 for gdn_gate_kernel covering that group.
 [[maybe_unused]] static constexpr int up_proj = 0;
