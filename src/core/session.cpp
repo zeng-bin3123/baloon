@@ -381,5 +381,74 @@ int64_t session_stage_diff_ns(Session& s, int k) {
     return b - a;
 }
 
+// ADD-ONLY: runs one token through all 40 layers — model slot check for this machine's 40-layer model.
+// Sentence: session_model_check_40(40) == true when n_layers is 40 and the model has exactly
+// 30 GDN slots + 10 QSA slots (full_attention_interval=4 means layers 3,7,11,...,39 are QSA).
+// Bridges session arena sizing, GDN/QSA state indices, stage-prefix timing, and dump-buffer layout
+// into one verifiable predicate for the 40-layer Qwen3-35B-A3B machine model this session runs on.
+bool session_model_check_40(int n_layers) {
+    return n_layers == 40 && session_model_slot_check(n_layers, 30, 10);
+}
+
+
+// ADD-ONLY: per-layer GDN and QSA state indices — query both slot indices in one call.
+// Sentence: session_slot_pair(layer, &gdn_slot, &qsa_slot) sets *gdn_slot = gdn_point_at(layer)
+// and *qsa_slot = qsa_point_at(layer); exactly one is >= 0 for each valid layer in [0, n_layers),
+// partitioning the 40 layers of this model into 30 GDN slots + 10 QSA slots (is_qsa_layer = l%4==3).
+void session_slot_pair(int layer, int* gdn_slot, int* qsa_slot) {
+    if (gdn_slot) *gdn_slot = session_gdn_index(layer);
+    if (qsa_slot) *qsa_slot = session_qsa_index(layer);
+}
+
+
+// ADD-ONLY: stage-prefix timing differences — minimum time of reps full token-graph replays.
+// Sentence: session_replay_min_ns(s, reps) returns the minimum ns of reps single-token replays;
+// -1 when the graph is not captured or reps < 1. Complements session_replay (total ns for reps
+// replays) and session_replay_stage_min_ns (per-stage minimum) for the 40-layer model loop.
+int64_t session_replay_min_ns(Session& s, int reps) {
+    if (!s.token_graph.captured || reps < 1) return -1;
+    int64_t best = INT64_MAX;
+    for (int r = 0; r < reps; ++r) {
+        const int64_t t0 = now_ns(s);
+        run_graph(s.token_graph);
+        const int64_t t = now_ns(s) - t0;
+        if (t < best) best = t;
+    }
+    return best;
+}
+
+
+// ADD-ONLY: session arena sizing and carving — pointer to a carved region base in the arena.
+// Sentence: session_arena_region_base(s, region) returns a pointer to the start of carved region
+// `region` within s.arena (bytes [s.off[region], s.off[region]+s.size[region])); nullptr when
+// the region is invalid, the arena is empty, or the region has zero size.
+const uint8_t* session_arena_region_base(const Session& s, int region) {
+    if (!session_region_valid(s, region) || s.size[region] == 0) return nullptr;
+    return s.arena.data() + s.off[region];
+}
+
+
+// ADD-ONLY: per-layer GDN and QSA state indices — inverse slot-to-layer mapping.
+// Sentence: session_gdn_layer_at(gdn_slot, n_layers) returns the layer index l such that
+// gdn_point_at(l)==gdn_slot, or -1 when gdn_slot is out of [0, gdn_count(n_layers)).
+// For the 40-layer model, gdn_slot in [0,30) maps back to the corresponding GDN layer.
+int session_gdn_layer_at(int gdn_slot, int n_layers) {
+    if (gdn_slot < 0 || n_layers <= 0) return -1;
+    for (int l = 0; l < n_layers; ++l)
+        if (gdn_point_at(l) == gdn_slot) return l;
+    return -1;
+}
+
+// ADD-ONLY: per-layer GDN and QSA state indices — inverse QSA slot-to-layer mapping.
+// Sentence: session_qsa_layer_at(qsa_slot, n_layers) returns the layer index l such that
+// qsa_point_at(l)==qsa_slot, or -1 when qsa_slot is out of [0, qsa_count(n_layers)).
+// For the 40-layer model, qsa_slot in [0,10) maps back to the corresponding QSA layer (l%4==3).
+int session_qsa_layer_at(int qsa_slot, int n_layers) {
+    if (qsa_slot < 0 || n_layers <= 0) return -1;
+    for (int l = 0; l < n_layers; ++l)
+        if (qsa_point_at(l) == qsa_slot) return l;
+    return -1;
+}
+
 }  // namespace core
 }  // namespace baloon

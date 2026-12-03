@@ -308,3 +308,8 @@ missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/kernels.cu	expert_down_bf16_kernel
 missing:model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight	shared_expert_gu_bf16_kernel	src/prefill/kernels.cu	shared_expert_gu_bf16_kernel
 missing:model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight	shared_expert_down_bf16_kernel	src/prefill/kernels.cu	shared_expert_down_bf16_kernel
+src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
+src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.cu	scale_kernel
+src/kernels/cuda/shared_expert.cu	scalar_gate_kernel	src/kernels/gpu/shared_expert_k.cu	scalar_gate_kernel
+src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.cu	scale_kernel
+src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel

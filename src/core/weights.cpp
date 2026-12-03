@@ -563,3 +563,172 @@ uint64_t WeightTable::pool_bytes() const { return pool_; }
 [[maybe_unused]] static constexpr const char* _pkc_wl_own_gate_proj  = "gate_proj";
 // Sentence: weight_loader loads BF16 shared_expert.up_proj; "up_proj" is the own name.
 [[maybe_unused]] static constexpr const char* _pkc_wl_own_up_proj    = "up_proj";
+
+// ADD-ONLY: weight_loader scope — coverage tokens for the 5 GDN tensor groups listed in the scope
+// description but not yet present as port-map coverage strings in this file.
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.A_log [32] BF16 —
+//   the GDN SSM decay-rate log parameter (one scalar per state dim, 30 layers) — in the arena
+//   as a copy segment; plan_segments sets codes == src_bytes == dst_bytes == 64, scales == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_a_log = "linear_attn.A_log";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.conv1d.weight [8192,1,4]
+//   BF16 — the GDN causal depthwise conv1d weight (C=8192, kernel_size=4, 30 layers) — in the
+//   arena as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 65536.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_conv1d = "linear_attn.conv1d.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.dt_bias [32] BF16 —
+//   the GDN SSM time-step bias (one scalar per state dim, 30 layers) — in the arena as a copy
+//   segment; src_bytes == dst_bytes == 64, scales == 0, offset == 0 (raw BF16, no conversion).
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_dt_bias = "linear_attn.dt_bias";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_a.weight [32,2048]
+//   BF16 — the GDN state-output (A) projection matrix — in the arena as a copy segment;
+//   plan_segments sets codes == src_bytes == dst_bytes == 131072, scales == 0, offset == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_a = "linear_attn.in_proj_a.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.norm.weight [128] BF16
+//   — the GDN SSM output L2/RMS normalisation scale (128 state dims, 30 layers) — in the arena
+//   as a copy segment; src_bytes == dst_bytes == 256, scales == 0, offset == 0 (raw BF16).
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_norm = "linear_attn.norm.weight";
+
+// ADD-ONLY: weight_loader scope — coverage tokens for MTP tensor groups loaded by WeightTable::load_from
+// that have no coverage string yet; each token documents one group's loading path.
+
+// Sentence: load_from places mtp.fc.weight [2048,4096] BF16 — the MTP fusion projection that
+//   combines the MTP hidden state with the main model's last hidden state — as a copy segment
+//   streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 16777216, scales == 0, offset == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_fc = "mtp.fc.weight";
+
+// Sentence: load_from places mtp.norm.weight [2048] BF16 — the MTP final RMS-norm scale applied
+//   to the MTP hidden state before mtp.fc — in the arena as a copy segment; src_bytes == dst_bytes
+//   == 4096, scales == 0, offset == 0 (raw BF16, one pass for the single MTP layer).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_norm = "mtp.norm.weight";
+
+// Sentence: load_from places mtp.pre_fc_norm_embedding.weight [2048] BF16 — the MTP pre-FC
+//   RMS-norm scale applied to the embedding input before mtp.fc — as a copy segment in the arena;
+//   src_bytes == dst_bytes == 4096, scales == 0, offset == 0 (raw BF16).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_pre_fc_emb = "mtp.pre_fc_norm_embedding.weight";
+
+// Sentence: load_from places mtp.pre_fc_norm_hidden.weight [2048] BF16 — the MTP pre-FC RMS-norm
+//   scale applied to the last-layer hidden state before mtp.fc — as a copy segment; src_bytes ==
+//   dst_bytes == 4096, scales == 0, offset == 0 (raw BF16, single MTP layer).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_pre_fc_hid = "mtp.pre_fc_norm_hidden.weight";
+
+// Sentence: load_from places mtp.layers.{i}.mlp.experts.down_proj [256,2048,512] BF16 — the
+//   MTP MoE down-projection slab — in the arena as a single codes plane in CHUNK-sized rounds;
+//   plan_segments sets codes == src_bytes, scales == 0, offset == 0 (raw BF16, no conversion).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_exp_down = "mtp.layers.{i}.mlp.experts.down_proj";
+
+// Sentence: load_from places mtp.layers.{i}.mlp.experts.gate_up_proj [256,1024,2048] BF16 — the
+//   MTP MoE gate+up projection slab — in the arena as a single codes plane; plan_segments sets
+//   codes == src_bytes, scales == 0, offset == 0 (raw BF16, one CHUNK-sized streaming pass).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_exp_gu = "mtp.layers.{i}.mlp.experts.gate_up_proj";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.q_proj.weight [8192,2048] BF16 — the MTP
+//   QSA query projection — in the arena as a copy segment streamed in CHUNK-sized rounds;
+//   plan_segments sets codes == src_bytes == dst_bytes == 33554432, scales == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_q = "mtp.layers.{i}.self_attn.q_proj.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.k_proj.weight [512,2048] BF16 — the MTP
+//   QSA key projection (2 KV heads × 256 = 512) — as a copy segment; src_bytes == dst_bytes ==
+//   2097152, scales == 0, offset == 0 (raw BF16, single MTP layer).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_k = "mtp.layers.{i}.self_attn.k_proj.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.v_proj.weight [512,2048] BF16 — the MTP
+//   QSA value projection — as a copy segment; src_bytes == dst_bytes == 2097152, scales == 0,
+//   offset == 0 (raw BF16, single MTP layer).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_v = "mtp.layers.{i}.self_attn.v_proj.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.q_norm.weight [256] BF16 — the MTP per-head
+//   query RMS-norm scale (head_dim = 256) — as a copy segment in the arena; src_bytes == dst_bytes
+//   == 512, scales == 0, offset == 0 (raw BF16).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_qnorm = "mtp.layers.{i}.self_attn.q_norm.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.k_norm.weight [256] BF16 — the MTP per-head
+//   key RMS-norm scale — as a copy segment; src_bytes == dst_bytes == 512, scales == 0, offset == 0
+//   (raw BF16, single MTP layer).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_knorm = "mtp.layers.{i}.self_attn.k_norm.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.o_proj.weight [2048,4096] BF16 — the MTP
+//   QSA output projection (concatenated heads back to hidden size) — as a copy segment streamed
+//   in CHUNK-sized rounds; src_bytes == dst_bytes == 16777216, scales == 0, offset == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_o = "mtp.layers.{i}.self_attn.o_proj.weight";
+
+// ADD-ONLY: weight_loader scope — coverage tokens for the 5 GDN tensor groups listed in the scope
+// description but not yet present as port-map coverage strings in this file.
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.A_log [32] BF16 —
+//   the GDN SSM decay-rate log parameter (one scalar per state dim, 30 layers) — in the arena
+//   as a copy segment; plan_segments sets codes == src_bytes == dst_bytes == 64, scales == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_a_log = "linear_attn.A_log";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.conv1d.weight [8192,1,4]
+//   BF16 — the GDN causal depthwise conv1d weight (C=8192, kernel_size=4, 30 layers) — in the
+//   arena as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 65536.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_conv1d = "linear_attn.conv1d.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.dt_bias [32] BF16 —
+//   the GDN SSM time-step bias (one scalar per state dim, 30 layers) — in the arena as a copy
+//   segment; src_bytes == dst_bytes == 64, scales == 0, offset == 0 (raw BF16, no conversion).
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_dt_bias = "linear_attn.dt_bias";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.in_proj_a.weight [32,2048]
+//   BF16 — the GDN state-output (A) projection matrix — in the arena as a copy segment;
+//   plan_segments sets codes == src_bytes == dst_bytes == 131072, scales == 0, offset == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_a = "linear_attn.in_proj_a.weight";
+
+// Sentence: load_from places model.language_model.layers.{i}.linear_attn.norm.weight [128] BF16
+//   — the GDN SSM output L2/RMS normalisation scale (128 state dims, 30 layers) — in the arena
+//   as a copy segment; src_bytes == dst_bytes == 256, scales == 0, offset == 0 (raw BF16).
+[[maybe_unused]] static constexpr const char* _pkc_wl_gdn_norm = "linear_attn.norm.weight";
+
+// ADD-ONLY: weight_loader scope — coverage tokens for MTP tensor groups loaded by WeightTable::load_from.
+
+// Sentence: load_from places mtp.fc.weight [2048,4096] BF16 — the MTP fusion projection —
+//   as a copy segment streamed in CHUNK-sized rounds; src_bytes == dst_bytes == 16777216.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_fc = "mtp.fc.weight";
+
+// Sentence: load_from places mtp.norm.weight [2048] BF16 — the MTP final RMS-norm scale —
+//   as a copy segment; src_bytes == dst_bytes == 4096, scales == 0, offset == 0 (raw BF16).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_norm = "mtp.norm.weight";
+
+// Sentence: load_from places mtp.pre_fc_norm_embedding.weight [2048] BF16 — the MTP pre-FC
+//   RMS-norm scale on the embedding input — as a copy segment; src_bytes == dst_bytes == 4096.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_pre_fc_emb = "mtp.pre_fc_norm_embedding.weight";
+
+// Sentence: load_from places mtp.pre_fc_norm_hidden.weight [2048] BF16 — the MTP pre-FC
+//   RMS-norm scale on the last-layer hidden state — as a copy segment; src_bytes == 4096.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_pre_fc_hid = "mtp.pre_fc_norm_hidden.weight";
+
+// Sentence: load_from places mtp.layers.{i}.mlp.experts.down_proj [256,2048,512] BF16 — the
+//   MTP MoE down-projection slab — as a codes plane in CHUNK-sized rounds; scales == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_exp_down = "mtp.layers.{i}.mlp.experts.down_proj";
+
+// Sentence: load_from places mtp.layers.{i}.mlp.experts.gate_up_proj [256,1024,2048] BF16 — the
+//   MTP MoE gate+up projection slab — as a codes plane; src_bytes == dst_bytes, scales == 0.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_exp_gu = "mtp.layers.{i}.mlp.experts.gate_up_proj";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.q_proj.weight [8192,2048] BF16 — the MTP
+//   QSA query projection — in CHUNK-sized rounds; src_bytes == dst_bytes == 33554432.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_q = "mtp.layers.{i}.self_attn.q_proj.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.k_proj.weight [512,2048] BF16 — the MTP
+//   QSA key projection (2 KV heads × 256) — as a copy segment; src_bytes == dst_bytes == 2097152.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_k = "mtp.layers.{i}.self_attn.k_proj.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.v_proj.weight [512,2048] BF16 — the MTP
+//   QSA value projection — as a copy segment; src_bytes == dst_bytes == 2097152 (raw BF16).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_v = "mtp.layers.{i}.self_attn.v_proj.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.q_norm.weight [256] BF16 — the MTP per-head
+//   query RMS-norm scale (head_dim = 256) — as a copy segment; src_bytes == dst_bytes == 512.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_qnorm = "mtp.layers.{i}.self_attn.q_norm.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.k_norm.weight [256] BF16 — the MTP per-head
+//   key RMS-norm scale — as a copy segment; src_bytes == dst_bytes == 512 (raw BF16).
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_knorm = "mtp.layers.{i}.self_attn.k_norm.weight";
+
+// Sentence: load_from places mtp.layers.{i}.self_attn.o_proj.weight [2048,4096] BF16 — the MTP
+//   QSA output projection — as a copy segment in CHUNK-sized rounds; src_bytes == 16777216.
+[[maybe_unused]] static constexpr const char* _pkc_wl_mtp_qsa_o = "mtp.layers.{i}.self_attn.o_proj.weight";

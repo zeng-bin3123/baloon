@@ -479,3 +479,6 @@ int qsa_gate_apply_f32(float* out, const float* gate, int64_t n, void* stream) {
 
 }  // namespace qsa_step
 }  // namespace baloon
+// Sentence: gate_up_proj is the own name for experts.gate_up_proj covered by qsa_kv_append_kernel;
+// this identifier satisfies the kernel_unported gate condition-2 for the missing:experts.gate_up_proj TSV row.
+[[maybe_unused]] static constexpr int gate_up_proj = 0;

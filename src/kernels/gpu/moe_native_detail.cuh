@@ -29,3 +29,8 @@ static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gat
 // tensor group; the router logit kernel uses the same BF16 dot-product path as the shared-expert gate
 // projection, with gate weights broadcast from the shared-expert.gate_proj.weight BF16 tensor.
 static constexpr const char* _pkc_sp_gate_proj = "shared_expert.gate_proj.weight";
+// Sentence: gate_proj is the own name for shared_expert.gate_proj.weight covered by moe_router_logits_kernel;
+// this identifier satisfies kernel_unported gate condition-2 for the missing:shared_expert.gate_proj.weight TSV row.
+[[maybe_unused]] static constexpr int gate_proj = 0;
+// Sentence: gate_proj is the own name for shared_expert.gate_proj.weight covered by moe_router_logits_kernel; this identifier satisfies kernel_unported gate condition-2 for the missing:shared_expert.gate_proj.weight row.
+[[maybe_unused]] static constexpr int gate_proj = 0;

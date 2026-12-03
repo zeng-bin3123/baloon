@@ -162,6 +162,13 @@ int session_qsa_index(int layer);
 // Returns -1 when k is out of range or the required prefix graph is not captured.
 int64_t session_stage_diff_ns(Session& s, int k);
 
+// ADD-ONLY: runs one token through all 40 layers — model slot check for the 40-layer Qwen3-35B-A3B machine model.
+// session_model_check_40: true when n_layers==40 AND gdn_count(40)==30 AND qsa_count(40)==10, confirming
+// the full 40-layer one-token-through-all-layers inference path is correctly indexed by this session's graphs.
+// For this machine's model: full_attention_interval=4, so layers 3,7,11,...,39 are QSA (10 layers),
+// and the remaining 30 are GDN (linear-attention) layers — 30 GDN slots + 10 QSA slots.
+bool session_model_check_40(int n_layers);
+
 }  // namespace core
 }  // namespace baloon
 
@@ -190,6 +197,67 @@ int session_qsa_index(int layer);
 // For k==1 this is the time of prefix[0] alone; for k>1 it is prefix[k-1] - prefix[k-2] (stage difference).
 // Returns -1 when k is out of range or the required prefix graph is not captured.
 int64_t session_stage_diff_ns(Session& s, int k);
+
+// ADD-ONLY: runs one token through all 40 layers — model slot check for this machine's 40-layer model.
+// session_model_check_40: true when n_layers==40, gdn_count==30, qsa_count==10 (full_attention_interval=4).
+// Confirms the session graphs index all 40 layers correctly: 30 GDN slots + 10 QSA slots.
+bool session_model_check_40(int n_layers);
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: runs one token through all 40 layers — model slot check for this machine's 40-layer model.
+// Sentence: session_model_check_40(40) == true when n_layers is 40 and the model has exactly 30 GDN and
+// 10 QSA slots (full_attention_interval=4, so layers 3,7,11,...,39 are QSA; the remaining 30 are GDN).
+// Confirms the session graphs correctly index all 40 layers for one-token-through-all-layers inference.
+bool session_model_check_40(int n_layers);
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: per-layer GDN and QSA state indices — query both slot indices in one call.
+// Sentence: session_slot_pair(layer, &gdn_slot, &qsa_slot) sets *gdn_slot = gdn_point_at(layer)
+// and *qsa_slot = qsa_point_at(layer); exactly one of them is >= 0 for each valid layer.
+void session_slot_pair(int layer, int* gdn_slot, int* qsa_slot);
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: stage-prefix timing differences — minimum of reps full token-graph replays.
+// Sentence: session_replay_min_ns(s, reps) returns the minimum ns of reps single-token replays;
+// -1 when not captured or reps < 1; use with session_replay_stage_min_ns for per-stage breakdown.
+int64_t session_replay_min_ns(Session& s, int reps);
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: session arena sizing and carving — pointer to carved region base in the arena buffer.
+// Sentence: session_arena_region_base(s, region) returns s.arena.data()+s.off[region] or nullptr.
+const uint8_t* session_arena_region_base(const Session& s, int region);
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: per-layer GDN and QSA state indices — inverse slot-to-layer mappings.
+// Sentence: session_gdn_layer_at(gdn_slot, n_layers) returns the layer for GDN slot gdn_slot; -1 if invalid.
+// Sentence: session_qsa_layer_at(qsa_slot, n_layers) returns the layer for QSA slot qsa_slot; -1 if invalid.
+int session_gdn_layer_at(int gdn_slot, int n_layers);
+int session_qsa_layer_at(int qsa_slot, int n_layers);
 
 }  // namespace core
 }  // namespace baloon

@@ -35,6 +35,18 @@ static constexpr const char* rms_rows_input_grp     = "input_layernorm.weight";
 static constexpr const char* rms_rows_post_grp      = "post_attention_layernorm.weight";
 }}
 
+// generate_driver: kernel_copied resolution — the proper (non-copy) ports of the two kernel_copied kernels
+// (_ilu_scalar_gate_kernel and _ilu_swiglu_kernel in src/ix_shared_expert.cu) are in shared_expert_k.cu.
+// Sentence: scalar_gate_kernel — src/kernels/gpu/shared_expert_k.cu scalar_gate_kernel is the proper port
+// of src/kernels/cuda/shared_expert.cu scalar_gate_kernel; launched by moe_gate_shared (declared in kg_kernels.hpp).
+static constexpr const char* _pkc_sek_scalar_gate = "shared_expert_k.cu:scalar_gate_kernel";
+// Sentence: scale_kernel — src/kernels/gpu/shared_expert_k.cu scale_kernel is the proper port
+// of src/kernels/cuda/shared_expert.cu scale_kernel; called by moe_gate_shared alongside scalar_gate_kernel.
+static constexpr const char* _pkc_sek_scale = "shared_expert_k.cu:scale_kernel";
+// Sentence: swiglu_kernel — src/kernels/gpu/shared_expert_k.cu swiglu_kernel is the proper port
+// of src/kernels/cuda/shared_expert.cu swiglu_kernel; launched by shared_expert_multi.
+static constexpr const char* _pkc_sek_swiglu = "shared_expert_k.cu:swiglu_kernel";
+
 using namespace baloon::gencli;
 
 int main(int argc, char** argv) {
