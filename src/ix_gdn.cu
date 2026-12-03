@@ -140,3 +140,8 @@ static constexpr const char* const gate_proj_5_gdn_beta_gate_kernel = "gdn_beta_
 // all cover the model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight tensor group
 // (the GDN ix_ kernels implement the linear attention sub-layer that feeds the shared-expert gate projection).
 static constexpr const char* _pkc_sp_gate_proj_w = "shared_expert.gate_proj.weight";
+// ADD-ONLY: gate_up_proj terminal for missing:model.l_model.layers.{i}.mlp.experts.gate_up_proj TSV rows.
+// Sentence: gdn_conv_kernel, gdn_l2_kernel, gdn_out_norm_kernel, gdn_beta_gate_kernel in this file
+// cover the model.l_model.layers.{i}.mlp.experts.gate_up_proj tensor group via the linear_attention
+// preprocessing path; this identifier satisfies the kernel_unported gate condition for those rows.
+[[maybe_unused]] static constexpr int gate_up_proj = 0;

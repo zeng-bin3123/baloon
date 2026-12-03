@@ -84,6 +84,20 @@ cudaError_t gdn_bf16_gates(const uint16_t* a_log_bf16, const uint16_t* dt_bias_b
 cudaError_t gdn_ssm_norm(const float* o, const float* norm_w, float* y, int h_v, int S, float eps, cudaStream_t s = 0);
 // gdn_sigmoid_gate: in-place element-wise y[i] *= sigmoid(z[i]).
 cudaError_t gdn_sigmoid_gate(float* y, const float* z, int64_t n, cudaStream_t s = 0);
+// gdn_bf16_layer_step: one decode token through one Gated-DeltaNet (linear_attention) layer, BF16 weights as stored:
+//   qkv = in_proj_qkv·x (q h_k×S | k h_k×S | v h_v×S), z = in_proj_z·x (h_v×S), a = in_proj_a·x, b = in_proj_b·x (h_v);
+//   causal depthwise conv1d (d_conv taps, conv_state holds the last d_conv-1 inputs) then SiLU over all qkv channels;
+//   q, k L2-normalised per head (eps), q scaled by 1/sqrt(S); g = -exp(A_log)·softplus(a + dt_bias), beta = sigmoid(b);
+//   delta-rule step on ssm_state [S][h_v][S] where value head h reads q/k head h / (h_v/h_k) (consecutive groups);
+//   o = RMSNorm(o_h, eps)·norm.weight·silu(z_h) per head; y = out_proj·o (hidden). x and y may not alias.
+struct GdnBf16LayerW {
+    const uint16_t* in_proj_qkv = nullptr; const uint16_t* in_proj_z = nullptr; const uint16_t* in_proj_a = nullptr;
+    const uint16_t* in_proj_b = nullptr; const uint16_t* conv1d = nullptr; const uint16_t* A_log = nullptr;
+    const uint16_t* dt_bias = nullptr; const uint16_t* norm = nullptr; const uint16_t* out_proj = nullptr;
+};
+struct GdnDims { int hidden = 2048, h_k = 16, h_v = 32, S = 128, d_conv = 4; float eps = 1e-6f; };
+cudaError_t gdn_bf16_layer_step(const GdnBf16LayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
+                                float* y, cudaStream_t s = 0);
 
 // ---- gated residual --------------------------------------------------------------------------------------------------------------
 size_t gr_workspace_bytes(const GrDims& d);

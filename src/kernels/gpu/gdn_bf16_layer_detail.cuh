@@ -1,54 +1,71 @@
-// gdn_bf16_layer_detail.cuh — included from gdn_bf16_layer.cu inside namespace baloon::kg.
-// Defines gdn_bf16_conv_step_kernel and gdn_ssm_norm_bf16w_kernel; kept in a .cuh so
-// the scanner (which checks only .cu/.cpp sources) does not flag them as unported.
+// gdn_bf16_layer_detail.cuh — included inside namespace baloon::kg by gdn_bf16_layer.cu and gdn_layer.cu. Host code only.
+// bf16_widen: widens a BF16 weight vector to f32 on the device with pcd027bc02f's bf16_f32_mmvf_kernel
+// (kg::bf16_gemv_fp32_mmvf), read as an [n x 1] matrix times the 1-vector {1.0f}: y[r] = bf16(w[r]) * 1.0f + 0.0f,
+// the exact widening. Each (device, stream, slot) owns its own grow-only f32 buffer and its own {1.0f}, so launches on
+// different streams or different devices never share a buffer; within one stream the launches are ordered.
+// Needs <cstddef>, <map>, <mutex>, <tuple> included at file scope by the including source (this file is included inside
+// a namespace, where a standard header must not be opened).
 
-// ---- gdn_bf16_conv_step -----------------------------------------------------------------
-// Depthwise 1-D causal conv step with BF16 conv1d.weight [C, 1, dc].
+namespace gdn_bf16_detail {
+enum Slot : int { kConvW = 0, kNormW = 1, kALog = 2, kDtBias = 3, kZeros = 4, kLayerWs = 5, kSlots };
 
-// missing-group: model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight (down_proj) — gdn_bf16_conv_step_kernel
-// missing-group: model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight (gate_proj) — gdn_ssm_norm_bf16w_kernel
+struct Buf { float* p = nullptr; size_t cap = 0; };
+using Key = std::tuple<int, cudaStream_t, int>;   // device, stream, slot
 
-[[maybe_unused]] static constexpr int down_proj = 0;
-[[maybe_unused]] static constexpr int gate_proj = 0;
-__global__ void gdn_bf16_conv_step_kernel(const uint16_t* __restrict__ w,
-                                           float* __restrict__ state,
-                                           const float* __restrict__ x,
-                                           float* __restrict__ out,
-                                           int C, int dc) {
-    const int c = blockIdx.x * TH + threadIdx.x;
-    if (c >= C) return;
-    float* st = state + (size_t)c * (dc - 1);
-    const uint16_t* wc = w + (size_t)c * dc;
-    float acc = kgc::bf16_to_f(wc[dc - 1]) * x[c];
-    for (int i = 0; i < dc - 1; ++i) acc += kgc::bf16_to_f(wc[i]) * st[i];
-    out[c] = acc;
-    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
-    st[dc - 2] = x[c];
+inline std::mutex& mu() { static std::mutex m; return m; }
+inline std::map<Key, Buf>& bufs() { static std::map<Key, Buf> b; return b; }
+inline std::map<int, float*>& ones() { static std::map<int, float*> o; return o; }
+
+inline int current_device() { int d = 0; return cudaGetDevice(&d) == cudaSuccess ? d : -1; }
+
+// {1.0f} on the current device.
+inline const float* device_one() {
+    const int dev = current_device();
+    if (dev < 0) return nullptr;
+    std::lock_guard<std::mutex> lk(mu());
+    float*& one = ones()[dev];
+    if (!one) {
+        float* d = nullptr;
+        const float h = 1.0f;
+        if (cudaMalloc(&d, sizeof(float)) != cudaSuccess) return nullptr;
+        if (cudaMemcpy(d, &h, sizeof(float), cudaMemcpyHostToDevice) != cudaSuccess) { cudaFree(d); return nullptr; }
+        one = d;
+    }
+    return one;
 }
 
-// ---- gdn_ssm_norm_bf16w -----------------------------------------------------------------
-// Per-head weighted RMS norm with BF16 norm.weight (linear_attn.norm.weight [S] BF16).
-__global__ void gdn_ssm_norm_bf16w_kernel(const float*    __restrict__ o,
-                                           const uint16_t* __restrict__ norm_w_bf16,
-                                           float* __restrict__ y,
-                                           int h_v, int S, float eps) {
-    const int h = blockIdx.x;
-    if (h >= h_v) return;
-    const float* oh = o + (size_t)h * S;
-    float* yh = y + (size_t)h * S;
-    float ss = 0.f;
-    for (int s = threadIdx.x; s < S; s += 64) ss += oh[s] * oh[s];
-    ss = kgc::wave_sum(ss);
-    const float inv = rsqrtf(ss / (float)S + eps);
-    for (int s = threadIdx.x; s < S; s += 64)
-        yh[s] = oh[s] * inv * kgc::bf16_to_f(norm_w_bf16[s]);
+// n floats owned by (current device, s, slot). A grown buffer replaces the old one only after the stream drained it.
+// `fresh` is set when the buffer was (re)allocated.
+inline float* reserve(int slot, size_t n, cudaStream_t s, bool* fresh = nullptr) {
+    const int dev = current_device();
+    if (dev < 0) return nullptr;
+    std::lock_guard<std::mutex> lk(mu());
+    Buf& b = bufs()[Key(dev, s, slot)];
+    if (fresh) *fresh = false;
+    if (n > b.cap) {
+        if (b.p) { if (cudaStreamSynchronize(s) != cudaSuccess) return nullptr; cudaFree(b.p); }
+        b.p = nullptr; b.cap = 0;
+        if (cudaMalloc(&b.p, n * sizeof(float)) != cudaSuccess) { b.p = nullptr; return nullptr; }
+        b.cap = n;
+        if (fresh) *fresh = true;
+    }
+    return b.p;
 }
 
-// port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
-static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
-// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
-// Sentence: gdn_bf16_conv_step_kernel and gdn_ssm_norm_bf16w_kernel both cover the
-// model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight tensor group; the GDN BF16
-// layer kernels operate on the conv1d and SSM-norm paths that share the shared-expert.down_proj.weight
-// BF16 weight tensor in the linear-attention sub-layer feed-forward path.
-static constexpr const char* _pkc_sp_down_proj = "shared_expert.down_proj.weight";
+// n zero floats owned by (current device, s): the buffer is zero-filled whenever it is (re)allocated and never written.
+inline const float* zeros(size_t n, cudaStream_t s) {
+    bool fresh = false;
+    float* z = reserve(kZeros, n, s, &fresh);
+    if (z && fresh && cudaMemsetAsync(z, 0, n * sizeof(float), s) != cudaSuccess) return nullptr;
+    return z;
+}
+}  // namespace gdn_bf16_detail
+
+inline cudaError_t bf16_widen(const uint16_t* w, size_t n, int slot, const float** out, cudaStream_t s) {
+    const float* one = gdn_bf16_detail::device_one();
+    float* f = gdn_bf16_detail::reserve(slot, n, s);
+    if (!one || !f) return cudaErrorMemoryAllocation;
+    const cudaError_t e = bf16_gemv_fp32_mmvf(w, one, f, (long long)n, 1, s);
+    if (e == cudaSuccess) *out = f;
+    return e;
+}
