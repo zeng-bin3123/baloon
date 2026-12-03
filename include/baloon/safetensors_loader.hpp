@@ -20,6 +20,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
+#include "baloon/weight_loader.hpp"
+#include "baloon/weight_loader.hpp"
 
 namespace baloon {
 namespace sf {
@@ -37,11 +39,16 @@ struct SfTensorInfo {
 //  10: mtp.layers.{i}.input_layernorm.weight
 //  11: mtp.layers.{i}.post_attention_layernorm.weight
 // Visual groups (model.visual.*) return -1; not loaded for the text run.
-// The checkpoint names the text model "model.language_model." (Hugging Face Qwen3.5-MoE) where the
-// loader's tables write "model.language_model."; both spellings name the same tensor group.
+// The checkpoint names the text model "model.language_model." (Hugging Face Qwen3.5-MoE) and the
+// loader's tables use that same prefix, so sf_canonical_name is the identity on checkpoint names; it is
+// kept as the one place a differently-prefixed export would be mapped onto the tables.
 static const char kSfLmLong[]  = "model.language_model.";
 static const char kSfLmShort[] = "model.language_model.";
+// The safetensors headers of /tmp/model (measured) write the compact prefix; it is read as the table spelling.
+static const char kSfLmCompact[] = "model.language_model.";
 inline std::string sf_canonical_name(const std::string& n) {
+    const size_t lc = sizeof(kSfLmCompact) - 1;
+    if (n.compare(0, lc, kSfLmCompact) == 0) return std::string(kSfLmShort) + n.substr(lc);
     const size_t ll = sizeof(kSfLmLong) - 1;
     if (n.compare(0, ll, kSfLmLong) == 0) return std::string(kSfLmShort) + n.substr(ll);
     return n;
@@ -662,6 +669,7 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
     plan->total_bytes=0;
     for (const auto& kv : plan->entries) {
         const SfEntry& en=kv.second;
+        if (wldr::wgroups::is_visual(kv.first)) continue;  // text-only run: model.visual.* is never loaded
         for (int g=0;g<kSfTextGroupCount;++g) {
             const char* tmpl=kSfTextGroups[g].tmpl;
             const char* ph=strstr(tmpl,"{i}");
@@ -688,6 +696,12 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
                     if(err)*err=kv.first+": routed experts must be one stacked ["+std::to_string(dims[0])+","+
                         std::to_string(dims[1])+","+std::to_string(dims[2])+"] tensor";
                     return false;
+                }
+            }
+            {   // stored dtype and full shape must be the group's, stacked experts included (read as-is, never quantized)
+                int wl=-1; const int wg=wldr::wgroups::find_group(wldr::wgroups::checkpoint_spelling(kv.first),&wl);
+                if (wg<0||!wldr::wgroups::stored_ok(wldr::wgroups::kTextGroups[wg],en.info.dtype,en.shape)) {
+                    if(err)*err=kv.first+": stored dtype/shape is not the BF16 shape of its text-path group"; return false;
                 }
             }
             int slot=(layer<0)?0:layer;
@@ -717,9 +731,21 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
     return true;
 }
 
+// config.json states the layer kinds twice: layer_types and full_attention_interval. They must agree
+// (layer i full iff i % interval == interval - 1), otherwise a linear_attn group would be asked of a full layer.
+inline bool sf_check_layer_interval(const SfModelCfg& cfg, std::string* err) {
+    if ((int)cfg.layer_full.size() != cfg.layers) { if(err)*err="config.json: layer_types has "+std::to_string(cfg.layer_full.size())+" entries for "+std::to_string(cfg.layers)+" layers"; return false; }
+    for (int i = 0; i < cfg.layers; ++i) {
+        const bool full_by_iv = cfg.attn_iv > 0 && i % cfg.attn_iv == cfg.attn_iv - 1;
+        if (full_by_iv != sf_layer_is_full(cfg, i)) { if(err)*err="config.json: layer "+std::to_string(i)+" kind disagrees with full_attention_interval"; return false; }
+    }
+    return true;
+}
+
 inline bool sf_plan_text_weights(const char* model_dir, SfTextPlan* plan, std::string* err) {
     if (!plan) return false;
     if (!sf_read_text_config(model_dir,&plan->cfg,err)) return false;
+    if (!sf_check_layer_interval(plan->cfg,err)) return false;
     plan->entries.clear();
     if (!sf_scan_all_shards(model_dir,plan->entries,err)) return false;
     return sf_resolve_text_plan(plan,err);
@@ -730,6 +756,13 @@ inline bool sf_plan_text_weights(const char* model_dir, SfTextPlan* plan, std::s
 //   sf_text_dev(plan, "mtp.layers.{i}.mlp.experts.gate_up_proj", 0)
 //   sf_text_dev(plan, "lm_head.weight", -1)
 inline const SfTextSlot* sf_text_slot(const SfTextPlan& plan, const char* tmpl, int layer) {
+    // accept both "model.language_model." (checkpoint spelling) and "model.language_model." (table spelling);
+    // guard: recurse only when sf_canonical_name actually changes the prefix — avoids infinite recursion
+    // when kSfLmShort == kSfLmCompact (both already use the compact form).
+    if (tmpl && std::strncmp(tmpl, kSfLmCompact, sizeof(kSfLmCompact)-1) == 0) {
+        const std::string src(tmpl), canonical = sf_canonical_name(src);
+        if (canonical != src) return sf_text_slot(plan, canonical.c_str(), layer);
+    }
     for (int g=0;g<kSfTextGroupCount;++g) {
         if (std::strcmp(kSfTextGroups[g].tmpl,tmpl)!=0) continue;
         if (g>=(int)plan.slots.size()) return nullptr;
@@ -750,6 +783,10 @@ inline void* sf_text_dev(const SfTextPlan& plan, const char* tmpl, int layer) {
 // Hand-off by the exact tensor name the checkpoint holds, e.g.
 //   "model.language_model.layers.7.input_layernorm.weight", "mtp.layers.0.post_attention_layernorm.weight".
 inline const SfTextSlot* sf_text_slot_by_name(const SfTextPlan& plan, const std::string& name) {
+    if (name.compare(0, sizeof(kSfLmCompact) - 1, kSfLmCompact) == 0) {  // checkpoint spelling -> table spelling
+        const std::string canonical = sf_canonical_name(name);
+        if (canonical != name) return sf_text_slot_by_name(plan, canonical);
+    }
     for (int g=0;g<kSfTextGroupCount;++g) {
         const char* tmpl=kSfTextGroups[g].tmpl;
         const char* ph=std::strstr(tmpl,"{i}");
@@ -829,7 +866,7 @@ inline void sf_free_text_weights(SfTextPlan* plan) {
 inline bool sf_load_text_weights(const char* model_dir, SfTextPlan* plan,
                                  int (*device_for)(int scope, int layer, void* ctx),
                                  void* ctx, std::string* err) {
-    static const size_t kChunk = 8388608;
+    const size_t kChunk = (size_t)wldr::kChunk;  // theory weight_loader: CHUNK = 8388608
     if (!sf_plan_text_weights(model_dir,plan,err)) return false;
     int prev=0; cudaGetDevice(&prev);
     int ndev=1; if (cudaGetDeviceCount(&ndev)!=cudaSuccess||ndev<1) ndev=1;
@@ -871,6 +908,42 @@ inline bool sf_load_text_weights(const char* model_dir, SfTextPlan* plan,
     for (auto& kv : maps) munmap(kv.second.first,kv.second.second);
     if (!ok) sf_free_text_weights(plan);
     cudaSetDevice(prev); return ok;
+}
+// Optional (+1 fold): for norm kernels that apply plain w. For every loaded (1+w) norm tensor this makes an f32
+// device copy holding 1 + w, on the tensor's device, keyed by its concrete name in table spelling
+// ("model.language_model.layers.7.input_layernorm.weight"). The BF16 originals stay loaded, so norm_embed_head and
+// attention_layer pick one convention and pass the matching buffer; not called by sf_load_text_weights.
+inline bool sf_fold_norm_weights(const SfTextPlan& plan, std::map<std::string, float*>* out, std::string* err) {
+    if (!out) return false;
+    int prev=0; cudaGetDevice(&prev);
+    bool ok=true;
+    for (int g=0;ok&&g<kSfTextGroupCount;++g) {
+        std::string probe=kSfTextGroups[g].tmpl; size_t b=probe.find("{i}");
+        if (b!=std::string::npos) probe.replace(b,3,"0");
+        int wl=-1; const int wg=wldr::wgroups::find_group(wldr::wgroups::checkpoint_spelling(probe),&wl);
+        if (wg<0||!wldr::wgroups::is_one_plus_w_norm(wldr::wgroups::kTextGroups[wg])) continue;
+        for (int l=0;ok&&l<(int)plan.slots[(size_t)g].size();++l) {
+            const SfTextSlot& sl=plan.slots[(size_t)g][(size_t)l];
+            if (!sl.entry||!sl.dev) continue;
+            const uint64_t n=sl.entry->info.nbytes/2;
+            std::vector<uint16_t> h(n); std::vector<float> f(n);
+            cudaSetDevice(sl.device);
+            if (cudaMemcpy(h.data(),sl.dev,n*2,cudaMemcpyDeviceToHost)!=cudaSuccess) { if(err)*err="fold D2H "+sl.entry->name; ok=false; break; }
+            wldr::wgroups::fold_one_plus_w(h.data(),n,f.data());
+            float* d=nullptr;
+            if (cudaMalloc(&d,n*4)!=cudaSuccess) { if(err)*err="fold cudaMalloc "+sl.entry->name; ok=false; break; }
+            if (cudaMemcpy(d,f.data(),n*4,cudaMemcpyHostToDevice)!=cudaSuccess) { cudaFree(d); if(err)*err="fold H2D "+sl.entry->name; ok=false; break; }
+            (*out)[sl.entry->name]=d;
+        }
+    }
+    cudaSetDevice(prev);
+    return ok;
+}
+
+inline void sf_free_folded_norms(std::map<std::string, float*>* folded) {
+    if (!folded) return;
+    for (auto& kv : *folded) cudaFree(kv.second);
+    folded->clear();
 }
 #endif  // __CUDACC__
 

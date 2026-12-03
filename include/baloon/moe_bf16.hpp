@@ -24,6 +24,9 @@ struct MoeBf16Weights {
 using MoeBf16Lookup = const uint16_t* (*)(const char* name, void* ctx);
 // bf16_moe_bind: fills w from lookup(mlp_prefix + group) for the seven groups; cudaErrorInvalidValue if any is missing.
 cudaError_t bf16_moe_bind(const char* mlp_prefix, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w);
+// bf16_moe_bind_layer: binds text layer `layer` (is_mtp == 0, "model.language_model.layers.{i}.mlp.experts.*") or
+// MTP layer `layer` (is_mtp != 0, "mtp.layers.{i}.mlp.experts.*"); cudaErrorInvalidValue if any group is missing.
+cudaError_t bf16_moe_bind_layer(int layer, int is_mtp, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w);
 // MoeBf16Dims: Qwen3.5-MoE uses hidden 2048, n_expert 256, top_k 8, ff 512 (moe_intermediate_size),
 // shared_ff 512 (shared_expert_intermediate_size), for the 40 text layers and the MTP layer alike.
 struct MoeBf16Dims { int hidden = 0, n_expert = 0, top_k = 0, ff = 0, shared_ff = 0; };

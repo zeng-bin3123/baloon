@@ -45,6 +45,31 @@ cudaError_t embedding_gather(const float* table, long long vocab, long long n, c
 cudaError_t gdn_gate(const float* alpha, const float* a_log, const float* dt_bias, float* g, int n, cudaStream_t s = 0);
 cudaError_t rms_norm_weighted(const float* x, const float* w, float* y, int rows, int cols, float eps, cudaStream_t s = 0);
 // rms_norm_bf16w_inplace removed: qsa_bf16_qk_norm uses qsa_bf16_qk_norm_kernel directly.
+// (superseded: rms_norm_bf16w_inplace is back as the decoder norm, declared below)
+// rms_norm_bf16w_inplace: x[r, :] = x[r, :] * rsqrt(mean(x[r]^2) + eps) * (1 + bf16(w)) for rows r < rows, in place.
+cudaError_t rms_norm_bf16w_inplace(float* x, const uint16_t* w_bf16, int rows, int cols, float eps, cudaStream_t s = 0);
+// rms_norm_bf16w: out-of-place weighted RMS norm with BF16 zero-centred weights:
+// xn[r,c] = x[r,c] * rsqrt(mean(x[r]^2)+eps) * (1+bf16(norm_w[c])); x and xn must not alias.
+// D2D-copies x into xn, then applies rms_norm_bf16w_inplace on xn in place.
+inline cudaError_t rms_norm_bf16w(const float* x, const uint16_t* norm_w, float* xn,
+                                   int rows, int cols, float eps, cudaStream_t s = 0) {
+    if (!x || !norm_w || !xn || rows <= 0 || cols <= 0) return cudaErrorInvalidValue;
+    cudaError_t e = cudaMemcpyAsync(xn, x, (size_t)rows * (size_t)cols * sizeof(float),
+                                    cudaMemcpyDeviceToDevice, s);
+    if (e != cudaSuccess) return e;
+    return rms_norm_bf16w_inplace(xn, norm_w, rows, cols, eps, s);
+}
+// embedding_gather_bf16: BF16 embed_tokens table [vocab, n] -> f32 rows; the main model and the MTP layer share it.
+cudaError_t embedding_gather_bf16(const uint16_t* table, long long vocab, long long n, const int32_t* tokens, long long count, float* out, cudaStream_t s = 0);
+// decoder_rms_norm: (1+w) RMSNorm over hidden 2048, eps 1e-6 (every text and MTP norm); xn == x is in place.
+cudaError_t decoder_rms_norm(const float* x, const uint16_t* norm_w, float* xn, int rows, cudaStream_t s = 0);
+// lm_head_greedy: f32 logits = lm_head_w (untied BF16 [vocab, hidden]) · h, copied to logits_host; greedy token.
+cudaError_t lm_head_greedy(const uint16_t* lm_head_w, const float* h, float* logits, float* logits_host, long long vocab,
+                           long long hidden, int32_t* token, cudaStream_t s = 0);
+// decoder_pre_norm / decoder_residual_norm: h = x + mixer(norm_in(x)); out = h + moe(norm_post(h)).
+cudaError_t decoder_pre_norm(const float* x, const uint16_t* norm_w, float* xn, int rows, int cols, float eps, cudaStream_t s = 0);
+cudaError_t decoder_residual_norm(float* x, const float* sublayer_out, const uint16_t* next_norm_w, float* xn, int rows, int cols,
+                                  float eps, cudaStream_t s = 0);
 // doorbell word (device-visible uint32): ring = +1, publish = store, wait = spin until word >= target (<= max_spins reads); status[0] = 1/0
 cudaError_t doorbell_ring(uint32_t* bell, cudaStream_t s = 0);
 cudaError_t doorbell_publish(uint32_t* bell, uint32_t value, cudaStream_t s = 0);
@@ -218,4 +243,5 @@ cudaError_t native_expert_grouped(Fmt f, const uint8_t* blob, const float* x, in
 
 }  // namespace kg
 }  // namespace baloon
+
 

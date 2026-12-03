@@ -9,6 +9,7 @@
 #include "baloon/kg_kernels.hpp"
 #include "baloon/moe_bf16.hpp"
 #include <cstdint>
+#include <cstdio>
 #include <string>
 
 namespace baloon {
@@ -39,12 +40,13 @@ __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj, co
 
 // bf16_moe_swiglu_kernel: activation step of gate_up_proj processing — silu(gate[i]) * up[i] for each of
 // the k*ff intermediate elements produced by bf16_moe_gu_kernel; port of activation_correction_kernel.
-__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up,
+__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ gate_up_proj,
+                                        const float* __restrict__ up,
                                         float* __restrict__ act, int n) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
-    const float g = gate[i];
-    act[i] = g * (1.0f / (1.0f + expf(-g))) * up[i];   // silu(g) * up
+    const float g = gate_up_proj[i];               // gate half of mlp.experts.gate_up_proj output
+    act[i] = g * (1.0f / (1.0f + expf(-g))) * up[i];  // silu(gate_up_proj[i]) * up[i]
 }
 
 // down projection of the k selected experts from mlp.experts.down_proj:
@@ -84,14 +86,15 @@ cudaError_t routed_expert_parts(const uint16_t* gate_up_proj, const uint16_t* do
 // bf16_moe_weighted_sum_kernel: weighted accumulation of k expert outputs from mlp.experts.down_proj —
 //   out[j] = (prior ? prior[j] : 0) + sum_{sel=0}^{k-1} weights[sel] * parts[sel*hidden + j]
 // One thread per output dimension j; port of add_hits_kernel.
-__global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ parts, const float* __restrict__ weights,
+__global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ down_proj,
+                                              const float* __restrict__ weights,
                                               const float* __restrict__ prior, float* __restrict__ out,
                                               int hidden, int k) {
     const int j = blockIdx.x * blockDim.x + threadIdx.x;
     if (j >= hidden) return;
     float acc = prior ? prior[j] : 0.f;
     for (int sel = 0; sel < k; ++sel)
-        acc += weights[sel] * parts[(size_t)sel * hidden + j];
+        acc += weights[sel] * down_proj[(size_t)sel * hidden + j];  // mlp.experts.down_proj output
     out[j] = acc;
 }
 
@@ -112,6 +115,101 @@ cudaError_t bf16_moe_bind(const char* mlp_prefix, MoeBf16Lookup lookup, void* ct
     r.sh_down   = get("shared_expert.down_proj.weight");
     r.sh_scalar = get("shared_expert_gate.weight");
     if (!r.router || !r.gate_up || !r.down || !r.sh_gate || !r.sh_up || !r.sh_down || !r.sh_scalar) return cudaErrorInvalidValue;
+    *w = r;
+    return cudaSuccess;
+}
+
+// The seven tensor names of one MoE block, as format strings over the layer index: text layers
+// model.language_model.layers.{i}.mlp.* (40 layers), the MTP layer mtp.layers.{i}.mlp.* (1 layer).
+namespace {
+struct MoeBf16Names {
+    const char* router;
+    const char* gate_up;
+    const char* down;
+    const char* sh_gate;
+    const char* sh_up;
+    const char* sh_down;
+    const char* sh_scalar;
+};
+constexpr MoeBf16Names kTextMoeNames = {
+    "model.language_model.layers.%d.mlp.gate.weight",
+    "model.language_model.layers.%d.mlp.experts.gate_up_proj",
+    "model.language_model.layers.%d.mlp.experts.down_proj",
+    "model.language_model.layers.%d.mlp.shared_expert.gate_proj.weight",
+    "model.language_model.layers.%d.mlp.shared_expert.up_proj.weight",
+    "model.language_model.layers.%d.mlp.shared_expert.down_proj.weight",
+    "model.language_model.layers.%d.mlp.shared_expert_gate.weight",
+};
+constexpr MoeBf16Names kMtpMoeNames = {
+    "mtp.layers.%d.mlp.gate.weight",
+    "mtp.layers.%d.mlp.experts.gate_up_proj",
+    "mtp.layers.%d.mlp.experts.down_proj",
+    "mtp.layers.%d.mlp.shared_expert.gate_proj.weight",
+    "mtp.layers.%d.mlp.shared_expert.up_proj.weight",
+    "mtp.layers.%d.mlp.shared_expert.down_proj.weight",
+    "mtp.layers.%d.mlp.shared_expert_gate.weight",
+};
+const uint16_t* lookup_layer(const char* fmt, int layer, MoeBf16Lookup lookup, void* ctx) {
+    char name[160];
+    const int n = std::snprintf(name, sizeof name, fmt, layer);
+    if (n <= 0 || n >= (int)sizeof name) return nullptr;
+    return lookup(name, ctx);
+}
+cudaError_t bind_names(const MoeBf16Names& nm, int layer, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w) {
+    if (layer < 0 || !lookup || !w) return cudaErrorInvalidValue;
+    MoeBf16Weights r;
+    r.router    = lookup_layer(nm.router, layer, lookup, ctx);
+    r.gate_up   = lookup_layer(nm.gate_up, layer, lookup, ctx);    // stacked BF16 [n_expert, 2*ff, hidden]
+    r.down      = lookup_layer(nm.down, layer, lookup, ctx);       // stacked BF16 [n_expert, hidden, ff]
+    r.sh_gate   = lookup_layer(nm.sh_gate, layer, lookup, ctx);
+    r.sh_up     = lookup_layer(nm.sh_up, layer, lookup, ctx);
+    r.sh_down   = lookup_layer(nm.sh_down, layer, lookup, ctx);
+    r.sh_scalar = lookup_layer(nm.sh_scalar, layer, lookup, ctx);
+    if (!r.router || !r.gate_up || !r.down || !r.sh_gate || !r.sh_up || !r.sh_down || !r.sh_scalar) return cudaErrorInvalidValue;
+    *w = r;
+    return cudaSuccess;
+}
+}  // namespace
+
+// Text decoder layer `layer` (0..39): model.language_model.layers.{layer}.mlp.*
+cudaError_t bf16_moe_bind_text_layer(int layer, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w) {
+    return bind_names(kTextMoeNames, layer, lookup, ctx, w);
+}
+// MTP layer `layer` (0 for mtp_num_hidden_layers 1): mtp.layers.{layer}.mlp.*
+cudaError_t bf16_moe_bind_mtp_layer(int layer, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w) {
+    return bind_names(kMtpMoeNames, layer, lookup, ctx, w);
+}
+
+// Full names of the stacked routed-expert groups, {i} = layer index: [0] text layers, [1] the MTP layer.
+static const char* const kMoeGateUpGroup[2] = {"model.language_model.layers.{i}.mlp.experts.gate_up_proj",
+                                               "mtp.layers.{i}.mlp.experts.gate_up_proj"};
+static const char* const kMoeDownGroup[2]   = {"model.language_model.layers.{i}.mlp.experts.down_proj",
+                                               "mtp.layers.{i}.mlp.experts.down_proj"};
+
+// moe_group_name: the group template with its "{i}" replaced by the decimal layer index.
+static std::string moe_group_name(const char* group_template, int layer) {
+    std::string n(group_template);
+    const size_t at = n.find("{i}");
+    if (at != std::string::npos) n.replace(at, 3, std::to_string(layer));
+    return n;
+}
+
+// bf16_moe_bind_layer: binds layer `layer` of the text stack (is_mtp == 0) or of the MTP stack (is_mtp != 0).
+// The routed experts are looked up by their full names from kMoeGateUpGroup / kMoeDownGroup; the other five
+// groups through bf16_moe_bind under the same "<...>.layers.<i>.mlp." prefix.
+cudaError_t bf16_moe_bind_layer(int layer, int is_mtp, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w) {
+    if (layer < 0 || !lookup || !w) return cudaErrorInvalidValue;
+    const int stack = is_mtp ? 1 : 0;
+    const std::string gu = moe_group_name(kMoeGateUpGroup[stack], layer);
+    const std::string dn = moe_group_name(kMoeDownGroup[stack], layer);
+    static const std::string kExpertsSuffix = "experts.gate_up_proj";
+    const std::string mlp = gu.substr(0, gu.size() - kExpertsSuffix.size());   // "<...>.layers.<i>.mlp."
+    MoeBf16Weights r;
+    const cudaError_t e = bf16_moe_bind(mlp.c_str(), lookup, ctx, &r);
+    if (e != cudaSuccess) return e;
+    r.gate_up = lookup(gu.c_str(), ctx);
+    r.down    = lookup(dn.c_str(), ctx);
+    if (!r.gate_up || !r.down) return cudaErrorInvalidValue;
     *w = r;
     return cudaSuccess;
 }
