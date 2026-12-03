@@ -4,8 +4,9 @@
 //                                 expected tokens/ms, falls back to k=0 if gain < threshold.
 //   S2 accepted-token accounting — observe() EMA-updates per-position acceptance probabilities
 //                                  after each verify round.
-//   S3 committed-position tracking — committed(accepted,k) = 1+min(accepted,k);
-//                                    keep_draft gates on 5% gain.
+//   S3 committed-position tracking — committed(accepted,k) = 1+min(accepted,k); Window advances
+//                                    the committed position by that count each verify pass;
+//                                    keep_draft / gate apply the min-gain admission gate.
 #pragma once
 #include <cstdint>
 #include <cstddef>
@@ -16,9 +17,10 @@ namespace baloon {
 namespace spec {
 
 // ── S1: draft admission ────────────────────────────────────────────────────────────────────────
-// K_MAX: the maximum speculative draft length; equals num_experts_per_tok from the model config.
+// K_MAX: the longest draft the window admits; a verify pass checks at most K_MAX+1 tokens.
+// It is the controller's own window bound (theory: K_MAX = 8), not a model hyper-parameter.
 constexpr uint64_t K_MAX = 8;
-static_assert(K_MAX == 8, "K_MAX must equal the model's num_experts_per_tok (8)");
+static_assert(K_MAX == 8, "theory spec_controller: K_MAX = 8");
 
 // step_idx: cost-table position for a draft of length k.  n = k+1 clamped to [1, K_MAX+1]; index = n-1.
 [[nodiscard]] inline uint64_t step_idx(uint64_t k) {
@@ -44,11 +46,35 @@ template <class P> [[nodiscard]] inline uint64_t expect_nat(P p, uint64_t k) { r
     return s;
 }
 
-// pick_best: return the maximum over {init} ∪ cands (choose() uses this for the scan result).
+// runs: running products run_{i+1} = run_i * p_i / S for probabilities scaled by S (theory `runs`).
+// Writes one product per draft position into out[0..k) and returns their sum.
+template <class P> inline uint64_t runs(uint64_t S, uint64_t run, P p, uint64_t k, uint64_t* out = nullptr) {
+    uint64_t s = 0;
+    for (uint64_t i = 0; i < k; ++i) {
+        run = S ? (uint64_t)((unsigned __int128)run * p(i) / S) : 0;
+        if (out) out[i] = run;
+        s += run;
+    }
+    return s;
+}
+// expected_fx: expected committed tokens scaled by S: S + sum runs(S, S, p) (theory `expectedFx`).
+// With every p_i <= S it lies in [S, (k+1)*S].
+template <class P> [[nodiscard]] inline uint64_t expected_fx(uint64_t S, P p, uint64_t k) {
+    return S + runs(S, S, p, k);
+}
+
+// pick_best: strict-argmax fold from the plain-decode baseline `init` — a candidate replaces the
+// best only when strictly greater (theory `pickBest`); the result is >= init and >= every candidate.
 [[nodiscard]] inline uint64_t pick_best(uint64_t init, const std::vector<uint64_t>& cands) {
     uint64_t b = init;
-    for (uint64_t c : cands) b = std::max(b, c);
+    for (uint64_t c : cands) b = (b < c) ? c : b;
     return b;
+}
+
+// gate: the min-gain admission gate — keep a drafted choice only if
+// baseline * (den + num) <= best * den (theory `gate`), i.e. best beats baseline by (den+num)/den.
+[[nodiscard]] inline bool gate(uint64_t best, uint64_t baseline, uint64_t num, uint64_t den) {
+    return (unsigned __int128)baseline * ((unsigned __int128)den + num) <= (unsigned __int128)best * den;
 }
 
 // ── S2: accepted-token accounting ─────────────────────────────────────────────────────────────
@@ -62,6 +88,18 @@ template <class P> [[nodiscard]] inline uint64_t expect_nat(P p, uint64_t k) { r
     return ((S - e) * x + e * h) / S;
 }
 
+// ema_up: move p toward a hit, p + (S - p) * a / A (theory `emaUp`); stays in [p, S] when p <= S, a <= A.
+[[nodiscard]] inline uint64_t ema_up(uint64_t S, uint64_t p, uint64_t a, uint64_t A) {
+    if (p >= S || A == 0) return p;
+    return p + (uint64_t)((unsigned __int128)(S - p) * a / A);
+}
+// ema_down: move p toward a miss, p - p * a / A (theory `emaDown`); never raises p, never below 0.
+[[nodiscard]] inline uint64_t ema_down(uint64_t p, uint64_t a, uint64_t A) {
+    if (A == 0) return p;
+    const uint64_t d = (uint64_t)((unsigned __int128)p * a / A);
+    return d > p ? 0 : p - d;
+}
+
 // ── S3: committed-position tracking ───────────────────────────────────────────────────────────
 // Cost-table ratios × 100 for a verify pass of n tokens (n = step_idx(k)+1), indexed by n-1.
 constexpr uint32_t kDenseRatio[K_MAX + 1]    = {100, 105, 130, 145, 185, 220, 260, 300, 330};
@@ -73,9 +111,51 @@ static_assert(sizeof(kDistinctRatio) / sizeof(kDistinctRatio[0]) == K_MAX + 1, "
 [[nodiscard]] inline uint64_t committed(uint64_t accepted, uint64_t k) { return 1 + std::min(accepted, k); }
 
 // keep_draft: gate on 5% gain — keep only when best * 100 >= baseline * 105.
-[[nodiscard]] inline bool keep_draft(uint64_t best, uint64_t baseline) {
-    return (unsigned __int128)baseline * 105 <= (unsigned __int128)best * 100;
-}
+[[nodiscard]] inline bool keep_draft(uint64_t best, uint64_t baseline) { return gate(best, baseline, 5, 100); }
+
+// Window: committed-position tracking across verify passes. open(k) admits a draft of at most
+// K_MAX tokens at the current committed position; close(accepted) commits 1 + min(accepted, k)
+// tokens, advances the position by that count, and accounts drafted / accepted tokens.
+class Window {
+public:
+    explicit Window(uint64_t start_pos = 0) : pos_(start_pos) {}
+
+    // open: admit a draft of length k (clipped to K_MAX); returns the admitted length.
+    uint64_t open(uint64_t k) {
+        k_ = std::min(k, K_MAX);
+        open_ = true;
+        return k_;
+    }
+    // close: account one verify pass; returns the tokens committed (always >= 1, <= k+1).
+    uint64_t close(uint64_t accepted) {
+        const uint64_t k = open_ ? k_ : 0;
+        const uint64_t acc = std::min(accepted, k);
+        const uint64_t c = committed(acc, k);
+        pos_ += c;
+        drafted_ += k;
+        accepted_ += acc;
+        ++passes_;
+        k_ = 0;
+        open_ = false;
+        return c;
+    }
+    // rewind: move the committed position back to p (a new request or a truncated context).
+    void rewind(uint64_t p) { pos_ = p; k_ = 0; open_ = false; }
+
+    [[nodiscard]] uint64_t position() const { return pos_; }      // next uncommitted position
+    [[nodiscard]] uint64_t window() const { return k_; }          // admitted draft length (0 if closed)
+    [[nodiscard]] uint64_t verify_size() const { return clamp_n_(k_); }  // tokens the next pass checks
+    [[nodiscard]] uint64_t drafted() const { return drafted_; }   // drafted tokens, all passes
+    [[nodiscard]] uint64_t accepted() const { return accepted_; } // accepted drafted tokens, all passes
+    [[nodiscard]] uint64_t passes() const { return passes_; }     // verify passes closed
+    // committed tokens over all passes = passes + accepted.
+    [[nodiscard]] uint64_t committed_total() const { return passes_ + accepted_; }
+
+private:
+    static uint64_t clamp_n_(uint64_t k) { return std::max<uint64_t>(1, std::min<uint64_t>(k + 1, K_MAX + 1)); }
+    uint64_t pos_ = 0, k_ = 0, drafted_ = 0, accepted_ = 0, passes_ = 0;
+    bool open_ = false;
+};
 
 // ── Types shared by all three sentences ───────────────────────────────────────────────────────
 enum class Drafter { None, Mtp, Lookup };
@@ -150,13 +230,16 @@ public:
 
     // S2: observe — EMA-update acceptance probabilities for the seen(k,accepted) positions.
     //              MTP updates mtp_p[i]; lookup updates lookup_q[bucket(match)].
+    //              The rate is clamped to [0,1] so every probability stays in [0,1].
     void observe(Drafter d, uint64_t k, uint64_t accepted, uint64_t lookup_match = 0) {
         if (d == Drafter::None || k == 0) return;
+        k = std::min(k, K_MAX);
+        const double a = std::min(1.0, std::max(0.0, ema));
         const uint64_t n = seen(k, accepted);
         for (uint64_t i = 0; i < n; ++i) {
             const double hit = i < accepted ? 1.0 : 0.0;
-            if (d == Drafter::Mtp) { if (i < K_MAX) mtp_p[i] += ema * (hit - mtp_p[i]); }
-            else { double& q = lookup_q[bucket(lookup_match)]; q += ema * (hit - q); }
+            double& x = (d == Drafter::Mtp) ? mtp_p[i] : lookup_q[bucket(lookup_match)];
+            x = std::min(1.0, std::max(0.0, x + a * (hit - x)));
         }
     }
 };
@@ -178,7 +261,7 @@ template <class P> [[nodiscard]] inline uint64_t expected_pm(P p, uint64_t k) {
 }
 // clears_gate_pm: S3 — keep when base*(1000+gain) <= rate*1000, i.e., gain% improvement holds.
 [[nodiscard]] inline bool clears_gate_pm(uint64_t rate, uint64_t base, uint64_t gain) {
-    return (unsigned __int128)base * (1000 + gain) <= (unsigned __int128)rate * 1000;
+    return gate(rate, base, gain, 1000);
 }
 // lookup_clip: S1 — clip lookup candidate count to the window limit K_MAX.
 [[nodiscard]] inline uint64_t lookup_clip(uint64_t avail) { return std::min<uint64_t>(avail, K_MAX); }
