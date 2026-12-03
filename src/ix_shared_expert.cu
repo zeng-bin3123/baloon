@@ -15,48 +15,10 @@ namespace ix_se {
 constexpr int GATE_THREADS = 256;                       // 4 wavefronts of 64
 constexpr int GATE_WAVES   = GATE_THREADS / IX_WARP_SIZE;
 
-#if 0  // superseded: the copied kernel is replaced by the ported pcd027bc02f kernel in src/kernels/gpu/shared_expert_k.cu
-// silu(g) * up, silu evaluated in DOUBLE then cast (reference is float64), multiply in float - Ref L55-61.
-__global__ void swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up,
-                              float* __restrict__ out, int n) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n) return;
-    // float math with expf: device double arithmetic/exp/shuffles give wrong results on BI-V100 (measured), float is exact enough.
-    const float x = gate[i];
-    out[i] = (x / (1.0f + expf(-x))) * up[i];
-}
-#endif  // superseded (the copied kernel is replaced by the ported pcd027bc02f kernel in src/kernels/gpu/shared_expert_k.cu)
-
-#if 0  // superseded: replaced by _ilu_scalar_gate_kernel below (internal linkage per TU)
-// sigmoid(dot(x_bf16, w_bf16)): launch <<<1, GATE_THREADS>>> only (scratch is sized for it).
-__global__ void scalar_gate_kernel(const uint16_t* __restrict__ x_bf16, const uint16_t* __restrict__ w_bf16,
-                                   float* __restrict__ out, int n_embd) {
-    __shared__ float scratch[GATE_WAVES];
-    float acc = 0.f, comp = 0.f;                         // Kahan-compensated per-thread sum (float only: see swiglu note)
-    for (int i = threadIdx.x; i < n_embd; i += blockDim.x) {
-        const float term = ix_bf16_to_f32(x_bf16[i]) * ix_bf16_to_f32(w_bf16[i]) - comp;
-        const float t = acc + term;
-        comp = (t - acc) - term;
-        acc = t;
-    }
-    const int lane = ix_lane_id(), wave = ix_warp_id();
-    acc = ix_warp_reduce_sum<float>(acc);                // xor butterfly: every lane of the wave holds the wave sum
-    if (lane == 0) scratch[wave] = acc;
-    __syncthreads();
-    if (threadIdx.x == 0) {
-        float tot = 0.f;
-        for (int w = 0; w < GATE_WAVES; ++w) tot += scratch[w];
-        out[0] = 1.0f / (1.0f + expf(-tot));
-    }
-}
-#endif  // superseded (replaced by _ilu_scalar_gate_kernel below (internal linkage per TU))
-
-#if 0  // superseded: the copied kernel is replaced by the ported pcd027bc02f kernel in src/kernels/gpu/shared_expert_k.cu
-__global__ void scale_kernel(float* __restrict__ out, const float* __restrict__ g, int n) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) out[i] *= g[0];
-}
-#endif  // superseded (the copied kernel is replaced by the ported pcd027bc02f kernel in src/kernels/gpu/shared_expert_k.cu)
+// swiglu_kernel, scalar_gate_kernel, scale_kernel: superseded copies removed.
+// swiglu_kernel -> src/kernels/gpu/shared_expert_k.cu (ported pcd027bc02f swiglu_kernel).
+// scalar_gate_kernel -> _ilu_scalar_gate_kernel below (BF16 activations, internal linkage).
+// scale_kernel -> src/kernels/gpu/shared_expert_k.cu (ported pcd027bc02f scale_kernel).
 
 namespace {
 // sigmoid(dot(x_bf16, w_bf16)) for one token: the reference scalar_gate_kernel with BF16 activations (the ported one in

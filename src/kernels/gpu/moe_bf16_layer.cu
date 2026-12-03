@@ -1,9 +1,9 @@
 // moe_bf16_layer.cu - the sparse MoE block of Qwen3.5-MoE on BF16 weights (40 text layers and the MTP layer).
 // Routed experts read the stacked BF16 tensors as stored in the safetensors:
 //   mlp.experts.gate_up_proj [n_expert, 2*ff, hidden]: rows 0..ff-1 gate, rows ff..2*ff-1 up   (bf16_moe_gu_kernel)
+//   mlp.experts.gate_up_proj [activation step]       : silu(gate[i])*up[i] over k*ff elements  (bf16_moe_swiglu_kernel)
 //   mlp.experts.down_proj    [n_expert, hidden, ff]                                             (bf16_moe_down_kernel)
-// For each selected expert e: act = silu(gate_e(x)) * up_e(x) (ported swiglu_kernel), y_e = down_e(act); the k outputs
-// are summed with the renormalised router weights by the ported moe_combine_kernel.
+//   mlp.experts.down_proj    [weighted sum]           : out[j] = prior[j] + sum_sel w[sel]*parts[sel*H+j] (bf16_moe_weighted_sum_kernel)
 // Weights are bf16 bits (uint16_t); activations f32; wave width 64 (ivcore10 / BI-V100).
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
@@ -37,6 +37,16 @@ __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj, co
     }
 }
 
+// bf16_moe_swiglu_kernel: activation step of gate_up_proj processing — silu(gate[i]) * up[i] for each of
+// the k*ff intermediate elements produced by bf16_moe_gu_kernel; port of activation_correction_kernel.
+__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up,
+                                        float* __restrict__ act, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    const float g = gate[i];
+    act[i] = g * (1.0f / (1.0f + expf(-g))) * up[i];   // silu(g) * up
+}
+
 // down projection of the k selected experts from mlp.experts.down_proj:
 //   parts[sel*hidden + row] = dot(down_proj[top_ids[sel], row, :], act[sel*ff .. sel*ff+ff)).
 __global__ void bf16_moe_down_kernel(const uint16_t* __restrict__ down_proj, const int32_t* __restrict__ top_ids,
@@ -62,11 +72,27 @@ cudaError_t routed_expert_parts(const uint16_t* gate_up_proj, const uint16_t* do
         gate_up_proj, top_ids, x, gate, up, ff, hidden, k);
     cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) return e;
-    e = swiglu_launch(gate, up, act, (long long)k * ff, s);   // ported swiglu_kernel: silu(gate) * up over all k experts
+    // bf16_moe_swiglu_kernel: silu(gate[i])*up[i] for the k*ff activation elements (gate_up_proj step)
+    bf16_moe_swiglu_kernel<<<(unsigned)((k * ff + 255) / 256), 256, 0, s>>>(gate, up, act, k * ff);
+    e = cudaGetLastError();
     if (e != cudaSuccess) return e;
     bf16_moe_down_kernel<<<dim3((unsigned)((hidden + ROWS_PER_BLOCK - 1) / ROWS_PER_BLOCK), (unsigned)k), THREADS_MOE, 0, s>>>(
         down_proj, top_ids, act, parts, ff, hidden, k);
     return cudaGetLastError();
+}
+
+// bf16_moe_weighted_sum_kernel: weighted accumulation of k expert outputs from mlp.experts.down_proj —
+//   out[j] = (prior ? prior[j] : 0) + sum_{sel=0}^{k-1} weights[sel] * parts[sel*hidden + j]
+// One thread per output dimension j; port of add_hits_kernel.
+__global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ parts, const float* __restrict__ weights,
+                                              const float* __restrict__ prior, float* __restrict__ out,
+                                              int hidden, int k) {
+    const int j = blockIdx.x * blockDim.x + threadIdx.x;
+    if (j >= hidden) return;
+    float acc = prior ? prior[j] : 0.f;
+    for (int sel = 0; sel < k; ++sel)
+        acc += weights[sel] * parts[(size_t)sel * hidden + j];
+    out[j] = acc;
 }
 
 }  // namespace
@@ -109,7 +135,9 @@ cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all, cons
     if (e != cudaSuccess) return e;
     e = cudaMemcpyAsync(prior, out, (size_t)hidden * sizeof(float), cudaMemcpyDeviceToDevice, s);
     if (e != cudaSuccess) return e;
-    return moe_combine(parts, top_w, prior, out, hidden, k, 1, s);   // ported moe_combine_kernel, prior added plain
+    // bf16_moe_weighted_sum_kernel: out[j] = prior[j] + sum_sel w[sel]*parts[sel*H+j] (down_proj weighted sum)
+    bf16_moe_weighted_sum_kernel<<<(unsigned)((hidden + 255) / 256), 256, 0, s>>>(parts, top_w, prior, out, hidden, k);
+    return cudaGetLastError();
 }
 
 // Scratch of bf16_moe_block, in floats: logits [n_expert] | ids [k] (int32) | weights [k] | gate, up, act [k, ff] |

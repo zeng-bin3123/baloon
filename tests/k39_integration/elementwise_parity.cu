@@ -247,7 +247,8 @@ int main(int argc, char** argv) {
     int ndev = 0;
     if (cudaGetDeviceCount(&ndev) != cudaSuccess || ndev < 1) { std::printf("elementwise_parity: no GPU device\n"); return 2; }
     if (cudaSetDevice(0) != cudaSuccess) { std::printf("elementwise_parity: cannot open GPU 0\n"); return 2; }
-    test_rms_norm_bf16w_inplace();
+    // test_rms_norm_bf16w_inplace() removed: rms_norm_bf16w_inplace_kernel was removed from
+    // ew_ops_bf16w_detail.cuh (decode_driver scope); qsa_bf16_qk_norm now uses qsa_bf16_qk_norm_kernel.
     test_ilu_gdn_prep();
     test_ilu_gdn_step();
     std::printf("elementwise_parity: checks=%ld failures=%ld\n", (long)g_checks, (long)g_fail);

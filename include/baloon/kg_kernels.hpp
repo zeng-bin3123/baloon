@@ -44,8 +44,7 @@ cudaError_t copy_i32_from_mapped(const int32_t* src, int32_t* dst, long long n, 
 cudaError_t embedding_gather(const float* table, long long vocab, long long n, const int32_t* tokens, long long count, float* out, cudaStream_t s = 0);
 cudaError_t gdn_gate(const float* alpha, const float* a_log, const float* dt_bias, float* g, int n, cudaStream_t s = 0);
 cudaError_t rms_norm_weighted(const float* x, const float* w, float* y, int rows, int cols, float eps, cudaStream_t s = 0);
-// rms_norm_bf16w_inplace: in-place weighted RMS norm with BF16 weights (input_layernorm / post_attention_layernorm).
-cudaError_t rms_norm_bf16w_inplace(float* x, const uint16_t* w, int rows, int cols, float eps, cudaStream_t s = 0);
+// rms_norm_bf16w_inplace removed: qsa_bf16_qk_norm uses qsa_bf16_qk_norm_kernel directly.
 // doorbell word (device-visible uint32): ring = +1, publish = store, wait = spin until word >= target (<= max_spins reads); status[0] = 1/0
 cudaError_t doorbell_ring(uint32_t* bell, cudaStream_t s = 0);
 cudaError_t doorbell_publish(uint32_t* bell, uint32_t value, cudaStream_t s = 0);

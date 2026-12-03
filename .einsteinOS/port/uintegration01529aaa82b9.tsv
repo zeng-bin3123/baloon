@@ -281,3 +281,8 @@ src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.c
 src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
 src/kernels/cuda/shared_expert.cu	scalar_gate_kernel	src/ix_shared_expert.cu	_ilu_scalar_gate_kernel
 src/kernels/cuda/router_top10.cu	router_top10_kernel	src/ix_router_top10_wave.cu	router_top10_kernel
+missing:mtp.layers.{i}.mlp.experts.gate_up_proj	bf16_moe_gu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_gu_kernel
+missing:mtp.layers.{i}.mlp.experts.down_proj	bf16_moe_down_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel
+missing:mtp.layers.{i}.mlp.experts.gate_up_proj	bf16_moe_swiglu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_swiglu_kernel
+missing:mtp.layers.{i}.mlp.experts.down_proj	bf16_moe_weighted_sum_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
+src/kernels/cuda/elementwise.cu	rms_norm_weighted_kernel	src/kernels/gpu/ew_ops_bf16w_detail.cuh	rms_norm_bf16w_inplace_kernel

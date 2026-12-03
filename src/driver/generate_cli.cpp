@@ -518,9 +518,13 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
 
 Weights bind_weights(const SafetensorsDir& st, const Config& c) {
     // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model.,
-    // text-only Qwen3_5MoeForCausalLM checkpoints put it under model.
-    // the text model is nested under model.language_model. in multimodal checkpoints, plain model. in text-only ones
-    const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model." : "model.";
+    // text-only Qwen3_5MoeForCausalLM checkpoints put it under model.,
+    // and the Iluvatar BI-V100 checkpoint uses model.language_model. (a compact alias seen in the safetensors headers).
+    // the text model is nested under model.language_model. in multimodal checkpoints, model.language_model. in this
+    // machine's checkpoint, and plain model. in plain text-only Qwen3_5MoeForCausalLM checkpoints
+    const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
+                        : st.has("model.language_model.embed_tokens.weight")        ? "model.language_model."
+                        : "model.";
     Weights w;
     const int64_t H = c.hidden;
     w.embed = bf16(st, P + "embed_tokens.weight", {c.vocab, H});

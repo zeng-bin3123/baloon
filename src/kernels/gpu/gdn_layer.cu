@@ -32,24 +32,25 @@ cudaError_t gdn_bf16_gates(const uint16_t* a_log_bf16, const uint16_t* dt_bias_b
                             float* gate, float* beta, int h_v, cudaStream_t s) {
     if (!a_log_bf16 || !dt_bias_bf16 || !a || !b || !gate || !beta || h_v <= 0)
         return cudaErrorInvalidValue;
-    const float* a_log_f = nullptr;
-    cudaError_t e = bf16_widen(a_log_bf16, (size_t)h_v, gdn_bf16_detail::kALog, &a_log_f, s);
-    if (e != cudaSuccess) return e;
-    const float* dt_bias_f = nullptr;
-    e = bf16_widen(dt_bias_bf16, (size_t)h_v, gdn_bf16_detail::kDtBias, &dt_bias_f, s);
-    if (e != cudaSuccess) return e;
-    return fused_gdn_ab(a, b, a_log_f, dt_bias_f, beta, gate, h_v, s);
+    const unsigned threads = 128;
+    const unsigned blocks  = ((unsigned)h_v + threads - 1) / threads;
+    gdn_bf16_gates_kernel<<<blocks, threads, 0, s>>>(a_log_bf16, dt_bias_bf16, a, b, gate, beta, h_v);
+    return cudaGetLastError();
 }
 
 cudaError_t gdn_ssm_norm(const float* o, const float* norm_w, float* y,
                           int h_v, int S, float eps, cudaStream_t s) {
     if (!o || !norm_w || !y || h_v <= 0 || S <= 0) return cudaErrorInvalidValue;
-    return rms_norm_weighted(o, norm_w, y, h_v, S, eps, s);
+    gdn_ssm_norm_kernel<<<(unsigned)h_v, 64, 0, s>>>(o, norm_w, y, S, eps);
+    return cudaGetLastError();
 }
 
 cudaError_t gdn_sigmoid_gate(float* y, const float* z, int64_t n, cudaStream_t s) {
     if (!y || !z || n <= 0) return cudaErrorInvalidValue;
-    return native_gr_pre_gated(y, z, y, (long long)n, s);
+    const unsigned threads = 256;
+    const unsigned blocks  = (unsigned)((n + threads - 1) / threads);
+    gdn_sigmoid_gate_kernel<<<blocks, threads, 0, s>>>(y, z, n);
+    return cudaGetLastError();
 }
 
 }  // namespace kg

@@ -28,14 +28,15 @@ cudaError_t qsa_bf16_kv_proj(const uint16_t* w, const float* x, float* y,
 
 // ---- Sentence 2: qsa_bf16_qk_norm -------------------------------------------------------------------
 // Applies per-head RMS norm in-place to x[n_heads * head_dim] using BF16 scale w_bf16[head_dim].
-// No kernel of its own: this runs pcd027bc02f's rms_norm_bf16w_inplace_kernel (ew_ops.cu), one row
-// per head, cols = head_dim, so x[h,d] = x[h,d] * rsqrt(mean(x[h]^2) + eps) * bf16(w_bf16[d]).
+// Uses qsa_bf16_qk_norm_kernel (defined in qsa_bf16_layer_detail.cuh), one block per head,
+// 256 threads; x[h,d] = x[h,d] * rsqrt(mean(x[h]^2) + eps) * bf16(w_bf16[d]).
 #include "qsa_bf16_layer_detail.cuh"
 
 cudaError_t qsa_bf16_qk_norm(float* x, const uint16_t* w_bf16, int n_heads, int head_dim,
                                float eps, cudaStream_t s) {
     if (!x || !w_bf16 || n_heads <= 0 || head_dim <= 0) return cudaErrorInvalidValue;
-    return rms_norm_bf16w_inplace(x, w_bf16, n_heads, head_dim, eps, s);
+    qsa_bf16_qk_norm_kernel<<<n_heads, 256, 0, s>>>(x, w_bf16, n_heads, head_dim, eps);
+    return cudaGetLastError();
 }
 
 // ---- Sentence 3: qsa_mrope_step ---------------------------------------------------------------
