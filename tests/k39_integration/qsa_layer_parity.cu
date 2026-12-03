@@ -100,8 +100,9 @@ static void test_qsa_bf16_qk_norm() {
 }
 
 // ---- Sentence 3: qsa_mrope_step ---------------------------------------------------------------
-// Applies partial 3-axis mRoPE to 2 heads, head_dim=8, rot=4 (2 rotation pairs).
-// Sections [11,11,10]: both pairs (0 and 1) are in section 0, so both use pos3[0].
+// Applies partial 3-axis mRoPE to 2 heads, head_dim=8, rot=4 (2 rotation frequencies).
+// Default sections put every frequency on component 0, so both use pos3[0];
+// the rotation is NeoX half-rotation, dim i paired with dim i + rot/2.
 static void test_qsa_mrope_step() {
     const int n_heads = 2, head_dim = 8, rot = 4;
     const float theta = 10000.f;
@@ -113,17 +114,18 @@ static void test_qsa_mrope_step() {
     dev_put(dx, x); dev_put(dp3, pos3h);
     QSA_CK(baloon::kg::qsa_mrope_step(dx, dp3, n_heads, head_dim, rot, theta));
     auto got = dev_get(dx, n_heads * head_dim);
-    // Reference: for each head h, pairs p=0..1 within [0,rot)
-    // pair p: inv_freq = theta^(-2p/rot), angle = pos3[0]*inv_freq
+    // Reference: for each head h, frequency i=0..half-1 within [0,rot), NeoX half-rotation:
+    // dim i pairs with dim i + rot/2; inv_freq = theta^(-2i/rot), angle = pos3[0]*inv_freq.
+    const int half = rot / 2;
     for (int h = 0; h < n_heads; ++h) {
-        for (int p = 0; p < rot / 2; ++p) {
-            const float inv = powf(theta, -2.f * (float)p / (float)rot);
+        for (int i = 0; i < half; ++i) {
+            const float inv = powf(theta, -2.f * (float)i / (float)rot);
             const float ang = 3.f * inv;
             const float c = cosf(ang), s = sinf(ang);
-            const float x0 = x[h * head_dim + 2 * p], x1 = x[h * head_dim + 2 * p + 1];
+            const float x0 = x[h * head_dim + i], x1 = x[h * head_dim + i + half];
             const float r0 = x0 * c - x1 * s, r1 = x0 * s + x1 * c;
-            QSA_T(fabsf(got[h * head_dim + 2 * p]     - r0) < 1e-4f);
-            QSA_T(fabsf(got[h * head_dim + 2 * p + 1] - r1) < 1e-4f);
+            QSA_T(fabsf(got[h * head_dim + i]        - r0) < 1e-4f);
+            QSA_T(fabsf(got[h * head_dim + i + half] - r1) < 1e-4f);
         }
         // Unrotated tail [rot, head_dim) must be unchanged.
         for (int d = rot; d < head_dim; ++d)

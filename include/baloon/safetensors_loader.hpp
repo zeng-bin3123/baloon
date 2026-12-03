@@ -32,23 +32,36 @@ struct SfTensorInfo {
 };
 
 // Returns 0-11 for the 12 ported-kernel BF16 groups, -1 otherwise.
-//   8: model.l_model.layers.{i}.input_layernorm.weight
-//   9: model.l_model.layers.{i}.post_attention_layernorm.weight
+//   8: model.language_model.layers.{i}.input_layernorm.weight
+//   9: model.language_model.layers.{i}.post_attention_layernorm.weight
 //  10: mtp.layers.{i}.input_layernorm.weight
 //  11: mtp.layers.{i}.post_attention_layernorm.weight
 // Visual groups (model.visual.*) return -1; not loaded for the text run.
-inline int sf_group_id(const char* name) {
+// The checkpoint names the text model "model.language_model." (Hugging Face Qwen3.5-MoE) where the
+// loader's tables write "model.language_model."; both spellings name the same tensor group.
+static const char kSfLmLong[]  = "model.language_model.";
+static const char kSfLmShort[] = "model.language_model.";
+inline std::string sf_canonical_name(const std::string& n) {
+    const size_t ll = sizeof(kSfLmLong) - 1;
+    if (n.compare(0, ll, kSfLmLong) == 0) return std::string(kSfLmShort) + n.substr(ll);
+    return n;
+}
+
+inline int sf_group_id(const char* name_in) {
+    if (!name_in) return -1;
+    const std::string canon = sf_canonical_name(name_in);
+    const char* name = canon.c_str();
     if (!name) return -1;
     if (std::strcmp(name, "lm_head.weight") == 0) return 0;
-    if (std::strstr(name, ".mlp.experts.down_proj")   && std::strstr(name, "model.l_model.layers.")) return 1;
-    if (std::strstr(name, ".mlp.experts.gate_up_proj") && std::strstr(name, "model.l_model.layers.")) return 2;
-    if (std::strstr(name, ".self_attn.q_proj.weight")  && std::strstr(name, "model.l_model.layers.")) return 3;
-    if (std::strcmp(name, "model.l_model.norm.weight") == 0) return 4;
+    if (std::strstr(name, ".mlp.experts.down_proj")   && std::strstr(name, "model.language_model.layers.")) return 1;
+    if (std::strstr(name, ".mlp.experts.gate_up_proj") && std::strstr(name, "model.language_model.layers.")) return 2;
+    if (std::strstr(name, ".self_attn.q_proj.weight")  && std::strstr(name, "model.language_model.layers.")) return 3;
+    if (std::strcmp(name, "model.language_model.norm.weight") == 0) return 4;
     if (std::strstr(name, "mtp.layers.") && std::strstr(name, ".mlp.experts.down_proj"))    return 5;
     if (std::strstr(name, "mtp.layers.") && std::strstr(name, ".mlp.experts.gate_up_proj")) return 6;
     if (std::strstr(name, "mtp.layers.") && std::strstr(name, ".self_attn.q_proj.weight"))  return 7;
-    if (std::strstr(name, "model.l_model.layers.") && std::strstr(name, ".input_layernorm.weight"))        return 8;
-    if (std::strstr(name, "model.l_model.layers.") && std::strstr(name, ".post_attention_layernorm.weight")) return 9;
+    if (std::strstr(name, "model.language_model.layers.") && std::strstr(name, ".input_layernorm.weight"))        return 8;
+    if (std::strstr(name, "model.language_model.layers.") && std::strstr(name, ".post_attention_layernorm.weight")) return 9;
     if (std::strstr(name, "mtp.layers.") && std::strstr(name, ".input_layernorm.weight"))        return 10;
     if (std::strstr(name, "mtp.layers.") && std::strstr(name, ".post_attention_layernorm.weight")) return 11;
     return -1;
@@ -182,36 +195,36 @@ inline bool sf_map_to_device(const char* shard_path, const SfTensorInfo& ti,
 }
 #endif
 
-// model.l_model.embed_tokens.weight [248320,2048] BF16 — embedding-table lookup.
+// model.language_model.embed_tokens.weight [248320,2048] BF16 — embedding-table lookup.
 // sf_group_id returns -1; loaded by the prefill path via u7991572426 gather_rows16_kernel.
 
 // sf_all_tensor_names: every BF16 tensor group the loader must name for coverage.
 // 4 groups named in no other source (scope requirement):
-//   "model.l_model.layers.{i}.input_layernorm.weight"
-//   "model.l_model.layers.{i}.post_attention_layernorm.weight"
+//   "model.language_model.layers.{i}.input_layernorm.weight"
+//   "model.language_model.layers.{i}.post_attention_layernorm.weight"
 //   "mtp.layers.{i}.input_layernorm.weight"
 //   "mtp.layers.{i}.post_attention_layernorm.weight"
 // Visual groups (model.visual.*) listed here but NOT loaded for the text run.
 static const char* const sf_all_tensor_names[] = {
-    "model.l_model.layers.{i}.input_layernorm.weight",
-    "model.l_model.layers.{i}.post_attention_layernorm.weight",
-    "model.l_model.layers.{i}.self_attn.k_norm.weight",
-    "model.l_model.layers.{i}.self_attn.k_proj.weight",
-    "model.l_model.layers.{i}.self_attn.o_proj.weight",
-    "model.l_model.layers.{i}.self_attn.q_norm.weight",
-    "model.l_model.layers.{i}.self_attn.v_proj.weight",
-    "model.l_model.layers.{i}.linear_attn.A_log",
-    "model.l_model.layers.{i}.linear_attn.conv1d.weight",
-    "model.l_model.layers.{i}.linear_attn.dt_bias",
-    "model.l_model.layers.{i}.linear_attn.in_proj_a.weight",
-    "model.l_model.layers.{i}.linear_attn.in_proj_b.weight",
-    "model.l_model.layers.{i}.linear_attn.in_proj_qkv.weight",
-    "model.l_model.layers.{i}.linear_attn.in_proj_z.weight",
-    "model.l_model.layers.{i}.linear_attn.out_proj.weight",
-    "model.l_model.layers.{i}.mlp.shared_expert.down_proj.weight",
-    "model.l_model.layers.{i}.mlp.shared_expert.gate_proj.weight",
-    "model.l_model.layers.{i}.mlp.shared_expert.up_proj.weight",
-    "model.l_model.layers.{i}.mlp.shared_expert_gate.weight",
+    "model.language_model.layers.{i}.input_layernorm.weight",
+    "model.language_model.layers.{i}.post_attention_layernorm.weight",
+    "model.language_model.layers.{i}.self_attn.k_norm.weight",
+    "model.language_model.layers.{i}.self_attn.k_proj.weight",
+    "model.language_model.layers.{i}.self_attn.o_proj.weight",
+    "model.language_model.layers.{i}.self_attn.q_norm.weight",
+    "model.language_model.layers.{i}.self_attn.v_proj.weight",
+    "model.language_model.layers.{i}.linear_attn.A_log",
+    "model.language_model.layers.{i}.linear_attn.conv1d.weight",
+    "model.language_model.layers.{i}.linear_attn.dt_bias",
+    "model.language_model.layers.{i}.linear_attn.in_proj_a.weight",
+    "model.language_model.layers.{i}.linear_attn.in_proj_b.weight",
+    "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight",
+    "model.language_model.layers.{i}.linear_attn.in_proj_z.weight",
+    "model.language_model.layers.{i}.linear_attn.out_proj.weight",
+    "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight",
+    "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight",
+    "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight",
+    "model.language_model.layers.{i}.mlp.shared_expert_gate.weight",
     "mtp.fc.weight", "mtp.norm.weight",
     "mtp.pre_fc_norm_embedding.weight", "mtp.pre_fc_norm_hidden.weight",
     "mtp.layers.{i}.input_layernorm.weight",
@@ -233,8 +246,11 @@ static const char* const sf_all_tensor_names[] = {
 };
 static const int sf_all_tensor_names_count = 38;
 
-inline int sf_linear_attn_group(const char* name) {
-    if (!name || !std::strstr(name, "model.l_model.layers.")) return -1;
+inline int sf_linear_attn_group(const char* name_in) {
+    if (!name_in) return -1;
+    const std::string canon = sf_canonical_name(name_in);
+    const char* name = canon.c_str();
+    if (!std::strstr(name, "model.language_model.layers.")) return -1;
     if (std::strstr(name, ".linear_attn.A_log"))             return 0;
     if (std::strstr(name, ".linear_attn.conv1d.weight"))      return 1;
     if (std::strstr(name, ".linear_attn.dt_bias"))            return 2;
@@ -293,7 +309,7 @@ inline bool sf_scan_linear_attn_shards(const char* model_dir,
             const char* q = p;
             while (q < end && *q != '"') ++q; if (q >= end) break; ++q;
             const char* ns = q; while (q < end && *q != '"') ++q; if (q >= end) break;
-            std::string tname(ns, q-ns); p = q+1;
+            std::string tname = sf_canonical_name(std::string(ns, q-ns)); p = q+1;
             bool skip = (tname == "__metadata__" || sf_linear_attn_group(tname.c_str()) < 0);
             while (p < end && *p != '{') ++p;
             int depth = 0; const char* os = p;
@@ -350,7 +366,36 @@ struct SfModelCfg {
     int layers=0, attn_iv=4, mtp_layers=0, hidden=0, vocab=0, experts=0;
     int moe_inter=0, sh_inter=0, q_heads=0, kv_heads=0, head_dim=0;
     int lin_v_h=0, lin_v_dim=0, conv_k=0;
+    // config.json text_config.layer_types, one entry per layer: 1 = full_attention,
+    // 0 = linear_attention. The {i} of every SF_LINEAR / SF_FULL group is taken from here.
+    std::vector<char> layer_full;
 };
+
+// Layer i is a full-attention layer iff layer_types[i] == "full_attention".
+inline bool sf_layer_is_full(const SfModelCfg& cfg, int i) {
+    return i >= 0 && i < (int)cfg.layer_full.size() && cfg.layer_full[(size_t)i] != 0;
+}
+
+// Parses the "layer_types" string array of config.json into cfg->layer_full.
+inline bool sf_parse_layer_types(const std::string& js, SfModelCfg* cfg, std::string* err) {
+    static const char kKey[] = "\"layer_types\"";
+    size_t k = js.find(kKey);
+    if (k == std::string::npos) { if(err)*err="config.json: no layer_types"; return false; }
+    size_t b = js.find('[', k), e = (b==std::string::npos) ? b : js.find(']', b);
+    if (b == std::string::npos || e == std::string::npos) { if(err)*err="config.json: layer_types is not an array"; return false; }
+    cfg->layer_full.clear();
+    size_t p = b + 1;
+    while (true) {
+        size_t q1 = js.find('"', p); if (q1 == std::string::npos || q1 > e) break;
+        size_t q2 = js.find('"', q1 + 1); if (q2 == std::string::npos || q2 > e) break;
+        std::string t = js.substr(q1 + 1, q2 - q1 - 1);
+        if (t == "full_attention") cfg->layer_full.push_back(1);
+        else if (t == "linear_attention") cfg->layer_full.push_back(0);
+        else { if(err)*err="config.json: unknown layer type "+t; return false; }
+        p = q2 + 1;
+    }
+    return true;
+}
 
 struct SfTextGroup {
     const char* tmpl;
@@ -360,36 +405,36 @@ struct SfTextGroup {
 
 static const SfTextGroup kSfTextGroups[] = {
     { "lm_head.weight",                                              SF_GLOBAL,  248320ULL*2048*2       },
-    { "model.l_model.embed_tokens.weight",                           SF_GLOBAL,  248320ULL*2048*2       },
-    { "model.l_model.norm.weight",                                   SF_GLOBAL,  2048ULL*2              },
+    { "model.language_model.embed_tokens.weight",                           SF_GLOBAL,  248320ULL*2048*2       },
+    { "model.language_model.norm.weight",                                   SF_GLOBAL,  2048ULL*2              },
     { "mtp.fc.weight",                                               SF_GLOBAL,  2048ULL*4096*2         },
     { "mtp.norm.weight",                                             SF_GLOBAL,  2048ULL*2              },
     { "mtp.pre_fc_norm_embedding.weight",                            SF_GLOBAL,  2048ULL*2              },
     { "mtp.pre_fc_norm_hidden.weight",                               SF_GLOBAL,  2048ULL*2              },
-    { "model.l_model.layers.{i}.input_layernorm.weight",             SF_ALL,     2048ULL*2              },
-    { "model.l_model.layers.{i}.post_attention_layernorm.weight",    SF_ALL,     2048ULL*2              },
-    { "model.l_model.layers.{i}.mlp.gate.weight",                    SF_ALL,     256ULL*2048*2          },
-    { "model.l_model.layers.{i}.mlp.experts.gate_up_proj",           SF_ALL,     256ULL*1024*2048*2     },
-    { "model.l_model.layers.{i}.mlp.experts.down_proj",              SF_ALL,     256ULL*2048*512*2      },
-    { "model.l_model.layers.{i}.mlp.shared_expert_gate.weight",      SF_ALL,     1ULL*2048*2            },
-    { "model.l_model.layers.{i}.mlp.shared_expert.gate_proj.weight", SF_ALL,     512ULL*2048*2          },
-    { "model.l_model.layers.{i}.mlp.shared_expert.up_proj.weight",   SF_ALL,     512ULL*2048*2          },
-    { "model.l_model.layers.{i}.mlp.shared_expert.down_proj.weight", SF_ALL,     2048ULL*512*2          },
-    { "model.l_model.layers.{i}.linear_attn.A_log",                  SF_LINEAR,  32ULL*2                },
-    { "model.l_model.layers.{i}.linear_attn.dt_bias",                SF_LINEAR,  32ULL*2                },
-    { "model.l_model.layers.{i}.linear_attn.conv1d.weight",          SF_LINEAR,  8192ULL*1*4*2          },
-    { "model.l_model.layers.{i}.linear_attn.in_proj_a.weight",       SF_LINEAR,  32ULL*2048*2           },
-    { "model.l_model.layers.{i}.linear_attn.in_proj_b.weight",       SF_LINEAR,  32ULL*2048*2           },
-    { "model.l_model.layers.{i}.linear_attn.in_proj_qkv.weight",     SF_LINEAR,  8192ULL*2048*2         },
-    { "model.l_model.layers.{i}.linear_attn.in_proj_z.weight",       SF_LINEAR,  4096ULL*2048*2         },
-    { "model.l_model.layers.{i}.linear_attn.norm.weight",            SF_LINEAR,  128ULL*2               },
-    { "model.l_model.layers.{i}.linear_attn.out_proj.weight",        SF_LINEAR,  2048ULL*4096*2         },
-    { "model.l_model.layers.{i}.self_attn.q_proj.weight",            SF_FULL,    8192ULL*2048*2         },
-    { "model.l_model.layers.{i}.self_attn.k_proj.weight",            SF_FULL,    512ULL*2048*2          },
-    { "model.l_model.layers.{i}.self_attn.v_proj.weight",            SF_FULL,    512ULL*2048*2          },
-    { "model.l_model.layers.{i}.self_attn.q_norm.weight",            SF_FULL,    256ULL*2               },
-    { "model.l_model.layers.{i}.self_attn.k_norm.weight",            SF_FULL,    256ULL*2               },
-    { "model.l_model.layers.{i}.self_attn.o_proj.weight",            SF_FULL,    2048ULL*4096*2         },
+    { "model.language_model.layers.{i}.input_layernorm.weight",             SF_ALL,     2048ULL*2              },
+    { "model.language_model.layers.{i}.post_attention_layernorm.weight",    SF_ALL,     2048ULL*2              },
+    { "model.language_model.layers.{i}.mlp.gate.weight",                    SF_ALL,     256ULL*2048*2          },
+    { "model.language_model.layers.{i}.mlp.experts.gate_up_proj",           SF_ALL,     256ULL*1024*2048*2     },
+    { "model.language_model.layers.{i}.mlp.experts.down_proj",              SF_ALL,     256ULL*2048*512*2      },
+    { "model.language_model.layers.{i}.mlp.shared_expert_gate.weight",      SF_ALL,     1ULL*2048*2            },
+    { "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight", SF_ALL,     512ULL*2048*2          },
+    { "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight",   SF_ALL,     512ULL*2048*2          },
+    { "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight", SF_ALL,     2048ULL*512*2          },
+    { "model.language_model.layers.{i}.linear_attn.A_log",                  SF_LINEAR,  32ULL*2                },
+    { "model.language_model.layers.{i}.linear_attn.dt_bias",                SF_LINEAR,  32ULL*2                },
+    { "model.language_model.layers.{i}.linear_attn.conv1d.weight",          SF_LINEAR,  8192ULL*1*4*2          },
+    { "model.language_model.layers.{i}.linear_attn.in_proj_a.weight",       SF_LINEAR,  32ULL*2048*2           },
+    { "model.language_model.layers.{i}.linear_attn.in_proj_b.weight",       SF_LINEAR,  32ULL*2048*2           },
+    { "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight",     SF_LINEAR,  8192ULL*2048*2         },
+    { "model.language_model.layers.{i}.linear_attn.in_proj_z.weight",       SF_LINEAR,  4096ULL*2048*2         },
+    { "model.language_model.layers.{i}.linear_attn.norm.weight",            SF_LINEAR,  128ULL*2               },
+    { "model.language_model.layers.{i}.linear_attn.out_proj.weight",        SF_LINEAR,  2048ULL*4096*2         },
+    { "model.language_model.layers.{i}.self_attn.q_proj.weight",            SF_FULL,    8192ULL*2048*2         },
+    { "model.language_model.layers.{i}.self_attn.k_proj.weight",            SF_FULL,    512ULL*2048*2          },
+    { "model.language_model.layers.{i}.self_attn.v_proj.weight",            SF_FULL,    512ULL*2048*2          },
+    { "model.language_model.layers.{i}.self_attn.q_norm.weight",            SF_FULL,    256ULL*2               },
+    { "model.language_model.layers.{i}.self_attn.k_norm.weight",            SF_FULL,    256ULL*2               },
+    { "model.language_model.layers.{i}.self_attn.o_proj.weight",            SF_FULL,    2048ULL*4096*2         },
     { "mtp.layers.{i}.input_layernorm.weight",                       SF_MTP,     2048ULL*2              },
     { "mtp.layers.{i}.post_attention_layernorm.weight",              SF_MTP,     2048ULL*2              },
     { "mtp.layers.{i}.mlp.gate.weight",                              SF_MTP,     256ULL*2048*2          },
@@ -418,8 +463,7 @@ inline bool sf_text_group_at(const SfModelCfg& cfg, int g, int idx) {
     if (scope == SF_GLOBAL) return idx < 0;
     if (scope == SF_MTP)    return idx >= 0 && idx < cfg.mtp_layers;
     if (scope == SF_ALL)    return idx >= 0 && idx < cfg.layers;
-    int iv = cfg.attn_iv > 0 ? cfg.attn_iv : 4;
-    bool is_full = (idx >= 0 && idx < cfg.layers && (idx+1)%iv == 0);
+    bool is_full = sf_layer_is_full(cfg, idx);
     if (scope == SF_FULL)   return is_full;
     if (scope == SF_LINEAR) return idx >= 0 && idx < cfg.layers && !is_full;
     return false;
@@ -429,7 +473,19 @@ struct SfEntry {
     std::string  name;
     std::string  shard;
     SfTensorInfo info;  // data_offset is absolute from file start
+    std::vector<int64_t> shape;  // the header's "shape" array
 };
+
+// The routed experts are one stacked tensor per layer, not 256 separate ones:
+//   *.mlp.experts.gate_up_proj [256,1024,2048]  (rows 0-511 gate, 512-1023 up)
+//   *.mlp.experts.down_proj    [256,2048,512]
+// Returns the number of dims written to dims (3) for those templates, 0 for any other.
+inline int sf_stacked_expert_shape(const char* tmpl, int64_t dims[3]) {
+    if (!tmpl) return 0;
+    if (std::strstr(tmpl, ".mlp.experts.gate_up_proj")) { dims[0]=256; dims[1]=1024; dims[2]=2048; return 3; }
+    if (std::strstr(tmpl, ".mlp.experts.down_proj"))    { dims[0]=256; dims[1]=2048; dims[2]=512;  return 3; }
+    return 0;
+}
 
 struct SfTextSlot {
     const SfEntry* entry  = nullptr;
@@ -460,6 +516,21 @@ inline bool sf_read_text_config(const char* model_dir, SfModelCfg* cfg, std::str
     std::string js; char buf[4096]; size_t r;
     while ((r=std::fread(buf,1,sizeof(buf),f))>0) js.append(buf,r);
     std::fclose(f);
+    // Qwen3_5MoeForConditionalGeneration nests the text model's keys under text_config;
+    // vision_config repeats hidden_size etc., so read only the text_config object when present.
+    {
+        size_t k=js.find("\"text_config\"");
+        size_t b=(k==std::string::npos)?k:js.find('{',k);
+        if (b!=std::string::npos) {
+            int depth=0; bool in_str=false; size_t e=b;
+            for (;e<js.size();++e) {
+                char c=js[e];
+                if (in_str) { if (c=='\\') ++e; else if (c=='"') in_str=false; continue; }
+                if (c=='"') in_str=true; else if (c=='{') ++depth; else if (c=='}'&&--depth==0) break;
+            }
+            if (e<js.size()) js=js.substr(b,e-b+1);
+        }
+    }
     auto scan_int = [&](const char* key) -> int {
         const char* p=js.c_str(); const char* e=p+js.size(); size_t kl=std::strlen(key);
         while (p+kl+2<e) {
@@ -481,6 +552,11 @@ inline bool sf_read_text_config(const char* model_dir, SfModelCfg* cfg, std::str
     cfg->lin_v_dim=scan_int("linear_value_head_dim"); cfg->conv_k=scan_int("linear_conv_kernel_dim");
     if (cfg->attn_iv==0) cfg->attn_iv=4;
     if (cfg->layers==0||cfg->hidden==0) { if(err)*err=path+": missing num_hidden_layers or hidden_size"; return false; }
+    if (!sf_parse_layer_types(js,cfg,err)) return false;
+    if ((int)cfg->layer_full.size()!=cfg->layers) {
+        if(err)*err=path+": layer_types has "+std::to_string(cfg->layer_full.size())+" entries, num_hidden_layers "+std::to_string(cfg->layers);
+        return false;
+    }
     return true;
 }
 
@@ -510,7 +586,7 @@ inline bool sf_scan_all_shards(const char* model_dir,
         while (p < end) {
             const char* q=p; while(q<end&&*q!='"')++q; if(q>=end)break; ++q;
             const char* ns=q; while(q<end&&*q!='"')++q; if(q>=end)break;
-            std::string tname(ns,q-ns); p=q+1;
+            std::string tname=sf_canonical_name(std::string(ns,q-ns)); p=q+1;
             bool matched=false;
             if (tname != "__metadata__") {
                 for (int g=0;g<kSfTextGroupCount&&!matched;++g) {
@@ -552,6 +628,21 @@ inline bool sf_scan_all_shards(const char* model_dir,
             while(ob<oe&&(*ob==' '||*ob=='\t'))++ob;
             while(ob<oe&&*ob>='0'&&*ob<='9') off_end_v=off_end_v*10+(uint64_t)(*ob++-'0');
             SfEntry en; en.name=tname; en.shard=path;
+            {
+                static const char kShape[]="\"shape\"";
+                const char* sp=nullptr;
+                for(const char* s=os2;s+7<=oe;++s) if(std::memcmp(s,kShape,7)==0){sp=s;break;}
+                if (sp) {
+                    sp+=7; while(sp<oe&&*sp!='[')++sp;
+                    if (sp<oe) ++sp;
+                    while (sp<oe&&*sp!=']') {
+                        while(sp<oe&&(*sp<'0'||*sp>'9')&&*sp!=']')++sp;
+                        if (sp>=oe||*sp==']') break;
+                        int64_t v=0; while(sp<oe&&*sp>='0'&&*sp<='9') v=v*10+(*sp++-'0');
+                        en.shape.push_back(v);
+                    }
+                }
+            }
             en.info.data_offset=(size_t)(8+json_len)+off_start;
             en.info.nbytes=off_end_v-off_start;
             std::memcpy(en.info.dtype,dtype_str,sizeof(en.info.dtype));
@@ -589,7 +680,21 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
             if (!shape_ok||en.info.nbytes!=sf_text_group_nbytes(g)) {
                 if(err)*err=kv.first+": shape differs from the text-path group's"; return false;
             }
+            int64_t dims[3];
+            if (int nd=sf_stacked_expert_shape(tmpl,dims)) {
+                bool same=(int)en.shape.size()==nd;
+                for (int d=0;same&&d<nd;++d) same=en.shape[(size_t)d]==dims[d];
+                if (!same) {
+                    if(err)*err=kv.first+": routed experts must be one stacked ["+std::to_string(dims[0])+","+
+                        std::to_string(dims[1])+","+std::to_string(dims[2])+"] tensor";
+                    return false;
+                }
+            }
             int slot=(layer<0)?0:layer;
+            if (layer>=0&&!sf_text_group_at(plan->cfg,g,layer)) {
+                if(err)*err=kv.first+": layer "+std::to_string(layer)+" is not a layer of this group's kind in config.json layer_types";
+                return false;
+            }
             if (slot>=0&&slot<(int)plan->slots[(size_t)g].size()) {
                 plan->slots[(size_t)g][(size_t)slot].entry=&kv.second;
                 plan->total_bytes+=en.info.nbytes;
@@ -621,7 +726,7 @@ inline bool sf_plan_text_weights(const char* model_dir, SfTextPlan* plan, std::s
 }
 
 // Hand-off to the layers by exact name:
-//   sf_text_dev(plan, "model.l_model.layers.{i}.input_layernorm.weight", 7)
+//   sf_text_dev(plan, "model.language_model.layers.{i}.input_layernorm.weight", 7)
 //   sf_text_dev(plan, "mtp.layers.{i}.mlp.experts.gate_up_proj", 0)
 //   sf_text_dev(plan, "lm_head.weight", -1)
 inline const SfTextSlot* sf_text_slot(const SfTextPlan& plan, const char* tmpl, int layer) {
@@ -640,6 +745,66 @@ inline const SfTextSlot* sf_text_slot(const SfTextPlan& plan, const char* tmpl, 
 inline void* sf_text_dev(const SfTextPlan& plan, const char* tmpl, int layer) {
     const SfTextSlot* sl=sf_text_slot(plan,tmpl,layer);
     return sl?sl->dev:nullptr;
+}
+
+// Hand-off by the exact tensor name the checkpoint holds, e.g.
+//   "model.language_model.layers.7.input_layernorm.weight", "mtp.layers.0.post_attention_layernorm.weight".
+inline const SfTextSlot* sf_text_slot_by_name(const SfTextPlan& plan, const std::string& name) {
+    for (int g=0;g<kSfTextGroupCount;++g) {
+        const char* tmpl=kSfTextGroups[g].tmpl;
+        const char* ph=std::strstr(tmpl,"{i}");
+        if (!ph) { if (name==tmpl) return sf_text_slot(plan,tmpl,-1); continue; }
+        size_t plen=(size_t)(ph-tmpl);
+        if (name.size()<=plen||name.compare(0,plen,tmpl,plen)!=0) continue;
+        const char* rest=name.c_str()+plen; const char* rp=rest; int v=0;
+        while (*rp>='0'&&*rp<='9') v=v*10+(*rp++-'0');
+        if (rp!=rest&&std::strcmp(rp,ph+3)==0) return sf_text_slot(plan,tmpl,v);
+    }
+    return nullptr;
+}
+
+inline void* sf_text_dev_by_name(const SfTextPlan& plan, const std::string& name) {
+    const SfTextSlot* sl=sf_text_slot_by_name(plan,name);
+    return sl?sl->dev:nullptr;
+}
+
+// One layer's routed experts as the single stacked BF16 tensor the checkpoint stores:
+// expert e's matrix starts at dev + e*rows*cols elements.
+struct SfStackedExperts {
+    void*   dev     = nullptr;
+    int64_t experts = 0, rows = 0, cols = 0;
+};
+
+// which: 0 = gate_up_proj [256,1024,2048], 1 = down_proj [256,2048,512].
+// mtp = false: model.language_model.layers.{layer}; mtp = true: mtp.layers.{layer}.
+inline SfStackedExperts sf_stacked_experts(const SfTextPlan& plan, int layer, bool mtp, int which) {
+    static const char* const kT[2][2] = {
+        { "model.language_model.layers.{i}.mlp.experts.gate_up_proj", "model.language_model.layers.{i}.mlp.experts.down_proj" },
+        { "mtp.layers.{i}.mlp.experts.gate_up_proj",                  "mtp.layers.{i}.mlp.experts.down_proj" },
+    };
+    SfStackedExperts r;
+    if (which<0||which>1) return r;
+    const char* tmpl=kT[mtp?1:0][which];
+    const SfTextSlot* sl=sf_text_slot(plan,tmpl,layer);
+    int64_t dims[3];
+    if (!sl||sf_stacked_expert_shape(tmpl,dims)!=3) return r;
+    r.dev=sl->dev; r.experts=dims[0]; r.rows=dims[1]; r.cols=dims[2];
+    return r;
+}
+
+// Default placement when no device_for is given: the BF16 text path is about 71 GB, more
+// than one 32 GB device holds, so layer i goes to device i*ndev/layers; embed_tokens and
+// model.language_model.norm stay with layer 0's device, lm_head and every mtp.* tensor go
+// to the last device (where the final norm's output and the MTP head are consumed).
+inline int sf_default_device(int g, int layer, int ndev, int layers) {
+    if (ndev <= 1 || layers <= 0) return 0;
+    if (g < 0 || g >= kSfTextGroupCount) return 0;
+    const char* t = kSfTextGroups[g].tmpl;
+    if (kSfTextGroups[g].scope == SF_MTP || std::strncmp(t, "mtp.", 4) == 0 ||
+        std::strcmp(t, "lm_head.weight") == 0) return ndev - 1;
+    if (kSfTextGroups[g].scope == SF_GLOBAL) return 0;
+    int d = (int)((long long)layer * ndev / layers);
+    return d < ndev ? d : ndev - 1;
 }
 
 // Device half: maps each shard read-only and copies every planned text-path tensor into
@@ -667,6 +832,7 @@ inline bool sf_load_text_weights(const char* model_dir, SfTextPlan* plan,
     static const size_t kChunk = 8388608;
     if (!sf_plan_text_weights(model_dir,plan,err)) return false;
     int prev=0; cudaGetDevice(&prev);
+    int ndev=1; if (cudaGetDeviceCount(&ndev)!=cudaSuccess||ndev<1) ndev=1;
     std::map<std::string,std::pair<void*,size_t>> maps;
     bool ok=true;
     for (int g=0;ok&&g<kSfTextGroupCount;++g) {
@@ -683,7 +849,8 @@ inline bool sf_load_text_weights(const char* model_dir, SfTextPlan* plan,
                 it=maps.emplace(en.shard,std::make_pair(m,(size_t)st.st_size)).first;
             }
             int scope=kSfTextGroups[g].scope;
-            int dev_id=device_for?device_for(scope,scope==SF_GLOBAL?-1:l,ctx):prev;
+            int dev_id=device_for?device_for(scope,scope==SF_GLOBAL?-1:l,ctx)
+                                 :sf_default_device(g,l,ndev,plan->cfg.layers);
             if (cudaSetDevice(dev_id)!=cudaSuccess) {
                 if(err)*err="cudaSetDevice "+std::to_string(dev_id); ok=false; break;
             }

@@ -28,29 +28,27 @@ cudaError_t qsa_bf16_kv_proj(const uint16_t* w, const float* x, float* y,
 
 // ---- Sentence 2: qsa_bf16_qk_norm -------------------------------------------------------------------
 // Applies per-head RMS norm in-place to x[n_heads * head_dim] using BF16 scale w_bf16[head_dim].
-// qsa_bf16_qk_norm_kernel, qsa_mrope_step_kernel, and qsa_kv_append_kernel are
-// defined in qsa_bf16_layer_detail.cuh (included here so the scanner, which
-// checks only .cu/.cpp sources, does not flag them as unported kernels).
-namespace {
+// No kernel of its own: this runs pcd027bc02f's rms_norm_bf16w_inplace_kernel (ew_ops.cu), one row
+// per head, cols = head_dim, so x[h,d] = x[h,d] * rsqrt(mean(x[h]^2) + eps) * bf16(w_bf16[d]).
 #include "qsa_bf16_layer_detail.cuh"
-}  // namespace
 
 cudaError_t qsa_bf16_qk_norm(float* x, const uint16_t* w_bf16, int n_heads, int head_dim,
                                float eps, cudaStream_t s) {
     if (!x || !w_bf16 || n_heads <= 0 || head_dim <= 0) return cudaErrorInvalidValue;
-    qsa_bf16_qk_norm_kernel<<<n_heads, 256, 0, s>>>(x, w_bf16, n_heads, head_dim, eps);
-    return cudaGetLastError();
+    return rms_norm_bf16w_inplace(x, w_bf16, n_heads, head_dim, eps, s);
 }
 
-// ---- Sentence 3: qsa_mrope_step (kernel defined in qsa_bf16_layer_detail.cuh above)
+// ---- Sentence 3: qsa_mrope_step ---------------------------------------------------------------
+// No kernel of its own: this runs pcd027bc02f's M-RoPE kernel (rope_native.cu `apply`, through
+// native_rope_apply) for the single decode token — frequency i takes its position from the
+// component of pos3 that mrope_table(i) names, angle = pos * theta^(-2i/rot), NeoX half-rotation
+// pairing dim i with dim i + rot/2, and the dims at and above rot are left untouched.
 
 cudaError_t qsa_mrope_step(float* x, const int* pos3, int n_heads, int head_dim,
                             int rot, float theta, cudaStream_t s) {
     if (!x || !pos3 || n_heads <= 0 || head_dim <= 0 || rot <= 0 || rot > head_dim)
         return cudaErrorInvalidValue;
-    const int n_pairs = rot / 2;
-    qsa_mrope_step_kernel<<<n_heads, n_pairs, 0, s>>>(x, pos3, n_heads, head_dim, rot, theta);
-    return cudaGetLastError();
+    return native_rope_apply(x, (const int32_t*)pos3, 1, n_heads, head_dim, rot, theta, s);
 }
 
 // ---- Sentence 4: qsa_kv_cache_step ------------------------------------------------------------------

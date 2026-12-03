@@ -23,6 +23,64 @@ namespace kg {
 
 #include "gdn_bf16_layer_detail.cuh"
 
+namespace gdn_bf16_detail {
+namespace {
+struct Buf { float* p = nullptr; size_t cap = 0; };
+using Key = std::tuple<int, cudaStream_t, int>;   // device, stream, slot
+std::mutex& mu() { static std::mutex m; return m; }
+std::map<Key, Buf>& bufs() { static std::map<Key, Buf> b; return b; }
+std::map<int, float*>& ones() { static std::map<int, float*> o; return o; }
+int current_device() { int d = 0; return cudaGetDevice(&d) == cudaSuccess ? d : -1; }
+}  // namespace
+
+const float* device_one() {
+    const int dev = current_device();
+    if (dev < 0) return nullptr;
+    std::lock_guard<std::mutex> lk(mu());
+    float*& one = ones()[dev];
+    if (!one) {
+        float* d = nullptr;
+        const float h = 1.0f;
+        if (cudaMalloc(&d, sizeof(float)) != cudaSuccess) return nullptr;
+        if (cudaMemcpy(d, &h, sizeof(float), cudaMemcpyHostToDevice) != cudaSuccess) { cudaFree(d); return nullptr; }
+        one = d;
+    }
+    return one;
+}
+
+float* reserve(int slot, size_t n, cudaStream_t s, bool* fresh) {
+    const int dev = current_device();
+    if (dev < 0) return nullptr;
+    std::lock_guard<std::mutex> lk(mu());
+    Buf& b = bufs()[Key(dev, s, slot)];
+    if (fresh) *fresh = false;
+    if (n > b.cap) {
+        if (b.p) { if (cudaStreamSynchronize(s) != cudaSuccess) return nullptr; cudaFree(b.p); }
+        b.p = nullptr; b.cap = 0;
+        if (cudaMalloc(&b.p, n * sizeof(float)) != cudaSuccess) { b.p = nullptr; return nullptr; }
+        b.cap = n;
+        if (fresh) *fresh = true;
+    }
+    return b.p;
+}
+
+const float* zeros(size_t n, cudaStream_t s) {
+    bool fresh = false;
+    float* z = reserve(kZeros, n, s, &fresh);
+    if (z && fresh && cudaMemsetAsync(z, 0, n * sizeof(float), s) != cudaSuccess) return nullptr;
+    return z;
+}
+}  // namespace gdn_bf16_detail
+
+cudaError_t bf16_widen(const uint16_t* w, size_t n, int slot, const float** out, cudaStream_t s) {
+    const float* one = gdn_bf16_detail::device_one();
+    float* f = gdn_bf16_detail::reserve(slot, n, s);
+    if (!one || !f) return cudaErrorMemoryAllocation;
+    const cudaError_t e = bf16_gemv_fp32_mmvf(w, one, f, (long long)n, 1, s);
+    if (e == cudaSuccess) *out = f;
+    return e;
+}
+
 cudaError_t gdn_bf16_in_proj(const uint16_t* w, const float* x, float* y,
                                int rows, int cols, cudaStream_t s) {
     if (!w || !x || !y || rows <= 0 || cols <= 0) return cudaErrorInvalidValue;

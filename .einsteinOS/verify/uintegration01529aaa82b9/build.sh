@@ -120,6 +120,7 @@ link "$OUT/qsa_layer_parity" "$OBJ/qsa_layer_parity.o" $KG $ILU
 
 # ---- shared expert (the test includes its kernel source) ------------------------------------------------------------------------
 cuobj tests/test_shared_expert.cu "$OBJ/shared_expert_parity.o"
+"$CLANG" -r "$OBJ/shared_expert_parity.o" "$OBJ/kg__shared_expert_k.cu.o" -o "$OBJ/shared_expert_parity_kg.o" && mv "$OBJ/shared_expert_parity_kg.o" "$OBJ/shared_expert_parity.o"  # ix_se launchers call baloon::kg::swiglu_launch / scale_ptr_launch
 link "$OUT/shared_expert_parity" "$OBJ/shared_expert_parity.o"
 
 # ---- embed_parity: gather_rows16_kernel BF16 reference (u7991572426) ----

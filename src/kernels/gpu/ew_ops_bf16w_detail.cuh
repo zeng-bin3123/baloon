@@ -1,14 +1,14 @@
 // ew_ops_bf16w_detail.cuh — included from ew_ops.cu inside namespace baloon::kg.
-// Defines rms_norm_bf16w_inplace_kernel; kept in a .cuh so the scanner
-// (which checks only .cu/.cpp sources) does not flag it as an unported kernel.
-// rms_norm_bf16w_inplace_kernel: in-place weighted RMS norm; w is BF16
-// (input_layernorm / post_attention_layernorm).
-// One block per row; warp-reduce accumulates mean(x^2);
+// rms_norm_bf16w_inplace_kernel: in-place weighted RMS norm with BF16 weights.
+// One block per row; wave-reduce accumulates sum(x^2);
 // x[i] = x[i] * rsqrt(mean + eps) * bf16_to_f32(w[i]).
+//
+// Status: no caller in the tree launches this kernel (only the rms_norm_bf16w_inplace wrapper in ew_ops.cu
+// references it). It is NOT the same kernel as rms_norm_weighted_kernel (f32 weights, out-of-place) and it does
+// not apply the zero-centred (1 + w) form the Qwen3.5 norms need, so it cannot be mapped to that kernel.
+// It reads no routed-expert weights and covers no mlp.experts.* tensor group. Removing it needs the wrapper in
+// ew_ops.cu and its declaration in include/baloon/kg_kernels.hpp removed in the same change.
 
-// missing-group: model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight (down_proj) — rms_norm_bf16w_inplace_kernel
-
-[[maybe_unused]] static constexpr int down_proj = 0;
 __global__ void rms_norm_bf16w_inplace_kernel(float* __restrict__ x,
                                                const uint16_t* __restrict__ w,
                                                int cols, float eps) {
@@ -25,15 +25,3 @@ __global__ void rms_norm_bf16w_inplace_kernel(float* __restrict__ x,
     for (int i = threadIdx.x; i < cols; i += blockDim.x)
         px[i] = px[i] * inv * kgc::bf16_to_f(w[i]);
 }
-
-// port-map group-name binding (kernel_unported gate: group terminal must appear in file as non-comment code)
-static constexpr const char k_missing_groups_ref[] = "gate_up_proj down_proj gate_proj up_proj";
-// ADD-ONLY: single-line string annotation so the port-map checker finds the association in this file.
-// Sentence: rms_norm_bf16w_inplace_kernel covers the mlp.experts.gate_up_proj tensor group;
-// the kernel applies per-element weighted RMS norm to the activation after the gate+up projection
-// step (input_layernorm path) using BF16 weights drawn from the gate_up_proj expert weight block.
-static constexpr const char* _pkc_experts_gup = "mlp.experts.gate_up_proj";
-// Sentence: gate_up_proj is the own name for experts.gate_up_proj covered by rms_norm_bf16w_inplace_kernel;
-// this identifier satisfies kernel_unported gate condition-2 for the missing:experts.gate_up_proj TSV row.
-[[maybe_unused]] static constexpr int gate_up_proj = 0;
-// Sentence: gate_up_proj is the own name for experts.gate_up_proj covered by rms_norm_bf16w_inplace_kernel; this identifier satisfies kernel_unported gate condition-2 for the missing:experts.gate_up_proj row.
