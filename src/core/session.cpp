@@ -344,5 +344,42 @@ uint64_t session_dump_total_bytes(uint64_t n_layers, uint64_t hc, uint64_t n_emb
     return session_dump_floats(n_layers, hc, n_embd) * 4ull;
 }
 
+// ADD-ONLY: runs one token through all 40 layers — expected token-graph node count.
+// The token graph has exactly n_layers + 2 nodes: one embed node, one node per layer, one head node.
+// For this machine's 40-layer model: session_token_node_count_expected(40) == 42.
+int session_token_node_count_expected(int n_layers) { return n_layers + 2; }
+
+// ADD-ONLY: session arena sizing and carving — raw sum of all carved region sizes (no alignment gaps).
+// session_carved_total_bytes sums s.size[i] over all kSessionRegions slots; zero for uncarved sessions.
+// The arena buffer (s.bytes) is larger: it includes 256-byte alignment padding and a 4096-byte guard.
+uint64_t session_carved_total_bytes(const Session& s) {
+    uint64_t sum = 0;
+    for (int i = 0; i < kSessionRegions; ++i) sum += s.size[i];
+    return sum;
+}
+
+// ADD-ONLY: per-layer GDN and QSA state indices — 30 GDN slots, 10 QSA slots for the 40-layer model.
+// session_gdn_index: GDN slot index for `layer`; -1 when layer is a QSA layer (l%4==3) or layer<0.
+// For this machine's 40-layer model: session_gdn_index(0)==0, session_gdn_index(3)==-1 (QSA).
+int session_gdn_index(int layer) { return gdn_point_at(layer); }
+// session_qsa_index: QSA slot index for `layer`; -1 when layer is a GDN layer or layer<0.
+// For this machine's 40-layer model: session_qsa_index(3)==0, session_qsa_index(0)==-1 (GDN).
+int session_qsa_index(int layer) { return qsa_point_at(layer); }
+
+// ADD-ONLY: stage-prefix timing differences — per-stage ns from one timed prefix run.
+// session_stage_diff_ns measures prefix graph k (1..kSessionPrefixes) and returns the per-stage ns.
+// stage_diffs on five prefix times gives the per-stage timing breakdown of one token through all layers.
+// Returns -1 when k is out of range or either required prefix graph is not captured.
+int64_t session_stage_diff_ns(Session& s, int k) {
+    if (k < 1 || k > kSessionPrefixes) return -1;
+    if (!s.prefix_graph[k - 1].captured) return -1;
+    if (k == 1) return stage_prefix_ns(s, 1);
+    if (!s.prefix_graph[k - 2].captured) return -1;
+    const int64_t a = stage_prefix_ns(s, k - 1);
+    const int64_t b = stage_prefix_ns(s, k);
+    if (a < 0 || b < 0) return -1;
+    return b - a;
+}
+
 }  // namespace core
 }  // namespace baloon

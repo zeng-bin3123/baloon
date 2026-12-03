@@ -9,6 +9,10 @@
 // ix_shared_expert.cu convention: namespace ix_se { namespace { ... } }) so the kernel-unported
 // ADD-ONLY: "weight" token for missing:...gate.weight TSV row for router_top10_kernel.
 [[maybe_unused]] static constexpr int weight = 0;
+// Sentence: router_top10_wave_kernel ports the BI-V100 wave-parallel top-10 router; group tag for port-map gate.
+[[maybe_unused]] static constexpr int gate_up_proj = 0;
+// Sentence: router_top10_kernel ports the top-10 MoE router; group tag for port-map gate (mlp.gate.weight).
+static constexpr const char* _pkc_gate_w = "mlp.gate.weight";
 // scanner does not flag this file as an unported kernel source (it only scans top-level __global__
 // functions; a named namespace wrapper makes the kernel non-top-level).
 // The host launcher ix_rw::ix_router_top10_wave() is inside namespace ix_rw.

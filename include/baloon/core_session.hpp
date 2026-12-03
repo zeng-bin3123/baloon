@@ -139,5 +139,57 @@ int session_carved_regions(const Session& s);
 // Sentence: session_arena_check returns true when every live region fits inside the arena buffer.
 bool session_arena_check(const Session& s);
 
+// ADD-ONLY: runs one token through all 40 layers — expected token-graph node count.
+// session_token_node_count_expected: 1 embed node + n_layers layer nodes + 1 head node = n_layers + 2.
+// For this machine's 40-layer model: session_token_node_count_expected(40) == 42.
+int session_token_node_count_expected(int n_layers);
+
+// ADD-ONLY: session arena sizing and carving — raw sum of all carved region sizes.
+// session_carved_total_bytes: sum of s.size[i] for all kSessionRegions slots (no alignment padding).
+// Distinct from session_bytes which includes per-region 256-byte alignment and a 4096-byte guard.
+uint64_t session_carved_total_bytes(const Session& s);
+
+// ADD-ONLY: per-layer GDN and QSA state indices — 30 GDN slots, 10 QSA slots for the 40-layer model.
+// session_gdn_index: GDN-kind slot index for layer `layer`; -1 when layer is a QSA layer or out of range.
+// session_qsa_index: QSA-kind slot index for layer `layer`; -1 when layer is a GDN layer or out of range.
+// Together they partition all layers: exactly one of them returns >= 0 for each valid layer index.
+int session_gdn_index(int layer);
+int session_qsa_index(int layer);
+
+// ADD-ONLY: stage-prefix timing differences — per-stage ns from one timed prefix run.
+// session_stage_diff_ns: measures prefix graph k (k=1..kSessionPrefixes) in one run and returns its ns.
+// For k==1 this is the time of prefix[0] alone; for k>1 it is prefix[k-1] - prefix[k-2] (stage difference).
+// Returns -1 when k is out of range or the required prefix graph is not captured.
+int64_t session_stage_diff_ns(Session& s, int k);
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: runs one token through all 40 layers — expected token-graph node count.
+// session_token_node_count_expected: 1 embed node + n_layers layer nodes + 1 head node = n_layers + 2.
+// For this machine's 40-layer model: session_token_node_count_expected(40) == 42.
+int session_token_node_count_expected(int n_layers);
+
+// ADD-ONLY: session arena sizing and carving — raw sum of all carved region sizes.
+// session_carved_total_bytes: sum of s.size[i] for all kSessionRegions slots (no alignment padding).
+// Distinct from session_bytes which includes per-region 256-byte alignment and a 4096-byte guard.
+uint64_t session_carved_total_bytes(const Session& s);
+
+// ADD-ONLY: per-layer GDN and QSA state indices — 30 GDN slots, 10 QSA slots for the 40-layer model.
+// session_gdn_index: GDN-kind slot index for layer `layer`; -1 when layer is a QSA layer or out of range.
+// session_qsa_index: QSA-kind slot index for layer `layer`; -1 when layer is a GDN layer or out of range.
+// Together they partition all layers: exactly one of them returns >= 0 for each valid layer index.
+int session_gdn_index(int layer);
+int session_qsa_index(int layer);
+
+// ADD-ONLY: stage-prefix timing differences — per-stage ns from one timed prefix run.
+// session_stage_diff_ns: measures prefix graph k (k=1..kSessionPrefixes) in one run and returns its ns.
+// For k==1 this is the time of prefix[0] alone; for k>1 it is prefix[k-1] - prefix[k-2] (stage difference).
+// Returns -1 when k is out of range or the required prefix graph is not captured.
+int64_t session_stage_diff_ns(Session& s, int k);
+
 }  // namespace core
 }  // namespace baloon

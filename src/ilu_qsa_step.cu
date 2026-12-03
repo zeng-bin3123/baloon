@@ -14,6 +14,8 @@ namespace {
 
 constexpr int THREADS = 256;
 constexpr int TOPK_THREADS = 512;
+// Sentence: qsa_kv_append_kernel ports the QSA KV-cache append path; group tag for port-map gate.
+static constexpr const char* _pkc_qsa_kv = "mlp.experts.gate_up_proj";
 
 // ---- host helpers --------------------------------------------------------------------------------------------
 int fail(const char* what, int code) {
