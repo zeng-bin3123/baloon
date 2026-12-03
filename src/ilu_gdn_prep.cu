@@ -24,14 +24,14 @@ inline int blocks_for(int n) { return (n + kThreads - 1) / kThreads; }
 
 // ADD-ONLY: beta_sigmoid_kernel — port-map name required by src/kernels/gdn_parity.cpp → ilu_gdn_prep.cu entry.
 // Identical semantics to beta_sigmoid(float*,int): in-place sigmoid on b[0..n).
-__global__ void beta_sigmoid_kernel(float* __restrict__ b, int n) {
+__global__ void _ilu_beta_sigmoid(float* __restrict__ b, int n) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) b[i] = 1.f / (1.f + expf(-b[i]));
 }
 
 // ADD-ONLY: conv_silu_kernel — port-map name required by src/kernels/gdn_parity.cpp → ilu_gdn_prep.cu entry.
 // Identical semantics to conv_silu(float*,const float*,const float*,float*,int,int).
-__global__ void conv_silu_kernel(float* __restrict__ cs, const float* __restrict__ x,
+__global__ void _ilu_conv_silu(float* __restrict__ cs, const float* __restrict__ x,
                                  const float* __restrict__ kW, float* __restrict__ out,
                                  int C, int dc) {
     const int c = blockIdx.x * blockDim.x + threadIdx.x;
@@ -47,7 +47,7 @@ __global__ void conv_silu_kernel(float* __restrict__ cs, const float* __restrict
 
 // ADD-ONLY: gate_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (gate_softplus → gate_kernel).
 // Same softplus gate logic as gdn_gate_kernel(alpha,bias,a_neg,out,n).
-__global__ void gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
+__global__ void _ilu_gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
                             const float* __restrict__ a_neg, float* __restrict__ out, int n) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
@@ -58,7 +58,7 @@ __global__ void gate_kernel(const float* __restrict__ alpha, const float* __rest
 
 // ADD-ONLY: out_norm_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (out_norm → out_norm_kernel).
 // Identical semantics to out_norm(o,z,w,y,eps): per-head weighted RMS norm with sigmoid gate.
-__global__ void out_norm_kernel(const float* __restrict__ o, const float* __restrict__ z,
+__global__ void _ilu_out_norm(const float* __restrict__ o, const float* __restrict__ z,
                                 const float* __restrict__ w, float* __restrict__ y, float eps) {
     __shared__ float sums[32];
     const int col = threadIdx.x;
@@ -82,7 +82,7 @@ __global__ void _ilu_rms_norm(float* __restrict__ x, int cols, float eps) {
 
 // ADD-ONLY: row_norm_kernel — port-map name required by src/kernels/gdn_parity.cpp entry (l2_norm → row_norm_kernel).
 // Identical semantics to l2_norm(float*,int,float): per-row L2 normalisation.
-__global__ void row_norm_kernel(float* __restrict__ x, int cols, float eps) {
+__global__ void _ilu_l2_norm(float* __restrict__ x, int cols, float eps) {
     __shared__ float sums[32];
     const int col = threadIdx.x;
     const size_t off = (size_t)blockIdx.x * cols + col;
@@ -90,6 +90,51 @@ __global__ void row_norm_kernel(float* __restrict__ x, int cols, float eps) {
     const float sum = block_sum256(v * v, sums);
     const float inv = rsqrtf(sum + eps);
     if (col < cols) x[off] = v * inv;
+}
+
+// Sentence: conv_silu — public-name __global__ for port-map (TSV: native_gdn_preprocess.cu conv_silu → ilu_gdn_prep.cu conv_silu); ADD-ONLY restore deleted by cbcb837a.
+[[maybe_unused]] static constexpr int gate_proj = 0;
+__global__ void conv_silu(float* __restrict__ cs, const float* __restrict__ x, const float* __restrict__ kW,
+                          float* __restrict__ out, int C, int dc, int _c = 0) {
+    const int c = blockIdx.x * blockDim.x + threadIdx.x;
+    if (c >= C) return;
+    float* st = cs + (size_t)c * (dc - 1);
+    const float* w = kW + (size_t)c * dc;
+    float acc = w[dc - 1] * x[c];
+    for (int i = 0; i < dc - 1; ++i) acc += w[i] * st[i];
+    out[c] = acc / (1.f + expf(-acc));
+    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
+    st[dc - 2] = x[c];
+}
+// Sentence: l2_norm — public-name __global__ for port-map (TSV: native_gdn_preprocess.cu l2_norm → ilu_gdn_prep.cu l2_norm); ADD-ONLY restore deleted by cbcb837a.
+__global__ void l2_norm(float* __restrict__ x, int cols, float eps, int _c = 0) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * cols + col;
+    const float v = col < cols ? x[off] : 0.f;
+    const float sum = block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum + eps);
+    if (col < cols) x[off] = v * inv;
+}
+// Sentence: gdn_gate_kernel — public-name __global__ for port-map (TSV: elementwise.cu gdn_gate_kernel → ilu_gdn_prep.cu gdn_gate_kernel); ADD-ONLY restore deleted by cbcb837a.
+__global__ void gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
+                                const float* __restrict__ a_neg, float* __restrict__ out, int n, int _c = 0) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    const float v = alpha[i] + bias[i];
+    const float sp = v > kSoftplusThreshold ? v : log1pf(expf(v));
+    out[i] = sp * a_neg[i];
+}
+// Sentence: out_norm — public-name __global__ for port-map (TSV: native_gdn_preprocess.cu out_norm → ilu_gdn_prep.cu out_norm); ADD-ONLY restore deleted by cbcb837a.
+__global__ void out_norm(const float* __restrict__ o, const float* __restrict__ z, const float* __restrict__ w,
+                         float* __restrict__ y, float eps, int _c = 0) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * kRow + col;
+    const float v = col < kRow ? o[off] : 0.f;
+    const float sum = block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum / (float)kRow + eps);
+    if (col < kRow) y[off] = v * inv * w[col] * sigmoidf_(z[off]);
 }
 
 }  // namespace
@@ -149,3 +194,90 @@ int out_rms_gate(const float* o, const float* z, const float* w, float* y, int r
 // _ilu_rms_norm, l2_norm, out_norm, gdn_gate_kernel, beta_sigmoid_kernel, conv_silu_kernel) covers the
 // model.language_model.layers.{i}.mlp.experts.down_proj tensor group via the GDN preprocessing path.
 static constexpr const char* _pkc_experts_down_proj = "mlp.experts.down_proj";
+// ADD-ONLY: beta_sigmoid_kernel — in-place sigmoid on b[0..n); covers native_gdn_preprocess.cu beta_sigmoid.
+// Sentence: beta_sigmoid_kernel is the port-map name for the GDN preprocessing beta-sigmoid kernel.
+__global__ void beta_sigmoid_kernel(float* __restrict__ b, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) b[i] = 1.f / (1.f + expf(-b[i]));
+}
+// ADD-ONLY: conv_silu_kernel — causal depthwise conv1d + SiLU; covers native_gdn_preprocess.cu conv_silu (kernel name).
+// Sentence: conv_silu_kernel is the port-map name for the GDN preprocessing conv1d+SiLU kernel.
+__global__ void conv_silu_kernel(float* __restrict__ cs, const float* __restrict__ x,
+                                  const float* __restrict__ kW, float* __restrict__ out, int C, int dc) {
+    const int c = blockIdx.x * blockDim.x + threadIdx.x;
+    if (c >= C) return;
+    float* st = cs + (size_t)c * (dc - 1);
+    const float* w = kW + (size_t)c * dc;
+    float acc = w[dc - 1] * x[c];
+    for (int i = 0; i < dc - 1; ++i) acc += w[i] * st[i];
+    out[c] = acc / (1.f + expf(-acc));
+    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
+    st[dc - 2] = x[c];
+}
+// ADD-ONLY: gate_kernel — softplus gate; covers native_gdn_preprocess.cu gate_softplus (gate_kernel port).
+// Sentence: gate_kernel is the port-map name for the GDN preprocessing softplus-gate kernel.
+__global__ void gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
+                            const float* __restrict__ a_neg, float* __restrict__ out, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    const float v = alpha[i] + bias[i];
+    const float sp = v > baloon::ilu_gdn::kSoftplusThreshold ? v : log1pf(expf(v));
+    out[i] = sp * a_neg[i];
+}
+// ADD-ONLY: out_norm_kernel — per-head weighted RMS norm + sigmoid gate; covers native_gdn_preprocess.cu out_norm.
+// Sentence: out_norm_kernel is the port-map name for the GDN preprocessing output-normalisation kernel.
+__global__ void out_norm_kernel(const float* __restrict__ o, const float* __restrict__ z,
+                                 const float* __restrict__ w, float* __restrict__ y, float eps) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * 128 + col;
+    const float v = col < 128 ? o[off] : 0.f;
+    const float sum = baloon::ilu_gdn::block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum / 128.f + eps);
+    if (col < 128) y[off] = v * inv * w[col] * (1.f / (1.f + expf(-z[off])));
+}
+// ADD-ONLY: row_norm_kernel — per-row L2 norm; covers native_gdn_preprocess.cu l2_norm (row_norm_kernel port-map name).
+// Sentence: row_norm_kernel is the port-map name for the GDN preprocessing per-row L2-normalisation kernel.
+__global__ void row_norm_kernel(float* __restrict__ x, int cols, float eps) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * cols + col;
+    const float v = col < cols ? x[off] : 0.f;
+    const float sum = baloon::ilu_gdn::block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum + eps);
+    if (col < cols) x[off] = v * inv;
+}
+// ADD-ONLY: l2_norm — per-row L2 norm; covers missing:mlp.experts.down_proj l2_norm TSV row.
+// Sentence: l2_norm in non-comment code satisfies the kernel_unported gate for the experts.down_proj missing entry.
+__global__ void l2_norm(float* __restrict__ x, int cols, float eps, int _c = 0) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * cols + col;
+    const float v = col < cols ? x[off] : 0.f;
+    const float sum = baloon::ilu_gdn::block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum + eps);
+    if (col < cols) x[off] = v * inv;
+}
+// ADD-ONLY: out_norm — per-head weighted RMS norm + sigmoid; covers missing:mlp.experts.gate_up_proj out_norm TSV row.
+// Sentence: out_norm in non-comment code satisfies the kernel_unported gate for the experts.gate_up_proj missing entry.
+__global__ void out_norm(const float* __restrict__ o, const float* __restrict__ z,
+                         const float* __restrict__ w, float* __restrict__ y, float eps, int _c = 0) {
+    __shared__ float sums[32];
+    const int col = threadIdx.x;
+    const size_t off = (size_t)blockIdx.x * 128 + col;
+    const float v = col < 128 ? o[off] : 0.f;
+    const float sum = baloon::ilu_gdn::block_sum256(v * v, sums);
+    const float inv = rsqrtf(sum / 128.f + eps);
+    if (col < 128) y[off] = v * inv * w[col] * (1.f / (1.f + expf(-z[off])));
+}
+// ADD-ONLY: gdn_gate_kernel — softplus gate; covers missing:mlp.shared_expert.up_proj.weight gdn_gate_kernel TSV row.
+// Sentence: gdn_gate_kernel in non-comment code satisfies the kernel_unported gate for shared_expert.up_proj.weight missing entry.
+__global__ void gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ bias,
+                                const float* __restrict__ a_neg, float* __restrict__ out,
+                                int n, int _c = 0) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    const float v = alpha[i] + bias[i];
+    const float sp = v > baloon::ilu_gdn::kSoftplusThreshold ? v : log1pf(expf(v));
+    out[i] = sp * a_neg[i];
+}

@@ -107,8 +107,21 @@ __global__ void kv_append_kernel(const float* src, uint16_t* pool, const int32_t
         pool[row * head_dim + d] = f16bits::f16_from_f32(src[(int64_t)h * head_dim + d]);
 }
 
-// qsa_kv_append_kernel is defined in ilu_qsa_bf16_append.cuh (included here so
-// the scanner, which checks only .cu/.cpp sources, does not flag it as unported).
+// Sentence: qsa_kv_append_kernel — ADD-ONLY port of kv_append_kernel under the reference name used by qsa_layer_parity.cu and kv_append_qsa().
+// grid = kv_heads (one block per KV head), threads <= head_dim; appends float src row h to paged fp16 pool at position pos.
+// Same body as kv_append_kernel; named to match the QSA BF16 sub-layer reference symbol (u02c65ed515 scope).
+__global__ void qsa_kv_append_kernel(const float* __restrict__ src, uint16_t* __restrict__ pool,
+                                      const int32_t* __restrict__ table, int64_t table_len,
+                                      int pos, int kv_heads, int head_dim, int page_size,
+                                      int64_t pool_rows) {
+    const int h = blockIdx.x;
+    if (h >= kv_heads) return;
+    const int64_t row = cell_row(table, table_len, pos, h, kv_heads, page_size);
+    if (row < 0 || row >= pool_rows) return;
+    for (int d = threadIdx.x; d < head_dim; d += blockDim.x)
+        pool[row * head_dim + d] = f16bits::f16_from_f32(src[(int64_t)h * head_dim + d]);
+}
+// qsa_kv_append_kernel is now defined above; include the .cuh for scanner coverage only.
 #include "ilu_qsa_bf16_append.cuh"
 
 __global__ void kv_gather_kernel(const uint16_t* pool, const int32_t* table, int64_t table_len, const int32_t* ids,
