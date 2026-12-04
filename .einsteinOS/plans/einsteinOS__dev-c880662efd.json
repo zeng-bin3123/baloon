@@ -3,7 +3,7 @@
     "host": "cc-1c97a71e-b215-41d6-a746-95e635571fb5-0",
     "pid": 64774,
     "started": "2026-12-04T06:57:48.37404108Z",
-    "renewed": "2026-12-04T07:54:32.18923657Z"
+    "renewed": "2026-12-04T08:06:13.992930106Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1055,7 +1055,7 @@
       "kind": "weak_definition",
       "text": "weak_definition: 9 function(s) the integration unit's files define weak — the definition the link takes when no other definition of the name is linked:\n  src/kernels/gpu/bf16_native.cu:37 bf16_gemv_fp32_mmvf\n  src/kernels/gpu/gdn_native_pre.cu:106 native_gdn_l2_norm\n  src/kernels/gpu/gdn_native_pre.cu:115 native_gdn_out_norm\n  src/kernels/gpu/gdn_native_pre.cu:76 native_gdn_beta_gate\n  src/kernels/gpu/gdn_native_pre.cu:84 native_gdn_gate\n  src/kernels/gpu/gdn_native_pre.cu:95 native_gdn_conv_silu\n  src/kernels/gpu/gemv_bf16.cu:58 bf16_gemv\n  src/kernels/gpu/gemv_bf16.cu:70 bf16_gemv_split\n  src/prefill/kernels.cu:44 bf16_gemv_fp32_mmvf",
       "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9-cont",
-      "base_sha": "a0304502aa0b74340e6e5e9ad1cbbb141f12679d"
+      "base_sha": "8ed6f28eb116ff1920065626918e77f7dd8a75ef"
     }
   },
   "infra_fails": 0,
