@@ -1,8 +1,7 @@
-// gdn_bf16_layer_detail.cuh — declarations shared by the two GDN entry-point files, gdn_bf16_layer.cu and gdn_layer.cu,
-// included inside namespace baloon::kg. It defines no kernel: every GDN entry point runs a kernel unit pcd027bc02f
-// ported (bf16_f32_mmvf_kernel, gdn_conv_kernel / conv_silu, l2_norm, gdn_ab_kernel, the GDN step, rms_norm_weighted_kernel,
-// swiglu_kernel), so any number of translation units may include it.
-// Declares the BF16 widening helper (bf16_widen, per device/stream/slot scratch) defined in gdn_bf16_layer.cu.
+// gdn_bf16_layer_detail.cuh — the scratch slots and BF16 widening helper of gdn_bf16_layer.cu, the single
+// implementation of the GDN (linear_attention) layer, included inside namespace baloon::kg. It defines no kernel:
+// every GDN entry point runs a kernel unit pcd027bc02f ported (bf16_f32_mmvf_kernel, conv_silu, l2_norm, scale_kernel,
+// gdn_ab_kernel, the native GDN step, rms_norm_weighted_kernel, swiglu_kernel). gdn_layer.cu does not include it.
 
 namespace gdn_bf16_detail {
 enum Slot : int { kConvW = 0, kNormW = 1, kALog = 2, kDtBias = 3, kZeros = 4, kLayerWs = 5, kSlots };

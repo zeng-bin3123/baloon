@@ -5,9 +5,11 @@
 //                        causal depthwise conv step gdn_conv_kernel (gdn_core.cu); the SiLU that follows is the caller's
 //   gdn_ssm_norm_bf16w — linear_attn.norm.weight [S]: widened to f32, then per-head rms_norm_weighted_kernel (ew_ops.cu)
 //   gdn_bf16_out_proj  — linear_attn.out_proj · gated output -> bf16_f32_mmvf_kernel
-//   gdn_bf16_layer_step — the whole linear_attention layer for one token (see kg_kernels.hpp), on bf16_f32_mmvf_kernel,
-//                        conv_silu / l2_norm (gdn_native_pre.cu), scale_kernel, gdn_ab_kernel, step (gdn_native.cu),
-//                        rms_norm_weighted_kernel and swiglu_kernel (silu(z) * normed output)
+//   gdn_layer_step      — the whole linear_attention layer for one token, the single implementation, on the
+//                        loader's device layout (BF16 *_proj; f32 conv1d/A_log/dt_bias/norm, value heads permuted):
+//                        bf16_f32_mmvf_kernel, conv_silu/l2_norm (gdn_native_pre.cu), scale_kernel, gdn_ab_kernel,
+//                        step (gdn_native.cu), rms_norm_weighted_kernel and swiglu_kernel.
+//   gdn_bf16_layer_step — the same layer when every group arrives BF16: widens the four small groups, runs gdn_layer_step
 // Declared in baloon/kg_kernels.hpp.
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
@@ -112,49 +114,61 @@ cudaError_t gdn_bf16_out_proj(const uint16_t* w, const float* x, float* y,
 }
 
 
-cudaError_t gdn_bf16_layer_step(const GdnBf16LayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
-                                float* y, cudaStream_t s) {
-    if (!w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b || !w.conv1d || !w.A_log || !w.dt_bias || !w.norm ||
-        !w.out_proj || !x || !conv_state || !ssm_state || !y)
+cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
+                           float* y, cudaStream_t s) {
+    if (!w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b || !w.conv1d || !w.A_log || !w.dt_bias ||
+        !w.norm || !w.out_proj || !x || !conv_state || !ssm_state || !y || x == y)
         return cudaErrorInvalidValue;
-    if (d.hidden <= 0 || d.h_k <= 0 || d.h_v <= 0 || d.h_v % d.h_k != 0 || d.S != 128 || d.d_conv < 2) return cudaErrorInvalidValue;
+    if (d.hidden <= 0 || d.h_k <= 0 || d.h_v <= 0 || d.h_v % d.h_k != 0 || d.S != 128 || d.d_conv < 2)
+        return cudaErrorInvalidValue;
     const size_t S = (size_t)d.S, hk = (size_t)d.h_k, hv = (size_t)d.h_v;
-    const size_t nq = hk * S, nv = hv * S, C = 2 * nq + nv;            // qkv channels: q | k | v
+    const size_t nq = hk * S, nv = hv * S, C = 2 * nq + nv;
     // workspace: qkv, conv out, z, a, b, gate, beta, o, normed o, gated o
     const size_t n_ws = 2 * C + nv + 4 * hv + 3 * nv;
     float* ws = gdn_bf16_detail::reserve(gdn_bf16_detail::kLayerWs, n_ws, s);
     if (!ws) return cudaErrorMemoryAllocation;
-    float* qkv = ws;            float* cv = qkv + C;      float* z = cv + C;
-    float* a = z + nv;          float* b = a + hv;        float* g = b + hv;      float* beta = g + hv;
-    float* o = beta + hv;       float* on = o + nv;       float* og = on + nv;
+    float* qkv = ws;         float* cv = qkv + C;   float* z = cv + C;
+    float* a = z + nv;       float* b = a + hv;     float* g = b + hv;    float* beta = g + hv;
+    float* o = beta + hv;    float* on = o + nv;    float* og = on + nv;
     const long long H = d.hidden;
     cudaError_t e = bf16_gemv_fp32_mmvf(w.in_proj_qkv, x, qkv, (long long)C, H, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_z, x, z, (long long)nv, H, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_a, x, a, (long long)hv, H, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_b, x, b, (long long)hv, H, s);
-    // causal depthwise conv1d + SiLU over every qkv channel
-    const float* conv_w = nullptr;
-    if (e == cudaSuccess) e = bf16_widen(w.conv1d, C * (size_t)d.d_conv, gdn_bf16_detail::kConvW, &conv_w, s);
-    if (e == cudaSuccess) e = native_gdn_conv_silu(conv_state, qkv, conv_w, cv, (int)C, d.d_conv, s);
-    // L2-normalise the h_k q heads and h_k k heads (contiguous rows of S), then q *= 1/sqrt(S)
+    // causal depthwise conv1d + SiLU: conv1d.weight [C,1,d_conv] is stored as f32 by the loader
+    if (e == cudaSuccess) e = native_gdn_conv_silu(conv_state, qkv, w.conv1d, cv, (int)C, d.d_conv, s);
+    // L2-normalise the h_k q heads and h_k k heads (rows of S), then q *= 1/sqrt(S)
     if (e == cudaSuccess) e = native_gdn_l2_norm(cv, (int)(2 * hk), (int)S, d.eps, s);
     if (e == cudaSuccess) e = scale_inplace(cv, 1.0f / sqrtf((float)S), (long long)nq, s);
-    // g = -exp(A_log) * softplus(a + dt_bias), beta = sigmoid(b)
-    const float* a_log = nullptr;
-    const float* dt_bias = nullptr;
-    if (e == cudaSuccess) e = bf16_widen(w.A_log, hv, gdn_bf16_detail::kALog, &a_log, s);
-    if (e == cudaSuccess) e = bf16_widen(w.dt_bias, hv, gdn_bf16_detail::kDtBias, &dt_bias, s);
-    if (e == cudaSuccess) e = fused_gdn_ab(a, b, a_log, dt_bias, beta, g, (int)hv, s);
-    // The loader permutes the value heads (safetensors_loader.hpp sf_permute_linear_attn: ported head p holds original
-    // value head p % h_k * grp + p / h_k), so ported value head p reads q/k head p % h_k — the pairing of the ported step.
+    // A_log and dt_bias are stored as f32 by the loader (small groups: not 1+w, as-is)
+    if (e == cudaSuccess) e = fused_gdn_ab(a, b, w.A_log, w.dt_bias, beta, g, (int)hv, s);
+    // The loader permutes value heads: ported head p = h/2 + 16*(h%2) holds original h, pairs with q/k head p%h_k.
     if (e == cudaSuccess) e = native_gdn_step(ssm_state, cv, cv + nq, cv + 2 * nq, g, beta, o, d.S, d.h_k, d.h_v, s);
-    // o = RMSNorm(o_h) * norm.weight * silu(z_h)
-    const float* norm_w = nullptr;
-    if (e == cudaSuccess) e = bf16_widen(w.norm, S, gdn_bf16_detail::kNormW, &norm_w, s);
-    if (e == cudaSuccess) e = rms_norm_weighted(o, norm_w, on, (int)hv, (int)S, d.eps, s);
+    // norm.weight stored as f32 (small group, as-is; not 1+w since sf_group_one_plus_w is false for norm.weight)
+    if (e == cudaSuccess) e = rms_norm_weighted(o, w.norm, on, (int)hv, (int)S, d.eps, s);
     if (e == cudaSuccess) e = swiglu_launch(z, on, og, (long long)nv, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.out_proj, og, y, H, (long long)nv, s);
     return e;
+}
+
+cudaError_t gdn_bf16_layer_step(const GdnBf16LayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
+                                float* y, cudaStream_t s) {
+    if (!w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b || !w.conv1d || !w.A_log || !w.dt_bias ||
+        !w.norm || !w.out_proj || !x || !conv_state || !ssm_state || !y || x == y)
+        return cudaErrorInvalidValue;
+    if (d.hidden <= 0 || d.h_k <= 0 || d.h_v <= 0 || d.h_v % d.h_k != 0 || d.S != 128 || d.d_conv < 2)
+        return cudaErrorInvalidValue;
+    const size_t hv = (size_t)d.h_v, C = 2 * (size_t)d.h_k * d.S + hv * d.S;
+    // Widen the four small groups from BF16 to f32, using the per-(device,stream,slot) scratch buffers.
+    GdnLayerW f;
+    f.in_proj_qkv = w.in_proj_qkv; f.in_proj_z = w.in_proj_z; f.in_proj_a = w.in_proj_a;
+    f.in_proj_b = w.in_proj_b; f.out_proj = w.out_proj;
+    cudaError_t e = bf16_widen(w.conv1d, C * (size_t)d.d_conv, gdn_bf16_detail::kConvW, &f.conv1d, s);
+    if (e == cudaSuccess) e = bf16_widen(w.A_log,   hv, gdn_bf16_detail::kALog,   &f.A_log,   s);
+    if (e == cudaSuccess) e = bf16_widen(w.dt_bias,  hv, gdn_bf16_detail::kDtBias, &f.dt_bias, s);
+    if (e == cudaSuccess) e = bf16_widen(w.norm, (size_t)d.S, gdn_bf16_detail::kNormW, &f.norm, s);
+    if (e != cudaSuccess) return e;
+    return gdn_layer_step(f, d, x, conv_state, ssm_state, y, s);
 }
 
 }  // namespace kg

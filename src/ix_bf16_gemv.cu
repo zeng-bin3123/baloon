@@ -4,7 +4,8 @@
 //   ix_bf16_gemv       -> kg::bf16_gemv        (bf16_gemv_warp_kernel for n_out >= 64, else bf16_gemv_naive_kernel)
 //   ix_bf16_gemv_pair  -> kg::bf16_gemv twice  (one call per matrix, same x; each equals a standalone call bitwise)
 //   ix_bf16_gemv_split -> kg::bf16_gemv when threads_per_row == 64 (wave per row), else kg::bf16_gemv_split
-// Weights and activations are BF16 bits; accumulation is float.
+//   ix_bf16_gemv_f32   -> kg::f32_to_bf16_bulk (pcd027bc02f's to_bf16_kernel, ew_ops.cu) on x, then kg::bf16_gemv
+// Weights and activations are BF16 bits; accumulation is float. An f32 activation is made BF16 by to_bf16_kernel first.
 #pragma once
 #include <cuda_runtime.h>
 #include <cstdint>
@@ -32,4 +33,14 @@ inline cudaError_t ix_bf16_gemv_split(const uint16_t* x, const uint16_t* w, floa
     if (n_in <= 0 || n_out <= 0) return cudaErrorInvalidValue;
     if (threads_per_row == 64) return baloon::kg::bf16_gemv(x, w, y, n_in, n_out, s);
     return baloon::kg::bf16_gemv_split(x, w, y, n_in, n_out, threads_per_row, s);
+}
+
+// f32 activations: x_f32 [n_in] is rounded to BF16 into x_bf16 (caller-owned device scratch, n_in uint16_t) by
+// pcd027bc02f's to_bf16_kernel, then y = w · x_bf16 through bf16_gemv_warp_kernel. Same stream, so no sync is needed.
+inline cudaError_t ix_bf16_gemv_f32(const float* x_f32, uint16_t* x_bf16, const uint16_t* w, float* y, long long n_in,
+                                    long long n_out, cudaStream_t s = 0) {
+    if (n_in <= 0 || n_out <= 0 || !x_f32 || !x_bf16 || !w || !y) return cudaErrorInvalidValue;
+    const cudaError_t e = baloon::kg::f32_to_bf16_bulk(x_f32, x_bf16, n_in, s);
+    if (e != cudaSuccess) return e;
+    return baloon::kg::bf16_gemv(x_bf16, w, y, n_in, n_out, s);
 }

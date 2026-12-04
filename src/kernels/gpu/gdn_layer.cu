@@ -1,13 +1,12 @@
 // gdn_layer.cu — GDN sub-layer entry points with f32 activations (uintegration01529aaa82b9).
 // No kernel is defined here: every entry point runs a kernel a prior unit ported.
 //   gdn_gates        — A_log / dt_bias already f32 (widened at load): pcd027bc02f's gdn_ab_kernel (fused_gdn_ab).
-//   gdn_bf16_gates   — A_log / dt_bias arrive BF16, are widened to f32 with pcd027bc02f's bf16_f32_mmvf_kernel
-//                      (bf16_widen), then gate and beta come from pcd027bc02f's gdn_ab_kernel (fused_gdn_ab):
 //                      gate[h] = -exp(A_log[h]) * softplus(a[h] + dt_bias[h]), beta[h] = sigmoid(b[h]).
 //   gdn_ssm_norm     — per-head RMS norm with f32 norm weights on pcd027bc02f's rms_norm_weighted_kernel
 //                      (rms_norm_weighted), rows = h_v heads, cols = S.
 //   gdn_sigmoid_gate — y[i] *= sigmoid(z[i]), in place, on u02c65ed515's qsa_gate_apply_f32_kernel (qsa_gate_apply_f32).
-// gdn_bf16_in_proj, gdn_bf16_conv_step, gdn_ssm_norm_bf16w, gdn_bf16_out_proj, gdn_bf16_layer_step live in gdn_bf16_layer.cu.
+// gdn_bf16_in_proj, gdn_bf16_conv_step, gdn_ssm_norm_bf16w, gdn_bf16_out_proj, gdn_bf16_layer_step live in gdn_bf16_layer.cu;
+// the BF16 A_log/dt_bias gate is gdn_bf16_layer_step's one gdn_ab_kernel call per layer; no gdn_layer_detail.cuh.
 // Declared in baloon/kg_kernels.hpp.
 // Tensor groups consumed by this file:
 //   model.language_model.layers.{i}.linear_attn.A_log        → gdn_ab_kernel
@@ -23,25 +22,9 @@
 namespace baloon {
 namespace kg {
 
-// bf16_widen and its (device, stream, slot) scratch slots; the header defines no kernel.
-#include "gdn_bf16_layer_detail.cuh"
-
 cudaError_t gdn_gates(const float* a_log, const float* dt_bias, const float* a, const float* b,
                        float* gate, float* beta, int h_v, cudaStream_t s) {
     if (!a_log || !dt_bias || !a || !b || !gate || !beta || h_v <= 0) return cudaErrorInvalidValue;
-    return fused_gdn_ab(a, b, a_log, dt_bias, beta, gate, h_v, s);
-}
-
-cudaError_t gdn_bf16_gates(const uint16_t* a_log_bf16, const uint16_t* dt_bias_bf16,
-                            const float* a, const float* b,
-                            float* gate, float* beta, int h_v, cudaStream_t s) {
-    if (!a_log_bf16 || !dt_bias_bf16 || !a || !b || !gate || !beta || h_v <= 0)
-        return cudaErrorInvalidValue;
-    const float* a_log = nullptr;
-    const float* dt_bias = nullptr;
-    cudaError_t e = bf16_widen(a_log_bf16, (size_t)h_v, gdn_bf16_detail::kALog, &a_log, s);
-    if (e == cudaSuccess) e = bf16_widen(dt_bias_bf16, (size_t)h_v, gdn_bf16_detail::kDtBias, &dt_bias, s);
-    if (e != cudaSuccess) return e;
     return fused_gdn_ab(a, b, a_log, dt_bias, beta, gate, h_v, s);
 }
 

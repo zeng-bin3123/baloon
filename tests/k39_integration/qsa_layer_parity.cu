@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#include "qsa_bf16_layer_detail.cuh"
+namespace ql = baloon::kg::qsa_layer;
 
 static int g_fail = 0, g_pass = 0;
 #define QSA_CK(x) do { cudaError_t _e = (x); if (_e != cudaSuccess) { \
@@ -196,6 +198,42 @@ static void test_qsa_bf16_o_proj() {
     printf("qsa_layer_parity: qsa_bf16_o_proj done\n");
 }
 
+// ---- full-attention sub-layer steps (qsa_bf16_layer_detail.cuh), at the model's real shapes -----------------------
+static uint32_t g_rng = 12345u;
+static float frand() { g_rng = g_rng * 1664525u + 1013904223u; return ((g_rng >> 8) & 0xFFFF) / 32768.0f - 1.0f; }
+static std::vector<float> rand_vec(size_t n, float a) { std::vector<float> v(n); for (auto& x : v) x = a * frand(); return v; }
+static std::vector<uint16_t> rand_bf16(size_t n, float a) { std::vector<uint16_t> v(n); for (auto& x : v) x = f32_to_bf16(a * frand()); return v; }
+// y = W x in double with W stored bf16 row-major [rows][cols]
+static std::vector<double> gemv_ref(const std::vector<uint16_t>& w, const std::vector<float>& x, int rows, int cols) {
+    std::vector<double> y(rows, 0.0);
+    for (int r = 0; r < rows; ++r) { double a = 0; for (int c = 0; c < cols; ++c) a += (double)bf16_to_f32(w[(size_t)r * cols + c]) * x[c]; y[r] = a; }
+    return y;
+}
+static bool close_rel(double got, double ref, double tol) { return std::fabs(got - ref) <= tol * (1.0 + std::fabs(ref)); }
+
+// Step 1: q and gate come out of q_proj split per head (rows h*512+d and h*512+256+d).
+static void test_step1_q_gate_proj() {
+    const auto w = rand_bf16((size_t)ql::kQRows * ql::kHidden, 0.05f);
+    const auto x = rand_vec(ql::kHidden, 1.0f);
+    const auto ref = gemv_ref(w, x, ql::kQRows, ql::kHidden);
+    uint16_t* dw = dev_alloc<uint16_t>(w.size()); dev_put(dw, w);
+    float* dx = dev_alloc<float>(x.size()); dev_put(dx, x);
+    float* dfull = dev_alloc<float>(ql::kQRows); float* dq = dev_alloc<float>(ql::kQDim); float* dg = dev_alloc<float>(ql::kQDim);
+    QSA_CK(ql::q_gate_proj(dw, dx, dfull, dq, dg, 0));
+    const auto q = dev_get(dq, ql::kQDim), g = dev_get(dg, ql::kQDim);
+    int bad = 0;
+    for (int h = 0; h < ql::kHeads; ++h)
+        for (int d = 0; d < ql::kHeadDim; ++d) {
+            bad += !close_rel(q[h * 256 + d], ref[ql::q_row(h, d)], 1e-4);
+            bad += !close_rel(g[h * 256 + d], ref[ql::gate_row(h, d)], 1e-4);
+        }
+    QSA_T(bad == 0);
+    QSA_T(ql::q_gate_proj(nullptr, dx, dfull, dq, dg, 0) == cudaErrorInvalidValue);
+    cudaFree(dw); cudaFree(dx); cudaFree(dfull); cudaFree(dq); cudaFree(dg);
+    printf("qsa_layer_parity: step1 q_gate_proj done\n");
+}
+
+// @@gpu-tests-end
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int ndev = 0;
@@ -208,6 +246,7 @@ int main(int argc, char** argv) {
     test_qsa_mrope_step();
     test_qsa_kv_cache_step();
     test_qsa_bf16_o_proj();
+    test_step1_q_gate_proj();
     printf("qsa_layer_parity: pass=%d fail=%d\n", g_pass, g_fail);
     if (g_fail) { printf("qsa_layer_parity FAILED\n"); return 1; }
     printf("qsa_layer_parity selftest: ok\n"); return 0;

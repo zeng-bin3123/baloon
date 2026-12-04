@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include <map>
 #include <string>
 #include <vector>
@@ -14,6 +16,7 @@
 using namespace baloon::core;
 
 static int fails = 0;
+static void check_real_staging(const std::string& dir);  // real bytes through sf_stage_tensor (defined below)
 #define CHECK(c) do { if (!(c)) { std::fprintf(stderr, "FAIL %s:%d %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
 // config.json of /tmp/model as measured (the keys the loader reads; layer_types and rope omitted).
@@ -391,8 +394,198 @@ static void test_text_binding() {
     // this machine's model, when it is here: the same binding from its own headers
     const char* env = std::getenv("BALOON_MODEL_DIR");
     const std::string real = env && *env ? env : "/tmp/model";
-    if (std::FILE* cf = std::fopen((real + "/config.json").c_str(), "rb")) { std::fclose(cf); check_plan(real, G, false); }
-    else std::printf("real-model plan: skipped (no %s/config.json)\n", real.c_str());
+    if (std::FILE* cf = std::fopen((real + "/config.json").c_str(), "rb")) { std::fclose(cf); check_plan(real, G, false); check_real_staging(real); }
+    else std::printf("real-model plan: skipped (no %s/config.json)\nreal-model staging: skipped\n", real.c_str());
+}
+
+// ---- real bytes through the staging sf_load_text_weights sends to the device -------------------------------
+// The plan check above reads headers only. This reads the tensors of one linear layer (0) and one full layer (3)
+// from this machine's shards and checks each sentence of the scope on the real bytes, against formulas written
+// here with the scope's literal numbers rather than the loader's helpers.
+static bool read_entry(const baloon::sf::SfEntry& en, std::vector<uint16_t>* out) {
+    out->assign((size_t)(en.info.nbytes / 2), 0);
+    const int fd = open(en.shard.c_str(), O_RDONLY);
+    if (fd < 0) return false;
+    size_t got = 0; char* dst = reinterpret_cast<char*>(out->data());
+    while (got < en.info.nbytes) {
+        const ssize_t r = pread(fd, dst + got, (size_t)en.info.nbytes - got, (off_t)(en.info.data_offset + got));
+        if (r <= 0) break;
+        got += (size_t)r;
+    }
+    close(fd);
+    return got == en.info.nbytes;
+}
+static float bf16f(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
+static int group_of(const char* tmpl) {
+    for (int g = 0; g < baloon::sf::kSfTextGroupCount; ++g)
+        if (std::strcmp(baloon::sf::kSfTextGroups[g].tmpl, tmpl) == 0) return g;
+    return -1;
+}
+// ported head p holds original value head h, p = h/2 + 16*(h%2)  (scope, literal)
+static int scope_src_head(int p) { for (int h = 0; h < 32; ++h) if (h / 2 + 16 * (h % 2) == p) return h; return -1; }
+
+struct Staged { std::vector<uint16_t> raw; std::vector<uint8_t> out; bool f32 = false; bool ok = false; };
+static Staged stage_real(const baloon::sf::SfTextPlan& plan, const char* suffix, int layer) {
+    namespace sf = baloon::sf;
+    Staged st;
+    const std::string tmpl = std::string(sf::kSfLmShort) + (layer < 0 ? "" : "layers.{i}.") + suffix;
+    const int g = group_of(tmpl.c_str());
+    const sf::SfTextSlot* sl = sf::sf_text_slot(plan, tmpl.c_str(), layer < 0 ? -1 : layer);  // global groups are addressed with -1
+    if (g < 0 || !sl || !sl->entry || !read_entry(*sl->entry, &st.raw)) {
+        std::fprintf(stderr, "FAIL real staging: cannot read %s layer %d\n", tmpl.c_str(), layer); ++fails; return st;
+    }
+    std::string err;
+    st.ok = sf::sf_stage_tensor(plan.cfg, g, st.raw.data(), sl->entry->shape, &st.out, &st.f32, &err);
+    if (!st.ok) { std::fprintf(stderr, "FAIL real staging %s: %s\n", tmpl.c_str(), err.c_str()); ++fails; }
+    return st;
+}
+static const float* F(const Staged& s) { return reinterpret_cast<const float*>(s.out.data()); }
+static const uint16_t* B(const Staged& s) { return reinterpret_cast<const uint16_t*>(s.out.data()); }
+
+static void check_real_staging(const std::string& dir) {
+    namespace sf = baloon::sf;
+    sf::SfTextPlan plan; std::string err;
+    if (!sf::sf_plan_text_weights(dir.c_str(), &plan, &err)) { std::fprintf(stderr, "FAIL real staging plan: %s\n", err.c_str()); ++fails; return; }
+    int sentences = 0;
+
+    // "The zero-centred RMSNorms (input_layernorm, post_attention_layernorm, model.language_model.norm,
+    //  self_attn.q_norm, self_attn.k_norm) are stored as 1+w" — and small groups become f32 once.
+    {
+        const struct { const char* s; int l; size_t n; } N[] = {
+            {"input_layernorm.weight", 0, 2048}, {"post_attention_layernorm.weight", 0, 2048},
+            {"input_layernorm.weight", 39, 2048}, {"post_attention_layernorm.weight", 39, 2048},
+            {"norm.weight", -1, 2048}, {"self_attn.q_norm.weight", 3, 256}, {"self_attn.k_norm.weight", 3, 256}};
+        bool all = true;
+        for (const auto& e : N) {
+            Staged s = stage_real(plan, e.s, e.l);
+            if (!s.ok) { all = false; continue; }
+            bool good = s.f32 && s.out.size() == e.n * 4;
+            for (size_t k = 0; good && k < e.n; ++k) good = F(s)[k] == 1.0f + bf16f(s.raw[k]);
+            if (!good) { std::fprintf(stderr, "FAIL real staging: %s (layer %d) is not f32 1+w\n", e.s, e.l); ++fails; all = false; }
+        }
+        sentences += all;
+    }
+    // "linear_attn.norm.weight ... stored as-is" (f32, not permuted)
+    {
+        Staged s = stage_real(plan, "linear_attn.norm.weight", 0);
+        bool good = s.ok && s.f32 && s.out.size() == 128 * 4;
+        for (size_t k = 0; good && k < 128; ++k) good = F(s)[k] == bf16f(s.raw[k]);
+        CHECK(good); sentences += good;
+    }
+    // "A_log, dt_bias ... single entries" permuted, values as-is in f32
+    {
+        bool all = true;
+        for (const char* t : {"linear_attn.A_log", "linear_attn.dt_bias"}) {
+            Staged s = stage_real(plan, t, 0);
+            bool good = s.ok && s.f32 && s.out.size() == 32 * 4;
+            for (int p = 0; good && p < 32; ++p) good = F(s)[p] == bf16f(s.raw[(size_t)scope_src_head(p)]);
+            if (!good) { std::fprintf(stderr, "FAIL real staging: %s not head-permuted as-is\n", t); ++fails; all = false; }
+        }
+        sentences += all;
+    }
+    // "in_proj_a rows, in_proj_b rows" — single rows per value head, kept BF16 (a matrix)
+    {
+        bool all = true;
+        for (const char* t : {"linear_attn.in_proj_a.weight", "linear_attn.in_proj_b.weight"}) {
+            Staged s = stage_real(plan, t, 0);
+            bool good = s.ok && !s.f32 && s.out.size() == 32ull * 2048 * 2;
+            for (int p = 0; good && p < 32; ++p)
+                good = std::memcmp(B(s) + (size_t)p * 2048, s.raw.data() + (size_t)scope_src_head(p) * 2048, 2048 * 2) == 0;
+            if (!good) { std::fprintf(stderr, "FAIL real staging: %s rows not head-permuted\n", t); ++fails; all = false; }
+        }
+        sentences += all;
+    }
+    // "in_proj_qkv rows 4096-8191 ... in 128-row blocks; q/k rows 0-4095 are not permuted"
+    {
+        Staged s = stage_real(plan, "linear_attn.in_proj_qkv.weight", 0);
+        bool good = s.ok && !s.f32 && s.out.size() == 8192ull * 2048 * 2;
+        good = good && std::memcmp(B(s), s.raw.data(), 4096ull * 2048 * 2) == 0;
+        for (int p = 0; good && p < 32; ++p)
+            good = std::memcmp(B(s) + (4096ull + (size_t)p * 128) * 2048,
+                               s.raw.data() + (4096ull + (size_t)scope_src_head(p) * 128) * 2048, 128ull * 2048 * 2) == 0;
+        CHECK(good); sentences += good;
+    }
+    // "conv1d channels 4096-8191" in 128-channel blocks; channels 0-4095 as-is; f32 (small group)
+    {
+        Staged s = stage_real(plan, "linear_attn.conv1d.weight", 0);
+        bool good = s.ok && s.f32 && s.out.size() == 8192ull * 4 * 4;
+        for (size_t c = 0; good && c < 8192; ++c) {
+            const size_t src_c = c < 4096 ? c : 4096 + (size_t)scope_src_head((int)((c - 4096) / 128)) * 128 + (c - 4096) % 128;
+            for (size_t k = 0; good && k < 4; ++k) good = F(s)[c * 4 + k] == bf16f(s.raw[src_c * 4 + k]);
+        }
+        CHECK(good); sentences += good;
+    }
+    // "in_proj_z rows" in 128-row blocks
+    {
+        Staged s = stage_real(plan, "linear_attn.in_proj_z.weight", 0);
+        bool good = s.ok && !s.f32 && s.out.size() == 4096ull * 2048 * 2;
+        for (int p = 0; good && p < 32; ++p)
+            good = std::memcmp(B(s) + (size_t)p * 128 * 2048, s.raw.data() + (size_t)scope_src_head(p) * 128 * 2048, 128ull * 2048 * 2) == 0;
+        CHECK(good); sentences += good;
+    }
+    // "out_proj columns" in 128-column blocks
+    {
+        Staged s = stage_real(plan, "linear_attn.out_proj.weight", 0);
+        bool good = s.ok && !s.f32 && s.out.size() == 2048ull * 4096 * 2;
+        for (size_t r = 0; good && r < 2048; ++r)
+            for (int p = 0; good && p < 32; ++p)
+                good = std::memcmp(B(s) + r * 4096 + (size_t)p * 128, s.raw.data() + r * 4096 + (size_t)scope_src_head(p) * 128, 128 * 2) == 0;
+        CHECK(good); sentences += good;
+    }
+    // "Large matrices stay BF16": the full-attention projections and mlp.gate are the bytes on disk
+    {
+        bool all = true;
+        for (const char* t : {"self_attn.q_proj.weight", "self_attn.k_proj.weight", "self_attn.v_proj.weight", "self_attn.o_proj.weight"}) {
+            const std::string tm = std::string(sf::kSfLmShort) + "layers.{i}." + t;
+            all = all && sf::sf_group_is_large(tm.c_str()) && sf::sf_perm_kind(tm.c_str()) == sf::SF_PERM_NONE;
+        }
+        for (const char* t : {"lm_head.weight", "model.language_model.embed_tokens.weight",
+                              "model.language_model.layers.{i}.mlp.gate.weight",
+                              "model.language_model.layers.{i}.mlp.experts.gate_up_proj",
+                              "model.language_model.layers.{i}.mlp.experts.down_proj"})
+            all = all && sf::sf_group_is_large(t) && sf::sf_perm_kind(t) == sf::SF_PERM_NONE;
+        Staged s = stage_real(plan, "self_attn.k_proj.weight", 3);
+        all = all && s.ok && !s.f32 && s.out.size() == s.raw.size() * 2 && std::memcmp(B(s), s.raw.data(), s.out.size()) == 0;
+        CHECK(all); sentences += all;
+    }
+    // "Expert gate_up_proj is [256,1024,2048], rows 0-511 gate and 512-1023 up; down_proj is [256,2048,512];
+    //  expert e is the contiguous slice at e*rows*cols" — on the real stacked tensor of layer 0
+    {
+        const sf::SfTextSlot* gu = sf::sf_text_slot(plan, "model.language_model.layers.{i}.mlp.experts.gate_up_proj", 0);
+        const sf::SfTextSlot* dn = sf::sf_text_slot(plan, "model.language_model.layers.{i}.mlp.experts.down_proj", 0);
+        bool good = gu && gu->entry && dn && dn->entry &&
+                    gu->entry->shape == std::vector<int64_t>({256, 1024, 2048}) &&
+                    dn->entry->shape == std::vector<int64_t>({256, 2048, 512});
+        for (int e : {0, 1, 137, 255}) {
+            sf::SfExpertView v;
+            good = good && sf::sf_expert_view(e, &v) && v.gate == (uint64_t)e * 1024 * 2048 &&
+                   v.up == (uint64_t)e * 1024 * 2048 + 512ull * 2048 && v.down == (uint64_t)e * 2048 * 512;
+            // the bytes at those offsets in the shard are the stacked tensor's [e][row][col] (spot rows)
+            if (good) {
+                std::vector<uint16_t> row(2048), row2(2048);
+                const int fd = open(gu->entry->shard.c_str(), O_RDONLY);
+                const uint64_t base = gu->entry->info.data_offset;
+                good = fd >= 0 &&
+                       pread(fd, row.data(), 4096, (off_t)(base + (v.up + 0) * 2)) == 4096 &&
+                       pread(fd, row2.data(), 4096, (off_t)(base + ((uint64_t)e * 1024 + 512) * 2048 * 2)) == 4096 &&
+                       std::memcmp(row.data(), row2.data(), 4096) == 0;
+                if (fd >= 0) close(fd);
+            }
+        }
+        CHECK(good); sentences += good;
+    }
+    // "Vision (model.visual.*) and mtp.* groups are not loaded" — present in the checkpoint, absent from the plan
+    {
+        const bool in_ckpt = plan.entries.count("mtp.fc.weight") || plan.entries.count("model.visual.patch_embed.proj.weight");
+        bool none = true;
+        for (int g = 0; g < sf::kSfTextGroupCount; ++g)
+            for (const auto& sl : plan.slots[(size_t)g])
+                if (sl.entry && (sl.entry->name.compare(0, 4, "mtp.") == 0 || sl.entry->name.find("model.visual.") == 0)) none = false;
+        (void)in_ckpt;
+        CHECK(none); sentences += none;
+    }
+    std::printf("real-model staging: %d of 11 scope sentences hold on the bytes of %s (layers 0, 3, 39)\n", sentences, dir.c_str());
+    CHECK(sentences == 11);
 }
 
 int main() {

@@ -110,6 +110,19 @@ struct GdnDims { int hidden = 2048, h_k = 16, h_v = 32, S = 128, d_conv = 4; flo
 cudaError_t gdn_bf16_layer_step(const GdnBf16LayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
                                 float* y, cudaStream_t s = 0);
 
+// gdn_layer_step: the linear_attention layer on the device layout the loader places tensors in
+// (sf_text_bf16 / sf_text_f32 from safetensors_loader.hpp): the five *_proj matrices stay BF16, and the four
+// small tensors conv1d.weight / A_log / dt_bias / norm.weight are stored as f32 (as-is, NOT 1+w). The value heads
+// of every tensor are permuted by sf_permute_linear_attn, so ported value head p reads q/k head p % h_k.
+// This is the single GDN layer implementation; gdn_bf16_layer_step widens the small groups from BF16 and calls it.
+struct GdnLayerW {
+    const uint16_t* in_proj_qkv = nullptr; const uint16_t* in_proj_z = nullptr; const uint16_t* in_proj_a = nullptr;
+    const uint16_t* in_proj_b = nullptr; const uint16_t* out_proj = nullptr;
+    const float* conv1d = nullptr; const float* A_log = nullptr; const float* dt_bias = nullptr; const float* norm = nullptr;
+};
+cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
+                           float* y, cudaStream_t s = 0);
+
 // ---- gated residual --------------------------------------------------------------------------------------------------------------
 size_t gr_workspace_bytes(const GrDims& d);
 bool gr_workspace_init(void* base, size_t avail, const GrDims& d, GrWs* ws);

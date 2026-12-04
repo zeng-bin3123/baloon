@@ -149,40 +149,6 @@ static void test_gdn_sigmoid_gate() {
     printf("gdn_layer_parity: gdn_sigmoid_gate done\n");
 }
 
-static void test_rms_norm_bf16w_inplace() {
-    // 2 rows, 8 cols — exercises in-place weighted RMS norm with BF16 weights.
-    // Mimics input_layernorm.weight / post_attention_layernorm.weight usage.
-    const int rows = 2, cols = 8;
-    std::vector<float> x(rows * cols);
-    std::vector<uint16_t> w(cols);
-    for (int i = 0; i < rows * cols; ++i) x[i] = (float)(i + 1) * 0.3f - 0.5f;
-    for (int i = 0; i < cols; ++i) w[i] = f32_to_bf16(1.0f + 0.1f * i);
-    // host reference: for each row r, x[r,i] = x[r,i] * rsqrt(mean(x[r]^2) + eps) * bf16_to_f32(w[i])
-    const float eps = 1e-6f;
-    std::vector<float> ref(rows * cols);
-    for (int r = 0; r < rows; ++r) {
-        float ss = 0.f;
-        for (int i = 0; i < cols; ++i) ss += x[r * cols + i] * x[r * cols + i];
-        float inv = 1.0f / sqrtf(ss / (float)cols + eps);
-        for (int i = 0; i < cols; ++i)
-            ref[r * cols + i] = x[r * cols + i] * inv * bf16_to_f32(w[i]);
-    }
-    float* dx = dev_alloc<float>(rows * cols);
-    std::vector<float> wf(cols);
-    for (int i = 0; i < cols; ++i) wf[i] = bf16_to_f32(w[i]);
-    float* dw = dev_alloc<float>(cols);
-    dev_put(dx, x); dev_put(dw, wf);
-    GDN_CK(baloon::kg::rms_norm_weighted(dx, dw, dx, rows, cols, eps));
-    auto got = dev_get(dx, rows * cols);
-    for (int i = 0; i < rows * cols; ++i)
-        GDN_T(fabsf(got[i] - ref[i]) < 1e-3f);
-    // bad-arg guards
-    GDN_T(baloon::kg::rms_norm_weighted(nullptr, dw, dx, rows, cols, eps) == cudaErrorInvalidValue);
-    GDN_T(baloon::kg::rms_norm_weighted(dx, nullptr, dx, rows, cols, eps) == cudaErrorInvalidValue);
-    cudaFree(dx); cudaFree(dw);
-    printf("gdn_layer_parity: rms_norm_bf16w_inplace done\n");
-}
-
 // test_gdn_ssm_norm_bf16w: per-head RMS norm with BF16 norm.weight (linear_attn.norm.weight).
 // Sentence: per-channel RMS norm scale applied to the GDN state output using BF16 norm.weight.
 static void test_gdn_ssm_norm_bf16w() {
@@ -258,8 +224,6 @@ int main(int argc, char** argv) {
     test_gdn_gates();
     test_gdn_ssm_norm();
     test_gdn_sigmoid_gate();
-    // test_rms_norm_bf16w_inplace: removed — rms_norm_bf16w_inplace_kernel removed from
-    // ew_ops_bf16w_detail.cuh (decode_driver scope); function definition also removed above.
     test_gdn_ssm_norm_bf16w();
     test_gdn_bf16_in_proj();
     test_gdn_bf16_out_proj();

@@ -39,13 +39,16 @@ cudaError_t lm_head_greedy(const uint16_t* lm_head_w, const float* h, float* log
 //   decoder_residual_norm(x, mixer_out, post_attention_layernorm, xn) -> x = h = x + mixer_out; xn = norm_post(h), the MoE input
 //   decoder_residual_norm(x, moe_out, next layer's input_layernorm (or model.language_model.norm after the last), xn)
 //                                                                     -> x = out = h + moe_out; xn = the next norm of out
+// eps must be the decoder's 1e-6 (kNormEmbedEps): any other value is refused rather than silently used.
 cudaError_t decoder_pre_norm(const float* x, const float* norm_w, float* xn, int rows, int cols, float eps, cudaStream_t s) {
-    if (x == xn) return cudaErrorInvalidValue;
+    if (rows <= 0 || cols <= 0 || !x || !norm_w || !xn || x == xn || eps != kNormEmbedEps) return cudaErrorInvalidValue;
     return rms_norm_weighted(x, norm_w, xn, rows, cols, eps, s);
 }
 cudaError_t decoder_residual_norm(float* x, const float* sublayer_out, const float* next_norm_w, float* xn, int rows, int cols,
                                   float eps, cudaStream_t s) {
-    if (rows <= 0 || cols <= 0 || !x || !sublayer_out || x == xn || sublayer_out == x) return cudaErrorInvalidValue;
+    if (rows <= 0 || cols <= 0 || !x || !sublayer_out || !next_norm_w || !xn || x == xn || sublayer_out == x ||
+        eps != kNormEmbedEps)
+        return cudaErrorInvalidValue;
     const cudaError_t e = add_inplace(x, sublayer_out, (long long)rows * (long long)cols, s);
     if (e != cudaSuccess) return e;
     return rms_norm_weighted(x, next_norm_w, xn, rows, cols, eps, s);

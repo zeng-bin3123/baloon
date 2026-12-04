@@ -16,7 +16,7 @@ static long g_checks = 0, g_fail = 0;
 //   num_attention_heads = 16  → NH
 //   num_key_value_heads = 2   → NKV
 //   head_dim            = 256 → HD
-// q_proj: [NH * HD * 2, hidden]  = [16*256*2, 2048] = [8192, 2048]  (q + gate concatenated)
+// q_proj: [NH * HD * 2, hidden]  = [16*256*2, 2048] = [8192, 2048]  (per head: 256 q rows, then 256 gate rows)
 // k_proj: [NKV * HD, hidden]     = [2*256, 2048]    = [512, 2048]
 // v_proj: [NKV * HD, hidden]     = [2*256, 2048]    = [512, 2048]
 // o_proj: [hidden, NH * HD]      = [2048, 16*256]   = [2048, 4096]
@@ -33,8 +33,8 @@ static void test_qsa_shapes() {
     QP(v_rows == 512 && v_rows == NKV * HD);
     QP(o_rows == 2048 && o_cols == 4096);
     QP(HD == 256);  // per-head RMS norm width (q_norm.weight / k_norm.weight)
-    // q_proj output is split: first NH*HD for queries, next NH*HD for per-head gate
-    QP(NH * HD == 4096);
+    // q_proj output is interleaved per head: [q(256), gate(256)] for each of the 16 heads
+    QP(NH * HD == 4096 && ql::kQDim == 4096 && ql::kQRows == q_rows);
     // key-value group query expansion: each k head is shared by NH/NKV = 8 q heads
     QP(NH / NKV == 8);
     // partial RoPE: partial_rotary_factor=0.25 → rotate first HD*0.25 = 64 dims per head
@@ -70,7 +70,24 @@ static void test_qsa_norm() {
     QP(ref != 0.0);  // non-trivial output
 }
 
+// Step 1: the per-head split of q_proj's output visits every row once, q rows before gate rows inside each head,
+// and agrees with the reference's view(16, 512).chunk(2, -1); the strided-copy parameters reproduce it.
+static void test_q_gate_split() {
+    std::vector<int> seen(ql::kQRows, 0);
+    for (int h = 0; h < 16; ++h)
+        for (int d = 0; d < 256; ++d) {
+            const int qr = ql::q_row(h, d), gr = ql::gate_row(h, d);
+            QP(qr == h * 512 + d && gr == h * 512 + 256 + d);   // chunk(2) of row h of view [16, 512]
+            ++seen[qr]; ++seen[gr];
+        }
+    int ones = 0; for (int v : seen) ones += (v == 1);
+    QP(ones == ql::kQRows);
+    // copy model: dst[h*256+d] = src[base + h*pitch + d] with pitch 512 floats
+    for (int h = 0; h < 16; h += 5) QP(ql::q_row(0, 0) + h * 512 + 7 == ql::q_row(h, 7) && ql::gate_row(0, 0) + h * 512 + 7 == ql::gate_row(h, 7));
+}
+
 int main() {
+    test_q_gate_split();
     test_qsa_shapes();
     test_qsa_norm();
     std::printf("qsa_sublayer_parity: checks=%ld failures=%ld\n", g_checks, g_fail);

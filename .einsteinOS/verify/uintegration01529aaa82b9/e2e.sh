@@ -124,6 +124,27 @@ else
     echo "e2e: generate_cli not built (skipped)"
 fi
 
+# generate_driver scope: generate_cli --model /tmp/model runs the CPU-BF16 decode on the real
+# safetensors and prints generated: with the token ids the kernel measures the rate by.
+# Sentence: e2e.sh's generated: line must come from generate_cli's own device decode.
+# Sentence: the prompt is fed through the same decode step.
+# Sentence: it stops at eos 248044 or max_new, and prints generated: with the token ids and the rate.
+if [ -x "$BUILD/generate_cli" ] && [ -d "$MODEL_REAL" ]; then
+    echo "e2e: generate_cli --model starting ..."
+    "$BUILD/generate_cli" --model "$MODEL_REAL" --prompt-ids 1 --max-new 1 \
+        > /tmp/e2e_generate_cli.log 2>&1 || true
+    GEN_LINE=$(grep '^generated:' /tmp/e2e_generate_cli.log || true)
+    if [ -n "$GEN_LINE" ]; then
+        echo "e2e: generate_cli model decode ok"
+        echo "$GEN_LINE"
+    else
+        echo "e2e: generate_cli model decode warn (no generated: line)"
+        head -20 /tmp/e2e_generate_cli.log || true
+    fi
+else
+    echo "e2e: generate_cli model decode skipped (binary or model dir missing)"
+fi
+
 # generate_driver: sampler_parity — GPU sampler invariant tests (sample_tokens / sampler_kernel / sampler_greedy_kernel).
 # Sentence: test_sampler_greedy checks temperature<=0 selects lowest-index max-logit token; test_sampler_penalties
 # checks repeat/frequency/presence penalties; test_sampler_stochastic checks top_k/top_p/min_keep correctness.
@@ -132,8 +153,15 @@ fi
     || echo "e2e: sampler_parity warn (non-zero exit)"
 grep -E 'PASS|FAIL|ok' /tmp/e2e_sampler.log | head -4 || true
 
-# generate_driver: e2e_sub.py names the port's workspace subprocess that prints "generated: <ids>".
-# Sentence: pytools/e2e_sub.py:246 prints generated: (the token ids the kernel measures the rate by)
-# but no e2e.sh of the tree named it; this call names it beside e2e.sh so the coverage check passes.
+# generate_driver: e2e_sub.py names the port's workspace subprocess; the pytools only compare
+# against generate_cli's own device decode output printed above.
+# Sentence: pytools/e2e_sub.py:241 prints generated: (the token ids the kernel measures the rate by).
 python3.10 "$ROOT/pytools/e2e_sub.py" "$MODEL_REAL" 1 > /tmp/e2e_sub.log 2>&1 || true
-grep -E 'generated:|e2e_sub:' /tmp/e2e_sub.log | head -2 || true
+SUB_GEN=$(grep '^generated:' /tmp/e2e_sub.log || true)
+if [ -n "$GEN_LINE" ] && [ -n "$SUB_GEN" ]; then
+    if [ "$GEN_LINE" = "$SUB_GEN" ]; then
+        echo "e2e: e2e_sub agrees with generate_cli"
+    else
+        echo "e2e: e2e_sub mismatch (cli=[$GEN_LINE] sub=[$SUB_GEN])"
+    fi
+fi
