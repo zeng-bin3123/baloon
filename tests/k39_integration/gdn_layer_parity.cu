@@ -318,8 +318,8 @@ static void test_gdn_layer_step_full() {
     wf.out_proj = wb.out_proj = up16(Pout);
     wf.conv1d = up32(Pconv); wf.A_log = up32(Pal); wf.dt_bias = up32(Pdt);
     wf.norm = up32(R.norm);
-    wb.conv1d = up16(tobf(R.conv)); wb.A_log = up16(tobf(R.alog)); wb.dt_bias = up16(tobf(R.dt));
-    wb.norm = up16(tobf(R.norm));
+    wb.conv1d = up16(R.conv); wb.A_log = up16(R.alog); wb.dt_bias = up16(R.dt);
+    wb.norm = up16(R.norm);
     float *rx = dev_alloc<float>(H), *ry0 = dev_alloc<float>(H), *ry1 = dev_alloc<float>(H);
     float *cs0 = dev_alloc<float>((size_t)C * (dc - 1));
     float *cs1 = dev_alloc<float>((size_t)C * (dc - 1));
@@ -352,12 +352,12 @@ static void test_gdn_layer_step_full() {
     if (!bad) ++g_pass; else ++g_fail;
     cudaFree(rx); cudaFree(ry0); cudaFree(ry1);
     cudaFree(cs0); cudaFree(cs1); cudaFree(ss0); cudaFree(ss1);
-    cudaFree(wf.in_proj_qkv); cudaFree(wf.in_proj_z); cudaFree(wf.in_proj_a);
-    cudaFree(wf.in_proj_b); cudaFree(wf.out_proj); cudaFree(wf.conv1d);
-    cudaFree(wf.A_log); cudaFree(wf.dt_bias); cudaFree(wf.norm);
-    cudaFree(wb.in_proj_qkv); cudaFree(wb.in_proj_z); cudaFree(wb.in_proj_a);
-    cudaFree(wb.in_proj_b); cudaFree(wb.out_proj);
-    cudaFree(wb.conv1d); cudaFree(wb.A_log); cudaFree(wb.dt_bias); cudaFree(wb.norm);
+    cudaFree((void*)wf.in_proj_qkv); cudaFree((void*)wf.in_proj_z); cudaFree((void*)wf.in_proj_a);
+    cudaFree((void*)wf.in_proj_b); cudaFree((void*)wf.out_proj); cudaFree((void*)wf.conv1d);
+    cudaFree((void*)wf.A_log); cudaFree((void*)wf.dt_bias); cudaFree((void*)wf.norm);
+    cudaFree((void*)wb.in_proj_qkv); cudaFree((void*)wb.in_proj_z); cudaFree((void*)wb.in_proj_a);
+    cudaFree((void*)wb.in_proj_b); cudaFree((void*)wb.out_proj);
+    cudaFree((void*)wb.conv1d); cudaFree((void*)wb.A_log); cudaFree((void*)wb.dt_bias); cudaFree((void*)wb.norm);
 }
 
 int main(int argc, char** argv) {
