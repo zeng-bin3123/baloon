@@ -1,9 +1,9 @@
 {
   "holder": {
-    "host": "cc-1c97a71e-b215-41d6-a746-95e635571fb5-0",
-    "pid": 39240,
-    "started": "2026-12-04T12:03:12.278753468Z",
-    "renewed": "2026-12-04T12:38:43.621866216Z"
+    "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
+    "pid": 53472,
+    "started": "2026-12-04T21:46:39.404423092Z",
+    "renewed": "2026-12-04T22:03:56.599079029Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1052,10 +1052,10 @@
   },
   "in_progress": {
     "uintegration01529aaa82b9": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/Baloon/MoeForward.lean does not check in Lean (Axle, lean-4.35.0): -:32:62-32:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:38:54-38:73: error: Function expected at\n  List.length_range\nbut this term has type\n  (List.range ?m.3).length = ?m.3\n\nNote: Expected a function because this term is being applied to the argument\n  K\n-:45:56-45:62: error: Tactic `decide` proved that the proposition\n  64 * 8 + 2 + 64 + 64 ≤ 640\nis false\n-:98:53-98:72: error: Function expected at\n  List.length_range\nbut this term has type\n  (List.range ?m.3).length = ?m.3\n\nNote: Expected a function because this term is being applied to the argument\n  K\nlean_unproved: lean/Baloon/SuffixDrafter.lean does not check in Lean (Axle, lean-4.35.0): -:109:54-109:59: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 0\nwhere\n a := ↑(x ||| 1) / 2",
-      "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9",
-      "base_sha": "1bb5760db44c4196cb08c18b341fc097148b0cac"
+      "kind": "machine_down_during_test",
+      "text": "machine_down_during_test: uintegration01529aaa82b9 started .einsteinOS/verify/uintegration01529aaa82b9/test.sh at 11/25 02:58:46, no end of it was noted, and this machine booted again at 11/25 03:00:34; the last kernel launch its probe noted was the 12th distinct kernel of /tmp/einsteinos_verify_uintegration01529aaa82b9/build/router_top10_parity (pid 23050): the stub at 0x1e5b0 of the executable, unresolved (/tmp/einsteinos_verify_uintegration01529aaa82b9/build/router_top10_parity has no function symbol at 0x1e5b0) — test.sh is not run again while /tmp/einsteinos_verify_uintegration01529aaa82b9/build/router_top10_parity builds the same (sha256 fe8dcbd21dbc)",
+      "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9-cont",
+      "base_sha": "a0e77ab41b3d2e1e9659ca66213c40c5f423a914"
     }
   },
   "infra_fails": 0,
