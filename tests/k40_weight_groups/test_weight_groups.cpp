@@ -343,11 +343,22 @@ static void check_plan(const std::string& dir, const std::vector<MeasuredGroup>&
     CHECK(groups_ok == (size_t)kTextGroupsMeasured);
     CHECK(bound == 693);               // 3 + 40*9 + 30*9 + 10*6 text tensors
     CHECK(bytes == plan.total_bytes);  // nothing else planned: no mtp, no vision
-    // the two layernorms no other source named, at every one of the 40 layers
+    // the two layernorms no other source named, at every one of the 40 layers, bound by their full group names
     for (int i = 0; i < 40; ++i) {
+        const sf::SfLayerNorms ln = sf::sf_layer_norms(plan, i);
+        const std::string in = sub_i(sf::kSfInputLayernorm, i), post = sub_i(sf::kSfPostAttentionLayernorm, i);
+        CHECK(ln.bound());
+        CHECK(ln.input_layernorm && ln.input_layernorm->entry && ln.input_layernorm->entry->name == in &&
+              ln.input_layernorm->entry->shape == std::vector<int64_t>({2048}));
+        CHECK(ln.post_attention_layernorm && ln.post_attention_layernorm->entry && ln.post_attention_layernorm->entry->name == post &&
+              ln.post_attention_layernorm->entry->shape == std::vector<int64_t>({2048}));
+        CHECK(ln.input_layernorm != ln.post_attention_layernorm);
         CHECK(sf::sf_text_slot_by_name(plan, std::string(sf::kSfLmShort) + "layers." + std::to_string(i) + ".input_layernorm.weight"));
         CHECK(sf::sf_text_slot_by_name(plan, std::string(sf::kSfLmShort) + "layers." + std::to_string(i) + ".post_attention_layernorm.weight"));
     }
+    CHECK(!sf::sf_layer_norms(plan, 40).bound() && !sf::sf_layer_norms(plan, -1).bound());
+    CHECK(sf::sf_group_one_plus_w(sf::kSfInputLayernorm) && sf::sf_group_one_plus_w(sf::kSfPostAttentionLayernorm));
+    CHECK(sf::sf_group_is_small(sf::kSfInputLayernorm) && sf::sf_group_is_small(sf::kSfPostAttentionLayernorm));
     CHECK(!sf::sf_text_slot_by_name(plan, "mtp.fc.weight") && !sf::sf_text_slot_by_name(plan, "mtp.layers.0.input_layernorm.weight"));
     CHECK(!sf::sf_text_slot_by_name(plan, "model.visual.patch_embed.proj.weight"));
     CHECK(!sf::sf_stacked_experts(plan, 0, true, 0).dev && !sf::sf_text_slot(plan, "mtp.layers.{i}.mlp.experts.gate_up_proj", 0));
@@ -553,6 +564,9 @@ static void check_real_staging(const std::string& dir) {
             all = all && sf::sf_group_is_large(t) && sf::sf_perm_kind(t) == sf::SF_PERM_NONE;
         Staged s = stage_real(plan, "self_attn.k_proj.weight", 3);
         all = all && s.ok && !s.f32 && s.out.size() == s.raw.size() * 2 && std::memcmp(B(s), s.raw.data(), s.out.size()) == 0;
+        // mlp.shared_expert_gate.weight [1,2048]: scalar_gate_kernel takes it as const uint16_t*, so it stays BF16
+        Staged sg = stage_real(plan, "mlp.shared_expert_gate.weight", 17);
+        all = all && sg.ok && !sg.f32 && sg.out.size() == 2048 * 2 && std::memcmp(B(sg), sg.raw.data(), 2048 * 2) == 0;
         CHECK(all); sentences += all;
     }
     // "Expert gate_up_proj is [256,1024,2048], rows 0-511 gate and 512-1023 up; down_proj is [256,2048,512];

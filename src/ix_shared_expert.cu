@@ -17,15 +17,10 @@ constexpr int GATE_WAVES   = GATE_THREADS / IX_WARP_SIZE;
 
 // swiglu_kernel, scalar_gate_kernel, scale_kernel: superseded copies removed.
 // swiglu_kernel -> src/kernels/gpu/shared_expert_k.cu (ported pcd027bc02f swiglu_kernel).
-// scalar_gate_kernel -> _ilu_scalar_gate_kernel below (BF16 activations, internal linkage).
+// scalar_gate_kernel -> no kernel here: ix_scalar_gate runs pcd027bc02f's bf16_gemv_split plus native_gdn_beta_gate (sigmoid);
+//                       the decode MoE block launches the ported scalar_gate_kernel (shared_expert_k.cu) on f32 activations.
 // scale_kernel -> src/kernels/gpu/shared_expert_k.cu (ported pcd027bc02f scale_kernel).
 
-namespace {
-// g[0] = sigmoid(dot(x_bf16, w_bf16)) for one token, the shared_expert_gate scalar with BF16 activations (the ported
-// scalar_gate_kernel in shared_expert_k.cu takes f32 activations and is what the decode path's MoE block launches).
-// Launch <<<1, GATE_THREADS>>> only (scratch is sized for it). In an anonymous namespace so the two translation units
-// that include this file get distinct device stubs.
-}  // anonymous namespace
 inline cudaError_t ix_swiglu(const float* gate, const float* up, float* out, int n, cudaStream_t s = 0) {
     if (n <= 0) return cudaErrorInvalidValue;
     if (!gate || !up || !out) return cudaErrorInvalidValue;

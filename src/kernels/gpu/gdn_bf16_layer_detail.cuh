@@ -1,23 +1,7 @@
 // gdn_bf16_layer_detail.cuh — included inside namespace baloon::kg by gdn_bf16_layer.cu (only there).
-// Defines gdn_bf16_conv_step_kernel: causal depthwise conv1d step with BF16 weights, one thread per channel.
-// Also declares the BF16 widening helper (bf16_widen, per device/stream/slot scratch) defined in gdn_bf16_layer.cu.
+// Defines no kernel: the conv step runs pcd027bc02f's gdn_conv_kernel (gdn_core.cu, kg::gdn_conv_step) on widened weights.
+// Declares the BF16 widening helper (bf16_widen, per device/stream/slot scratch) defined in gdn_bf16_layer.cu.
 // gdn_layer.cu does not include it.
-
-// out[c] = sum_{i<dc-1} bf16(w[c,i]) * state[c,i] + bf16(w[c,dc-1]) * x[c]; state shifts and records x[c].
-// gridDim.x * blockDim.x >= C.
-__global__ void gdn_bf16_conv_step_kernel(const uint16_t* __restrict__ w, float* __restrict__ state,
-                                           const float* __restrict__ x, float* __restrict__ out, int C, int dc) {
-    const int c = (int)blockIdx.x * (int)blockDim.x + (int)threadIdx.x;
-    if (c >= C) return;
-    float* st = state + (size_t)c * (dc - 1);
-    const uint16_t* wc = w + (size_t)c * dc;
-    float acc = 0.f;
-    for (int i = 0; i < dc - 1; ++i) acc += st[i] * kgc::bf16_to_f(wc[i]);
-    acc += x[c] * kgc::bf16_to_f(wc[dc - 1]);
-    out[c] = acc;
-    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
-    st[dc - 2] = x[c];
-}
 
 namespace gdn_bf16_detail {
 enum Slot : int { kConvW = 0, kNormW = 1, kALog = 2, kDtBias = 3, kZeros = 4, kLayerWs = 5, kSlots };

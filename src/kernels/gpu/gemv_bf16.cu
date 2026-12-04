@@ -6,10 +6,8 @@
 namespace baloon {
 namespace kg {
 namespace {
-#ifndef BALOON_KG_THREADS_DEFINED
+// Defined unconditionally: shared_expert_k.cu #includes this file into its own TU, and its THREADS is a different name.
 constexpr int GEMV_THREADS = 256;                 // 4 waves
-#define BALOON_KG_THREADS_DEFINED
-#endif
 constexpr int GEMV_WAVES = GEMV_THREADS / 64;
 
 __global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w, float* __restrict__ y,

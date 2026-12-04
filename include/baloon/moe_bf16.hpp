@@ -8,13 +8,13 @@
 namespace baloon {
 namespace kg {
 // MoeBf16Weights: one MoE block's BF16 tensors, as stored in the safetensors.
-//   router [n_expert, hidden] (mlp.gate.weight); gate_up [n_expert, 2*ff, hidden] (mlp.experts.gate_up_proj);
-//   down [n_expert, hidden, ff] (mlp.experts.down_proj); sh_gate / sh_up [shared_ff, hidden]; sh_down [hidden, shared_ff];
+//   router [n_expert, hidden] (mlp.gate.weight); gate_up_proj [n_expert, 2*ff, hidden] (mlp.experts.gate_up_proj);
+//   down_proj [n_expert, hidden, ff] (mlp.experts.down_proj); sh_gate / sh_up [shared_ff, hidden]; sh_down [hidden, shared_ff];
 //   sh_scalar [1, hidden] (mlp.shared_expert_gate.weight).
 struct MoeBf16Weights {
     const uint16_t* router = nullptr;
-    const uint16_t* gate_up = nullptr;
-    const uint16_t* down = nullptr;
+    const uint16_t* gate_up_proj = nullptr;
+    const uint16_t* down_proj = nullptr;
     const uint16_t* sh_gate = nullptr;
     const uint16_t* sh_up = nullptr;
     const uint16_t* sh_down = nullptr;

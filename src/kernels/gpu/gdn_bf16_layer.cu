@@ -92,8 +92,11 @@ cudaError_t gdn_bf16_in_proj(const uint16_t* w, const float* x, float* y,
 cudaError_t gdn_bf16_conv_step(const uint16_t* w, float* state, const float* x, float* out,
                                 int C, int dc, cudaStream_t s) {
     if (!w || !state || !x || !out || C <= 0 || dc < 2) return cudaErrorInvalidValue;
-    gdn_bf16_conv_step_kernel<<<((unsigned)C + 255u) / 256u, 256, 0, s>>>(w, state, x, out, C, dc);
-    return cudaGetLastError();
+    // conv1d.weight [C,1,dc] BF16 -> f32 (exact), then pcd027bc02f's gdn_conv_kernel (gdn_core.cu).
+    const float* wf = nullptr;
+    const cudaError_t e = bf16_widen(w, (size_t)C * (size_t)dc, gdn_bf16_detail::kConvW, &wf, s);
+    if (e != cudaSuccess) return e;
+    return gdn_conv_step(state, x, wf, out, C, dc, s);
 }
 
 cudaError_t gdn_ssm_norm_bf16w(const float* o, const uint16_t* norm_w_bf16, float* y,

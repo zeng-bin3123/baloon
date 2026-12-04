@@ -35,7 +35,11 @@ __global__ void combine(const float* __restrict__ parts, const float* __restrict
 cudaError_t moe_router_logits(const uint16_t* gate_w, const float* x, float* logits,
                                int n_expert, int n_embd, cudaStream_t s) {
     if (!gate_w || !x || !logits || n_expert <= 0 || n_embd <= 0) return cudaErrorInvalidValue;
+    // router logits = mlp.gate.weight . x by pcd027bc02f's ported bf16_f32_mmvf_kernel (BF16 weights, f32 x)
+    return bf16_gemv_fp32_mmvf(gate_w, x, logits, n_expert, n_embd, s);
+#if 0  // superseded: the local router-logits kernel is deleted; launched through the line above
     moe_router_logits_kernel<<<(n_expert + 3) / 4, 256, 0, s>>>(gate_w, x, logits, n_expert, n_embd);
+#endif  // superseded (launched through the line above)
     return cudaGetLastError();
 }
 

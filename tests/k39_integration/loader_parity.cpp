@@ -180,6 +180,45 @@ static std::vector<uint16_t> tagged(uint64_t n) { std::vector<uint16_t> v((size_
 // "The permutation applies to in_proj_qkv rows 4096-8191, conv1d channels 4096-8191, in_proj_z rows, in_proj_a rows,
 // in_proj_b rows, A_log, dt_bias and out_proj columns ... q/k rows 0-4095 and norm.weight are not permuted."
 // Checked on the real shapes with a reduced column count where the column count does not enter the rule.
+// "Read src/kernels/gpu/gdn_core.cu gdn_step_kernel. If it pairs value head p with key head p%16, permute ...
+//  Otherwise permute nothing." The loader's recorded case must be the one the kernel source states.
+static std::string read_text_near(const char* rel) {
+    std::string here = __FILE__;  // .../tests/k39_integration/loader_parity.cpp
+    const size_t cut = here.rfind("tests/k39_integration/");
+    const std::string root = cut == std::string::npos ? std::string() : here.substr(0, cut);
+    for (const std::string& c : {root + rel, std::string(rel), "../" + std::string(rel), "../" + root + rel}) {
+        std::FILE* f = std::fopen(c.c_str(), "rb");
+        if (!f) continue;
+        std::string t; char buf[4096]; size_t n;
+        while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) t.append(buf, n);
+        std::fclose(f);
+        return t;
+    }
+    return std::string();
+}
+static void test_gdn_pairing_case() {
+    using namespace baloon::sf;
+    const std::string src = read_text_near("src/kernels/gpu/gdn_core.cu");
+    if (src.empty()) { std::printf("gdn pairing: gdn_core.cu not found from here, source cross-check skipped\n"); }
+    else {
+        const size_t k = src.find("void gdn_step_kernel(");
+        LP(k != std::string::npos);
+        const size_t end = src.find("\n}\n", k);
+        const std::string body = src.substr(k, end == std::string::npos ? std::string::npos : end - k);
+        const bool modulo = body.find("h % h_k") != std::string::npos;
+        LP(modulo == kSfGdnStepPairsModulo);
+    }
+    // the case decides whether any linear-attention group is permuted
+    const char* qkv = "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight";
+    LP((sf_perm_kind(qkv) != SF_PERM_NONE) == kSfGdnStepPairsModulo);
+    LP(sf_perm_kind("model.language_model.layers.{i}.linear_attn.norm.weight") == SF_PERM_NONE);
+    // pi(p) = 2*(p%16) + p/16, and with it ported head p meets key head p%16 = pi(p)/2, the model's pairing
+    for (int p = 0; p < 32; ++p) {
+        LP(sf_vhead_src(p, 32, 16) == 2 * (p % 16) + p / 16);
+        LP(sf_vhead_src(p, 32, 16) / 2 == p % 16);
+    }
+}
+
 static void test_permutation() {
     using namespace baloon::sf;
     std::string err;
@@ -261,14 +300,27 @@ static void test_large_small() {
         if (!sf_group_loaded(g)) continue;
         const char* t = kSfTextGroups[g].tmpl;
         const bool want_large = !std::strcmp(t, "lm_head.weight") || std::strstr(t, "embed_tokens") ||
-                                std::strstr(t, "_proj") || std::strstr(t, ".mlp.gate.weight");
+                                std::strstr(t, "_proj") || std::strstr(t, ".mlp.gate.weight") ||
+                                std::strstr(t, ".mlp.shared_expert_gate.weight");  // scalar_gate_kernel takes const uint16_t*
         LP(sf_group_is_large(t) == want_large);
         LP(sf_group_is_small(t) == !want_large);
         (want_large ? large : small)++;
     }
-    // large: lm_head, embed, mlp.gate, 2 experts, 3 shared *_proj, in_proj_a/b/qkv/z, out_proj, q/k/v/o_proj = 17
-    // small: norm, 2 layernorms, shared_expert_gate, A_log, dt_bias, conv1d, linear_attn.norm, q_norm, k_norm = 10
-    LP(large == 17); LP(small == 10);
+    // large: lm_head, embed, mlp.gate, shared_expert_gate, 2 experts, 3 shared *_proj, in_proj_a/b/qkv/z, out_proj,
+    //        q/k/v/o_proj = 18
+    // small: norm, 2 layernorms, A_log, dt_bias, conv1d, linear_attn.norm, q_norm, k_norm = 9
+    LP(large == 18); LP(small == 9);
+    {   // staged through sf_stage_tensor, shared_expert_gate keeps its BF16 bytes unchanged
+        int g = -1;
+        for (int k = 0; k < kSfTextGroupCount; ++k)
+            if (std::strstr(kSfTextGroups[k].tmpl, "model.language_model.layers.{i}.mlp.shared_expert_gate.weight")) g = k;
+        LP(g >= 0);
+        SfModelCfg cfg; cfg.lin_v_h = 32; cfg.lin_k_h = 16; cfg.lin_v_dim = 128; cfg.lin_k_dim = 128;
+        std::vector<uint16_t> raw(2048); for (size_t k = 0; k < raw.size(); ++k) raw[k] = (uint16_t)(0x3c00u + k);
+        std::vector<uint8_t> out; bool f32 = true; std::string err;
+        LP(g >= 0 && sf_stage_tensor(cfg, g, raw.data(), {1, 2048}, &out, &f32, &err) && !f32 &&
+           out.size() == 2048 * 2 && std::memcmp(out.data(), raw.data(), 2048 * 2) == 0);
+    }
     LP(large + small == 27);  // every text-path group (vision and mtp excluded)
 }
 
@@ -316,11 +368,11 @@ static void test_stage() {
         LP(f[(4096 + 128) * 4] == sf_bf16_to_f32(raw[(4096 + 2 * 128) * 4]));  // p=1 <- h=2
         LP(f[(4096 + 16 * 128) * 4] == sf_bf16_to_f32(raw[(4096 + 1 * 128) * 4]));  // p=16 <- h=1
     }
-    {   // shared_expert_gate.weight: small, as-is f32
+    {   // shared_expert_gate.weight: a [1,2048] BF16 matrix, kept BF16 for scalar_gate_kernel's const uint16_t* wg
         const int g = group_of("model.language_model.layers.{i}.mlp.shared_expert_gate.weight"); LP(g >= 0);
         auto raw = tagged(2048);
-        LP(sf_stage_tensor(cfg, g, raw.data(), {1, 2048}, &out, &f32, &err) && f32);
-        LP(reinterpret_cast<const float*>(out.data())[7] == sf_bf16_to_f32(raw[7]));
+        LP(sf_stage_tensor(cfg, g, raw.data(), {1, 2048}, &out, &f32, &err) && !f32 && out.size() == 2048 * 2);
+        LP(reinterpret_cast<const uint16_t*>(out.data())[7] == raw[7]);
     }
     {   // a large linear-attention matrix stays BF16 but is permuted (in_proj_a)
         const int g = group_of("model.language_model.layers.{i}.linear_attn.in_proj_a.weight"); LP(g >= 0);
@@ -357,11 +409,65 @@ static void test_not_loaded() {
     LP(sf_canonical_name("model.language_model.layers.3.self_attn.q_proj.weight") == std::string(kSfLmShort) + "layers.3.self_attn.q_proj.weight");
 }
 
+// "Make the safetensors loader read every text-path tensor group ... and give each by its full group name, including
+//  input_layernorm.weight and post_attention_layernorm.weight": an in-memory plan of this machine's text tensors
+//  (names, BF16, measured shapes; mtp.* and model.visual.* present too) resolves both layernorms at all 40 layers.
+static void test_layernorms_loaded() {
+    using namespace baloon::sf;
+    namespace wg = baloon::wldr::wgroups;
+    SfTextPlan plan; plan.cfg = real_cfg();
+    uint64_t off = 0;
+    auto add = [&](const std::string& name, std::vector<int64_t> shape) {
+        SfEntry e; e.name = name; e.shard = "mem"; e.shape = shape;
+        uint64_t n = 1; for (int64_t d : shape) n *= (uint64_t)d;
+        std::strcpy(e.info.dtype, "BF16"); e.info.elem_count = n; e.info.nbytes = n * 2; e.info.data_offset = off; off += n * 2;
+        plan.entries[name] = e;
+    };
+    size_t text = 0;
+    for (int g = 0; g < wg::kTextGroupCount; ++g) {
+        const wg::Group& G = wg::kTextGroups[g];
+        std::vector<int64_t> shape(G.d, G.d + G.nd);
+        for (int i = -1; i < 40; ++i)
+            if (wg::present(G, i, 40, 4, 1)) { add(wg::concrete_name(G, i), shape); text += G.scope != wg::Scope::Mtp && std::strncmp(G.name, "mtp.", 4); }
+    }
+    add("model.visual.blocks.0.norm1.weight", {1152});  // vision: in the checkpoint, never planned
+    std::string err;
+    LP(sf_resolve_text_plan(&plan, &err));
+    if (!err.empty()) std::fprintf(stderr, "resolve: %s\n", err.c_str());
+    LP(text == 693);
+    for (int i = 0; i < 40; ++i) {
+        const SfLayerNorms ln = sf_layer_norms(plan, i);
+        LP(ln.bound());
+        const std::string in  = "model.language_model.layers." + std::to_string(i) + ".input_layernorm.weight";
+        const std::string pst = "model.language_model.layers." + std::to_string(i) + ".post_attention_layernorm.weight";
+        LP(ln.input_layernorm && ln.input_layernorm->entry && ln.input_layernorm->entry->name == in);
+        LP(ln.post_attention_layernorm && ln.post_attention_layernorm->entry && ln.post_attention_layernorm->entry->name == pst);
+        LP(sf_text_slot_by_name(plan, in) == ln.input_layernorm && sf_text_slot_by_name(plan, pst) == ln.post_attention_layernorm);
+    }
+    LP(!sf_layer_norms(plan, 40).bound());
+    LP(!sf_text_slot_by_name(plan, "mtp.layers.0.input_layernorm.weight"));
+    LP(!sf_text_slot_by_name(plan, "model.visual.blocks.0.norm1.weight"));
+    // staged as the device receives them: f32 1+w
+    const SfModelCfg cfg = real_cfg();
+    for (const char* t : {kSfInputLayernorm, kSfPostAttentionLayernorm}) {
+        const int g = group_of(t);
+        LP(g >= 0 && sf_group_loaded(g) && kSfTextGroups[g].scope == SF_ALL);
+        std::vector<uint16_t> raw(2048); for (size_t k = 0; k < raw.size(); ++k) raw[k] = tag(k);
+        std::vector<uint8_t> out; bool f32 = false;
+        LP(g >= 0 && sf_stage_tensor(cfg, g, raw.data(), {2048}, &out, &f32, &err) && f32 && out.size() == 2048 * 4);
+        const float* f = reinterpret_cast<const float*>(out.data()); bool ok = out.size() == 2048 * 4;
+        for (size_t k = 0; ok && k < 2048; ++k) ok = f[k] == 1.0f + sf_bf16_to_f32(raw[k]);
+        LP(ok);
+    }
+}
+
 int main() {
     test_group_id();
+    test_layernorms_loaded();
     test_parse_header();
     test_validate_shape();
     test_vhead_map();
+    test_gdn_pairing_case();
     test_permutation();
     test_large_small();
     test_stage();

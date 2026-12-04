@@ -213,6 +213,120 @@ static void test_gdn_bf16_out_proj() {
     printf("gdn_layer_parity: gdn_bf16_out_proj done\n");
 }
 
+struct Ref {
+    int H, hk, hv, S, dc; double eps;
+    std::vector<float> Wqkv, Wz, Wa, Wb, Wout, conv, alog, dt, norm;
+    std::vector<double> hist, st;   // hist[c][dc-1], st[h][i][j]
+    std::vector<double> step(const std::vector<float>& xf) {
+        const int nq = hk * S, nv = hv * S, C = 2 * nq + nv, rat = hv / hk;
+        std::vector<double> x(xf.begin(), xf.end());
+        auto qkv = mv(Wqkv, x, C, H), z = mv(Wz, x, nv, H), a = mv(Wa, x, hv, H), b = mv(Wb, x, hv, H);
+        std::vector<double> cv(C);
+        for (int c = 0; c < C; ++c) {
+            double acc = qkv[c] * conv[(size_t)c * dc + dc - 1];
+            for (int i = 0; i < dc - 1; ++i) acc += hist[(size_t)c * (dc - 1) + i] * conv[(size_t)c * dc + i];
+            for (int i = 0; i < dc - 2; ++i) hist[(size_t)c * (dc - 1) + i] = hist[(size_t)c * (dc - 1) + i + 1];
+            hist[(size_t)c * (dc - 1) + dc - 2] = qkv[c];
+            cv[c] = acc * sig(acc);
+        }
+        for (int r = 0; r < 2 * hk; ++r) {
+            double ss = 0; for (int i = 0; i < S; ++i) ss += cv[(size_t)r * S + i] * cv[(size_t)r * S + i];
+            const double inv = 1.0 / std::sqrt(ss + eps) * (r < hk ? 1.0 / std::sqrt((double)S) : 1.0);
+            for (int i = 0; i < S; ++i) cv[(size_t)r * S + i] *= inv;
+        }
+        std::vector<double> og(nv);
+        for (int h = 0; h < hv; ++h) {
+            const int kh = h / rat;
+            const double* q = &cv[(size_t)kh * S]; const double* k = &cv[(size_t)nq + kh * S]; const double* v = &cv[(size_t)2 * nq + h * S];
+            const double beta = sig(b[h]), dec = std::exp(-std::exp((double)alog[h]) * sp(a[h] + dt[h]));
+            double* M = &st[(size_t)h * S * S];
+            std::vector<double> o(S, 0.0);
+            for (auto i = 0; i < S * S; ++i) M[i] *= dec;
+            for (int j = 0; j < S; ++j) {
+                double sk = 0; for (int i = 0; i < S; ++i) sk += M[(size_t)i * S + j] * k[i];
+                const double d = (v[j] - sk) * beta;
+                for (int i = 0; i < S; ++i) { M[(size_t)i * S + j] += k[i] * d; o[j] += M[(size_t)i * S + j] * q[i]; }
+            }
+            double ss = 0; for (int j = 0; j < S; ++j) ss += o[j] * o[j];
+            const double inv = 1.0 / std::sqrt(ss / S + eps);
+            for (int j = 0; j < S; ++j) { const double zz = z[(size_t)h * S + j];
+                og[(size_t)h * S + j] = o[j] * inv * norm[j] * zz * sig(zz); }
+        }
+        return mv(Wout, og, H, nv);
+    }
+};
+}  // namespace gdn_full
+
+static void test_gdn_layer_step_full() {
+    using namespace gdn_full;
+    baloon::kg::GdnDims d; d.hidden = 64; d.h_k = 2; d.h_v = 4; d.S = 128; d.d_conv = 4; d.eps = 1e-6f;
+    const int H = d.hidden, hk = d.h_k, hv = d.h_v, S = d.S, dc = d.d_conv, rat = hv / hk;
+    const int nq = hk * S, nv = hv * S, C = 2 * nq + nv;
+    Rng rng{20261203};
+    Ref R{H, hk, hv, S, dc, (double)d.eps};
+    R.Wqkv = rnd(rng, (size_t)C * H, 0.2f); R.Wz = rnd(rng, (size_t)nv * H, 0.2f);
+    R.Wa = rnd(rng, (size_t)hv * H, 0.2f);  R.Wb = rnd(rng, (size_t)hv * H, 0.2f);
+    R.Wout = rnd(rng, (size_t)H * nv, 0.05f); R.conv = rnd(rng, (size_t)C * dc, 0.5f);
+    R.alog = rnd(rng, hv, 1.f); R.dt = rnd(rng, hv, 1.f); R.norm = rnd(rng, S, 0.3f);
+    for (auto& w : R.norm) w = bf16_to_f32(f32_to_bf16(w + 1.f));
+    R.hist.assign((size_t)C * (dc - 1), 0.0); R.st.assign((size_t)hv * S * S, 0.0);
+    // loader layout: ported value head p holds model head pi(p)
+    auto pi = [&](int p) { return rat * (p % hk) + p / hk; };
+    auto Pqkv = R.Wqkv, Pz = R.Wz, Pa = R.Wa, Pb = R.Wb, Pout = R.Wout, Pconv = R.conv, Pal = R.alog, Pdt = R.dt;
+    for (int p = 0; p < hv; ++p) {
+        const int o = pi(p);
+        for (int j = 0; j < S; ++j) {
+            const size_t rp = (size_t)2 * nq + (size_t)p * S + j, ro = (size_t)2 * nq + (size_t)o * S + j;
+            std::memcpy(&Pqkv[rp * H], &R.Wqkv[ro * H], (size_t)H * 4);
+            std::memcpy(&Pconv[rp * dc], &R.conv[ro * dc], (size_t)dc * 4);
+            std::memcpy(&Pz[((size_t)p * S + j) * H], &R.Wz[((size_t)o * S + j) * H], (size_t)H * 4);
+            for (int r = 0; r < H; ++r) Pout[(size_t)r * nv + (size_t)p * S + j] = R.Wout[(size_t)r * nv + (size_t)o * S + j];
+        }
+        std::memcpy(&Pa[(size_t)p * H], &R.Wa[(size_t)o * H], (size_t)H * 4);
+        std::memcpy(&Pb[(size_t)p * H], &R.Wb[(size_t)o * H], (size_t)H * 4);
+        Pal[p] = R.alog[o]; Pdt[p] = R.dt[o];
+    }
+    auto tobf = [](const std::vector<float>& v) { std::vector<uint16_t> b(v.size()); for (size_t i = 0; i < v.size(); ++i) b[i] = f32_to_bf16(v[i]); return b; };
+    auto up16 = [&](const std::vector<float>& v) { auto b = tobf(v); uint16_t* p = dev_alloc<uint16_t>(b.size()); dev_put(p, b); return p; };
+    auto up32 = [&](const std::vector<float>& v) { float* p = dev_alloc<float>(v.size()); dev_put(p, v); return p; };
+    baloon::kg::GdnLayerW wf;  baloon::kg::GdnBf16LayerW wb;
+    wf.in_proj_qkv = wb.in_proj_qkv = up16(Pqkv); wf.in_proj_z = wb.in_proj_z = up16(Pz);
+    wf.in_proj_a = wb.in_proj_a = up16(Pa);       wf.in_proj_b = wb.in_proj_b = up16(Pb);
+    wf.out_proj = wb.out_proj = up16(Pout);
+    wf.conv1d = up32(Pconv); wf.A_log = up32(Pal); wf.dt_bias = up32(Pdt); wf.norm = up32(R.norm);
+    wb.conv1d = up16(Pconv); wb.A_log = up16(Pal); wb.dt_bias = up16(Pdt); wb.norm = up16(R.norm);
+    float *cs[2], *ss[2], *dy = dev_alloc<float>(H), *dx = dev_alloc<float>(H);
+    for (int k = 0; k < 2; ++k) {
+        cs[k] = dev_alloc<float>((size_t)C * (dc - 1)); ss[k] = dev_alloc<float>((size_t)hv * S * S);
+        GDN_CK(cudaMemset(cs[k], 0, (size_t)C * (dc - 1) * 4)); GDN_CK(cudaMemset(ss[k], 0, (size_t)hv * S * S * 4));
+    }
+    for (int t = 0; t < 4; ++t) {
+        const auto x = rnd(rng, H, 1.f);
+        const auto ref = R.step(x);
+        double mx = 0; for (double v : ref) mx = std::fmax(mx, std::fabs(v));
+        dev_put(dx, x);
+        for (int k = 0; k < 2; ++k) {
+            GDN_CK(k == 0 ? baloon::kg::gdn_layer_step(wf, d, dx, cs[k], ss[k], dy)
+                          : baloon::kg::gdn_bf16_layer_step(wb, d, dx, cs[k], ss[k], dy));
+            const auto got = dev_get(dy, H);
+            double err = 0; for (int i = 0; i < H; ++i) err = std::fmax(err, std::fabs(got[i] - ref[i]));
+            GDN_T(mx > 0 && err <= 2e-3 * mx + 1e-6);
+            printf("gdn_layer_parity: full sub-layer %s token %d max|ref|=%g max err=%g\n",
+                   k == 0 ? "gdn_layer_step" : "gdn_bf16_layer_step", t, mx, err);
+        }
+    }
+    GDN_T(baloon::kg::gdn_layer_step(wf, d, dx, cs[0], ss[0], dx) == cudaErrorInvalidValue);   // y aliases x
+    baloon::kg::GdnDims bad = d; bad.S = 64;
+    GDN_T(baloon::kg::gdn_layer_step(wf, bad, dx, cs[0], ss[0], dy) == cudaErrorInvalidValue);
+    for (const void* p : {(const void*)wf.in_proj_qkv, (const void*)wf.in_proj_z, (const void*)wf.in_proj_a, (const void*)wf.in_proj_b,
+                          (const void*)wf.out_proj, (const void*)wf.conv1d, (const void*)wf.A_log, (const void*)wf.dt_bias,
+                          (const void*)wf.norm, (const void*)wb.conv1d, (const void*)wb.A_log, (const void*)wb.dt_bias,
+                          (const void*)wb.norm, (const void*)dy, (const void*)dx})
+        cudaFree(const_cast<void*>(p));
+    for (int k = 0; k < 2; ++k) { cudaFree(cs[k]); cudaFree(ss[k]); }
+    printf("gdn_layer_parity: full sub-layer done\n");
+}
+
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int ndev = 0;
@@ -227,6 +341,7 @@ int main(int argc, char** argv) {
     test_gdn_ssm_norm_bf16w();
     test_gdn_bf16_in_proj();
     test_gdn_bf16_out_proj();
+    test_gdn_layer_step_full();
     printf("gdn_layer_parity: pass=%d fail=%d\n", g_pass, g_fail);
     if (g_fail) { printf("gdn_layer_parity FAILED\n"); return 1; }
     printf("gdn_layer_parity selftest: ok\n"); return 0;

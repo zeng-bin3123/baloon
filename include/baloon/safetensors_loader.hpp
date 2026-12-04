@@ -828,6 +828,27 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
     return sl&&sl->f32?static_cast<const float*>(sl->dev):nullptr;
 }
 
+// The two per-layer RMSNorm weights of every text layer, bound by their full group names:
+//   model.language_model.layers.{i}.input_layernorm.weight          (before the token mixer)
+//   model.language_model.layers.{i}.post_attention_layernorm.weight (before the MoE FFN)
+// Both are zero-centred: the device copy is f32 1+w (sf_group_one_plus_w), the w that
+// rms_norm_weighted_kernel(const float* x, const float* w, float* y, int cols, float eps) takes.
+static const char kSfInputLayernorm[]         = "model.language_model.layers.{i}.input_layernorm.weight";
+static const char kSfPostAttentionLayernorm[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
+struct SfLayerNorms {
+    const SfTextSlot* input_layernorm          = nullptr;
+    const SfTextSlot* post_attention_layernorm = nullptr;
+    bool bound() const { return input_layernorm && post_attention_layernorm; }
+    const float* input_f32() const { return input_layernorm && input_layernorm->f32 ? static_cast<const float*>(input_layernorm->dev) : nullptr; }
+    const float* post_f32()  const { return post_attention_layernorm && post_attention_layernorm->f32 ? static_cast<const float*>(post_attention_layernorm->dev) : nullptr; }
+};
+inline SfLayerNorms sf_layer_norms(const SfTextPlan& plan, int layer) {
+    SfLayerNorms r;
+    r.input_layernorm          = sf_text_slot(plan, kSfInputLayernorm, layer);
+    r.post_attention_layernorm = sf_text_slot(plan, kSfPostAttentionLayernorm, layer);
+    return r;
+}
+
 // One layer's routed experts as the single stacked BF16 tensor the checkpoint stores:
 // expert e's matrix starts at dev + e*rows*cols elements.
 struct SfStackedExperts {
@@ -875,11 +896,14 @@ inline bool sf_expert_view(int e, SfExpertView* v) {
 // Host staging: what each text-path tensor becomes before it goes to the device.
 // ---------------------------------------------------------------------------
 
-// "Large matrices stay BF16 on the device: embed_tokens, lm_head, every *_proj, mlp.gate and the experts."
+// "BF16 matrices stay BF16 on the device": embed_tokens, lm_head, every *_proj, mlp.gate, the experts and
+// mlp.shared_expert_gate.weight [1,2048] — a one-row matrix whose ported consumer, scalar_gate_kernel
+// (src/kernels/gpu/shared_expert_k.cu), takes it as const uint16_t* wg, so an f32 copy would be the wrong type.
 inline bool sf_group_is_large(const char* tmpl) {
     if (!tmpl) return false;
     return std::strcmp(tmpl, "lm_head.weight") == 0 || std::strstr(tmpl, "embed_tokens.weight") ||
-           std::strstr(tmpl, "_proj") || std::strstr(tmpl, ".mlp.gate.weight");
+           std::strstr(tmpl, "_proj") || std::strstr(tmpl, ".mlp.gate.weight") ||
+           std::strstr(tmpl, ".mlp.shared_expert_gate.weight");
 }
 // "Small groups are converted once to f32."
 inline bool sf_group_is_small(const char* tmpl) { return tmpl && !sf_group_is_large(tmpl); }
@@ -894,6 +918,20 @@ inline bool sf_group_one_plus_w(const char* tmpl) {
 }
 
 inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
+
+// ---------------------------------------------------------------------------
+// GDN head pairing — READ BY THE GDN PART (gdn_layer.cu / gdn_bf16_layer.cu callers of gdn_step_kernel).
+// This model pairs value head h (of linear_num_value_heads = 32) with key head h / 2 (of linear_num_key_heads = 16).
+// src/kernels/gpu/gdn_core.cu gdn_step_kernel reads key/query head `src = h % h_k` for value head h: it pairs value
+// head p with key head p % 16. THAT CASE HOLDS, so the loader permutes every value-head-indexed block of 128 by
+// pi(p) = 2*(p % 16) + p / 16 (ported head p takes original head pi(p)): the v rows of in_proj_qkv (4096-8191), the v
+// channels of conv1d.weight (4096-8191), the rows of in_proj_z, in_proj_a, in_proj_b, the entries of A_log and dt_bias,
+// and the columns of out_proj. q/k (rows 0-4095) and linear_attn.norm.weight (per-dim, shared by heads) are untouched.
+// The gdn part therefore launches gdn_step_kernel with h_k = 16, h_v = 32 on the loaded tensors as they are, and reads
+// its 32 output heads in the ported order, which out_proj's permuted columns consume — no un-permute anywhere.
+// If gdn_step_kernel is ever changed to pair p with p / (h_v / h_k), set this to false: then nothing is permuted.
+// ---------------------------------------------------------------------------
+constexpr bool kSfGdnStepPairsModulo = true;
 
 // Value-head permutation of a linear-attention layer: ported head p holds original value head
 // h = (p % nk) * r + p / nk, r = nv / nk, i.e. p = h / r + nk * (h % r) (nv 32, nk 16: p = h/2 + 16*(h%2)).
@@ -914,6 +952,7 @@ enum SfPermKind : int {
 // "The permutation applies to in_proj_qkv rows 4096-8191, conv1d channels 4096-8191, in_proj_z rows, in_proj_a rows,
 // in_proj_b rows, A_log, dt_bias and out_proj columns ... q/k rows 0-4095 and norm.weight are not permuted."
 inline int sf_perm_kind(const char* tmpl) {
+    if (!kSfGdnStepPairsModulo) return SF_PERM_NONE;  // kernel pairs h with h / r, as the model does: permute nothing
     if (!tmpl || !std::strstr(tmpl, ".linear_attn.")) return SF_PERM_NONE;
     if (std::strstr(tmpl, ".in_proj_qkv.weight")) return SF_PERM_QKV_V_ROWS;
     if (std::strstr(tmpl, ".conv1d.weight"))      return SF_PERM_CONV_V_CHANNELS;

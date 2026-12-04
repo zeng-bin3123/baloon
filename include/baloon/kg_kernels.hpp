@@ -178,7 +178,7 @@ void native_moe_combine_set_enabled(bool on);
 cudaError_t native_moe_combine(const float* parts, const float* weights, const float* shared, float* y, int n_embd, int k, int has_shared, cudaStream_t s = 0);
 
 
-// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step (k*[2*ff + ff + hidden]*sizeof(float)).
+// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step ((k*[2*ff + ff + hidden] + 2*hidden + 1)*sizeof(float)).
 size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
 // bf16_moe_step: full BF16-weight MoE FFN for k selected BF16 experts; += routed contribution into out.
 // gu_all[n_experts,2*ff,hidden] BF16; down_all[n_experts,hidden,ff] BF16; x[hidden] f32 input;

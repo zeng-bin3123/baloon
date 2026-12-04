@@ -194,7 +194,6 @@ src/kernels/cuda/qsa.cu	qsa_attend_kernel	src/prefill/kernels.cu	rope_kernel
 src/kernels/cuda/qsa.cu	kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel
 src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
 src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.cu	scale_kernel
-src/kernels/cuda/elementwise.cu	add_kernel	src/kernels/gpu/ew_ops_bf16w_detail.cuh	rms_norm_bf16w_inplace_kernel
 src/kernels/cuda/bf16_gemv.cu	bf16_gemv_warp_kernel	src/kernels/gpu/moe_native_detail.cuh	moe_router_logits_kernel
 missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	_ilu_step_cuda	src/ilu_gdn_warp_step.cu	_ilu_step_cuda
 missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	_ilu_step_kernel_cuda	src/ilu_gdn_warp_step.cu	_ilu_step_kernel_cuda
