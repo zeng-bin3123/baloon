@@ -1,7 +1,7 @@
 // qsa_bf16_layer_detail.cuh — full-attention sub-layer step functions for layers i%4==3
 // (uintegration01529aaa82b9).  Included from qsa_bf16_layer.cu and qsa_layer_parity.cu.
 // It declares no kernel entry point of its own: every step calls a kernel another unit already
-// ported (pcd027bc02f bf16_gemv / rms_norm / rope_neox, u02c65ed515 kv_append, u52d156705c
+// ported (pcd027bc02f bf16_gemv / rms_norm / rope_neox, u02c65ed515 kv_append,
 // u52d156705c attn_chunk_kernel+attn_merge_kernel via qsa_decode_attn_step, u02c65ed515 qsa_gate_apply_f32).
 //
 // Model geometry (Qwen3.5-MoE full_attention layers, config.json):
@@ -57,16 +57,26 @@ inline cudaError_t kv_proj(const uint16_t* w_k, const uint16_t* w_v, const float
     return cudaSuccess;
 }
 
-// Step 3: per-head RMSNorm with f32 1+w weights (in-place on q and k).
-inline cudaError_t qk_norm(float* q, float* k, const float* q_norm_w, const float* k_norm_w, cudaStream_t s) {
-    if (!q || !k || !q_norm_w || !k_norm_w) return cudaErrorInvalidValue;
-    BALOON_QL_TRY(rms_norm_weighted(q, q_norm_w, q, kHeads, kHeadDim, kEps, s));
-    BALOON_QL_TRY(rms_norm_weighted(k, k_norm_w, k, kNKV,  kHeadDim, kEps, s));
+// Step 3: per-head RMSNorm of q [kHeads][256] and k [kNKV][256] with the f32 1+w copies of q_norm / k_norm
+// (the weights part stores 1+w, since these are zero-centred RMSNorms), eps 1e-6:
+//   qn[h][d] = q[h][d] / sqrt(mean_d q[h][d]^2 + eps) * q_norm_w[d]   (same for k with k_norm_w).
+// Out of place: pcd027bc02f rms_norm_weighted_kernel takes __restrict__ x and y, so x and y must not alias.
+inline cudaError_t qk_norm(const float* q, const float* k, const float* q_norm_w, const float* k_norm_w,
+                           float* qn, float* kn, cudaStream_t s) {
+    if (!q || !k || !q_norm_w || !k_norm_w || !qn || !kn) return cudaErrorInvalidValue;
+    if (q == qn || k == kn) return cudaErrorInvalidValue;
+    BALOON_QL_TRY(rms_norm_weighted(q, q_norm_w, qn, kHeads, kHeadDim, kEps, s));
+    BALOON_QL_TRY(rms_norm_weighted(k, k_norm_w, kn, kNKV,  kHeadDim, kEps, s));
     return cudaSuccess;
 }
 
-// Step 4: NeoX RoPE on the first kRot=64 dims of q [kHeads heads] and k [kNKV heads].
-// rope_table must be built by build_rope_table(table, max_pos+1, kRot, kTheta).
+// Step 4: NeoX RoPE on the first kRot=64 of 256 dims of q [kHeads heads] and k [kNKV heads]; dims 64..255 pass through.
+// Pairs are (i, i+32) for i < 32, angle = pos * theta^(-2i/64), theta 1e7, pos = token index.
+// pcd027bc02f rope_neox_kernel (rope_core.cu) takes the rotary width `rot` as a parameter, so it is used here and
+// u7991572426 rope_kernel is not.  The model's interleaved M-RoPE (mrope_section [11,11,10]) assigns frequency i to
+// axis i%3 (t,h,w); for text all three axis positions equal the token index, so every frequency gets the same angle
+// as above and M-RoPE equals this NeoX rope (checked in qsa_layer_parity.cu).
+// rope_table must be built by build_rope_table(table, max_pos+1, kRot, kTheta); pos points to one int32 on the device.
 inline cudaError_t apply_rope(float* q, float* k, const float* rope_table, const int32_t* pos, cudaStream_t s) {
     if (!q || !k || !rope_table || !pos) return cudaErrorInvalidValue;
     BALOON_QL_TRY(rope_neox_apply(q, rope_table, pos, 1, kHeads, kHeadDim, kRot, s));
@@ -92,7 +102,8 @@ inline cudaError_t kv_cache_append(const float* k, const float* v, uint16_t* poo
 // The kernel has kAttnG=12 query heads per KV head hard-wired.  This model has kG=8.
 // qpad[kNKV * kAttnG * kHeadDim] must be zeroed before every call; the kG valid query heads of
 // each KV group are copied into the first kG slots and the remaining kAttnG-kG slots stay zero.
-// ids[0..n_sel-1] = {0, 1, ..., pos} (the dense causal mask); n_ids_dev holds n_sel on the device.
+// ids[c] = c for c in [0, cap) (identity) and n_ids_dev holds any count >= n_sel (cap is fine); n_sel = pos + 1.
+// The query at pos then attends to cells 0..pos with scale 1/16, query head h reading KV head h/8.
 // scratch must have >= qsa_scratch_floats(cap, kNKV*kAttnG) f32 elements; cap >= n_sel.
 // out receives kNKV * kAttnG * kHeadDim floats (12 heads per KV group); the caller copies back
 // the kG valid heads per KV group into the kQDim output.
@@ -122,7 +133,9 @@ inline cudaError_t dense_attend(const float* q,
     baloon::attn_kernels::QsaArgs a{};
     a.q = qpad; a.k = kpool; a.v = vpool; a.k_scale = nullptr; a.v_scale = nullptr;
     a.ids = ids; a.n_ids = n_ids_dev; a.scratch = scratch; a.out = out_pad;
-    a.nq = 1; a.n_kv = kNKV; a.cap = cap; a.page_size = page_size; a.n_cells = cap;
+    // Dense causal mask: cells >= n_sel (= pos+1) are masked by n_cells, so with identity ids 0..cap-1 the
+    // query at position pos attends to exactly the cells 0..pos.  No indexer and no top-k block selection.
+    a.nq = 1; a.n_kv = kNKV; a.cap = cap; a.page_size = page_size; a.n_cells = n_sel;
     a.q8 = false; a.scale = kScale;
     const int rc = baloon::attn_kernels::qsa_decode_attn_step(a, (void*)s);
     if (rc != 0) return rc < 0 ? cudaErrorInvalidValue : (cudaError_t)rc;
@@ -156,7 +169,63 @@ inline cudaError_t residual_add(float* residual, const float* y, cudaStream_t s)
     return cudaSuccess;
 }
 
-// @@device-end
+// ---- The whole full_attention sub-layer for one token (layers i%4 == 3) -----------------------------------------
+// Device pointers of one layer's weights: BF16 matrices as loaded, q_norm / k_norm as the f32 1+w copies.
+struct AttnLayerWeights {
+    const uint16_t* q_proj;   // [8192][2048]  self_attn.q_proj.weight
+    const uint16_t* k_proj;   // [512][2048]   self_attn.k_proj.weight
+    const uint16_t* v_proj;   // [512][2048]   self_attn.v_proj.weight
+    const uint16_t* o_proj;   // [2048][4096]  self_attn.o_proj.weight
+    const float* q_norm;      // [256] f32 1+w self_attn.q_norm.weight
+    const float* k_norm;      // [256] f32 1+w self_attn.k_norm.weight
+};
+// One layer's fp16 paged KV cache: k rows in [0, pool_rows/2), v rows in [pool_rows/2, pool_rows), 256 wide.
+// table must be the identity (table[p] = p) because attn_chunk_kernel addresses cell c at page c/page_size.
+struct AttnLayerCache {
+    uint16_t* pool; const int32_t* table; int64_t table_len; int64_t pool_rows; int page_size; int cap;
+};
+// Scratch shared by the layers (device): sizes in floats unless noted.
+struct AttnWork {
+    float* qfull;    // kQRows
+    float* q;        // kQDim   (raw query, before the norm)
+    float* gate;     // kQDim
+    float* k;        // kKVDim  (raw)
+    float* v;        // kKVDim
+    float* qn;       // kQDim   (normed + roped query)
+    float* kn;       // kKVDim  (normed + roped key)
+    float* qpad;     // kNKV * kAttnG * kHeadDim
+    float* out_pad;  // kNKV * kAttnG * kHeadDim
+    float* attn;     // kQDim
+    float* y;        // kHidden
+    float* scratch;  // qsa_scratch_floats(cap, kNKV * kAttnG)
+    const float* rope_table;   // build_rope_table(rope_table, cap, kRot, kTheta)
+    const int32_t* ids;        // identity 0..cap-1 (also the rope position source: ids + pos holds pos)
+    const int32_t* n_ids_dev;  // one int32 >= cap
+};
+
+// residual += o_proj . (dense_causal_attention(rope(norm(q)), cache) * sigmoid(gate)) for the token at pos, where
+// x_normed = rmsnorm(residual) . (1+input_layernorm) is given by the caller (driver).  Steps 1-9 above in order:
+// q/gate split, k/v projections, q/k RMSNorm, NeoX rope, KV append, dense attention, sigmoid gate, o_proj, residual add.
+inline cudaError_t full_attention_step(const AttnLayerWeights& w, const AttnLayerCache& c, const AttnWork& b,
+                                       const float* x_normed, float* residual, int pos, cudaStream_t s) {
+    if (!x_normed || !residual || !c.pool || !c.table || !b.ids || !b.n_ids_dev || !b.rope_table)
+        return cudaErrorInvalidValue;
+    if (pos < 0 || pos >= c.cap || c.page_size <= 0) return cudaErrorInvalidValue;
+    BALOON_QL_TRY(q_gate_proj(w.q_proj, x_normed, b.qfull, b.q, b.gate, s));
+    BALOON_QL_TRY(kv_proj(w.k_proj, w.v_proj, x_normed, b.k, b.v, s));
+    BALOON_QL_TRY(qk_norm(b.q, b.k, w.q_norm, w.k_norm, b.qn, b.kn, s));
+    BALOON_QL_TRY(apply_rope(b.qn, b.kn, b.rope_table, b.ids + pos, s));
+    BALOON_QL_TRY(kv_cache_append(b.kn, b.v, c.pool, c.table, c.table_len, pos, c.page_size, c.pool_rows, s));
+    const int64_t half = c.pool_rows / 2;
+    BALOON_QL_TRY(dense_attend(b.qn, c.pool, c.pool + half * kHeadDim, c.table, c.table_len, b.ids, b.n_ids_dev,
+                               pos + 1, c.cap, c.page_size, half, b.qpad, b.out_pad, b.attn, b.scratch, s));
+    BALOON_QL_TRY(gate_apply(b.attn, b.gate, s));
+    BALOON_QL_TRY(o_proj(w.o_proj, b.attn, b.y, s));
+    BALOON_QL_TRY(residual_add(residual, b.y, s));
+    return cudaSuccess;
+}
+
+// @@device-end (sub-layer functions: qk_norm_out, dense_causal_attend, full_attention_step)
 }  // namespace qsa_layer
 }  // namespace kg
 }  // namespace baloon

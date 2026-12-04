@@ -36,15 +36,12 @@ __global__ void blob_dequant_kernel(const uint16_t* __restrict__ bf16_blob, void
 #define BALOON_PK_GEOMETRY_IN_TU 1
 #include "baloon/prefill_kernels_api.hpp"
 
-// pcd027bc02f's ported BF16-weight / f32-activation GEMV launcher (src/kernels/gpu/bf16_native.cu, bf16_f32_mmvf_kernel).
-// Declared weak: a binary that links this object without the kg library still links, and the shared-expert wrappers
-// below then return -1 instead of launching.
-namespace baloon {
-namespace kg {
-__attribute__((weak)) cudaError_t bf16_gemv_fp32_mmvf(const uint16_t* w, const float* x, float* y, long long rows,
-                                                      long long cols, cudaStream_t s);
-}  // namespace kg
-}  // namespace baloon
+// pcd027bc02f's ported BF16-weight / f32-activation GEMV (src/kernels/gpu/bf16_native.cu, bf16_f32_mmvf_kernel), included
+// here for its internal-linkage launcher baloon::kg::mmvf_launch: the shared-expert wrappers below launch the ported
+// kernel in this object, so a binary that links this object without the kg library (embed_parity) still links, and no
+// name is declared weak. bf16_native.cu's external launcher stays out of this object (it is built only under
+// BALOON_KG_UNITY, in src/kernels/gpu/shared_expert_k.cu).
+#include "../kernels/gpu/bf16_native.cu"
 
 namespace baloon {
 namespace pk {
@@ -597,15 +594,14 @@ int expert_down_bf16(const uint16_t* down_proj, const float* h,
     return check();
 }
 
-// The shared expert of the prompt path runs on pcd027bc02f's ported bf16_f32_mmvf_kernel (bf16_gemv_fp32_mmvf, BF16
+// The shared expert of the prompt path runs on pcd027bc02f's ported bf16_f32_mmvf_kernel (mmvf_launch, BF16
 // weights, f32 activations), one token per call: the shared projections have no kernel of their own here.
 // w[hidden, ff] BF16; h[T, ff] f32; out[T, hidden] f32:  out[t] = down_proj . h[t].
 int shared_expert_down_bf16(const uint16_t* down_proj, const float* h,
                              float* out, int ff, int hidden, int T) {
     if (!down_proj || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
-    if (!baloon::kg::bf16_gemv_fp32_mmvf) return -1;        // built without the kg library
     for (int t = 0; t < T; ++t) {
-        const cudaError_t e = baloon::kg::bf16_gemv_fp32_mmvf(down_proj, h + (size_t)t * ff, out + (size_t)t * hidden,
+        const cudaError_t e = baloon::kg::mmvf_launch(down_proj, h + (size_t)t * ff, out + (size_t)t * hidden,
                                                               hidden, ff, 0);
         if (e != cudaSuccess) return (int)e;
     }
@@ -618,12 +614,11 @@ int shared_expert_gu_bf16(const uint16_t* gate_proj, const uint16_t* up_proj,
                            const float* x, float* gate_out, float* up_out,
                            int ff, int hidden, int T) {
     if (!gate_proj || !up_proj || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
-    if (!baloon::kg::bf16_gemv_fp32_mmvf) return -1;        // built without the kg library
     for (int t = 0; t < T; ++t) {
         const float* xt = x + (size_t)t * hidden;
-        cudaError_t e = baloon::kg::bf16_gemv_fp32_mmvf(gate_proj, xt, gate_out + (size_t)t * ff, ff, hidden, 0);
+        cudaError_t e = baloon::kg::mmvf_launch(gate_proj, xt, gate_out + (size_t)t * ff, ff, hidden, 0);
         if (e != cudaSuccess) return (int)e;
-        e = baloon::kg::bf16_gemv_fp32_mmvf(up_proj, xt, up_out + (size_t)t * ff, ff, hidden, 0);
+        e = baloon::kg::mmvf_launch(up_proj, xt, up_out + (size_t)t * ff, ff, hidden, 0);
         if (e != cudaSuccess) return (int)e;
     }
     return check();

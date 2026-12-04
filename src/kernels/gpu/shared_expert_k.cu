@@ -197,17 +197,13 @@ static constexpr const char k_mtp_shexp_up_proj_w[] =
 static constexpr const char k_mtp_shexp_down_proj_w[] =
     "mtp.layers.{i}.mlp.shared_expert.down_proj.weight";
 
-// Pull in weak fallback definitions of the KG functions that ix_shared_expert.cu calls:
-//   bf16_gemv_fp32_mmvf  (bf16_native.cu)
-//   bf16_gemv / bf16_gemv_split  (gemv_bf16.cu)
-//   native_gdn_beta_gate + others  (gdn_native_pre.cu)
-// These are needed because build.sh links shared_expert_parity with ONLY this object
-// (via -r merge), not the full $KG.  Marking them weak means the strong symbols in
-// $KG (kg__bf16_native.cu.o, kg__gemv_bf16.cu.o, kg__gdn_native_pre.cu.o) take
-// precedence when other binaries link against $KG; shared_expert_parity uses the
-// weak copies here.
-#define BALOON_WEAK_KG_SYMBOLS 1
+// This translation unit holds the one definition of the kg launchers of bf16_native.cu (bf16_gemv_fp32_mmvf),
+// gemv_bf16.cu (bf16_gemv, bf16_gemv_split) and gdn_native_pre.cu (native_gdn_beta_gate, native_gdn_gate,
+// native_gdn_conv_silu, native_gdn_l2_norm, native_gdn_out_norm): those files compile their external launchers only
+// under BALOON_KG_UNITY, set here. build.sh links shared_expert_parity with this object alone and every other binary
+// with the whole $KG, so each name is defined exactly once in either link, and none is weak.
+#define BALOON_KG_UNITY 1
 #include "bf16_native.cu"
 #include "gemv_bf16.cu"
 #include "gdn_native_pre.cu"
-#undef BALOON_WEAK_KG_SYMBOLS
+#undef BALOON_KG_UNITY

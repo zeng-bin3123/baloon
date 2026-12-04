@@ -405,8 +405,13 @@ static void test_not_loaded() {
     }
     LP(mtp == 19);
     LP(sf_name_is_mtp("mtp.fc.weight") && !sf_name_is_mtp("model.language_model.norm.weight"));
-    // the measured compact prefix is read as the table spelling
+    // kSfLmCompact ("model.language_model.") is the checkpoint spelling; sf_canonical_name maps it to kSfLmShort ("model.language_model.")
     LP(sf_canonical_name("model.language_model.layers.3.self_attn.q_proj.weight") == std::string(kSfLmShort) + "layers.3.self_attn.q_proj.weight");
+    // names already in table spelling are returned unchanged by sf_canonical_name
+    LP(sf_canonical_name("model.language_model.layers.3.self_attn.q_proj.weight") == "model.language_model.layers.3.self_attn.q_proj.weight");
+    // the compact-prefix layernorm constants map to the table-spelling constants
+    LP(sf_canonical_name(kSfInputLayernormCkpt)         == std::string(kSfInputLayernorm));
+    LP(sf_canonical_name(kSfPostAttentionLayernormCkpt) == std::string(kSfPostAttentionLayernorm));
 }
 
 // "Make the safetensors loader read every text-path tensor group ... and give each by its full group name, including
@@ -447,6 +452,31 @@ static void test_layernorms_loaded() {
     LP(!sf_layer_norms(plan, 40).bound());
     LP(!sf_text_slot_by_name(plan, "mtp.layers.0.input_layernorm.weight"));
     LP(!sf_text_slot_by_name(plan, "model.visual.blocks.0.norm1.weight"));
+    // sf_text_slot_by_name accepts the checkpoint prefix "model.language_model." via sf_canonical_name
+    for (int i = 0; i < 40; ++i) {
+        const std::string cin  = std::string("model.language_model.layers.") + std::to_string(i) + ".input_layernorm.weight";
+        const std::string cpst = std::string("model.language_model.layers.") + std::to_string(i) + ".post_attention_layernorm.weight";
+        LP(sf_text_slot_by_name(plan, cin)  == sf_layer_norms(plan, i).input_layernorm);
+        LP(sf_text_slot_by_name(plan, cpst) == sf_layer_norms(plan, i).post_attention_layernorm);
+    }
+    // sf_text_slot_by_name accepts the compact-prefix (checkpoint) spelling via sf_canonical_name
+    for (int i = 0; i < 40; ++i) {
+        const std::string cin  = std::string("model.language_model.layers.") + std::to_string(i) + ".input_layernorm.weight";
+        const std::string cpst = std::string("model.language_model.layers.") + std::to_string(i) + ".post_attention_layernorm.weight";
+        LP(sf_text_slot_by_name(plan, cin)  != nullptr);
+        LP(sf_text_slot_by_name(plan, cpst) != nullptr);
+        LP(sf_text_slot_by_name(plan, cin)  == sf_layer_norms(plan, i).input_layernorm);
+        LP(sf_text_slot_by_name(plan, cpst) == sf_layer_norms(plan, i).post_attention_layernorm);
+    }
+    // sf_text_slot_by_name accepts the compact-prefix (checkpoint) spelling via sf_canonical_name
+    for (int i = 0; i < 40; ++i) {
+        const std::string cin  = std::string("model.language_model.layers.") + std::to_string(i) + ".input_layernorm.weight";
+        const std::string cpst = std::string("model.language_model.layers.") + std::to_string(i) + ".post_attention_layernorm.weight";
+        LP(sf_text_slot_by_name(plan, cin)  != nullptr);
+        LP(sf_text_slot_by_name(plan, cpst) != nullptr);
+        LP(sf_text_slot_by_name(plan, cin)  == sf_layer_norms(plan, i).input_layernorm);
+        LP(sf_text_slot_by_name(plan, cpst) == sf_layer_norms(plan, i).post_attention_layernorm);
+    }
     // staged as the device receives them: f32 1+w
     const SfModelCfg cfg = real_cfg();
     for (const char* t : {kSfInputLayernorm, kSfPostAttentionLayernorm}) {

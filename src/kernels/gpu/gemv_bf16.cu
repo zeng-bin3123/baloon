@@ -54,9 +54,9 @@ __global__ void bf16_gemv_split_kernel(const uint16_t* __restrict__ x, const uin
 cudaError_t finish(cudaStream_t) { return cudaGetLastError(); }
 }  // namespace
 
-#ifdef BALOON_WEAK_KG_SYMBOLS
-__attribute__((weak))
-#endif
+// The one definition of each external launcher below is compiled in src/kernels/gpu/shared_expert_k.cu, which
+// includes this file with BALOON_KG_UNITY set; this file's own object holds only the internal kernels and helpers.
+#ifdef BALOON_KG_UNITY
 cudaError_t bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out, cudaStream_t s) {
     if (!x || !w || !y || n_in <= 0 || n_out <= 0) return cudaErrorInvalidValue;
     if (n_out >= 64)
@@ -66,9 +66,6 @@ cudaError_t bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, long long 
     return finish(s);
 }
 
-#ifdef BALOON_WEAK_KG_SYMBOLS
-__attribute__((weak))
-#endif
 cudaError_t bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out, int tpr,
                             cudaStream_t s) {
     if (!x || !w || !y || n_in <= 0 || n_out <= 0) return cudaErrorInvalidValue;
@@ -76,5 +73,6 @@ cudaError_t bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y, long
     bf16_gemv_split_kernel<<<(unsigned)n_out, tpr, (size_t)tpr * sizeof(float), s>>>(x, w, y, n_in, n_out, tpr);
     return finish(s);
 }
+#endif  // BALOON_KG_UNITY
 }  // namespace kg
 }  // namespace baloon

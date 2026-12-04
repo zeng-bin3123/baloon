@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#include <algorithm>
 #include "qsa_bf16_layer_detail.cuh"
 namespace ql = baloon::kg::qsa_layer;
 

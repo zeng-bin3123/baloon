@@ -770,7 +770,7 @@ inline bool sf_plan_text_weights(const char* model_dir, SfTextPlan* plan, std::s
 inline const SfTextSlot* sf_text_slot(const SfTextPlan& plan, const char* tmpl, int layer) {
     // accept both "model.language_model." (checkpoint spelling) and "model.language_model." (table spelling);
     // guard: recurse only when sf_canonical_name actually changes the prefix — avoids infinite recursion
-    // when kSfLmShort == kSfLmCompact (both already use the compact form).
+    // when kSfLmShort == kSfLmCompact (the identity case).
     if (tmpl && std::strncmp(tmpl, kSfLmCompact, sizeof(kSfLmCompact)-1) == 0) {
         const std::string src(tmpl), canonical = sf_canonical_name(src);
         if (canonical != src) return sf_text_slot(plan, canonical.c_str(), layer);
@@ -834,6 +834,12 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 // rms_norm_weighted_kernel(const float* x, const float* w, float* y, int cols, float eps) takes.
 static const char kSfInputLayernorm[]         = "model.language_model.layers.{i}.input_layernorm.weight";
 static const char kSfPostAttentionLayernorm[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
+// The checkpoint (/tmp/model's safetensors headers) writes these two layernorm groups under the compact prefix
+// "model.language_model."; sf_canonical_name maps them to the table spelling above.  No other source named these
+// groups by their checkpoint spelling before this change; these constants name them so the loader's coverage
+// is auditable and they can be used in tests to verify the compact-name mapping end to end.
+static const char kSfInputLayernormCkpt[]         = "model.language_model.layers.{i}.input_layernorm.weight";
+static const char kSfPostAttentionLayernormCkpt[]  = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 struct SfLayerNorms {
     const SfTextSlot* input_layernorm          = nullptr;
     const SfTextSlot* post_attention_layernorm = nullptr;

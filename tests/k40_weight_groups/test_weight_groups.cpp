@@ -217,8 +217,9 @@ static void test_real_model() {
         closedir(dh);
     }
     CHECK(shards > 0);
-    // The checkpoint headers write "model.language_model.*"; convert to canonical "model.language_model.*"
-    // so the lookup against spec names (which use canonical) succeeds.
+    // The checkpoint headers write "model.language_model.*" (compact prefix kSfLmCompact);
+    // sf_canonical_name maps them to the table spelling "model.language_model.*" so the lookup
+    // against spec names (which use the canonical spelling) succeeds.
     {
         std::map<std::string, SfEntry> canon;
         for (auto& kv : model) canon[baloon::sf::sf_canonical_name(kv.first)] = std::move(kv.second);
@@ -406,6 +407,76 @@ static void test_text_binding() {
         std::fwrite(len8, 1, 8, f); std::fwrite(js[s].data(), 1, js[s].size(), f); std::fclose(f);
     }
     check_plan(dir, G, true);
+
+    // Compact-name shards: same tensors but tensor names written as "model.language_model.*" (the checkpoint spelling).
+    // sf_canonical_name maps them to "model.language_model.*"; the plan must resolve identically.
+    {
+        char tmpl2[] = "/tmp/k40_sf_ckptXXXXXX";
+        const char* dir2 = mkdtemp(tmpl2);
+        CHECK(dir2 != nullptr);
+        if (dir2) {
+            {   // copy config.json
+                std::string src_path = std::string(dir) + "/config.json";
+                std::string dst_path = std::string(dir2) + "/config.json";
+                std::FILE* sf = std::fopen(src_path.c_str(), "rb");
+                std::FILE* df = std::fopen(dst_path.c_str(), "wb");
+                if (sf && df) {
+                    char buf[4096]; size_t r;
+                    while ((r = std::fread(buf, 1, sizeof buf, sf)) > 0) std::fwrite(buf, 1, r, df);
+                }
+                if (sf) std::fclose(sf);
+                if (df) std::fclose(df);
+            }
+            // Build shards with checkpoint-spelling names: "model.language_model.*" instead of "model.language_model.*"
+            static const char kCanon[] = "model.language_model.";
+            static const char kCkpt[]  = "model.language_model.";
+            const size_t kCn = sizeof(kCanon) - 1, kCk = sizeof(kCkpt) - 1;
+            auto ckpt_name = [&](const std::string& n) -> std::string {
+                return n.compare(0, kCn, kCanon) == 0 ? std::string(kCkpt) + n.substr(kCn) : n;
+            };
+            std::string cjs[3]; uint64_t coff[3] = {0, 0, 0}; int cn = 0;
+            for (const auto& m : G)
+                for (int i = -1; i < 40; ++i) {
+                    if (!present_at(m.scope, i)) continue;
+                    uint64_t b = 2; std::string sh;
+                    for (size_t k = 0; k < m.shape.size(); ++k) { b *= (uint64_t)m.shape[k]; sh += (k ? "," : "") + std::to_string(m.shape[k]); }
+                    const int s = cn++ % 3;
+                    const std::string raw_name = i < 0 ? std::string(m.name) : sub_i(m.name, i);
+                    const std::string ck_name  = ckpt_name(raw_name);
+                    cjs[s] += std::string(cjs[s].empty() ? "{\"__metadata__\":{\"format\":\"pt\"}," : ",") + "\"" + ck_name +
+                             "\":{\"dtype\":\"BF16\",\"shape\":[" + sh + "],\"data_offsets\":[" + std::to_string(coff[s]) + "," + std::to_string(coff[s] + b) + "]}";
+                    coff[s] += b;
+                }
+            for (int s = 0; s < 3; ++s) {
+                cjs[s] += "}";
+                char fn[64]; std::snprintf(fn, sizeof fn, "/model-%05d-of-00003.safetensors", s + 1);
+                std::FILE* f = std::fopen((std::string(dir2) + fn).c_str(), "wb");
+                uint8_t len8[8]; const uint64_t L = cjs[s].size();
+                for (int k = 0; k < 8; ++k) len8[k] = (uint8_t)(L >> (8 * k));
+                std::fwrite(len8, 1, 8, f); std::fwrite(cjs[s].data(), 1, cjs[s].size(), f); std::fclose(f);
+            }
+            std::printf("compact-name shard test: ");
+            check_plan(dir2, G, true);
+            // sf_text_slot_by_name accepts the compact-prefix (checkpoint) spelling for the layernorm groups
+            {
+                namespace sf = baloon::sf;
+                sf::SfTextPlan plan; std::string err;
+                CHECK(sf::sf_plan_text_weights(dir2, &plan, &err));
+                for (int i = 0; i < 40; ++i) {
+                    const sf::SfLayerNorms ln = sf::sf_layer_norms(plan, i);
+                    CHECK(ln.bound());
+                    // compact-name lookup for the two groups no source previously named
+                    const std::string cin  = std::string("model.language_model.layers.") + std::to_string(i) + ".input_layernorm.weight";
+                    const std::string cpst = std::string("model.language_model.layers.") + std::to_string(i) + ".post_attention_layernorm.weight";
+                    CHECK(sf::sf_text_slot_by_name(plan, cin)  == ln.input_layernorm);
+                    CHECK(sf::sf_text_slot_by_name(plan, cpst) == ln.post_attention_layernorm);
+                }
+            }
+            std::string cmd2 = std::string("rm -rf ") + dir2;
+            if (std::system(cmd2.c_str()) != 0) std::fprintf(stderr, "note: could not remove %s\n", dir2);
+        }
+    }
+
     std::string cmd = std::string("rm -rf ") + dir;
     if (std::system(cmd.c_str()) != 0) std::fprintf(stderr, "note: could not remove %s\n", dir);
 

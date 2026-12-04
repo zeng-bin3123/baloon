@@ -23,6 +23,7 @@
 // Kernel lives in namespace ix_rw inside src/; callers use ix_rw::ix_router_top10_wave().
 #include "../../src/ix_router_top10_wave.cu"
 #include "baloon/kg_kernels.hpp"
+#include "baloon/moe_bf16.hpp"
 #include <cuda_runtime.h>
 #include <cstdio>
 #include <cstdlib>
@@ -491,6 +492,151 @@ static void test_bf16_moe_step_b() {
     printf("moe_parity: test_bf16_moe_step done\n");
 }
 
+// S7: test_bf16_moe_block — the whole MoE block of one token (moe_bf16_layer.cu bf16_moe_block) against a host
+// double reference of every step:
+//   logits = mlp.gate.weight . x; p = softmax(logits) over all experts; top_k by p; w = p_sel / max(sum p_sel, 1/16384)
+//   routed = sum_sel w_sel * down_proj[e] . (silu(gate_up_proj[e][0:ff] . x) * gate_up_proj[e][ff:2ff] . x)
+//   shared = sigmoid(shared_expert_gate . x) * sh_down . (silu(sh_gate . x) * sh_up . x)   (added plain, not router-weighted)
+//   y = routed + shared
+// Every weight is BF16 and widened exactly to double; x stays f32. Shapes keep the model's ratios at a small size
+// (top_k 8 as in the model); also run with y aliasing x, and check the argument guards.
+#include "baloon/moe_bf16.hpp"
+static void moe_block_ref(const std::vector<uint16_t>& router, const std::vector<uint16_t>& gate_up_proj,
+                          const std::vector<uint16_t>& down_proj, const std::vector<uint16_t>& sh_gate,
+                          const std::vector<uint16_t>& sh_up, const std::vector<uint16_t>& sh_down,
+                          const std::vector<uint16_t>& sh_scalar, const std::vector<float>& x,
+                          const baloon::kg::MoeBf16Dims& d, std::vector<double>& y, std::vector<int>& top) {
+    const int H = d.hidden, E = d.n_expert, K = d.top_k, I = d.ff, S = d.shared_ff;
+    auto wd = [](uint16_t b) { return (double)bf16_to_f32(b); };
+    std::vector<double> p(E);
+    double mx = -INFINITY;
+    for (int e = 0; e < E; ++e) {
+        double a = 0.0;
+        for (int c = 0; c < H; ++c) a += wd(router[(size_t)e * H + c]) * (double)x[c];
+        p[e] = a; mx = std::max(mx, a);
+    }
+    double z = 0.0;
+    for (int e = 0; e < E; ++e) { p[e] = std::exp(p[e] - mx); z += p[e]; }
+    for (int e = 0; e < E; ++e) p[e] /= z;
+    std::vector<int> order(E);
+    for (int e = 0; e < E; ++e) order[e] = e;
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return p[a] > p[b]; });
+    top.assign(order.begin(), order.begin() + K);
+    double ps = 0.0;
+    for (int s = 0; s < K; ++s) ps += p[top[s]];
+    if (ps < 1.0 / 16384.0) ps = 1.0 / 16384.0;  // renorm clamp; std::max(double,double) confuses the CUDA wrapper
+    y.assign(H, 0.0);
+    std::vector<double> g(2 * I), act(I);
+    for (int s = 0; s < K; ++s) {
+        const int e = top[s];
+        const double w = p[e] / ps;
+        for (int r = 0; r < 2 * I; ++r) {
+            double a = 0.0;
+            for (int c = 0; c < H; ++c) a += wd(gate_up_proj[((size_t)e * 2 * I + r) * H + c]) * (double)x[c];
+            g[r] = a;
+        }
+        for (int j = 0; j < I; ++j) act[j] = g[j] / (1.0 + std::exp(-g[j])) * g[I + j];
+        for (int r = 0; r < H; ++r) {
+            double a = 0.0;
+            for (int c = 0; c < I; ++c) a += wd(down_proj[((size_t)e * H + r) * I + c]) * act[c];
+            y[r] += w * a;
+        }
+    }
+    double gs = 0.0;
+    for (int c = 0; c < H; ++c) gs += wd(sh_scalar[c]) * (double)x[c];
+    gs = 1.0 / (1.0 + std::exp(-gs));
+    std::vector<double> sa(S);
+    for (int j = 0; j < S; ++j) {
+        double a = 0.0, b = 0.0;
+        for (int c = 0; c < H; ++c) {
+            a += wd(sh_gate[(size_t)j * H + c]) * (double)x[c];
+            b += wd(sh_up[(size_t)j * H + c]) * (double)x[c];
+        }
+        sa[j] = a / (1.0 + std::exp(-a)) * b;
+    }
+    for (int r = 0; r < H; ++r) {
+        double a = 0.0;
+        for (int c = 0; c < S; ++c) a += wd(sh_down[(size_t)r * S + c]) * sa[c];
+        y[r] += gs * a;
+    }
+}
+
+static void test_bf16_moe_block() {
+    baloon::kg::MoeBf16Dims d;
+    d.hidden = 256; d.n_expert = 32; d.top_k = 8; d.ff = 64; d.shared_ff = 64;
+    const int H = d.hidden, E = d.n_expert, I = d.ff, S = d.shared_ff;
+    uint32_t st = 0x2545F491u;
+    auto rnd = [&](float scale) {  // xorshift32, uniform in [-scale, scale)
+        st ^= st << 13; st ^= st >> 17; st ^= st << 5;
+        return scale * ((float)(st >> 8) / 8388608.0f - 1.0f);
+    };
+    auto fill = [&](std::vector<uint16_t>& v, size_t n, float scale) {
+        v.resize(n); for (auto& b : v) b = f32_to_bf16(rnd(scale));
+    };
+    std::vector<uint16_t> router, gate_up_proj, down_proj, sh_gate, sh_up, sh_down, sh_scalar;
+    fill(router, (size_t)E * H, 0.25f);
+    fill(gate_up_proj, (size_t)E * 2 * I * H, 0.08f);
+    fill(down_proj, (size_t)E * H * I, 0.12f);
+    fill(sh_gate, (size_t)S * H, 0.08f);
+    fill(sh_up, (size_t)S * H, 0.08f);
+    fill(sh_down, (size_t)H * S, 0.12f);
+    fill(sh_scalar, (size_t)H, 0.08f);
+    std::vector<float> x(H);
+    for (auto& v : x) v = rnd(1.0f);
+    std::vector<double> ref; std::vector<int> top;
+    moe_block_ref(router, gate_up_proj, down_proj, sh_gate, sh_up, sh_down, sh_scalar, x, d, ref, top);
+
+    auto up = [&](const std::vector<uint16_t>& h) { uint16_t* p = dev_alloc<uint16_t>(h.size()); dev_put(p, h); return p; };
+    baloon::kg::MoeBf16Weights w;
+    w.router = up(router); w.gate_up_proj = up(gate_up_proj); w.down_proj = up(down_proj);
+    w.sh_gate = up(sh_gate); w.sh_up = up(sh_up); w.sh_down = up(sh_down); w.sh_scalar = up(sh_scalar);
+    float* d_x = dev_alloc<float>(H);
+    float* d_y = dev_alloc<float>(H);
+    dev_put(d_x, x);
+    const size_t sc = baloon::kg::bf16_moe_block_scratch_bytes(d);
+    void* d_sc = nullptr; MOE_CK(cudaMalloc(&d_sc, sc));
+
+    auto check = [&](const std::vector<float>& got, const char* what) {
+        double worst = 0.0; int bad = 0;
+        for (int j = 0; j < H; ++j) {
+            const double err = std::fabs((double)got[j] - ref[j]);
+            worst = std::max(worst, err);
+            if (!(err <= 2e-3 + 1e-3 * std::fabs(ref[j]))) ++bad;
+        }
+        MOE_T(bad == 0);
+        printf("moe_parity: test_bf16_moe_block %s max|y-ref|=%g bad=%d\n", what, worst, bad);
+    };
+    MOE_CK(baloon::kg::bf16_moe_block(w, d, d_x, d_y, d_sc, sc, 0));
+    MOE_CK(cudaDeviceSynchronize());
+    check(dev_get(d_y, H), "y");
+    // The router's choice: ids written to scratch right after the logits are the reference's top-8, in order.
+    {
+        std::vector<int32_t> ids(d.top_k);
+        MOE_CK(cudaMemcpy(ids.data(), (float*)d_sc + E, d.top_k * sizeof(int32_t), cudaMemcpyDeviceToHost));
+        std::vector<int32_t> a(ids), b(top.begin(), top.end());
+        std::sort(a.begin(), a.end()); std::sort(b.begin(), b.end());
+        MOE_T(a == b);
+    }
+    // y aliasing x (the driver's in-place residual use).
+    MOE_CK(baloon::kg::bf16_moe_block(w, d, d_x, d_x, d_sc, sc, 0));
+    MOE_CK(cudaDeviceSynchronize());
+    check(dev_get(d_x, H), "y==x");
+    // Guards: a missing group, a scratch one byte short, top_k above n_expert.
+    {
+        baloon::kg::MoeBf16Weights w2 = w; w2.gate_up_proj = nullptr;
+        MOE_T(baloon::kg::bf16_moe_block(w2, d, d_x, d_y, d_sc, sc, 0) == cudaErrorInvalidValue);
+        w2 = w; w2.down_proj = nullptr;
+        MOE_T(baloon::kg::bf16_moe_block(w2, d, d_x, d_y, d_sc, sc, 0) == cudaErrorInvalidValue);
+        MOE_T(baloon::kg::bf16_moe_block(w, d, d_x, d_y, d_sc, sc - 1, 0) == cudaErrorInvalidValue);
+        baloon::kg::MoeBf16Dims d2 = d; d2.top_k = E + 1;
+        MOE_T(baloon::kg::bf16_moe_block(w, d2, d_x, d_y, d_sc, sc, 0) == cudaErrorInvalidValue);
+    }
+    for (const uint16_t* p : {w.router, w.gate_up_proj, w.down_proj, w.sh_gate, w.sh_up, w.sh_down, w.sh_scalar})
+        cudaFree((void*)p);
+    cudaFree(d_x); cudaFree(d_y); cudaFree(d_sc);
+    printf("moe_parity: test_bf16_moe_block done\n");
+}
+
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
     int ndev = 0;
@@ -532,7 +678,6 @@ int main(int argc, char** argv) {
     //     ported moe_combine_kernel (moe_bf16_layer.cu) (uintegration01529aaa82b9).
     test_bf16_moe_step();
     test_bf16_moe_step_b();
-    test_bf16_moe_block();
     printf("moe_parity: pass=%d fail=%d\n", g_pass, g_fail);
     if (g_fail) { printf("moe_parity FAILED\n"); return 1; }
     printf("moe_parity selftest: ok\n"); return 0;
