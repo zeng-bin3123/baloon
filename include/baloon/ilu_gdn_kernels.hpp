@@ -50,14 +50,11 @@ int step(float* state, const float* q, const float* k, const float* v, const flo
 // 4-tap conv + SiLU with a 3-deep history; hist[c*3..c*3+2] = [h0,h1,h2] becomes [h1,h2,x]; w[c*4..c*4+3].
 int conv_silu(float* hist, const float* x, const float* w, float* out, int channels, void* stream);
 
-// In-place row norm over rows of width 128. rms=false: x*rsqrt(sum x^2 + eps); rms=true: x*rsqrt(sum x^2/128 + eps).
-int row_norm(float* x, int rows, float eps, bool rms, void* stream);
+// In-place L2 row norm over rows of width 128: x * rsqrt(sum x^2 + eps).
+int row_norm(float* x, int rows, float eps, void* stream);
 
 // out = sigmoid(raw).
 int beta_sigmoid(const float* raw, float* out, int n, void* stream);
-
-// out = softplus_sel(alpha + bias) * a_neg.
-int gate_from_alpha(const float* alpha, const float* bias, const float* a_neg, float* out, int n, void* stream);
 
 // y[r][c] = o[r][c] * rsqrt(mean_c o^2 + eps) * w[c] * sigmoid(z[r][c]); rows of width 128.
 int out_rms_gate(const float* o, const float* z, const float* w, float* y, int rows, float eps, void* stream);

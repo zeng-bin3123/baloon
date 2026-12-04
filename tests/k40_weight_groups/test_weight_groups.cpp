@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "baloon/core_weights.hpp"
+#include "baloon/safetensors_loader.hpp"
 
 using namespace baloon::core;
 
@@ -236,10 +237,169 @@ static void test_real_model() {
     std::printf("real model: %zu tensors in %d shard(s) of %s match the specs (name, BF16, shape)\n", matched, shards, dir.c_str());
 }
 
+// ---- the weights part: sf_plan_text_weights binds every text-path group by its exact name -------------------
+// The shapes of /tmp/model as measured (config.json + the headers of its 26 safetensors files, 1045 BF16 tensors).
+struct MeasuredGroup { const char* name; int scope; std::vector<int64_t> shape; };  // scope: 0 global 1 all 2 linear 3 full 4 mtp 5 visual
+static std::vector<MeasuredGroup> measured_groups() {
+    const char* L = "model.language_model.layers.{i}.";  // the prefix the measured headers write
+    auto t = [&](const char* s) { return std::string(L) + s; };
+    static std::vector<std::string> keep;  // owns the composed names
+    std::vector<MeasuredGroup> g;
+    auto add = [&](const std::string& n, int sc, std::vector<int64_t> sh) { keep.push_back(n); g.push_back({nullptr, sc, sh}); };
+    add("lm_head.weight", 0, {248320, 2048});
+    add("model.language_model.embed_tokens.weight", 0, {248320, 2048});
+    add("model.language_model.norm.weight", 0, {2048});
+    add(t("input_layernorm.weight"), 1, {2048});
+    add(t("post_attention_layernorm.weight"), 1, {2048});
+    add(t("mlp.gate.weight"), 1, {256, 2048});
+    add(t("mlp.experts.gate_up_proj"), 1, {256, 1024, 2048});
+    add(t("mlp.experts.down_proj"), 1, {256, 2048, 512});
+    add(t("mlp.shared_expert.gate_proj.weight"), 1, {512, 2048});
+    add(t("mlp.shared_expert.up_proj.weight"), 1, {512, 2048});
+    add(t("mlp.shared_expert.down_proj.weight"), 1, {2048, 512});
+    add(t("mlp.shared_expert_gate.weight"), 1, {1, 2048});
+    add(t("linear_attn.A_log"), 2, {32});
+    add(t("linear_attn.dt_bias"), 2, {32});
+    add(t("linear_attn.conv1d.weight"), 2, {8192, 1, 4});
+    add(t("linear_attn.in_proj_a.weight"), 2, {32, 2048});
+    add(t("linear_attn.in_proj_b.weight"), 2, {32, 2048});
+    add(t("linear_attn.in_proj_qkv.weight"), 2, {8192, 2048});
+    add(t("linear_attn.in_proj_z.weight"), 2, {4096, 2048});
+    add(t("linear_attn.norm.weight"), 2, {128});
+    add(t("linear_attn.out_proj.weight"), 2, {2048, 4096});
+    add(t("self_attn.q_proj.weight"), 3, {8192, 2048});
+    add(t("self_attn.k_proj.weight"), 3, {512, 2048});
+    add(t("self_attn.v_proj.weight"), 3, {512, 2048});
+    add(t("self_attn.q_norm.weight"), 3, {256});
+    add(t("self_attn.k_norm.weight"), 3, {256});
+    add(t("self_attn.o_proj.weight"), 3, {2048, 4096});
+    add("mtp.fc.weight", 0, {2048, 4096});                // read from the headers but never loaded
+    add("mtp.norm.weight", 0, {2048});
+    add("mtp.layers.{i}.input_layernorm.weight", 4, {2048});
+    add("mtp.layers.{i}.mlp.experts.gate_up_proj", 4, {256, 1024, 2048});
+    add("mtp.layers.{i}.self_attn.q_proj.weight", 4, {8192, 2048});
+    add("model.visual.blocks.{i}.norm1.weight", 5, {1152});
+    add("model.visual.patch_embed.proj.weight", 0, {1152, 3, 2, 16, 16});
+    for (size_t k = 0; k < g.size(); ++k) g[k].name = keep[keep.size() - g.size() + k].c_str();
+    return g;
+}
+static const int kTextGroupsMeasured = 27;  // groups 0..26 above: the text path (59 named in sources + the 2 layernorms, text part)
+
+static std::string sub_i(const char* tmpl, int i) {
+    std::string n = tmpl; const size_t b = n.find("{i}");
+    if (b != std::string::npos) n.replace(b, 3, std::to_string(i));
+    return n;
+}
+static bool present_at(int scope, int i) {
+    switch (scope) {
+        case 0: return i < 0;
+        case 1: return i >= 0 && i < 40;
+        case 2: return i >= 0 && i < 40 && i % 4 != 3;
+        case 3: return i >= 0 && i < 40 && i % 4 == 3;
+        case 4: return i == 0;
+        case 5: return i >= 0 && i < 27;
+    }
+    return false;
+}
+static std::string table_spelling(const std::string& n) {
+    static const char kC[] = "model.language_model.";
+    return n.compare(0, sizeof(kC) - 1, kC) == 0 ? std::string(baloon::sf::kSfLmShort) + n.substr(sizeof(kC) - 1) : n;
+}
+
+// Writes header-only shards (data_offsets past the end; the plan reads headers only) and a config.json with
+// layer_types, then checks the plan: every text tensor bound by exact name with the measured shape, no mtp/vision.
+static void check_plan(const std::string& dir, const std::vector<MeasuredGroup>& G, bool synthetic) {
+    namespace sf = baloon::sf;
+    sf::SfTextPlan plan; std::string err;
+    const bool ok = sf::sf_plan_text_weights(dir.c_str(), &plan, &err);
+    CHECK(ok);
+    if (!ok) { std::fprintf(stderr, "  plan: %s\n", err.c_str()); return; }
+    size_t bound = 0, groups_ok = 0; uint64_t bytes = 0;
+    for (int k = 0; k < kTextGroupsMeasured; ++k) {
+        const MeasuredGroup& m = G[(size_t)k];
+        bool all = true;
+        for (int i = -1; i < 40; ++i) {
+            if (!present_at(m.scope, i)) continue;
+            const std::string name = table_spelling(i < 0 ? m.name : sub_i(m.name, i));
+            const sf::SfTextSlot* sl = sf::sf_text_slot_by_name(plan, name);
+            const sf::SfTextSlot* sl2 = sf::sf_text_slot_by_name(plan, i < 0 ? m.name : sub_i(m.name, i));  // measured spelling
+            const bool good = sl && sl == sl2 && sl->entry && sl->entry->name == name && sl->entry->shape == m.shape &&
+                              std::strcmp(sl->entry->info.dtype, "BF16") == 0;
+            if (!good) { std::fprintf(stderr, "FAIL plan does not bind %s with its measured shape\n", name.c_str()); ++fails; all = false; continue; }
+            ++bound; bytes += sl->entry->info.nbytes;
+        }
+        groups_ok += all;
+    }
+    CHECK(groups_ok == (size_t)kTextGroupsMeasured);
+    CHECK(bound == 693);               // 3 + 40*9 + 30*9 + 10*6 text tensors
+    CHECK(bytes == plan.total_bytes);  // nothing else planned: no mtp, no vision
+    // the two layernorms no other source named, at every one of the 40 layers
+    for (int i = 0; i < 40; ++i) {
+        CHECK(sf::sf_text_slot_by_name(plan, std::string(sf::kSfLmShort) + "layers." + std::to_string(i) + ".input_layernorm.weight"));
+        CHECK(sf::sf_text_slot_by_name(plan, std::string(sf::kSfLmShort) + "layers." + std::to_string(i) + ".post_attention_layernorm.weight"));
+    }
+    CHECK(!sf::sf_text_slot_by_name(plan, "mtp.fc.weight") && !sf::sf_text_slot_by_name(plan, "mtp.layers.0.input_layernorm.weight"));
+    CHECK(!sf::sf_text_slot_by_name(plan, "model.visual.patch_embed.proj.weight"));
+    CHECK(!sf::sf_stacked_experts(plan, 0, true, 0).dev && !sf::sf_text_slot(plan, "mtp.layers.{i}.mlp.experts.gate_up_proj", 0));
+    CHECK(plan.cfg.lin_v_h == 32 && plan.cfg.lin_k_h == 16 && plan.cfg.lin_v_dim == 128 && plan.cfg.lin_k_dim == 128);
+    std::printf("%s plan: %zu text tensors of %zu groups bound by exact name from %s; mtp.* and model.visual.* not planned\n",
+                synthetic ? "measured-shape" : "real-model", bound, groups_ok, dir.c_str());
+}
+
+static void test_text_binding() {
+    const auto G = measured_groups();
+    char tmpl[] = "/tmp/k40_sfXXXXXX";
+    const char* dir = mkdtemp(tmpl);
+    CHECK(dir != nullptr);
+    if (!dir) return;
+    {   // config.json: text_config with layer_types, then a vision_config that repeats hidden_size
+        std::string lt;
+        for (int i = 0; i < 40; ++i) lt += std::string(i ? "," : "") + (i % 4 == 3 ? "\"full_attention\"" : "\"linear_attention\"");
+        std::FILE* f = std::fopen((std::string(dir) + "/config.json").c_str(), "wb");
+        std::fprintf(f, "{\"architectures\":[\"Qwen3_5MoeForCausalLM\"],\"text_config\":{\"full_attention_interval\":4,\"head_dim\":256,"
+                        "\"hidden_size\":2048,\"layer_types\":[%s],\"linear_conv_kernel_dim\":4,\"linear_key_head_dim\":128,"
+                        "\"linear_num_key_heads\":16,\"linear_num_value_heads\":32,\"linear_value_head_dim\":128,\"moe_intermediate_size\":512,"
+                        "\"mtp_num_hidden_layers\":1,\"num_attention_heads\":16,\"num_experts\":256,\"num_hidden_layers\":40,"
+                        "\"num_key_value_heads\":2,\"shared_expert_intermediate_size\":512,\"vocab_size\":248320},"
+                        "\"vision_config\":{\"hidden_size\":1152,\"depth\":27}}", lt.c_str());
+        std::fclose(f);
+    }
+    // three shards, tensors dealt round-robin
+    std::string js[3]; uint64_t off[3] = {0, 0, 0}; int n = 0;
+    for (const auto& m : G)
+        for (int i = -1; i < 40; ++i) {
+            if (!present_at(m.scope, i)) continue;
+            uint64_t b = 2; std::string sh;
+            for (size_t k = 0; k < m.shape.size(); ++k) { b *= (uint64_t)m.shape[k]; sh += (k ? "," : "") + std::to_string(m.shape[k]); }
+            const int s = n++ % 3;
+            js[s] += std::string(js[s].empty() ? "{\"__metadata__\":{\"format\":\"pt\"}," : ",") + "\"" + (i < 0 ? std::string(m.name) : sub_i(m.name, i)) +
+                     "\":{\"dtype\":\"BF16\",\"shape\":[" + sh + "],\"data_offsets\":[" + std::to_string(off[s]) + "," + std::to_string(off[s] + b) + "]}";
+            off[s] += b;
+        }
+    for (int s = 0; s < 3; ++s) {
+        js[s] += "}";
+        char fn[64]; std::snprintf(fn, sizeof fn, "/model-%05d-of-00003.safetensors", s + 1);
+        std::FILE* f = std::fopen((std::string(dir) + fn).c_str(), "wb");
+        uint8_t len8[8]; const uint64_t L = js[s].size();
+        for (int k = 0; k < 8; ++k) len8[k] = (uint8_t)(L >> (8 * k));
+        std::fwrite(len8, 1, 8, f); std::fwrite(js[s].data(), 1, js[s].size(), f); std::fclose(f);
+    }
+    check_plan(dir, G, true);
+    std::string cmd = std::string("rm -rf ") + dir;
+    if (std::system(cmd.c_str()) != 0) std::fprintf(stderr, "note: could not remove %s\n", dir);
+
+    // this machine's model, when it is here: the same binding from its own headers
+    const char* env = std::getenv("BALOON_MODEL_DIR");
+    const std::string real = env && *env ? env : "/tmp/model";
+    if (std::FILE* cf = std::fopen((real + "/config.json").c_str(), "rb")) { std::fclose(cf); check_plan(real, G, false); }
+    else std::printf("real-model plan: skipped (no %s/config.json)\n", real.c_str());
+}
+
 int main() {
     test_real_config();
     test_small_load();
     test_real_model();
+    test_text_binding();
     std::printf(fails ? "weight groups: %d failure(s)\n" : "weight groups: PASS (all invariants hold)\n", fails);
     return fails ? 1 : 0;
 }

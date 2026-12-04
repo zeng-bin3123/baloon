@@ -30,7 +30,7 @@
 namespace kg = baloon::kg;        // short alias used in e2e_head_main() and e2e_gdn_layer_main()
 
 // GDN sub-layer: in_proj_* + conv1d + recurrence (A_log, dt_bias) + ssm_norm + z_gate + out_proj
-// (uintegration01529aaa82b9) — exercises gdn_bf16_conv_step, gdn_bf16_gates, gdn_ssm_norm, gdn_sigmoid_gate
+// (uintegration01529aaa82b9) — exercises gdn_bf16_conv_step, gdn_gates, gdn_ssm_norm, gdn_sigmoid_gate
 static int e2e_gdn_layer_main() {
     using namespace baloon::kg;
     // Minimal geometry: H=16, lkh=1, lvh=2, S=8, dc=4
@@ -44,7 +44,8 @@ static int e2e_gdn_layer_main() {
     uint16_t *d_Wqkv=alloc16((size_t)C*H), *d_Wz=alloc16((size_t)C_z*H);
     uint16_t *d_Wa=alloc16((size_t)lvh*H), *d_Wb=alloc16((size_t)lvh*H);
     uint16_t *d_Wconv=alloc16((size_t)C*dc);
-    uint16_t *d_Alog=alloc16(lvh), *d_dtb=alloc16(lvh);
+    float *d_Alog=nullptr, *d_dtb=nullptr;  // A_log / dt_bias widened to f32 at load
+    cudaMalloc((void**)&d_Alog, lvh*4); cudaMemset(d_Alog, 0, lvh*4); cudaMalloc((void**)&d_dtb, lvh*4); cudaMemset(d_dtb, 0, lvh*4);
     uint16_t *d_Wout=alloc16((size_t)H*C_z);
     int rc = 0;
     if (bf16_gemv_fp32_mmvf(d_Wqkv, d_xn, d_qkv, C, H)        != cudaSuccess) { rc=1; }
@@ -53,7 +54,7 @@ static int e2e_gdn_layer_main() {
     if (bf16_gemv_fp32_mmvf(d_Wb,   d_xn, d_b,   lvh, H)      != cudaSuccess) { rc=1; }
     if (gdn_bf16_conv_step(d_Wconv, d_cst, d_qkv, d_qkv, C, dc) != cudaSuccess) { rc=1; }
     if (native_gdn_l2_norm(d_qkv, lkh*2, S, 1e-6f)              != cudaSuccess) { rc=1; }
-    if (gdn_bf16_gates(d_Alog, d_dtb, d_a, d_b, d_gate, d_beta, lvh) != cudaSuccess) { rc=1; }
+    if (gdn_gates(d_Alog, d_dtb, d_a, d_b, d_gate, d_beta, lvh) != cudaSuccess) { rc=1; }
     if (gdn_step(d_st, d_qkv, d_qkv+lkh*S, d_qkv+2*lkh*S, d_gate, d_beta, d_o, S, lkh, lvh) != cudaSuccess) { rc=1; }
     if (gdn_ssm_norm(d_o, d_nw, d_y, lvh, S, 1e-6f)            != cudaSuccess) { rc=1; }
     if (gdn_sigmoid_gate(d_y, d_z, (int64_t)C_z)                != cudaSuccess) { rc=1; }

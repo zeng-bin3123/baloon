@@ -61,5 +61,12 @@ private:
     uint64_t chunk_;
 };
 
+// Teacher-forced prompt feed used by the generate driver: every prompt position goes through the decode step one
+// token at a time (chunk 1), in order, as the reference generate loop does, so the e2e run needs no separate
+// multi-token prefill path. step(pos) runs the decode step on prompt token `pos`.
+inline PrefillStats feed_prompt_by_decode(uint64_t n, const std::function<void(uint64_t pos)>& step) {
+    return Prefill(1).run(n, [&](uint64_t start, uint64_t) { if (step) step(start); });
+}
+
 }  // namespace prefill_session
 }  // namespace baloon

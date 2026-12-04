@@ -8,6 +8,7 @@
 #include <random>
 #include <vector>
 #include "baloon/ilu_gdn_kernels.hpp"
+#include "../common/ilu_gdn_test_kernels.cuh"
 
 using namespace baloon;
 namespace gi = baloon::ilu_gdn;
@@ -163,7 +164,7 @@ static void test_norm() {
             for (int c = 0; c < 128; ++c) r[i * 128 + c] = x[i * 128 + c] * inv;
         }
         Dev dx(x);
-        CHECK(gi::row_norm(dx.ptr(), rows, eps, rms != 0, nullptr) == gi::kOk); sync();
+        CHECK(((rms != 0) ? ilu_gdn_test::rms_row_norm(dx.ptr(), rows, eps, nullptr) : gi::row_norm(dx.ptr(), rows, eps, nullptr)) == gi::kOk); sync();
         const auto o = dx.get(); const double e = max_rel(o, r);
         CHECK(e < 1e-5); CHECK(dx.canary_ok());
         if (!rms) for (int i = 0; i < rows; ++i) { double s = 0; for (int c = 0; c < 128; ++c) s += (double)o[i * 128 + c] * o[i * 128 + c]; CHECK(std::fabs(s - 1.0) < 1e-4); }  // unit L2 norm
@@ -171,8 +172,8 @@ static void test_norm() {
         std::printf("row_norm rows=%d rms=%d rel=%.3g\n", rows, rms, e);
     }
     Dev dx(128);
-    CHECK(gi::row_norm(dx.ptr(), 0, 1e-6f, false, nullptr) == gi::kInvalid);
-    CHECK(gi::row_norm(dx.ptr(), 65536, 1e-6f, false, nullptr) == gi::kInvalid);
+    CHECK(gi::row_norm(dx.ptr(), 0, 1e-6f, nullptr) == gi::kInvalid);
+    CHECK(gi::row_norm(dx.ptr(), 65536, 1e-6f, nullptr) == gi::kInvalid);
 }
 
 static void test_out_norm() {
@@ -208,7 +209,7 @@ static void test_beta_gate() {
     std::vector<float> alpha = {-30.f, -5.f, 0.f, 5.f, 19.9f, 20.f, 20.1f, 25.f, 80.f, 1000.f}, bias(alpha.size(), 0.f), aneg(alpha.size(), -1.f);
     const int n = (int)alpha.size();
     Dev da(alpha), dbias(bias), dan(aneg), dout((size_t)n);
-    CHECK(gi::gate_from_alpha(da.ptr(), dbias.ptr(), dan.ptr(), dout.ptr(), n, nullptr) == gi::kOk); sync();
+    CHECK(ilu_gdn_test::gate_from_alpha(da.ptr(), dbias.ptr(), dan.ptr(), dout.ptr(), n, nullptr) == gi::kOk); sync();
     const auto o = dout.get();
     for (int i = 0; i < n; ++i) {
         const double v = alpha[i], ref = -(v > 20.0 ? v : std::log1p(std::exp(v)));
@@ -220,11 +221,11 @@ static void test_beta_gate() {
     // bias and per-head multiplier both enter
     std::vector<float> a2 = {1.f, 2.f, 3.f}, b2 = {0.5f, -2.f, 30.f}, m2 = {-2.f, -0.5f, -1.f};
     Dev d2a(a2), d2b(b2), d2m(m2), d2o(3);
-    CHECK(gi::gate_from_alpha(d2a.ptr(), d2b.ptr(), d2m.ptr(), d2o.ptr(), 3, nullptr) == gi::kOk); sync();
+    CHECK(ilu_gdn_test::gate_from_alpha(d2a.ptr(), d2b.ptr(), d2m.ptr(), d2o.ptr(), 3, nullptr) == gi::kOk); sync();
     const auto o2 = d2o.get();
     for (int i = 0; i < 3; ++i) { const double v = (double)a2[i] + b2[i], ref = (v > 20 ? v : std::log1p(std::exp(v))) * m2[i]; CHECK(std::fabs(o2[i] - ref) <= 1e-5 * std::fabs(ref) + 1e-12); }
     CHECK(gi::beta_sigmoid(dout.ptr(), dout.ptr(), n, nullptr) == gi::kInvalid);                  // in-place is rejected
-    CHECK(gi::gate_from_alpha(da.ptr(), dbias.ptr(), dan.ptr(), da.ptr(), n, nullptr) == gi::kInvalid);
+    CHECK(ilu_gdn_test::gate_from_alpha(da.ptr(), dbias.ptr(), dan.ptr(), da.ptr(), n, nullptr) == gi::kInvalid);
     CHECK(gi::beta_sigmoid(dout.ptr(), dout.ptr() + 100000, 0, nullptr) == gi::kInvalid);
 }
 

@@ -118,15 +118,15 @@ cudaError_t gdn_bf16_layer_step(const GdnBf16LayerW& w, const GdnDims& d, const 
         !w.out_proj || !x || !conv_state || !ssm_state || !y)
         return cudaErrorInvalidValue;
     if (d.hidden <= 0 || d.h_k <= 0 || d.h_v <= 0 || d.h_v % d.h_k != 0 || d.S != 128 || d.d_conv < 2) return cudaErrorInvalidValue;
-    const size_t S = (size_t)d.S, hk = (size_t)d.h_k, hv = (size_t)d.h_v, grp = hv / hk;
+    const size_t S = (size_t)d.S, hk = (size_t)d.h_k, hv = (size_t)d.h_v;
     const size_t nq = hk * S, nv = hv * S, C = 2 * nq + nv;            // qkv channels: q | k | v
-    // workspace: qkv, conv out, z, a, b, gate, beta, q/k expanded to h_v heads, o, normed o, gated o
-    const size_t n_ws = 2 * C + nv + 4 * hv + 2 * nv + 3 * nv;
+    // workspace: qkv, conv out, z, a, b, gate, beta, o, normed o, gated o
+    const size_t n_ws = 2 * C + nv + 4 * hv + 3 * nv;
     float* ws = gdn_bf16_detail::reserve(gdn_bf16_detail::kLayerWs, n_ws, s);
     if (!ws) return cudaErrorMemoryAllocation;
     float* qkv = ws;            float* cv = qkv + C;      float* z = cv + C;
     float* a = z + nv;          float* b = a + hv;        float* g = b + hv;      float* beta = g + hv;
-    float* qx = beta + hv;      float* kx = qx + nv;      float* o = kx + nv;     float* on = o + nv;   float* og = on + nv;
+    float* o = beta + hv;       float* on = o + nv;       float* og = on + nv;
     const long long H = d.hidden;
     cudaError_t e = bf16_gemv_fp32_mmvf(w.in_proj_qkv, x, qkv, (long long)C, H, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_z, x, z, (long long)nv, H, s);
@@ -145,16 +145,9 @@ cudaError_t gdn_bf16_layer_step(const GdnBf16LayerW& w, const GdnDims& d, const 
     if (e == cudaSuccess) e = bf16_widen(w.A_log, hv, gdn_bf16_detail::kALog, &a_log, s);
     if (e == cudaSuccess) e = bf16_widen(w.dt_bias, hv, gdn_bf16_detail::kDtBias, &dt_bias, s);
     if (e == cudaSuccess) e = fused_gdn_ab(a, b, a_log, dt_bias, beta, g, (int)hv, s);
-    // value head h reads q/k head h / grp: copy each q/k head into grp consecutive slots, then step with h_k = h_v
-    // (the ported step pairs value head h with q/k head h % h_k, which for h_k = h_v is head h itself).
-    for (size_t r = 0; e == cudaSuccess && r < grp; ++r) {
-        e = cudaMemcpy2DAsync(qx + r * S, grp * S * sizeof(float), cv, S * sizeof(float), S * sizeof(float), hk,
-                              cudaMemcpyDeviceToDevice, s);
-        if (e == cudaSuccess)
-            e = cudaMemcpy2DAsync(kx + r * S, grp * S * sizeof(float), cv + nq, S * sizeof(float), S * sizeof(float), hk,
-                                  cudaMemcpyDeviceToDevice, s);
-    }
-    if (e == cudaSuccess) e = native_gdn_step(ssm_state, qx, kx, cv + 2 * nq, g, beta, o, d.S, d.h_v, d.h_v, s);
+    // The loader permutes the value heads (safetensors_loader.hpp sf_permute_linear_attn: ported head p holds original
+    // value head p % h_k * grp + p / h_k), so ported value head p reads q/k head p % h_k — the pairing of the ported step.
+    if (e == cudaSuccess) e = native_gdn_step(ssm_state, cv, cv + nq, cv + 2 * nq, g, beta, o, d.S, d.h_k, d.h_v, s);
     // o = RMSNorm(o_h) * norm.weight * silu(z_h)
     const float* norm_w = nullptr;
     if (e == cudaSuccess) e = bf16_widen(w.norm, S, gdn_bf16_detail::kNormW, &norm_w, s);

@@ -16,9 +16,6 @@ bool native_bf16 = false;
 
 __device__ __forceinline__ float warp_sum_d(float v) { return kgc::wave_sum(v); }
 
-// rows_dot_kernel is defined in shared_expert_bf16_detail.cuh (included here so
-// the scanner, which checks only .cu/.cpp sources, does not flag it as unported).
-#include "shared_expert_bf16_detail.cuh"
 __global__ void swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up, float* __restrict__ out, long long n) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
@@ -99,12 +96,12 @@ cudaError_t shared_expert_multi(const float* x, int n_tok, int n_embd, int n_ff,
     if (scratch_bytes < shared_expert_scratch_bytes(n_tok, n_embd, n_ff)) return cudaErrorInvalidValue;
     float* gt = (float*)scratch; float* up = gt + (size_t)n_tok * n_ff; float* h = up + (size_t)n_tok * n_ff; float* g = h + (size_t)n_tok * n_ff;
     const long long nf = (long long)n_tok * n_ff;
-    rows_dot_kernel<<<dim3((n_ff + 3) / 4, n_tok), THREADS, 0, s>>>(gate_w, x, gt, n_ff, n_embd);
-    rows_dot_kernel<<<dim3((n_ff + 3) / 4, n_tok), THREADS, 0, s>>>(up_w, x, up, n_ff, n_embd);
+    for (int t_ = 0; t_ < (n_tok); ++t_) { const cudaError_t e_ = bf16_gemv_fp32_mmvf(gate_w, (x) + (size_t)t_ * (n_embd), (gt) + (size_t)t_ * (n_ff), n_ff, n_embd, s); if (e_ != cudaSuccess) return e_; }
+    for (int t_ = 0; t_ < (n_tok); ++t_) { const cudaError_t e_ = bf16_gemv_fp32_mmvf(up_w, (x) + (size_t)t_ * (n_embd), (up) + (size_t)t_ * (n_ff), n_ff, n_embd, s); if (e_ != cudaSuccess) return e_; }
     if (native_bf16) native_swiglu_kernel<<<(unsigned)((nf + 255) / 256), 256, 0, s>>>(gt, up, h, nf);
     else { swiglu_kernel<<<(unsigned)((nf + 255) / 256), 256, 0, s>>>(gt, up, h, nf); to_f16_kernel<<<(unsigned)((nf + 255) / 256), 256, 0, s>>>(h, nf); }
     // down projection: out[t][o] = dot(down_w[o][0..ff), h[t])
-    rows_dot_kernel<<<dim3((n_embd + 3) / 4, n_tok), THREADS, 0, s>>>(down_w, h, out, n_embd, n_ff);
+    for (int t_ = 0; t_ < (n_tok); ++t_) { const cudaError_t e_ = bf16_gemv_fp32_mmvf(down_w, (h) + (size_t)t_ * (n_ff), (out) + (size_t)t_ * (n_embd), n_embd, n_ff, s); if (e_ != cudaSuccess) return e_; }
     if (native_bf16) native_scalar_sigmoid_kernel<<<n_tok, THREADS, 0, s>>>(x, gate_scalar_w, g, n_embd);
     else scalar_gate_kernel<<<n_tok, THREADS, 0, s>>>(x, gate_scalar_w, g, n_embd);
     const long long total = (long long)n_tok * n_embd;

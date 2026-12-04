@@ -105,7 +105,8 @@ cuobj tests/gpu_unit7/test_ilu_qsa.cu "$OBJ/qsa_parity.o"
 link "$OUT/qsa_parity" "$OBJ/qsa_parity.o" "$OBJ/ilu__ilu_qsa_decode.cu.o" "$OBJ/ilu__ilu_qsa_select.cu.o" \
      "$OBJ/ilu__ilu_qsa_score.cu.o" "$OBJ/ilu__ilu_qsa_append.cu.o"
 cuobj tests/gpu_unit_f16bits/test_unit7_gpu.cu "$OBJ/kv_q8_parity.o"
-link "$OUT/kv_q8_parity" "$OBJ/kv_q8_parity.o" $ILU
+# src/ilu_gdn_prep.cu launches the native_gdn kernels of src/kernels/gpu/gdn_native_pre.cu, so that object links too.
+link "$OUT/kv_q8_parity" "$OBJ/kv_q8_parity.o" $ILU "$OBJ/kg__gdn_native_pre.cu.o"
 # layer_norm + gdn scope: re-link elementwise_parity with ILU so ilu_gdn_prep.cu kernel calls resolve
 # (ilu_gdn::beta_sigmoid_kernel, gate_kernel, row_norm_kernel, out_norm_kernel, conv_silu_kernel,
 #  and ilu_gdn_warp_step.cu::step_kernel from the gdn scope)

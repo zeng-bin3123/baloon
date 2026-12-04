@@ -26,17 +26,13 @@ cudaError_t qsa_bf16_kv_proj(const uint16_t* w, const float* x, float* y,
     return bf16_gemv_fp32_mmvf(w, x, y, (long long)rows, (long long)cols, s);
 }
 
-// ---- Sentence 2: qsa_bf16_qk_norm -------------------------------------------------------------------
-// Applies per-head RMS norm in-place to x[n_heads * head_dim] using BF16 scale w_bf16[head_dim].
-// Uses qsa_bf16_qk_norm_kernel (defined in qsa_bf16_layer_detail.cuh), one block per head,
-// 256 threads; x[h,d] = x[h,d] * rsqrt(mean(x[h]^2) + eps) * bf16(w_bf16[d]).
-#include "qsa_bf16_layer_detail.cuh"
+// ---- Sentence 2: qsa_qk_norm -------------------------------------------------------------------
+// Per-head RMS norm in place with f32 weights w[head_dim]; the weight loader stores q_norm / k_norm as 1+w.
 
-cudaError_t qsa_bf16_qk_norm(float* x, const uint16_t* w_bf16, int n_heads, int head_dim,
-                               float eps, cudaStream_t s) {
-    if (!x || !w_bf16 || n_heads <= 0 || head_dim <= 0) return cudaErrorInvalidValue;
-    qsa_bf16_qk_norm_kernel<<<n_heads, 256, 0, s>>>(x, w_bf16, n_heads, head_dim, eps);
-    return cudaGetLastError();
+cudaError_t qsa_qk_norm(float* x, const float* w, int n_heads, int head_dim, float eps, cudaStream_t s) {
+    if (!x || !w || n_heads <= 0 || head_dim <= 0) return cudaErrorInvalidValue;
+    // One row per head, in place: x * rsqrt(mean(x^2) + eps) * w, pcd027bc02f's weighted_rms_norm.
+    return native_gr_rms_norm_weighted(x, w, x, n_heads, head_dim, eps, s);
 }
 
 // ---- Sentence 3: qsa_mrope_step ---------------------------------------------------------------

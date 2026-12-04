@@ -377,57 +377,6 @@ __global__ void to_f16_kernel(const float* x, uint16_t* out, int64_t n) {
     out[i] = f16_bits(x[i]);
 }
 
-// ---- BF16 shared expert down projection (shared_expert.down_proj.weight) ------------------------------------------
-// grid(hidden, T) × block(64): one 64-lane wave per (output row, token).
-__global__ void shared_expert_down_bf16_kernel(const uint16_t* __restrict__ down_proj,
-                                                const float*    __restrict__ h,
-                                                float*          __restrict__ out,
-                                                int ff, int hidden, int T) {
-    const int row = (int)blockIdx.x;
-    const int t   = (int)blockIdx.y;
-    if (row >= hidden || t >= T) return;
-    const int lane = (int)threadIdx.x;
-    const uint16_t* wr = down_proj + (size_t)row * ff;
-    const float* ht = h + (size_t)t * ff;
-    float acc = 0.f;
-    for (int c = lane; c < ff; c += 64) {
-        uint32_t u = (uint32_t)wr[c] << 16;
-        float fv; __builtin_memcpy(&fv, &u, 4);
-        acc += fv * ht[c];
-    }
-    for (int off = 32; off > 0; off >>= 1) acc += __shfl_xor(acc, off, 64);
-    if (lane == 0) out[(size_t)t * hidden + row] = acc;
-}
-
-// ---- BF16 shared expert gate+up projection (shared_expert.gate_proj + shared_expert.up_proj) ----------------------
-// grid(ff, T) × block(64): one 64-lane wave per (output row, token) for BOTH gate and up projections.
-__global__ void shared_expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_proj,
-                                              const uint16_t* __restrict__ up_proj,
-                                              const float*    __restrict__ x,
-                                              float*          __restrict__ gate_out,
-                                              float*          __restrict__ up_out,
-                                              int ff, int hidden, int T) {
-    const int row = (int)blockIdx.x;
-    const int t   = (int)blockIdx.y;
-    if (row >= ff || t >= T) return;
-    const int lane = (int)threadIdx.x;
-    const float* xt = x + (size_t)t * hidden;
-    const uint16_t* gwr = gate_proj + (size_t)row * hidden;
-    const uint16_t* uwr = up_proj   + (size_t)row * hidden;
-    float gacc = 0.f, uacc = 0.f;
-    for (int c = lane; c < hidden; c += 64) {
-        uint32_t ug = (uint32_t)gwr[c] << 16, uu = (uint32_t)uwr[c] << 16;
-        float fg, fu; __builtin_memcpy(&fg, &ug, 4); __builtin_memcpy(&fu, &uu, 4);
-        gacc += fg * xt[c];
-        uacc += fu * xt[c];
-    }
-    for (int off = 32; off > 0; off >>= 1) { gacc += __shfl_xor(gacc, off, 64); uacc += __shfl_xor(uacc, off, 64); }
-    if (lane == 0) {
-        gate_out[(size_t)t * ff + row] = gacc;
-        up_out[(size_t)t * ff + row] = uacc;
-    }
-}
-
 // ---- BF16 expert down projection (experts.down_proj) ---------------------------------------------------------------
 // grid(hidden, T) × block(64): one 64-lane wave per (output row, token); covers experts.down_proj BF16 (uint16_t*).
 __global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_proj,
@@ -643,7 +592,8 @@ int shared_expert_down_bf16(const uint16_t* down_proj, const float* h,
                              float* out, int ff, int hidden, int T) {
     if (!down_proj || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
     dim3 g((unsigned)hidden, (unsigned)T);
-    shared_expert_down_bf16_kernel<<<g, 64>>>(down_proj, h, out, ff, hidden, T);
+    // The separate shared-expert down kernel is removed (no map row); expert_down_bf16_kernel is the same [hidden,ff] product.
+    expert_down_bf16_kernel<<<g, 64>>>(down_proj, h, out, ff, hidden, T);
     return check();
 }
 
@@ -652,8 +602,12 @@ int shared_expert_gu_bf16(const uint16_t* gate_proj, const uint16_t* up_proj,
                            const float* x, float* gate_out, float* up_out,
                            int ff, int hidden, int T) {
     if (!gate_proj || !up_proj || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    // The separate shared-expert gate+up kernel is removed (no map row): gate and up are each a [ff,hidden] product, which is
+    // expert_down_bf16_kernel with its (ff, hidden) roles swapped: out[t*ff + r] = sum_c W[r*hidden + c] * x[t*hidden + c].
     dim3 g((unsigned)ff, (unsigned)T);
-    shared_expert_gu_bf16_kernel<<<g, 64>>>(gate_proj, up_proj, x, gate_out, up_out, ff, hidden, T);
+    expert_down_bf16_kernel<<<g, 64>>>(gate_proj, x, gate_out, hidden, ff, T);
+    if (int rc = check()) return rc;
+    expert_down_bf16_kernel<<<g, 64>>>(up_proj, x, up_out, hidden, ff, T);
     return check();
 }
 

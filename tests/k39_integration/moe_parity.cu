@@ -383,8 +383,8 @@ static void test_ix_moe_combine() {
     printf("moe_parity: test_ix_moe_combine done\n");
 }
 
-// S6: test_bf16_moe_step — exercises bf16_moe_gu_kernel, bf16_moe_swiglu_kernel,
-// bf16_moe_down_kernel, bf16_moe_weighted_sum_kernel from moe_bf16_layer.cu.
+// S6: test_bf16_moe_step — exercises bf16_moe_gu_kernel, the ported swiglu_kernel,
+// bf16_moe_down_kernel and the ported moe_combine_kernel (moe_bf16_layer.cu).
 // Sentence: test_bf16_moe_step verifies bf16_moe_step (gu+swiglu+down+weighted-sum) on a small
 //   synthetic BF16 expert weight block: out[j] = sum_e(w[e]*down_e(silu(gate_e(x))*up_e(x)))[j].
 static void test_bf16_moe_step() {
@@ -432,8 +432,8 @@ static void test_bf16_moe_step() {
     printf("moe_parity: test_bf16_moe_step done\n");
 }
 
-// S6: test_bf16_moe_step — exercises bf16_moe_gu_kernel / bf16_moe_swiglu_kernel /
-// bf16_moe_down_kernel / bf16_moe_weighted_sum_kernel from moe_bf16_layer.cu.
+// S6: test_bf16_moe_step — exercises bf16_moe_gu_kernel / ported swiglu_kernel /
+// bf16_moe_down_kernel / ported moe_combine_kernel (moe_bf16_layer.cu).
 // Sentence: bf16_moe_step combines gu+swiglu+down+weighted-sum into a single call that
 // dispatches the full MoE FFN for the k selected BF16 experts and returns the weighted sum.
 static void test_bf16_moe_step_b() {
@@ -528,8 +528,8 @@ int main(int argc, char** argv) {
         cudaFree(d_parts); cudaFree(d_wt); cudaFree(d_y);
         printf("moe_parity: test_ix_moe_combine_direct done\n");
     }
-    // S6: launch bf16_moe_gu_kernel / bf16_moe_swiglu_kernel / bf16_moe_down_kernel /
-    //     bf16_moe_weighted_sum_kernel from moe_bf16_layer.cu (uintegration01529aaa82b9).
+    // S6: launch bf16_moe_gu_kernel / ported swiglu_kernel / bf16_moe_down_kernel /
+    //     ported moe_combine_kernel (moe_bf16_layer.cu) (uintegration01529aaa82b9).
     test_bf16_moe_step();
     test_bf16_moe_step_b();
     printf("moe_parity: pass=%d fail=%d\n", g_pass, g_fail);

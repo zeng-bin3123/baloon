@@ -1,41 +1,8 @@
-// gdn_bf16_layer_detail.cuh — included inside namespace baloon::kg by gdn_bf16_layer.cu, and by no other source: it
-// defines kernels, whose device stubs are external symbols even when declared static (clang-16, ivcore10), so a second
-// including translation unit would make the link see them twice.
-// BF16-weight GDN kernels, and the reference kernel of unit pcd027bc02f each one ports:
-//   gdn_bf16_conv_step_kernel -> gdn_conv_kernel      causal depthwise conv1d step, linear_attn.conv1d.weight [C,1,dc]
-//                                                      read as BF16; one thread per channel
-//   gdn_ssm_norm_bf16w_kernel -> gdn_out_norm_kernel  per-head RMSNorm with linear_attn.norm.weight [S] read as BF16
-//                                                      (plain w); one 64-lane wave per head
-// Also declares the BF16 widening helper (bf16_widen, per device/stream/slot scratch) defined in gdn_bf16_layer.cu.
-
-// out[c] = sum_{i<dc-1} bf16(w[c,i]) * state[c,i] + bf16(w[c,dc-1]) * x[c]; state shifts left and takes x[c].
-// gridDim.x * blockDim.x >= C.
-__global__ void gdn_bf16_conv_step_kernel(const uint16_t* __restrict__ w, float* __restrict__ state,
-                                                 const float* __restrict__ x, float* __restrict__ out, int C, int dc) {
-    const int c = (int)blockIdx.x * (int)blockDim.x + (int)threadIdx.x;
-    if (c >= C) return;
-    float* st = state + (size_t)c * (dc - 1);
-    const uint16_t* wc = w + (size_t)c * dc;
-    float acc = 0.f;
-    for (int i = 0; i < dc - 1; ++i) acc += st[i] * kgc::bf16_to_f(wc[i]);
-    acc += x[c] * kgc::bf16_to_f(wc[dc - 1]);
-    out[c] = acc;
-    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
-    st[dc - 2] = x[c];
-}
-
-// y[h*S+s] = o[h*S+s] * rsqrt(mean_s o[h]^2 + eps) * bf16(norm_w[s]). gridDim.x = h_v, blockDim.x = 64.
-__global__ void gdn_ssm_norm_bf16w_kernel(const float* __restrict__ o, const uint16_t* __restrict__ norm_w,
-                                                 float* __restrict__ y, int S, float eps) {
-    const size_t base = (size_t)blockIdx.x * S;
-    float acc = 0.f;
-    for (int i = (int)threadIdx.x; i < S; i += kgc::kWave) {
-        const float v = o[base + i];
-        acc += v * v;
-    }
-    const float inv = rsqrtf(kgc::wave_sum(acc) / (float)S + eps);
-    for (int i = (int)threadIdx.x; i < S; i += kgc::kWave) y[base + i] = o[base + i] * inv * kgc::bf16_to_f(norm_w[i]);
-}
+// gdn_bf16_layer_detail.cuh — declarations shared by the two GDN entry-point files, gdn_bf16_layer.cu and gdn_layer.cu,
+// included inside namespace baloon::kg. It defines no kernel: every GDN entry point runs a kernel unit pcd027bc02f
+// ported (bf16_f32_mmvf_kernel, gdn_conv_kernel / conv_silu, l2_norm, gdn_ab_kernel, the GDN step, rms_norm_weighted_kernel,
+// swiglu_kernel), so any number of translation units may include it.
+// Declares the BF16 widening helper (bf16_widen, per device/stream/slot scratch) defined in gdn_bf16_layer.cu.
 
 namespace gdn_bf16_detail {
 enum Slot : int { kConvW = 0, kNormW = 1, kALog = 2, kDtBias = 3, kZeros = 4, kLayerWs = 5, kSlots };

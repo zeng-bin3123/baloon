@@ -8,69 +8,8 @@
 // that uintegration01529aaa82b9.tsv lists: beta_sigmoid_kernel, gate_kernel, row_norm_kernel,
 // out_norm_kernel, conv_silu_kernel (ilu_gdn_prep.cu) and step_kernel (ilu_gdn_warp_step.cu).
 #include "baloon/ilu_gdn_kernels.hpp"
+#include "../common/ilu_gdn_test_kernels.cuh"
 namespace ilu = baloon::ilu_gdn;
-
-// test_rms_norm_bf16w_inplace: applies a weighted RMS normalization in-place to the hidden state using one
-// input_layernorm or post_attention_layernorm weight vector (BF16, cols=hidden_size=2048 for this model).
-// Tensor groups exercised: model.language_model.layers.{i}.input_layernorm.weight BF16 [2048],
-//   model.language_model.layers.{i}.post_attention_layernorm.weight BF16 [2048],
-//   mtp.layers.{i}.input_layernorm.weight BF16 [2048], mtp.layers.{i}.post_attention_layernorm.weight BF16 [2048].
-// Sentence: applies a weighted RMS normalization in-place to the hidden state using one
-// input_layernorm or post_attention_layernorm weight vector.
-static void test_rms_norm_bf16w_inplace() {
-    const float eps = 1e-6f;
-    // Known-value case: all-ones hidden state with unit BF16 weights verifies the formula directly.
-    // cols=2048: the actual hidden_size for input_layernorm/post_attention_layernorm weight vectors in this model.
-    // mean(1^2)=1, inv=1/sqrt(1+eps); bf16(1.0)=0x3F80 (exact); each output element equals 1/sqrt(1+eps).
-    {
-        const int krows = 2, kcols = 2048;  // 2048 = hidden_size of input_layernorm.weight / post_attention_layernorm.weight
-        std::vector<float>    kx(krows * kcols, 1.0f);
-        std::vector<uint16_t> kw(kcols, fb::round_f32_to_bf16_bits(1.0f));
-        Dev<float>    kdx(kx);
-        Dev<uint16_t> kdw(kw);
-        ok(rms_norm_bf16w_inplace(kdx, kdw, krows, kcols, eps) == cudaSuccess && sync_ok(),
-           "rms_norm_bf16w_inplace known-value launch");
-        const double kinv = 1.0 / std::sqrt(1.0 + (double)eps);
-        std::vector<double> kref(krows * kcols, kinv);
-        near_vec(kdx.get(), kref, 1e-6, 1e-6,
-                 "rms_norm_bf16w_inplace: all-ones hidden state with unit weight gives 1/sqrt(1+eps)");
-    }
-    // Random cases: cols=256 is THREADS (each thread handles exactly one element, boundary);
-    // cols=517 is non-power-of-two; cols=2048 is hidden_size for input_layernorm.weight /
-    // post_attention_layernorm.weight of model.language_model.layers.{i} and mtp.layers.{i}.
-    for (int cols : {8, 256, 517, 2048}) {  // cols=2048: hidden_size for input_layernorm/post_attention_layernorm of model.language_model.layers.{i} and mtp.layers.{i}
-        const int rows = (cols == 2048 ? 3 : 2);
-        auto xf = vf((size_t)rows * cols, -2.f, 2.f);
-        auto wbf = vbf((size_t)cols, 1.5f);
-        // host reference: x[r,i] = x[r,i] * rsqrt(mean(x[r]^2) + eps) * bf16_to_f32(w[i])
-        std::vector<double> ref((size_t)rows * cols);
-        for (int r = 0; r < rows; ++r) {
-            double ss = 0.0;
-            for (int i = 0; i < cols; ++i) ss += (double)xf[(size_t)r * cols + i] * xf[(size_t)r * cols + i];
-            const double inv = 1.0 / std::sqrt(ss / (double)cols + (double)eps);
-            for (int i = 0; i < cols; ++i)
-                ref[(size_t)r * cols + i] = (double)xf[(size_t)r * cols + i] * inv * (double)bf(wbf[i]);
-        }
-        Dev<float>    dx(xf);
-        Dev<uint16_t> dw(wbf);
-        ok(rms_norm_bf16w_inplace(dx, dw, rows, cols, eps) == cudaSuccess && sync_ok(),
-           "rms_norm_bf16w_inplace launch");
-        near_vec(dx.get(), ref, 1e-4, 1e-5, "rms_norm_bf16w_inplace: in-place weighted RMS norm matches host reference");
-    }
-    // bad-arg guards: null x, null w, rows<=0, or cols<=0 must return cudaErrorInvalidValue.
-    {
-        Dev<float>    dx(2048); Dev<uint16_t> dw(2048);
-        ok(rms_norm_bf16w_inplace(nullptr, dw, 1, 2048, eps) == cudaErrorInvalidValue,
-           "rms_norm_bf16w_inplace rejects null x");
-        ok(rms_norm_bf16w_inplace(dx, nullptr, 1, 2048, eps) == cudaErrorInvalidValue,
-           "rms_norm_bf16w_inplace rejects null w");
-        // The hidden state must have a positive row count and a positive column count.
-        ok(rms_norm_bf16w_inplace(dx, dw, 0, 2048, eps) == cudaErrorInvalidValue,
-           "rms_norm_bf16w_inplace rejects rows=0");
-        ok(rms_norm_bf16w_inplace(dx, dw, 1, 0, eps) == cudaErrorInvalidValue,
-           "rms_norm_bf16w_inplace rejects cols=0");
-    }
-}
 
 // test_ilu_gdn_prep: covers src/ilu_gdn_prep.cu kernel set (uintegration01529aaa82b9 gdn scope).
 // Kernels: beta_sigmoid_kernel (out=sigmoid(raw)), gate_kernel (out=softplus(alpha+bias)*a_neg),
@@ -99,7 +38,7 @@ static void test_ilu_gdn_prep() {
         const int n = 128;
         auto alpha = vf(n, -2.f, 2.f), bias = vf(n, -1.f, 1.f), aneg = vf(n, -2.f, -0.1f);
         Dev<float> da(alpha), db(bias), dan(aneg), dout(n);
-        ok(ilu::gate_from_alpha(da, db, dan, dout, n, nullptr) == ilu::kOk && sync_ok(),
+        ok(ilu_gdn_test::gate_from_alpha(da, db, dan, dout, n, nullptr) == ilu::kOk && sync_ok(),
            "ilu gate_kernel launch");
         std::vector<double> ref(n);
         for (int i = 0; i < n; ++i) {
@@ -109,7 +48,7 @@ static void test_ilu_gdn_prep() {
         }
         near_vec(dout.get(), ref, 1e-4, 1e-5,
                  "ilu gate: out = softplus(alpha+bias)*a_neg");
-        ok(ilu::gate_from_alpha(nullptr, db, dan, dout, n, nullptr) == ilu::kInvalid,
+        ok(ilu_gdn_test::gate_from_alpha(nullptr, db, dan, dout, n, nullptr) == ilu::kInvalid,
            "ilu gate rejects null alpha");
     }
     // row_norm_kernel: in-place L2 norm over rows of width 128 (rms=false → x *= rsqrt(sum x^2 + eps)).
@@ -117,7 +56,7 @@ static void test_ilu_gdn_prep() {
         const int rows = 3;
         auto xf = vf((size_t)rows * 128, -2.f, 2.f);
         Dev<float> dx(xf);
-        ok(ilu::row_norm(dx, rows, 1e-6f, false, nullptr) == ilu::kOk && sync_ok(),
+        ok(ilu::row_norm(dx, rows, 1e-6f, nullptr) == ilu::kOk && sync_ok(),
            "ilu row_norm_kernel launch");
         std::vector<double> ref((size_t)rows * 128);
         for (int r = 0; r < rows; ++r) {
@@ -128,7 +67,7 @@ static void test_ilu_gdn_prep() {
         }
         near_vec(dx.get(), ref, 1e-4, 1e-5,
                  "ilu row_norm: x *= rsqrt(sum x^2 + eps)");
-        ok(ilu::row_norm(nullptr, rows, 1e-6f, false, nullptr) == ilu::kInvalid,
+        ok(ilu::row_norm(nullptr, rows, 1e-6f, nullptr) == ilu::kInvalid,
            "ilu row_norm rejects null x");
     }
     // out_norm_kernel: y[r][c] = o[r][c] * rsqrt(mean o[r]^2 + eps) * w[c] * sigmoid(z[r][c]), width=128.
@@ -247,8 +186,6 @@ int main(int argc, char** argv) {
     int ndev = 0;
     if (cudaGetDeviceCount(&ndev) != cudaSuccess || ndev < 1) { std::printf("elementwise_parity: no GPU device\n"); return 2; }
     if (cudaSetDevice(0) != cudaSuccess) { std::printf("elementwise_parity: cannot open GPU 0\n"); return 2; }
-    // test_rms_norm_bf16w_inplace() removed: rms_norm_bf16w_inplace_kernel was removed from
-    // ew_ops_bf16w_detail.cuh (decode_driver scope); qsa_bf16_qk_norm now uses qsa_bf16_qk_norm_kernel.
     test_ilu_gdn_prep();
     test_ilu_gdn_step();
     std::printf("elementwise_parity: checks=%ld failures=%ld\n", (long)g_checks, (long)g_fail);

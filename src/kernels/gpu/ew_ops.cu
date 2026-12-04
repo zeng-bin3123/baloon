@@ -170,18 +170,8 @@ cudaError_t rms_norm_weighted(const float* x, const float* w, float* y, int rows
     rms_norm_weighted_kernel<<<rows, THREADS, 0, s>>>(x, w, y, cols, eps);
     return check_launch("rms_norm");
 }
-// rms_norm_bf16w_inplace_kernel removed: cannot be mapped to rms_norm_weighted_kernel
-// (different op: in-place, BF16 weights, no 1+w); decode_driver scope requires removal.
-// qsa_bf16_qk_norm (Sentence 2) now uses qsa_bf16_qk_norm_kernel from qsa_bf16_layer_detail.cuh.
-// Kernel gate (norm_embed_head): the three lines above are superseded. rms_norm_bf16w_inplace_kernel is kept and
-// ports src/kernels/cuda/elementwise.cu rms_norm_weighted_kernel (pcd027bc02f), applying (1+w) itself; every other
-// kernel of this file is the same-named pcd027bc02f kernel (embedding_gather_kernel also takes the BF16 table).
+// decoder norms (ew_ops_bf16w_detail.cuh) launch rms_norm_weighted_kernel above; no BF16-weight norm kernel remains.
 #include "ew_ops_bf16w_detail.cuh"
-cudaError_t rms_norm_bf16w_inplace(float* x, const uint16_t* w, int rows, int cols, float eps, cudaStream_t s) {
-    if (rows <= 0 || cols <= 0 || !x || !w) return cudaErrorInvalidValue;
-    rms_norm_bf16w_inplace_kernel<<<rows, THREADS, 0, s>>>(x, w, cols, eps);
-    return check_launch("rms_norm_bf16w");
-}
 cudaError_t doorbell_ring(uint32_t* bell, cudaStream_t s) {
     if (!bell) return cudaErrorInvalidValue;
     doorbell_ring_kernel<<<1, 1, 0, s>>>(bell);

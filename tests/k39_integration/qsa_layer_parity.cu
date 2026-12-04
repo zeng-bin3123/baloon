@@ -88,13 +88,15 @@ static void test_qsa_bf16_qk_norm() {
             ref[h*head_dim+d] = ref[h*head_dim+d] * inv * bf16_to_f32(w[d]);
     }
     float* dx = dev_alloc<float>(n_heads * head_dim);
-    uint16_t* dw = dev_alloc<uint16_t>(head_dim);
-    dev_put(dx, x); dev_put(dw, w);
-    QSA_CK(baloon::kg::qsa_bf16_qk_norm(dx, dw, n_heads, head_dim, eps));
+    std::vector<float> wf(head_dim);
+    for (int d = 0; d < head_dim; ++d) wf[d] = bf16_to_f32(w[d]);
+    float* dw = dev_alloc<float>(head_dim);
+    dev_put(dx, x); dev_put(dw, wf);
+    QSA_CK(baloon::kg::qsa_qk_norm(dx, dw, n_heads, head_dim, eps));
     auto got = dev_get(dx, n_heads * head_dim);
     for (int i = 0; i < n_heads * head_dim; ++i)
         QSA_T(fabsf(got[i] - ref[i]) < 1e-3f);
-    QSA_T(baloon::kg::qsa_bf16_qk_norm(nullptr, dw, n_heads, head_dim, eps) == cudaErrorInvalidValue);
+    QSA_T(baloon::kg::qsa_qk_norm(nullptr, dw, n_heads, head_dim, eps) == cudaErrorInvalidValue);
     cudaFree(dx); cudaFree(dw);
     printf("qsa_layer_parity: qsa_bf16_qk_norm done\n");
 }

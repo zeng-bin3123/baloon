@@ -1,5 +1,5 @@
 // gdn_layer_parity.cu — GPU parity tests for the GDN sub-layer BF16-weight kernels
-// (uintegration01529aaa82b9): gdn_bf16_conv_step, gdn_bf16_gates, gdn_ssm_norm, gdn_sigmoid_gate.
+// (uintegration01529aaa82b9): gdn_bf16_conv_step, gdn_gates, gdn_ssm_norm, gdn_sigmoid_gate.
 // Each kernel is compared against an independent host reference.  Exit 0 on pass.
 #include "baloon/kg_kernels.hpp"
 #include "baloon/ilu_gdn_kernels.hpp"
@@ -77,7 +77,7 @@ static void test_gdn_bf16_conv_step() {
     printf("gdn_layer_parity: gdn_bf16_conv_step done\n");
 }
 
-static void test_gdn_bf16_gates() {
+static void test_gdn_gates() {
     // h_v = 4 value heads
     const int h_v = 4;
     std::vector<uint16_t> a_log(h_v), dt_b(h_v);
@@ -92,19 +92,21 @@ static void test_gdn_bf16_gates() {
         ref_gate[h] = -expf(bf16_to_f32(a_log[h])) * softplusf(a[h] + bf16_to_f32(dt_b[h]));
         ref_beta[h] = sigmoidf(b[h]);
     }
-    uint16_t* dal = dev_alloc<uint16_t>(h_v), *ddt = dev_alloc<uint16_t>(h_v);
+    std::vector<float> a_log_f(h_v), dt_b_f(h_v);  // the loader widens these BF16 groups to f32
+    for (int h = 0; h < h_v; ++h) { a_log_f[h] = bf16_to_f32(a_log[h]); dt_b_f[h] = bf16_to_f32(dt_b[h]); }
+    float* dal = dev_alloc<float>(h_v), *ddt = dev_alloc<float>(h_v);
     float* da = dev_alloc<float>(h_v), *db = dev_alloc<float>(h_v);
     float* dg = dev_alloc<float>(h_v), *dbeta = dev_alloc<float>(h_v);
-    dev_put(dal, a_log); dev_put(ddt, dt_b); dev_put(da, a); dev_put(db, b);
-    GDN_CK(baloon::kg::gdn_bf16_gates(dal, ddt, da, db, dg, dbeta, h_v));
+    dev_put(dal, a_log_f); dev_put(ddt, dt_b_f); dev_put(da, a); dev_put(db, b);
+    GDN_CK(baloon::kg::gdn_gates(dal, ddt, da, db, dg, dbeta, h_v));
     auto gg = dev_get(dg, h_v), gb = dev_get(dbeta, h_v);
     for (int h = 0; h < h_v; ++h) {
         GDN_T(fabsf(gg[h]   - ref_gate[h]) < 1e-3f);
         GDN_T(fabsf(gb[h]   - ref_beta[h]) < 1e-4f);
     }
-    GDN_T(baloon::kg::gdn_bf16_gates(nullptr, ddt, da, db, dg, dbeta, h_v) == cudaErrorInvalidValue);
+    GDN_T(baloon::kg::gdn_gates(nullptr, ddt, da, db, dg, dbeta, h_v) == cudaErrorInvalidValue);
     cudaFree(dal); cudaFree(ddt); cudaFree(da); cudaFree(db); cudaFree(dg); cudaFree(dbeta);
-    printf("gdn_layer_parity: gdn_bf16_gates done\n");
+    printf("gdn_layer_parity: gdn_gates done\n");
 }
 
 static void test_gdn_ssm_norm() {
@@ -166,15 +168,17 @@ static void test_rms_norm_bf16w_inplace() {
             ref[r * cols + i] = x[r * cols + i] * inv * bf16_to_f32(w[i]);
     }
     float* dx = dev_alloc<float>(rows * cols);
-    uint16_t* dw = dev_alloc<uint16_t>(cols);
-    dev_put(dx, x); dev_put(dw, w);
-    GDN_CK(baloon::kg::rms_norm_bf16w_inplace(dx, dw, rows, cols, eps));
+    std::vector<float> wf(cols);
+    for (int i = 0; i < cols; ++i) wf[i] = bf16_to_f32(w[i]);
+    float* dw = dev_alloc<float>(cols);
+    dev_put(dx, x); dev_put(dw, wf);
+    GDN_CK(baloon::kg::rms_norm_weighted(dx, dw, dx, rows, cols, eps));
     auto got = dev_get(dx, rows * cols);
     for (int i = 0; i < rows * cols; ++i)
         GDN_T(fabsf(got[i] - ref[i]) < 1e-3f);
     // bad-arg guards
-    GDN_T(baloon::kg::rms_norm_bf16w_inplace(nullptr, dw, rows, cols, eps) == cudaErrorInvalidValue);
-    GDN_T(baloon::kg::rms_norm_bf16w_inplace(dx, nullptr, rows, cols, eps) == cudaErrorInvalidValue);
+    GDN_T(baloon::kg::rms_norm_weighted(nullptr, dw, dx, rows, cols, eps) == cudaErrorInvalidValue);
+    GDN_T(baloon::kg::rms_norm_weighted(dx, nullptr, dx, rows, cols, eps) == cudaErrorInvalidValue);
     cudaFree(dx); cudaFree(dw);
     printf("gdn_layer_parity: rms_norm_bf16w_inplace done\n");
 }
@@ -251,7 +255,7 @@ int main(int argc, char** argv) {
     }
     GDN_CK(cudaSetDevice(0));
     test_gdn_bf16_conv_step();
-    test_gdn_bf16_gates();
+    test_gdn_gates();
     test_gdn_ssm_norm();
     test_gdn_sigmoid_gate();
     // test_rms_norm_bf16w_inplace: removed — rms_norm_bf16w_inplace_kernel removed from

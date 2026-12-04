@@ -372,7 +372,7 @@ enum : int { SF_GLOBAL = 0, SF_ALL = 1, SF_LINEAR = 2, SF_FULL = 3, SF_MTP = 4 }
 struct SfModelCfg {
     int layers=0, attn_iv=4, mtp_layers=0, hidden=0, vocab=0, experts=0;
     int moe_inter=0, sh_inter=0, q_heads=0, kv_heads=0, head_dim=0;
-    int lin_v_h=0, lin_v_dim=0, conv_k=0;
+    int lin_v_h=0, lin_v_dim=0, lin_k_h=0, lin_k_dim=0, conv_k=0;
     // config.json text_config.layer_types, one entry per layer: 1 = full_attention,
     // 0 = linear_attention. The {i} of every SF_LINEAR / SF_FULL group is taken from here.
     std::vector<char> layer_full;
@@ -460,6 +460,14 @@ static const SfTextGroup kSfTextGroups[] = {
 };
 static const int kSfTextGroupCount = (int)(sizeof(kSfTextGroups)/sizeof(kSfTextGroups[0]));
 
+// Scope: "Vision (model.visual.*) and mtp.* groups are not loaded." The table keeps the mtp rows so a
+// checkpoint's mtp tensors are still recognised (and skipped), but no slot is planned for them.
+inline bool sf_name_is_mtp(const std::string& n) { return n.compare(0, 4, "mtp.") == 0; }
+inline bool sf_group_loaded(int g) {
+    return g >= 0 && g < (int)(sizeof(kSfTextGroups)/sizeof(kSfTextGroups[0])) &&
+           kSfTextGroups[g].scope != SF_MTP && std::strncmp(kSfTextGroups[g].tmpl, "mtp.", 4) != 0;
+}
+
 inline uint64_t sf_text_group_nbytes(int g) {
     return (g>=0&&g<kSfTextGroupCount) ? kSfTextGroups[g].nbytes : 0;
 }
@@ -498,6 +506,8 @@ struct SfTextSlot {
     const SfEntry* entry  = nullptr;
     void*          dev    = nullptr;
     int            device = -1;
+    bool           f32    = false;  // small group: dev holds f32 (converted once at load), else BF16 as stored
+    uint64_t       nbytes = 0;      // bytes at dev
 };
 
 struct SfTextPlan {
@@ -506,7 +516,7 @@ struct SfTextPlan {
     std::vector<std::vector<SfTextSlot>> slots;
     uint64_t total_bytes = 0;
     int layers_of(int g) const {
-        if (g<0||g>=kSfTextGroupCount) return 0;
+        if (g<0||g>=kSfTextGroupCount||!sf_group_loaded(g)) return 0;
         switch (kSfTextGroups[g].scope) {
             case SF_GLOBAL: return 1;
             case SF_MTP:    return cfg.mtp_layers > 0 ? cfg.mtp_layers : 0;
@@ -557,6 +567,7 @@ inline bool sf_read_text_config(const char* model_dir, SfModelCfg* cfg, std::str
     cfg->q_heads=scan_int("num_attention_heads"); cfg->kv_heads=scan_int("num_key_value_heads");
     cfg->head_dim=scan_int("head_dim"); cfg->lin_v_h=scan_int("linear_num_value_heads");
     cfg->lin_v_dim=scan_int("linear_value_head_dim"); cfg->conv_k=scan_int("linear_conv_kernel_dim");
+    cfg->lin_k_h=scan_int("linear_num_key_heads"); cfg->lin_k_dim=scan_int("linear_key_head_dim");
     if (cfg->attn_iv==0) cfg->attn_iv=4;
     if (cfg->layers==0||cfg->hidden==0) { if(err)*err=path+": missing num_hidden_layers or hidden_size"; return false; }
     if (!sf_parse_layer_types(js,cfg,err)) return false;
@@ -670,6 +681,7 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
     for (const auto& kv : plan->entries) {
         const SfEntry& en=kv.second;
         if (wldr::wgroups::is_visual(kv.first)) continue;  // text-only run: model.visual.* is never loaded
+        if (sf_name_is_mtp(kv.first)) continue;            // nor is mtp.*
         for (int g=0;g<kSfTextGroupCount;++g) {
             const char* tmpl=kSfTextGroups[g].tmpl;
             const char* ph=strstr(tmpl,"{i}");
@@ -805,6 +817,16 @@ inline void* sf_text_dev_by_name(const SfTextPlan& plan, const std::string& name
     return sl?sl->dev:nullptr;
 }
 
+// Typed hand-off: a large group's device buffer is BF16 (uint16_t), a small group's is f32; the wrong type gives nullptr.
+inline const uint16_t* sf_text_bf16(const SfTextPlan& plan, const char* tmpl, int layer) {
+    const SfTextSlot* sl=sf_text_slot(plan,tmpl,layer);
+    return sl&&!sl->f32?static_cast<const uint16_t*>(sl->dev):nullptr;
+}
+inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int layer) {
+    const SfTextSlot* sl=sf_text_slot(plan,tmpl,layer);
+    return sl&&sl->f32?static_cast<const float*>(sl->dev):nullptr;
+}
+
 // One layer's routed experts as the single stacked BF16 tensor the checkpoint stores:
 // expert e's matrix starts at dev + e*rows*cols elements.
 struct SfStackedExperts {
@@ -813,7 +835,7 @@ struct SfStackedExperts {
 };
 
 // which: 0 = gate_up_proj [256,1024,2048], 1 = down_proj [256,2048,512].
-// mtp = false: model.language_model.layers.{layer}; mtp = true: mtp.layers.{layer}.
+// mtp = false: model.language_model.layers.{layer}; mtp = true asks for mtp.layers.{layer}, which is never loaded (empty result).
 inline SfStackedExperts sf_stacked_experts(const SfTextPlan& plan, int layer, bool mtp, int which) {
     static const char* const kT[2][2] = {
         { "model.language_model.layers.{i}.mlp.experts.gate_up_proj", "model.language_model.layers.{i}.mlp.experts.down_proj" },
@@ -827,6 +849,161 @@ inline SfStackedExperts sf_stacked_experts(const SfTextPlan& plan, int layer, bo
     if (!sl||sf_stacked_expert_shape(tmpl,dims)!=3) return r;
     r.dev=sl->dev; r.experts=dims[0]; r.rows=dims[1]; r.cols=dims[2];
     return r;
+}
+
+// Expert e of a stacked layer: "Expert gate_up_proj is [256,1024,2048], with rows 0-511 gate and 512-1023 up;
+// down_proj is [256,2048,512]; expert e is the contiguous slice at e*rows*cols." Element offsets into the BF16 tensor.
+struct SfExpertView {
+    uint64_t gate = 0, up = 0;  // into gate_up_proj: e*1024*2048, then + 512*2048
+    uint64_t down = 0;          // into down_proj:    e*2048*512
+    int64_t  inter = 0, hidden = 0;
+};
+inline bool sf_expert_view(int e, SfExpertView* v) {
+    int64_t gu[3], dn[3];
+    sf_stacked_expert_shape(".mlp.experts.gate_up_proj", gu);
+    sf_stacked_expert_shape(".mlp.experts.down_proj", dn);
+    if (!v || e < 0 || e >= gu[0]) return false;
+    v->inter  = gu[1] / 2; v->hidden = gu[2];
+    v->gate   = (uint64_t)e * (uint64_t)gu[1] * (uint64_t)gu[2];
+    v->up     = v->gate + (uint64_t)v->inter * (uint64_t)v->hidden;
+    v->down   = (uint64_t)e * (uint64_t)dn[1] * (uint64_t)dn[2];
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Host staging: what each text-path tensor becomes before it goes to the device.
+// ---------------------------------------------------------------------------
+
+// "Large matrices stay BF16 on the device: embed_tokens, lm_head, every *_proj, mlp.gate and the experts."
+inline bool sf_group_is_large(const char* tmpl) {
+    if (!tmpl) return false;
+    return std::strcmp(tmpl, "lm_head.weight") == 0 || std::strstr(tmpl, "embed_tokens.weight") ||
+           std::strstr(tmpl, "_proj") || std::strstr(tmpl, ".mlp.gate.weight");
+}
+// "Small groups are converted once to f32."
+inline bool sf_group_is_small(const char* tmpl) { return tmpl && !sf_group_is_large(tmpl); }
+
+// "The zero-centred RMSNorms (input_layernorm, post_attention_layernorm, model.language_model.norm, self_attn.q_norm,
+// self_attn.k_norm) are stored as 1+w" — linear_attn.norm.weight is not one of them.
+inline bool sf_group_one_plus_w(const char* tmpl) {
+    if (!tmpl) return false;
+    return std::strstr(tmpl, ".input_layernorm.weight") || std::strstr(tmpl, ".post_attention_layernorm.weight") ||
+           std::strstr(tmpl, ".self_attn.q_norm.weight") || std::strstr(tmpl, ".self_attn.k_norm.weight") ||
+           std::string(tmpl) == std::string(kSfLmShort) + "norm.weight";
+}
+
+inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
+
+// Value-head permutation of a linear-attention layer: ported head p holds original value head
+// h = (p % nk) * r + p / nk, r = nv / nk, i.e. p = h / r + nk * (h % r) (nv 32, nk 16: p = h/2 + 16*(h%2)).
+// The ported GDN step pairs value head p with q/k head p % nk; the model pairs h with h / r; both give h / r.
+inline int sf_vhead_src(int p, int nv, int nk) {
+    const int r = nv / nk;
+    return (p % nk) * r + p / nk;
+}
+inline int sf_vhead_dst(int h, int nv, int nk) {
+    const int r = nv / nk;
+    return h / r + nk * (h % r);
+}
+
+enum SfPermKind : int {
+    SF_PERM_NONE = 0, SF_PERM_QKV_V_ROWS, SF_PERM_CONV_V_CHANNELS, SF_PERM_Z_ROWS,
+    SF_PERM_HEAD_ROWS, SF_PERM_HEAD_ENTRIES, SF_PERM_OUT_COLS
+};
+// "The permutation applies to in_proj_qkv rows 4096-8191, conv1d channels 4096-8191, in_proj_z rows, in_proj_a rows,
+// in_proj_b rows, A_log, dt_bias and out_proj columns ... q/k rows 0-4095 and norm.weight are not permuted."
+inline int sf_perm_kind(const char* tmpl) {
+    if (!tmpl || !std::strstr(tmpl, ".linear_attn.")) return SF_PERM_NONE;
+    if (std::strstr(tmpl, ".in_proj_qkv.weight")) return SF_PERM_QKV_V_ROWS;
+    if (std::strstr(tmpl, ".conv1d.weight"))      return SF_PERM_CONV_V_CHANNELS;
+    if (std::strstr(tmpl, ".in_proj_z.weight"))   return SF_PERM_Z_ROWS;
+    if (std::strstr(tmpl, ".in_proj_a.weight") || std::strstr(tmpl, ".in_proj_b.weight")) return SF_PERM_HEAD_ROWS;
+    if (std::strstr(tmpl, ".A_log") || std::strstr(tmpl, ".dt_bias")) return SF_PERM_HEAD_ENTRIES;
+    if (std::strstr(tmpl, ".out_proj.weight"))    return SF_PERM_OUT_COLS;
+    return SF_PERM_NONE;  // linear_attn.norm.weight
+}
+
+// Permutes one linear-attention tensor (BF16 elements, shape as stored) from src into dst; nv/nk/vd/kd from config.json.
+// The v region of in_proj_qkv and conv1d starts after q and k: 2 * nk * kd rows / channels (4096).
+inline bool sf_permute_linear_attn(int kind, const uint16_t* src, uint16_t* dst, const std::vector<int64_t>& shape,
+                                   int nv, int nk, int vd, int kd, std::string* err) {
+    if (!src || !dst || nv <= 0 || nk <= 0 || nv % nk || vd <= 0 || kd <= 0) { if(err)*err="permute: bad arguments"; return false; }
+    uint64_t n = 1; for (int64_t d : shape) n *= (uint64_t)d;
+    std::memcpy(dst, src, (size_t)n * 2);  // every element not in a permuted block is copied as-is
+    if (kind == SF_PERM_NONE) return true;
+    const uint64_t vbase = 2ull * (uint64_t)nk * (uint64_t)kd;
+    switch (kind) {
+    case SF_PERM_QKV_V_ROWS: case SF_PERM_Z_ROWS: {  // [rows, cols], 128-row blocks per value head
+        if (shape.size() != 2) break;
+        const uint64_t cols = (uint64_t)shape[1], base = kind == SF_PERM_QKV_V_ROWS ? vbase : 0;
+        if (base + (uint64_t)nv * vd != (uint64_t)shape[0]) break;
+        for (int p = 0; p < nv; ++p) {
+            const int h = sf_vhead_src(p, nv, nk);
+            std::memcpy(dst + (base + (uint64_t)p * vd) * cols, src + (base + (uint64_t)h * vd) * cols, (size_t)(vd * cols * 2));
+        }
+        return true;
+    }
+    case SF_PERM_CONV_V_CHANNELS: {  // [channels, 1, k], 128-channel blocks of the v region
+        if (shape.size() != 3) break;
+        const uint64_t per = (uint64_t)shape[1] * (uint64_t)shape[2];
+        if (vbase + (uint64_t)nv * vd != (uint64_t)shape[0]) break;
+        for (int p = 0; p < nv; ++p) {
+            const int h = sf_vhead_src(p, nv, nk);
+            std::memcpy(dst + (vbase + (uint64_t)p * vd) * per, src + (vbase + (uint64_t)h * vd) * per, (size_t)(vd * per * 2));
+        }
+        return true;
+    }
+    case SF_PERM_HEAD_ROWS: {  // [nv, cols], one row per value head
+        if (shape.size() != 2 || shape[0] != nv) break;
+        const uint64_t cols = (uint64_t)shape[1];
+        for (int p = 0; p < nv; ++p)
+            std::memcpy(dst + (uint64_t)p * cols, src + (uint64_t)sf_vhead_src(p, nv, nk) * cols, (size_t)(cols * 2));
+        return true;
+    }
+    case SF_PERM_HEAD_ENTRIES: {  // [nv]
+        if (shape.size() != 1 || shape[0] != nv) break;
+        for (int p = 0; p < nv; ++p) dst[p] = src[sf_vhead_src(p, nv, nk)];
+        return true;
+    }
+    case SF_PERM_OUT_COLS: {  // [rows, nv*vd], 128-column blocks per value head
+        if (shape.size() != 2 || (uint64_t)shape[1] != (uint64_t)nv * vd) break;
+        const uint64_t rows = (uint64_t)shape[0], cols = (uint64_t)shape[1];
+        for (uint64_t r = 0; r < rows; ++r)
+            for (int p = 0; p < nv; ++p)
+                std::memcpy(dst + r * cols + (uint64_t)p * vd, src + r * cols + (uint64_t)sf_vhead_src(p, nv, nk) * vd, (size_t)vd * 2);
+        return true;
+    }
+    }
+    if (err) *err = "permute: shape does not fit the value-head layout";
+    return false;
+}
+
+// Stages one tensor of group g: permutes it (linear-attention groups), then converts it to f32 if the group is
+// small ("1+w" for the zero-centred norms, as-is otherwise). out holds the bytes the device receives.
+inline bool sf_stage_tensor(const SfModelCfg& cfg, int g, const uint16_t* raw, const std::vector<int64_t>& shape,
+                            std::vector<uint8_t>* out, bool* is_f32, std::string* err) {
+    if (g < 0 || g >= kSfTextGroupCount || !raw || !out || !is_f32) { if(err)*err="stage: bad arguments"; return false; }
+    const char* tmpl = kSfTextGroups[g].tmpl;
+    uint64_t n = 1; for (int64_t d : shape) n *= (uint64_t)d;
+    std::vector<uint16_t> perm;
+    const uint16_t* b = raw;
+    const int kind = sf_perm_kind(tmpl);
+    if (kind != SF_PERM_NONE) {
+        perm.resize((size_t)n);
+        // q/k region = 2 * linear_num_key_heads * linear_key_head_dim rows (channels) ahead of v
+        if (!sf_permute_linear_attn(kind, raw, perm.data(), shape, cfg.lin_v_h, cfg.lin_k_h, cfg.lin_v_dim, cfg.lin_k_dim, err)) {
+            if (err) *err = std::string(tmpl) + ": " + *err;
+            return false;
+        }
+        b = perm.data();
+    }
+    *is_f32 = sf_group_is_small(tmpl);
+    if (!*is_f32) { out->resize((size_t)n * 2); std::memcpy(out->data(), b, (size_t)n * 2); return true; }
+    const bool one_plus = sf_group_one_plus_w(tmpl);
+    out->resize((size_t)n * 4);
+    float* f = reinterpret_cast<float*>(out->data());
+    for (uint64_t k = 0; k < n; ++k) f[k] = (one_plus ? 1.0f : 0.0f) + sf_bf16_to_f32(b[k]);
+    return true;
 }
 
 // Default placement when no device_for is given: the BF16 text path is about 71 GB, more
@@ -844,8 +1021,9 @@ inline int sf_default_device(int g, int layer, int ndev, int layers) {
     return d < ndev ? d : ndev - 1;
 }
 
-// Device half: maps each shard read-only and copies every planned text-path tensor into
-// its own device allocation, BF16 unchanged, in CHUNK-sized (8 MiB) H2D copies.
+// Device half: maps each shard read-only and copies every planned text-path tensor into its own device
+// allocation in CHUNK-sized (8 MiB) H2D copies: large matrices as the BF16 on disk, linear-attention groups
+// value-head permuted, small groups as f32 (zero-centred norms as 1+w). mtp.* and model.visual.* are never loaded.
 // device_for(scope, layer, ctx) picks the device per tensor; nullptr uses current device.
 #ifdef __CUDACC__
 #ifndef BALOON_SF_CUDA_INCLUDED
@@ -892,13 +1070,22 @@ inline bool sf_load_text_weights(const char* model_dir, SfTextPlan* plan,
                 if(err)*err="cudaSetDevice "+std::to_string(dev_id); ok=false; break;
             }
             sl.device=dev_id;
-            if (cudaMalloc(&sl.dev,(size_t)en.info.nbytes)!=cudaSuccess) {
+            // stage on the host: value-head permutation, then f32 (1+w for the zero-centred norms) for small groups
+            const char* src=static_cast<const char*>(it->second.first)+en.info.data_offset;
+            const uint16_t* raw=reinterpret_cast<const uint16_t*>(src);
+            std::vector<uint8_t> staged;
+            const bool transform=sf_perm_kind(kSfTextGroups[g].tmpl)!=SF_PERM_NONE||sf_group_is_small(kSfTextGroups[g].tmpl);
+            if (transform) {
+                if (!sf_stage_tensor(plan->cfg,g,raw,en.shape,&staged,&sl.f32,err)) { ok=false; break; }
+                src=reinterpret_cast<const char*>(staged.data());
+                sl.nbytes=staged.size();
+            } else { sl.f32=false; sl.nbytes=en.info.nbytes; }  // large BF16 matrix: the bytes on disk, unchanged
+            if (cudaMalloc(&sl.dev,(size_t)sl.nbytes)!=cudaSuccess) {
                 sl.dev=nullptr;
                 if(err)*err=std::string("cudaMalloc for ")+kSfTextGroups[g].tmpl; ok=false; break;
             }
-            const char* src=static_cast<const char*>(it->second.first)+en.info.data_offset;
-            for (size_t o=0;o<(size_t)en.info.nbytes;o+=kChunk) {
-                size_t n=(size_t)en.info.nbytes-o<kChunk?(size_t)en.info.nbytes-o:kChunk;
+            for (size_t o=0;o<(size_t)sl.nbytes;o+=kChunk) {
+                size_t n=(size_t)sl.nbytes-o<kChunk?(size_t)sl.nbytes-o:kChunk;
                 if (cudaMemcpy(static_cast<char*>(sl.dev)+o,src+o,n,cudaMemcpyHostToDevice)!=cudaSuccess) {
                     if(err)*err=std::string("cudaMemcpy H2D for ")+kSfTextGroups[g].tmpl; ok=false; break;
                 }
@@ -908,42 +1095,6 @@ inline bool sf_load_text_weights(const char* model_dir, SfTextPlan* plan,
     for (auto& kv : maps) munmap(kv.second.first,kv.second.second);
     if (!ok) sf_free_text_weights(plan);
     cudaSetDevice(prev); return ok;
-}
-// Optional (+1 fold): for norm kernels that apply plain w. For every loaded (1+w) norm tensor this makes an f32
-// device copy holding 1 + w, on the tensor's device, keyed by its concrete name in table spelling
-// ("model.language_model.layers.7.input_layernorm.weight"). The BF16 originals stay loaded, so norm_embed_head and
-// attention_layer pick one convention and pass the matching buffer; not called by sf_load_text_weights.
-inline bool sf_fold_norm_weights(const SfTextPlan& plan, std::map<std::string, float*>* out, std::string* err) {
-    if (!out) return false;
-    int prev=0; cudaGetDevice(&prev);
-    bool ok=true;
-    for (int g=0;ok&&g<kSfTextGroupCount;++g) {
-        std::string probe=kSfTextGroups[g].tmpl; size_t b=probe.find("{i}");
-        if (b!=std::string::npos) probe.replace(b,3,"0");
-        int wl=-1; const int wg=wldr::wgroups::find_group(wldr::wgroups::checkpoint_spelling(probe),&wl);
-        if (wg<0||!wldr::wgroups::is_one_plus_w_norm(wldr::wgroups::kTextGroups[wg])) continue;
-        for (int l=0;ok&&l<(int)plan.slots[(size_t)g].size();++l) {
-            const SfTextSlot& sl=plan.slots[(size_t)g][(size_t)l];
-            if (!sl.entry||!sl.dev) continue;
-            const uint64_t n=sl.entry->info.nbytes/2;
-            std::vector<uint16_t> h(n); std::vector<float> f(n);
-            cudaSetDevice(sl.device);
-            if (cudaMemcpy(h.data(),sl.dev,n*2,cudaMemcpyDeviceToHost)!=cudaSuccess) { if(err)*err="fold D2H "+sl.entry->name; ok=false; break; }
-            wldr::wgroups::fold_one_plus_w(h.data(),n,f.data());
-            float* d=nullptr;
-            if (cudaMalloc(&d,n*4)!=cudaSuccess) { if(err)*err="fold cudaMalloc "+sl.entry->name; ok=false; break; }
-            if (cudaMemcpy(d,f.data(),n*4,cudaMemcpyHostToDevice)!=cudaSuccess) { cudaFree(d); if(err)*err="fold H2D "+sl.entry->name; ok=false; break; }
-            (*out)[sl.entry->name]=d;
-        }
-    }
-    cudaSetDevice(prev);
-    return ok;
-}
-
-inline void sf_free_folded_norms(std::map<std::string, float*>* folded) {
-    if (!folded) return;
-    for (auto& kv : *folded) cudaFree(kv.second);
-    folded->clear();
 }
 #endif  // __CUDACC__
 

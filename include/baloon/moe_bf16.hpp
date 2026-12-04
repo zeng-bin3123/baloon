@@ -1,5 +1,5 @@
 // moe_bf16.hpp - the BF16 MoE block of Qwen3.5-MoE (src/kernels/gpu/moe_bf16_layer.cu): one block per text layer
-// (model.language_model.layers.<i>.mlp.) and one for the MTP layer (mtp.layers.0.mlp.), same shapes for all.
+// (model.language_model.layers.<i>.mlp., i < 40), same shapes for all.
 #pragma once
 #include <cuda_runtime.h>
 #include <cstddef>
@@ -24,11 +24,11 @@ struct MoeBf16Weights {
 using MoeBf16Lookup = const uint16_t* (*)(const char* name, void* ctx);
 // bf16_moe_bind: fills w from lookup(mlp_prefix + group) for the seven groups; cudaErrorInvalidValue if any is missing.
 cudaError_t bf16_moe_bind(const char* mlp_prefix, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w);
-// bf16_moe_bind_layer: binds text layer `layer` (is_mtp == 0, "model.language_model.layers.{i}.mlp.experts.*") or
-// MTP layer `layer` (is_mtp != 0, "mtp.layers.{i}.mlp.experts.*"); cudaErrorInvalidValue if any group is missing.
-cudaError_t bf16_moe_bind_layer(int layer, int is_mtp, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w);
+// bf16_moe_bind_layer: binds text layer `layer` ("model.language_model.layers.{layer}.mlp.*");
+// cudaErrorInvalidValue if layer is outside [0, n_layers) or any group is missing.
+cudaError_t bf16_moe_bind_layer(int layer, int n_layers, MoeBf16Lookup lookup, void* ctx, MoeBf16Weights* w);
 // MoeBf16Dims: Qwen3.5-MoE uses hidden 2048, n_expert 256, top_k 8, ff 512 (moe_intermediate_size),
-// shared_ff 512 (shared_expert_intermediate_size), for the 40 text layers and the MTP layer alike.
+// shared_ff 512 (shared_expert_intermediate_size), for each of the 40 text layers.
 struct MoeBf16Dims { int hidden = 0, n_expert = 0, top_k = 0, ff = 0, shared_ff = 0; };
 size_t bf16_moe_block_scratch_bytes(const MoeBf16Dims& d);
 // bf16_moe_block: the MoE block for one token, x [hidden] f32 -> y [hidden] f32 (y may alias x).

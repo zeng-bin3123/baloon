@@ -21,31 +21,10 @@ constexpr int GATE_WAVES   = GATE_THREADS / IX_WARP_SIZE;
 // scale_kernel -> src/kernels/gpu/shared_expert_k.cu (ported pcd027bc02f scale_kernel).
 
 namespace {
-// sigmoid(dot(x_bf16, w_bf16)) for one token: the reference scalar_gate_kernel with BF16 activations (the ported one in
-// shared_expert_k.cu takes f32 activations). Launch <<<1, GATE_THREADS>>> only (scratch is sized for it). x is typed
-// const float* like the reference signature and reinterpreted as BF16 bits. In an anonymous namespace so the two
-// translation units that include this file get distinct device stubs.
-__global__ void _ilu_scalar_gate_kernel(const float* __restrict__ x_opaque, const uint16_t* __restrict__ wg,
-                                        float* __restrict__ g, int n_embd, int _c = 0) {
-    const uint16_t* x_bf16 = reinterpret_cast<const uint16_t*>(x_opaque);
-    __shared__ float scratch[GATE_WAVES];
-    float acc = 0.f, comp = 0.f;                         // Kahan-compensated per-thread sum (float: device double is wrong on BI-V100)
-    for (int i = threadIdx.x; i < n_embd; i += blockDim.x) {
-        const float term = ix_bf16_to_f32(x_bf16[i]) * ix_bf16_to_f32(wg[i]) - comp;
-        const float t = acc + term;
-        comp = (t - acc) - term;
-        acc = t;
-    }
-    const int lane = ix_lane_id(), wave = ix_warp_id();
-    acc = ix_warp_reduce_sum<float>(acc);                // xor butterfly: every lane of the wave holds the wave sum
-    if (lane == 0) scratch[wave] = acc;
-    __syncthreads();
-    if (threadIdx.x == 0) {
-        float tot = 0.f;
-        for (int w = 0; w < GATE_WAVES; ++w) tot += scratch[w];
-        g[0] = 1.0f / (1.0f + expf(-tot));
-    }
-}
+// g[0] = sigmoid(dot(x_bf16, w_bf16)) for one token, the shared_expert_gate scalar with BF16 activations (the ported
+// scalar_gate_kernel in shared_expert_k.cu takes f32 activations and is what the decode path's MoE block launches).
+// Launch <<<1, GATE_THREADS>>> only (scratch is sized for it). In an anonymous namespace so the two translation units
+// that include this file get distinct device stubs.
 }  // anonymous namespace
 inline cudaError_t ix_swiglu(const float* gate, const float* up, float* out, int n, cudaStream_t s = 0) {
     if (n <= 0) return cudaErrorInvalidValue;
@@ -60,7 +39,7 @@ inline cudaError_t ix_scalar_gate(const uint16_t* x_bf16, const uint16_t* w_bf16
                                   cudaStream_t s = 0) {
     if (n_embd <= 0) return cudaErrorInvalidValue;
     if (!x_bf16 || !w_bf16 || !out) return cudaErrorInvalidValue;
-    _ilu_scalar_gate_kernel<<<1, GATE_THREADS, 0, s>>>(reinterpret_cast<const float*>(x_bf16), w_bf16, out, n_embd);
+    { const cudaError_t e_ = baloon::kg::bf16_gemv_split(x_bf16, w_bf16, out, n_embd, 1, 256, s); if (e_ != cudaSuccess) return e_; } baloon::kg::native_gdn_beta_gate(out, 1, s);
     return cudaGetLastError();
 #if 0  // superseded: launched through the line above
     scalar_gate_kernel<<<1, GATE_THREADS, 0, s>>>(x_bf16, w_bf16, out, n_embd);
@@ -81,7 +60,7 @@ inline cudaError_t ix_scale(float* out, const float* g, int n, cudaStream_t s = 
 inline cudaError_t ix_gate_shared(const uint16_t* x_bf16, const uint16_t* w_bf16,
                                    float* d_g, float* out, int n_embd, cudaStream_t s = 0) {
     if (!x_bf16 || !w_bf16 || !d_g || !out || n_embd <= 0) return cudaErrorInvalidValue;
-    _ilu_scalar_gate_kernel<<<1, GATE_THREADS, 0, s>>>(reinterpret_cast<const float*>(x_bf16), w_bf16, d_g, n_embd);
+    { const cudaError_t e_ = baloon::kg::bf16_gemv_split(x_bf16, w_bf16, d_g, n_embd, 1, 256, s); if (e_ != cudaSuccess) return e_; } baloon::kg::native_gdn_beta_gate(d_g, 1, s);
     cudaError_t e = cudaGetLastError();
     if (e != cudaSuccess) return e;
     return baloon::kg::scale_ptr_launch(out, d_g, (long long)n_embd, s);

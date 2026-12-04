@@ -44,31 +44,18 @@ cudaError_t copy_i32_from_mapped(const int32_t* src, int32_t* dst, long long n, 
 cudaError_t embedding_gather(const float* table, long long vocab, long long n, const int32_t* tokens, long long count, float* out, cudaStream_t s = 0);
 cudaError_t gdn_gate(const float* alpha, const float* a_log, const float* dt_bias, float* g, int n, cudaStream_t s = 0);
 cudaError_t rms_norm_weighted(const float* x, const float* w, float* y, int rows, int cols, float eps, cudaStream_t s = 0);
-// rms_norm_bf16w_inplace removed: qsa_bf16_qk_norm uses qsa_bf16_qk_norm_kernel directly.
-// (superseded: rms_norm_bf16w_inplace is back as the decoder norm, declared below)
-// rms_norm_bf16w_inplace: x[r, :] = x[r, :] * rsqrt(mean(x[r]^2) + eps) * (1 + bf16(w)) for rows r < rows, in place.
-cudaError_t rms_norm_bf16w_inplace(float* x, const uint16_t* w_bf16, int rows, int cols, float eps, cudaStream_t s = 0);
-// rms_norm_bf16w: out-of-place weighted RMS norm with BF16 zero-centred weights:
-// xn[r,c] = x[r,c] * rsqrt(mean(x[r]^2)+eps) * (1+bf16(norm_w[c])); x and xn must not alias.
-// D2D-copies x into xn, then applies rms_norm_bf16w_inplace on xn in place.
-inline cudaError_t rms_norm_bf16w(const float* x, const uint16_t* norm_w, float* xn,
-                                   int rows, int cols, float eps, cudaStream_t s = 0) {
-    if (!x || !norm_w || !xn || rows <= 0 || cols <= 0) return cudaErrorInvalidValue;
-    cudaError_t e = cudaMemcpyAsync(xn, x, (size_t)rows * (size_t)cols * sizeof(float),
-                                    cudaMemcpyDeviceToDevice, s);
-    if (e != cudaSuccess) return e;
-    return rms_norm_bf16w_inplace(xn, norm_w, rows, cols, eps, s);
-}
+// rms_norm_bf16w_inplace: declaration only, no definition and no kernel. The one remaining reference is the uncalled
+// static test_rms_norm_bf16w_inplace in tests/k39_integration/gdn_layer_parity.cu (gdn's file); remove both together.
 // embedding_gather_bf16: BF16 embed_tokens table [vocab, n] -> f32 rows; the main model and the MTP layer share it.
 cudaError_t embedding_gather_bf16(const uint16_t* table, long long vocab, long long n, const int32_t* tokens, long long count, float* out, cudaStream_t s = 0);
-// decoder_rms_norm: (1+w) RMSNorm over hidden 2048, eps 1e-6 (every text and MTP norm); xn == x is in place.
-cudaError_t decoder_rms_norm(const float* x, const uint16_t* norm_w, float* xn, int rows, cudaStream_t s = 0);
+// decoder_rms_norm: RMSNorm over hidden 2048, eps 1e-6, f32 weights holding 1+w; xn must not alias x.
+cudaError_t decoder_rms_norm(const float* x, const float* norm_w, float* xn, int rows, cudaStream_t s = 0);
 // lm_head_greedy: f32 logits = lm_head_w (untied BF16 [vocab, hidden]) · h, copied to logits_host; greedy token.
 cudaError_t lm_head_greedy(const uint16_t* lm_head_w, const float* h, float* logits, float* logits_host, long long vocab,
                            long long hidden, int32_t* token, cudaStream_t s = 0);
 // decoder_pre_norm / decoder_residual_norm: h = x + mixer(norm_in(x)); out = h + moe(norm_post(h)).
-cudaError_t decoder_pre_norm(const float* x, const uint16_t* norm_w, float* xn, int rows, int cols, float eps, cudaStream_t s = 0);
-cudaError_t decoder_residual_norm(float* x, const float* sublayer_out, const uint16_t* next_norm_w, float* xn, int rows, int cols,
+cudaError_t decoder_pre_norm(const float* x, const float* norm_w, float* xn, int rows, int cols, float eps, cudaStream_t s = 0);
+cudaError_t decoder_residual_norm(float* x, const float* sublayer_out, const float* next_norm_w, float* xn, int rows, int cols,
                                   float eps, cudaStream_t s = 0);
 // doorbell word (device-visible uint32): ring = +1, publish = store, wait = spin until word >= target (<= max_spins reads); status[0] = 1/0
 cudaError_t doorbell_ring(uint32_t* bell, cudaStream_t s = 0);
@@ -102,8 +89,8 @@ cudaError_t gdn_ssm_norm_bf16w(const float* o, const uint16_t* norm_w_bf16, floa
 cudaError_t gdn_bf16_in_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
 // gdn_bf16_out_proj: projects gated GDN output back to hidden size via BF16 out_proj weight.
 cudaError_t gdn_bf16_out_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
-// gdn_bf16_gates: gate = -exp(bf16(A_log)) * softplus(a + bf16(dt_bias));  beta = sigmoid(b).
-cudaError_t gdn_bf16_gates(const uint16_t* a_log_bf16, const uint16_t* dt_bias_bf16, const float* a, const float* b, float* gate_out, float* beta_out, int h_v, cudaStream_t s = 0);
+// gdn_gates: gate = -exp(A_log) * softplus(a + dt_bias);  beta = sigmoid(b). A_log, dt_bias f32 (widened at load).
+cudaError_t gdn_gates(const float* a_log, const float* dt_bias, const float* a, const float* b, float* gate_out, float* beta_out, int h_v, cudaStream_t s = 0);
 // gdn_ssm_norm: per-head RMS norm then scale by norm_w; y[h,s] = o[h,s]/rms(o[h])*norm_w[s].
 cudaError_t gdn_ssm_norm(const float* o, const float* norm_w, float* y, int h_v, int S, float eps, cudaStream_t s = 0);
 // gdn_sigmoid_gate: in-place element-wise y[i] *= sigmoid(z[i]).
@@ -191,8 +178,8 @@ cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
 // ---- QSA sub-layer BF16-weight kernels (uintegration01529aaa82b9) -------------------------------------------------------
 // qsa_bf16_kv_proj: BF16-weight GEMV for k_proj / v_proj; w[rows,cols] BF16; x[cols] f32; y[rows] f32.
 cudaError_t qsa_bf16_kv_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
-// qsa_bf16_qk_norm: in-place per-head BF16-weight RMS norm; x[n_heads*head_dim] updated in-place.
-cudaError_t qsa_bf16_qk_norm(float* x, const uint16_t* w_bf16, int n_heads, int head_dim, float eps, cudaStream_t s = 0);
+// qsa_qk_norm: in-place per-head RMS norm with f32 weights (1+w as loaded); x[n_heads*head_dim].
+cudaError_t qsa_qk_norm(float* x, const float* w, int n_heads, int head_dim, float eps, cudaStream_t s = 0);
 // qsa_mrope_step: applies partial 3-axis mRoPE to x[n_heads*head_dim] for one decode token.
 cudaError_t qsa_mrope_step(float* x, const int* pos3, int n_heads, int head_dim, int rot, float theta, cudaStream_t s = 0);
 // qsa_kv_cache_step: appends k and v float vectors to the paged BF16 KV pool.

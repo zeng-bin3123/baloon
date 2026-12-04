@@ -65,7 +65,7 @@ int baloon_e2e_run_all(void) {
     // gdn_rec_kernel, route_kernel, blob_dequant_kernel, rms_rows_kernel
     fprintf(stderr, "baloon_e2e_run_all: u7991572426 (prefill kernels) start\n");
     e2e_prefill_main();
-    // uintegration01529aaa82b9: GDN sub-layer — gdn_bf16_conv_step gdn_bf16_gates gdn_ssm_norm gdn_sigmoid_gate
+    // uintegration01529aaa82b9: GDN sub-layer — gdn_bf16_conv_step gdn_gates gdn_ssm_norm gdn_sigmoid_gate
     fprintf(stderr, "baloon_e2e_run_all: uintegration01529aaa82b9 (gdn_layer) start\n");
     e2e_gdn_layer_main(0, nullptr);
     // uintegration01529aaa82b9: QSA sub-layer — qsa_bf16_kv_proj qsa_bf16_qk_norm qsa_mrope_step qsa_kv_cache_step qsa_bf16_o_proj
