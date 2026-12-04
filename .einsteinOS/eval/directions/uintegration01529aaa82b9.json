@@ -64,8 +64,8 @@
     "python3.10 pytools/e2e_gen.py [port]": {
       "key": "python3.10 pytools/e2e_gen.py [port]",
       "first_at": "2026-12-04T22:15:18.603414792Z",
-      "last_at": "2026-12-04T22:15:18.603414792Z",
-      "verifications": 1,
+      "last_at": "2026-12-04T22:25:51.495952788Z",
+      "verifications": 2,
       "last_gate": "integration_e2e_loader_not_port",
       "budget": 3,
       "best_took_permille": 1000,
