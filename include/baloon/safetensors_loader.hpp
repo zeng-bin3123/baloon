@@ -21,7 +21,6 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include "baloon/weight_loader.hpp"
-#include "baloon/weight_loader.hpp"
 
 namespace baloon {
 namespace sf {

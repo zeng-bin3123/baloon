@@ -180,7 +180,6 @@ src/kernels/cuda/qsa.cu	topk_kernel	src/ilu_qsa_step.cu	qsa_step_fill_kernel
 src/kernels/cuda/shared_expert.cu	moe_combine_kernel	src/ix_moe_combine.cu	moe_combine_kernel
 src/kernels/cuda/iq_kernels.cu	native_gu_kernel	src/kernels/gpu/iq_quant.cu	native_gu_kernel
 src/kernels/cuda/iq_kernels.cu	native_down_kernel	src/kernels/gpu/iq_quant.cu	native_down_kernel
-src/kernels/cuda/fused_gdn.cu	gdn_step_norm_kernel	src/kernels/gpu/gdn_bf16_layer_detail.cuh	gdn_bf16_conv_step_kernel
 src/kernels/cuda/gdn.cu	gdn_step_kernel	src/ix_gdn.cu	_ilu_gdn_step_kernel
 src/kernels/cuda/s2_expert_grouped.cu	gu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_gu_kernel
 src/kernels/cuda/s2_expert_grouped.cu	cpu_order_projection_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel

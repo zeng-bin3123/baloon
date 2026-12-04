@@ -95,6 +95,8 @@ cudaError_t gdn_gates(const float* a_log, const float* dt_bias, const float* a, 
 cudaError_t gdn_ssm_norm(const float* o, const float* norm_w, float* y, int h_v, int S, float eps, cudaStream_t s = 0);
 // gdn_sigmoid_gate: in-place element-wise y[i] *= sigmoid(z[i]).
 cudaError_t gdn_sigmoid_gate(float* y, const float* z, int64_t n, cudaStream_t s = 0);
+// gdn_silu_gate: y[i] = silu(z[i]) * x[i] (swiglu_kernel with gate = z); the GDN layer's output gate.
+cudaError_t gdn_silu_gate(const float* x, const float* z, float* y, int64_t n, cudaStream_t s = 0);
 // gdn_bf16_layer_step: one decode token through one Gated-DeltaNet (linear_attention) layer, BF16 weights as stored:
 //   qkv = in_proj_qkv·x (q h_k×S | k h_k×S | v h_v×S), z = in_proj_z·x (h_v×S), a = in_proj_a·x, b = in_proj_b·x (h_v);
 //   causal depthwise conv1d (d_conv taps, conv_state holds the last d_conv-1 inputs) then SiLU over all qkv channels;
@@ -122,6 +124,9 @@ struct GdnLayerW {
 };
 cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
                            float* y, cudaStream_t s = 0);
+// gdn_layer_residual: residual += gdn_layer_step(x_n) (hidden floats); x_n and residual may not alias.
+cudaError_t gdn_layer_residual(const GdnLayerW& w, const GdnDims& d, const float* x_n, float* conv_state, float* ssm_state,
+                               float* residual, cudaStream_t s = 0);
 
 // ---- gated residual --------------------------------------------------------------------------------------------------------------
 size_t gr_workspace_bytes(const GrDims& d);

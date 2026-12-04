@@ -532,6 +532,7 @@ int main(int argc, char** argv) {
     //     ported moe_combine_kernel (moe_bf16_layer.cu) (uintegration01529aaa82b9).
     test_bf16_moe_step();
     test_bf16_moe_step_b();
+    test_bf16_moe_block();
     printf("moe_parity: pass=%d fail=%d\n", g_pass, g_fail);
     if (g_fail) { printf("moe_parity FAILED\n"); return 1; }
     printf("moe_parity selftest: ok\n"); return 0;

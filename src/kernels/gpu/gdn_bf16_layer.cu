@@ -7,8 +7,9 @@
 //   gdn_bf16_out_proj  — linear_attn.out_proj · gated output -> bf16_f32_mmvf_kernel
 //   gdn_layer_step      — the whole linear_attention layer for one token, the single implementation, on the
 //                        loader's device layout (BF16 *_proj; f32 conv1d/A_log/dt_bias/norm, value heads permuted):
-//                        bf16_f32_mmvf_kernel, conv_silu/l2_norm (gdn_native_pre.cu), scale_kernel, gdn_ab_kernel,
-//                        step (gdn_native.cu), rms_norm_weighted_kernel and swiglu_kernel.
+//                        bf16_f32_mmvf_kernel, gdn_conv_kernel + silu_kernel, gdn_l2_kernel, scale_kernel, gdn_ab_kernel,
+//                        gdn_step_kernel, rms_norm_weighted_kernel and swiglu_kernel.
+//   gdn_layer_residual  — residual += gdn_layer_step(x_n): the sub-layer added to the residual (add_kernel)
 //   gdn_bf16_layer_step — the same layer when every group arrives BF16: widens the four small groups, runs gdn_layer_step
 // Declared in baloon/kg_kernels.hpp.
 #include "kg_common.cuh"
@@ -136,19 +137,43 @@ cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x,
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_z, x, z, (long long)nv, H, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_a, x, a, (long long)hv, H, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_b, x, b, (long long)hv, H, s);
-    // causal depthwise conv1d + SiLU: conv1d.weight [C,1,d_conv] is stored as f32 by the loader
-    if (e == cudaSuccess) e = native_gdn_conv_silu(conv_state, qkv, w.conv1d, cv, (int)C, d.d_conv, s);
-    // L2-normalise the h_k q heads and h_k k heads (rows of S), then q *= 1/sqrt(S)
-    if (e == cudaSuccess) e = native_gdn_l2_norm(cv, (int)(2 * hk), (int)S, d.eps, s);
+    // causal depthwise conv1d of width d_conv over the C = 8192 qkv channels, then SiLU. conv1d.weight [C,1,d_conv] is
+    // stored as f32 by the loader; conv_state is this layer's f32 history, d_conv-1 = 3 rows per channel ([C][3]).
+    // pcd027bc02f's gdn_conv_kernel (gdn_core.cu) then pcd027bc02f's silu_kernel (ew_ops.cu).
+    if (e == cudaSuccess) e = gdn_conv_step(conv_state, qkv, w.conv1d, cv, (int)C, d.d_conv, s);
+    if (e == cudaSuccess) e = silu_inplace(cv, (long long)C, s);
+    // L2-normalise the h_k = 16 q heads and 16 k heads (rows of S = 128): x *= 1/sqrt(sum x^2 + eps), eps 1e-6,
+    // with pcd027bc02f's gdn_l2_kernel (gdn_core.cu); then q *= 1/sqrt(S) with scale_kernel (ew_ops.cu).
+    if (e == cudaSuccess) e = gdn_l2_norm(cv, (int)(2 * hk), (int)S, d.eps, s);
     if (e == cudaSuccess) e = scale_inplace(cv, 1.0f / sqrtf((float)S), (long long)nq, s);
-    // A_log and dt_bias are stored as f32 by the loader (small groups: not 1+w, as-is)
-    if (e == cudaSuccess) e = fused_gdn_ab(a, b, w.A_log, w.dt_bias, beta, g, (int)hv, s);
-    // The loader permutes value heads: ported head p = h/2 + 16*(h%2) holds original h, pairs with q/k head p%h_k.
-    if (e == cudaSuccess) e = native_gdn_step(ssm_state, cv, cv + nq, cv + 2 * nq, g, beta, o, d.S, d.h_k, d.h_v, s);
-    // norm.weight stored as f32 (small group, as-is; not 1+w since sf_group_one_plus_w is false for norm.weight)
-    if (e == cudaSuccess) e = rms_norm_weighted(o, w.norm, on, (int)hv, (int)S, d.eps, s);
-    if (e == cudaSuccess) e = swiglu_launch(z, on, og, (long long)nv, s);
+    // beta = sigmoid(in_proj_b·x), g = -exp(A_log)·softplus(in_proj_a·x + dt_bias): gdn_layer.cu gdn_gates, which runs
+    // pcd027bc02f's gdn_ab_kernel (gdn_fused.cu). A_log and dt_bias are stored as plain f32 by the loader (not 1+w).
+    if (e == cudaSuccess) e = gdn_gates(w.A_log, w.dt_bias, a, b, g, beta, (int)hv, s);
+    // f32 state S[32][128][128] (laid out [i][h][j]): S *= exp(g); delta = (v - S^T k)*beta; S += k (x) delta; o = S^T q,
+    // with pcd027bc02f's gdn_step_kernel (gdn_core.cu), which pairs value head p with q/k head p % h_k.
+    // Head pairing — the case that holds is written in include/baloon/safetensors_loader.hpp (kSfGdnStepPairsModulo):
+    // the model pairs value head h with key head h/2, the kernel pairs p with p % 16, so the loader permutes every
+    // value-head-indexed block by pi(p) = 2*(p%16) + p/16 (ported p holds original pi(p); pi(p)/2 = p%16). The 32
+    // output heads come out in ported order, which the loader's permuted out_proj columns consume.
+    if (e == cudaSuccess) e = gdn_step(ssm_state, cv, cv + nq, cv + 2 * nq, g, beta, o, d.S, d.h_k, d.h_v, s);
+    // o = rmsnorm(o per head of 128, eps 1e-6)·norm.weight·silu(in_proj_z·x): gdn_layer.cu gdn_ssm_norm
+    // (rms_norm_weighted_kernel, rows = 32 heads) then gdn_silu_gate (swiglu_kernel, gate = z). norm.weight is plain f32 w.
+    if (e == cudaSuccess) e = gdn_ssm_norm(o, w.norm, on, (int)hv, (int)S, d.eps, s);
+    if (e == cudaSuccess) e = gdn_silu_gate(on, z, og, (int64_t)nv, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.out_proj, og, y, H, (long long)nv, s);
+    return e;
+}
+
+// residual += out_proj·o: the whole linear_attention sub-layer added to the residual stream. x_n is the layer's
+// normed input (rmsnorm(x)·(1+input_layernorm), the driver's); gdn_layer_step writes out_proj·o into a per-stream
+// scratch, then pcd027bc02f's add_kernel (ew_ops.cu, add_inplace) adds it to the residual.
+cudaError_t gdn_layer_residual(const GdnLayerW& w, const GdnDims& d, const float* x_n, float* conv_state, float* ssm_state,
+                               float* residual, cudaStream_t s) {
+    if (!residual || d.hidden <= 0) return cudaErrorInvalidValue;
+    float* y = gdn_bf16_detail::reserve(gdn_bf16_detail::kResidOut, (size_t)d.hidden, s);
+    if (!y) return cudaErrorMemoryAllocation;
+    cudaError_t e = gdn_layer_step(w, d, x_n, conv_state, ssm_state, y, s);
+    if (e == cudaSuccess) e = add_inplace(residual, y, (long long)d.hidden, s);
     return e;
 }
 

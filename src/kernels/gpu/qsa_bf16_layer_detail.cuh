@@ -106,7 +106,11 @@ inline cudaError_t dense_attend(const float* q,
                                  float* scratch, cudaStream_t s) {
     if (!q || !kpool || !vpool || !table || !ids || !n_ids_dev || !qpad || !out_pad || !scratch)
         return cudaErrorInvalidValue;
-    if (n_sel <= 0 || n_sel > cap) return cudaErrorInvalidValue;
+    if (n_sel <= 0 || n_sel > cap || page_size <= 0) return cudaErrorInvalidValue;
+    // The kernel reads cells 0..cap-1 at row (id/page_size * kNKV + h) * page_size + id%page_size of each half pool:
+    // those pages must be in the (identity) table and those rows inside the half pool.
+    const int64_t pages = ((int64_t)cap + page_size - 1) / page_size;
+    if (pages > table_len || pages * kNKV * page_size > pool_half_rows) return cudaErrorInvalidValue;
     // Zero-pad q into kNKV * kAttnG heads: heads [kv*kAttnG .. kv*kAttnG+kG) = q[kv*kG .. (kv+1)*kG).
     BALOON_QL_TRY(cudaMemsetAsync(qpad, 0, (size_t)kNKV * kAttnG * kHeadDim * sizeof(float), s));
     for (int kv = 0; kv < kNKV; ++kv)

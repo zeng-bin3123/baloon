@@ -8,7 +8,8 @@
 #include <random>
 #include <vector>
 #include "baloon/ilu_gdn_kernels.hpp"
-#include "baloon/kg_kernels.hpp"  // kept ported kernels: gdn_ab_kernel (fused_gdn_ab), rms_norm_weighted_kernel
+#include "baloon/kg_kernels.hpp"  // kept ported kernels: gdn_ab_kernel (fused_gdn_ab), rms_norm_weighted_kernel,
+                                  // gdn_step_kernel, gdn_conv_kernel + silu_kernel, gdn_l2_kernel (the model path)
 
 using namespace baloon;
 namespace gi = baloon::ilu_gdn;
@@ -234,6 +235,96 @@ static void test_beta_gate() {
     CHECK(gi::beta_sigmoid(dout.ptr(), dout.ptr() + 100000, 0, nullptr) == gi::kInvalid);
 }
 
+// ---- the kernels the model's linear_attention path runs (gdn_bf16_layer.cu gdn_layer_step) ---------------------------------
+// gdn_step_kernel (kg::gdn_step) at this model's heads: the model pairs value head h with key head h/2 (16 key, 32 value);
+// the kernel pairs p with p % 16, so inputs are given in the loader's order (ported p holds model head pi(p) =
+// 2*(p%16) + p/16). Each ported output head must equal the double reference of model head pi(p).
+static void test_model_step() {
+    const int S = 128, hk = 16, hv = 32;
+    auto pi = [&](int p) { return (hv / hk) * (p % hk) + p / hk; };
+    auto q = randv((size_t)hk * S, 0.09f), k = randv((size_t)hk * S, 0.09f), v = randv((size_t)hv * S);
+    std::vector<float> g(hv), b(hv);
+    for (int h = 0; h < hv; ++h) { g[h] = -0.05f - 0.03f * (float)h; b[h] = 0.2f + 0.02f * (float)h; }
+    auto st = randv((size_t)S * hv * S, 0.1f);          // state [i][h][j], model order
+    std::vector<float> vp(v.size()), gp(hv), bp(hv), stp(st.size());
+    for (int p = 0; p < hv; ++p) {
+        const int o = pi(p); gp[p] = g[o]; bp[p] = b[o];
+        for (int j = 0; j < S; ++j) vp[(size_t)p * S + j] = v[(size_t)o * S + j];
+        for (int i = 0; i < S; ++i) for (int j = 0; j < S; ++j)
+            stp[((size_t)i * hv + p) * S + j] = st[((size_t)i * hv + o) * S + j];
+    }
+    // double reference in model order: S *= exp(g); delta = (v - S^T k)*beta; S += k (x) delta; o = S^T q
+    std::vector<double> ro((size_t)hv * S), rs(st.begin(), st.end());
+    for (int h = 0; h < hv; ++h) {
+        const int kh = h / (hv / hk); const double dec = std::exp((double)g[h]);
+        for (int j = 0; j < S; ++j) {
+            double sk = 0;
+            for (int i = 0; i < S; ++i) { double& x = rs[((size_t)i * hv + h) * S + j]; x *= dec; sk += x * k[(size_t)kh * S + i]; }
+            const double d = ((double)v[(size_t)h * S + j] - sk) * b[h];
+            double o = 0;
+            for (int i = 0; i < S; ++i) { double& x = rs[((size_t)i * hv + h) * S + j]; x += k[(size_t)kh * S + i] * d; o += x * q[(size_t)kh * S + i]; }
+            ro[(size_t)h * S + j] = o;
+        }
+    }
+    Dev ds(stp), dq(q), dk(k), dv(vp), dg(gp), db(bp), dout((size_t)hv * S);
+    CHECK(kg::gdn_step(ds.ptr(), dq.ptr(), dk.ptr(), dv.ptr(), dg.ptr(), db.ptr(), dout.ptr(), S, hk, hv, nullptr) == cudaSuccess); sync();
+    const auto go = dout.get(), gs = ds.get();
+    std::vector<double> rop((size_t)hv * S), rsp(rs.size());
+    for (int p = 0; p < hv; ++p) {
+        const int o = pi(p);
+        for (int j = 0; j < S; ++j) rop[(size_t)p * S + j] = ro[(size_t)o * S + j];
+        for (int i = 0; i < S; ++i) for (int j = 0; j < S; ++j) rsp[((size_t)i * hv + p) * S + j] = rs[((size_t)i * hv + o) * S + j];
+    }
+    CHECK(max_rel(go, rop) < 1e-4); CHECK(max_rel(gs, rsp) < 1e-4);
+    CHECK(ds.canary_ok() && dout.canary_ok());
+}
+
+// gdn_conv_kernel (kg::gdn_conv_step) + silu_kernel (kg::silu_inplace) over this model's 8192 qkv channels, width 4,
+// f32 history of 3 rows: against a double reference, and bit for bit against ilu_gdn::conv_silu (same float sequence).
+static void test_model_conv() {
+    const int C = 8192, dc = 4;
+    auto w = randv((size_t)C * dc, 0.5f);
+    Dev dw(w), dh1(std::vector<float>((size_t)C * (dc - 1), 0.f)), dh2(std::vector<float>((size_t)C * (dc - 1), 0.f));
+    Dev o1((size_t)C), o2((size_t)C);
+    std::vector<double> hist((size_t)C * (dc - 1), 0.0);
+    double worst = 0; bool same = true;
+    for (int t = 0; t < 5; ++t) {
+        auto x = randv((size_t)C);
+        Dev dx(x);
+        CHECK(kg::gdn_conv_step(dh1.ptr(), dx.ptr(), dw.ptr(), o1.ptr(), C, dc, nullptr) == cudaSuccess);
+        CHECK(kg::silu_inplace(o1.ptr(), (long long)C, nullptr) == cudaSuccess);
+        CHECK(gi::conv_silu(dh2.ptr(), dx.ptr(), dw.ptr(), o2.ptr(), C, nullptr) == gi::kOk); sync();
+        std::vector<double> r((size_t)C);
+        for (int c = 0; c < C; ++c) {
+            double* h = &hist[(size_t)c * (dc - 1)];
+            double a = (double)x[c] * w[(size_t)c * dc + dc - 1];
+            for (int i = 0; i < dc - 1; ++i) a += h[i] * w[(size_t)c * dc + i];
+            r[c] = a / (1.0 + std::exp(-a));
+            h[0] = h[1]; h[1] = h[2]; h[2] = x[c];
+        }
+        worst = std::fmax(worst, max_rel(o1.get(), r));
+        same = same && bitwise_equal(o1.get(), o2.get()) && bitwise_equal(dh1.get(), dh2.get());
+    }
+    CHECK(worst < 1e-5); CHECK(same);
+    CHECK(dh1.canary_ok() && o1.canary_ok());
+}
+
+// gdn_l2_kernel (kg::gdn_l2_norm) on the 16 q + 16 k heads of 128, eps 1e-6: x / sqrt(sum x^2 + eps), unit L2 norm.
+static void test_model_l2() {
+    const int rows = 32, S = 128; const float eps = 1e-6f;
+    auto x = randv((size_t)rows * S, 3.f);
+    std::vector<double> r(x.size());
+    for (int i = 0; i < rows; ++i) {
+        double ss = 0; for (int c = 0; c < S; ++c) ss += (double)x[(size_t)i * S + c] * x[(size_t)i * S + c];
+        for (int c = 0; c < S; ++c) r[(size_t)i * S + c] = x[(size_t)i * S + c] / std::sqrt(ss + eps);
+    }
+    Dev dx(x);
+    CHECK(kg::gdn_l2_norm(dx.ptr(), rows, S, eps, nullptr) == cudaSuccess); sync();
+    const auto o = dx.get();
+    CHECK(max_rel(o, r) < 1e-5); CHECK(dx.canary_ok());
+    for (int i = 0; i < rows; ++i) { double s = 0; for (int c = 0; c < S; ++c) s += (double)o[(size_t)i * S + c] * o[(size_t)i * S + c]; CHECK(std::fabs(s - 1.0) < 1e-4); }
+}
+
 int main() {
     int ndev = 0;
     CUOK(cudaGetDeviceCount(&ndev));
@@ -245,6 +336,7 @@ int main() {
         std::printf("== device %d: %s (warpSize=%d)\n", d, p.name, p.warpSize);
         test_step(16, 48, 1.f); test_step(48, 48, 1.f); test_step(8, 32, 0.088388347648f); test_step(1, 3, 1.f);
         test_step_rejections(); test_conv(); test_norm(); test_out_norm(); test_beta_gate();
+        test_model_step(); test_model_conv(); test_model_l2();   // the kernels gdn_layer_step runs
     }
     std::printf("checks=%ld failures=%ld\n", g_checks, g_fail);
     std::printf(g_fail ? "UNIT-6 GPU TESTS FAILED\n" : "UNIT-6 GPU TESTS PASSED\n");
