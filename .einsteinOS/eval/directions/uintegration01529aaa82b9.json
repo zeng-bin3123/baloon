@@ -61,6 +61,18 @@
       "best_tokens": 0,
       "closed_at": "0001-01-01T00:00:00Z"
     },
+    "python3.10 pytools/e2e_gen.py [port]": {
+      "key": "python3.10 pytools/e2e_gen.py [port]",
+      "first_at": "2026-12-04T22:15:18.603414792Z",
+      "last_at": "2026-12-04T22:15:18.603414792Z",
+      "verifications": 1,
+      "last_gate": "integration_e2e_loader_not_port",
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 5,
+      "best_tokens": 0,
+      "closed_at": "0001-01-01T00:00:00Z"
+    },
     "python3.10 pytools/e2e_infer.py [other] + python3.10 pytools/e2e_weights.py [port]": {
       "key": "python3.10 pytools/e2e_infer.py [other] + python3.10 pytools/e2e_weights.py [port]",
       "first_at": "2026-11-22T14:44:32.684144125Z",
