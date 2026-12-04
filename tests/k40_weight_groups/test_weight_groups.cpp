@@ -217,6 +217,13 @@ static void test_real_model() {
         closedir(dh);
     }
     CHECK(shards > 0);
+    // The checkpoint headers write "model.language_model.*"; convert to canonical "model.language_model.*"
+    // so the lookup against spec names (which use canonical) succeeds.
+    {
+        std::map<std::string, SfEntry> canon;
+        for (auto& kv : model) canon[baloon::sf::sf_canonical_name(kv.first)] = std::move(kv.second);
+        model = std::move(canon);
+    }
     size_t matched = 0;
     for (const auto& g : weight_group_specs(d))
         for (int64_t i : group_layers(g, d)) {
@@ -244,7 +251,7 @@ static void test_real_model() {
 // The shapes of /tmp/model as measured (config.json + the headers of its 26 safetensors files, 1045 BF16 tensors).
 struct MeasuredGroup { const char* name; int scope; std::vector<int64_t> shape; };  // scope: 0 global 1 all 2 linear 3 full 4 mtp 5 visual
 static std::vector<MeasuredGroup> measured_groups() {
-    const char* L = "model.language_model.layers.{i}.";  // the prefix the measured headers write
+    const char* L = "model.language_model.layers.{i}.";  // canonical prefix; checkpoint writes model.language_model.*
     auto t = [&](const char* s) { return std::string(L) + s; };
     static std::vector<std::string> keep;  // owns the composed names
     std::vector<MeasuredGroup> g;

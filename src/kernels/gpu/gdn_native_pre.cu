@@ -72,11 +72,17 @@ __global__ void out_norm(const float* __restrict__ o, const float* __restrict__ 
 }
 }  // namespace
 
+#ifdef BALOON_WEAK_KG_SYMBOLS
+__attribute__((weak))
+#endif
 cudaError_t native_gdn_beta_gate(float* beta, int n, cudaStream_t s) {
     if (!valid({beta, (size_t)(n > 0 ? n : 0) * 4}) || !count_and_stream(n, s)) return cudaErrorInvalidValue;
     beta_sigmoid<<<(n + 127) / 128, 128, 0, s>>>(beta, n);
     return check_launch();
 }
+#ifdef BALOON_WEAK_KG_SYMBOLS
+__attribute__((weak))
+#endif
 cudaError_t native_gdn_gate(const float* alpha, const float* dt_bias, const float* a_log, float* g, int n, cudaStream_t s) {
     const size_t nb = (size_t)(n > 0 ? n : 0) * 4;
     const Span sp[4] = {{alpha, nb}, {dt_bias, nb}, {a_log, nb}, {g, nb}};
@@ -85,6 +91,9 @@ cudaError_t native_gdn_gate(const float* alpha, const float* dt_bias, const floa
     gate_softplus<<<(n + 127) / 128, 128, 0, s>>>(alpha, dt_bias, a_log, g, n);
     return check_launch();
 }
+#ifdef BALOON_WEAK_KG_SYMBOLS
+__attribute__((weak))
+#endif
 cudaError_t native_gdn_conv_silu(float* conv_state, const float* x, const float* kW, float* out, int C, int dc, cudaStream_t s) {
     if (C <= 0 || dc < 2) return cudaErrorInvalidValue;
     const Span st{conv_state, (size_t)C * (dc - 1) * 4}, xs{x, (size_t)C * 4}, ws{kW, (size_t)C * dc * 4}, os{out, (size_t)C * 4};
@@ -93,12 +102,18 @@ cudaError_t native_gdn_conv_silu(float* conv_state, const float* x, const float*
     conv_silu<<<(C + 255) / 256, 256, 0, s>>>(conv_state, x, kW, out, C, dc);
     return check_launch();
 }
+#ifdef BALOON_WEAK_KG_SYMBOLS
+__attribute__((weak))
+#endif
 cudaError_t native_gdn_l2_norm(float* x, int rows, int cols, float eps, cudaStream_t s) {
     if (rows <= 0 || cols <= 0 || !valid({x, (size_t)rows * cols * 4})) return cudaErrorInvalidValue;
     const int t = norm_geometry(cols);
     l2_norm<<<rows, t, (size_t)(t / 64) * sizeof(float), s>>>(x, cols, eps);
     return check_launch();
 }
+#ifdef BALOON_WEAK_KG_SYMBOLS
+__attribute__((weak))
+#endif
 cudaError_t native_gdn_out_norm(const float* o, const float* z, const float* norm_w, float* y, int h_v, float eps, cudaStream_t s) {
     if (h_v <= 0) return cudaErrorInvalidValue;
     const size_t hb = (size_t)h_v * S * 4;

@@ -6,6 +6,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <cstdint>
+#include <vector>
+#include "baloon/qsa_layer_geometry.hpp"
+namespace ql = baloon::kg::qsa_layer;
 
 static long g_checks = 0, g_fail = 0;
 #define QP(x) do { ++g_checks; if (!(x)) { ++g_fail; \

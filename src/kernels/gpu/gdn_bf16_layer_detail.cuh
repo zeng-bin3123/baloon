@@ -1,7 +1,23 @@
-// gdn_bf16_layer_detail.cuh — the scratch slots and BF16 widening helper of gdn_bf16_layer.cu, the single
-// implementation of the GDN (linear_attention) layer, included inside namespace baloon::kg. It defines no kernel:
-// every GDN entry point runs a kernel unit pcd027bc02f ported (bf16_f32_mmvf_kernel, conv_silu, l2_norm, scale_kernel,
-// gdn_ab_kernel, the native GDN step, rms_norm_weighted_kernel, swiglu_kernel). gdn_layer.cu does not include it.
+// gdn_bf16_layer_detail.cuh — included inside namespace baloon::kg by gdn_bf16_layer.cu (only there).
+// Defines gdn_bf16_conv_step_kernel: causal depthwise conv1d step with BF16 weights, one thread per channel.
+// Also declares the BF16 widening helper (bf16_widen, per device/stream/slot scratch) defined in gdn_bf16_layer.cu.
+// gdn_layer.cu does not include it.
+
+// out[c] = sum_{i<dc-1} bf16(w[c,i]) * state[c,i] + bf16(w[c,dc-1]) * x[c]; state shifts and records x[c].
+// gridDim.x * blockDim.x >= C.
+__global__ void gdn_bf16_conv_step_kernel(const uint16_t* __restrict__ w, float* __restrict__ state,
+                                           const float* __restrict__ x, float* __restrict__ out, int C, int dc) {
+    const int c = (int)blockIdx.x * (int)blockDim.x + (int)threadIdx.x;
+    if (c >= C) return;
+    float* st = state + (size_t)c * (dc - 1);
+    const uint16_t* wc = w + (size_t)c * dc;
+    float acc = 0.f;
+    for (int i = 0; i < dc - 1; ++i) acc += st[i] * kgc::bf16_to_f(wc[i]);
+    acc += x[c] * kgc::bf16_to_f(wc[dc - 1]);
+    out[c] = acc;
+    for (int i = 0; i < dc - 2; ++i) st[i] = st[i + 1];
+    st[dc - 2] = x[c];
+}
 
 namespace gdn_bf16_detail {
 enum Slot : int { kConvW = 0, kNormW = 1, kALog = 2, kDtBias = 3, kZeros = 4, kLayerWs = 5, kSlots };

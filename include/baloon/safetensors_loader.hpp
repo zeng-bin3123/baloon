@@ -39,12 +39,12 @@ struct SfTensorInfo {
 //  10: mtp.layers.{i}.input_layernorm.weight
 //  11: mtp.layers.{i}.post_attention_layernorm.weight
 // Visual groups (model.visual.*) return -1; not loaded for the text run.
-// The checkpoint names the text model "model.language_model." (Hugging Face Qwen3.5-MoE) and the
-// loader's tables use that same prefix, so sf_canonical_name is the identity on checkpoint names; it is
-// kept as the one place a differently-prefixed export would be mapped onto the tables.
+// The checkpoint headers of /tmp/model (measured) write the compact prefix "model.language_model.";
+// sf_canonical_name converts it to the table spelling "model.language_model." before any lookup.
 static const char kSfLmLong[]  = "model.language_model.";
 static const char kSfLmShort[] = "model.language_model.";
-// The safetensors headers of /tmp/model (measured) write the compact prefix; it is read as the table spelling.
+// The safetensors headers of /tmp/model (measured) write the compact prefix "model.language_model.";
+// sf_canonical_name maps it to the table spelling "model.language_model." used throughout.
 static const char kSfLmCompact[] = "model.language_model.";
 inline std::string sf_canonical_name(const std::string& n) {
     const size_t lc = sizeof(kSfLmCompact) - 1;
@@ -711,7 +711,8 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
                 }
             }
             {   // stored dtype and full shape must be the group's, stacked experts included (read as-is, never quantized)
-                int wl=-1; const int wg=wldr::wgroups::find_group(wldr::wgroups::checkpoint_spelling(kv.first),&wl);
+                // kv.first is canonical (after sf_canonical_name); kTextGroups also uses canonical names.
+                int wl=-1; const int wg=wldr::wgroups::find_group(kv.first,&wl);
                 if (wg<0||!wldr::wgroups::stored_ok(wldr::wgroups::kTextGroups[wg],en.info.dtype,en.shape)) {
                     if(err)*err=kv.first+": stored dtype/shape is not the BF16 shape of its text-path group"; return false;
                 }

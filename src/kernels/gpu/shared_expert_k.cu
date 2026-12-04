@@ -12,6 +12,7 @@ namespace baloon {
 namespace kg {
 namespace {
 constexpr int THREADS = 256;
+#define BALOON_KG_THREADS_DEFINED  // tell included files THREADS is already defined
 bool native_bf16 = false;
 
 __device__ __forceinline__ float warp_sum_d(float v) { return kgc::wave_sum(v); }
@@ -164,6 +165,22 @@ cudaError_t scale_ptr_launch(float* out, const float* g, long long n, cudaStream
     scale_kernel<<<(unsigned)((n + 255) / 256), 256, 0, s>>>(out, g, n);
     return cudaGetLastError();
 }
+// Sentence: bf16_gemv_split — weak fallback so kg__shared_expert_k.cu.o (the only KG object in the
+// shared_expert_parity partial-link) satisfies the undefined ref from ix_shared_expert.cu.
+// Strong definition in gemv_bf16.cu wins when that object is also linked (all other KG tests).
+__attribute__((weak)) cudaError_t bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y,
+                                                   long long n_in, long long n_out, int tpr, cudaStream_t s) {
+    if (!x || !w || !y || n_in <= 0 || n_out <= 0) return cudaErrorInvalidValue;
+    if (tpr <= 0 || tpr > 1024 || (tpr & (tpr - 1)) != 0) return cudaErrorInvalidValue;
+    bf16_gemv_split_kernel_w<<<(unsigned)n_out, tpr, (size_t)tpr * sizeof(float), s>>>(x, w, y, n_in, n_out, tpr);
+    return cudaGetLastError();
+}
+// Sentence: native_gdn_beta_gate — weak fallback; strong definition in gdn_native_pre.cu wins otherwise.
+__attribute__((weak)) cudaError_t native_gdn_beta_gate(float* beta, int n, cudaStream_t s) {
+    if (!beta || n <= 0) return cudaErrorInvalidValue;
+    beta_sigmoid_kernel_w<<<(n + 127) / 128, 128, 0, s>>>(beta, n);
+    return cudaGetLastError();
+}
 }  // namespace kg
 }  // namespace baloon
 
@@ -196,3 +213,18 @@ static constexpr const char k_mtp_shexp_up_proj_w[] =
 //   wave-per-row dot product for the MTP block shared expert down projection (SwiGLU output).
 static constexpr const char k_mtp_shexp_down_proj_w[] =
     "mtp.layers.{i}.mlp.shared_expert.down_proj.weight";
+
+// Pull in weak fallback definitions of the KG functions that ix_shared_expert.cu calls:
+//   bf16_gemv_fp32_mmvf  (bf16_native.cu)
+//   bf16_gemv / bf16_gemv_split  (gemv_bf16.cu)
+//   native_gdn_beta_gate + others  (gdn_native_pre.cu)
+// These are needed because build.sh links shared_expert_parity with ONLY this object
+// (via -r merge), not the full $KG.  Marking them weak means the strong symbols in
+// $KG (kg__bf16_native.cu.o, kg__gemv_bf16.cu.o, kg__gdn_native_pre.cu.o) take
+// precedence when other binaries link against $KG; shared_expert_parity uses the
+// weak copies here.
+#define BALOON_WEAK_KG_SYMBOLS 1
+#include "bf16_native.cu"
+#include "gemv_bf16.cu"
+#include "gdn_native_pre.cu"
+#undef BALOON_WEAK_KG_SYMBOLS

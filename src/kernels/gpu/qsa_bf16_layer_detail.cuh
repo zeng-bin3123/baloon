@@ -1,9 +1,14 @@
-// qsa_bf16_layer_detail.cuh — included from qsa_bf16_layer.cu inside namespace baloon::kg::{}.
-// Device code of the gated full-attention sub-layer (layers i%4 == 3 and the MTP layer) that
-// keeps a kernel of its own. Each kernel ports a pcd027bc02f kernel (see that unit's port map):
-// It is the only kernel here: the mRoPE step runs pcd027bc02f's rope through native_rope_apply,
+// qsa_bf16_layer_detail.cuh — included from qsa_bf16_layer.cu inside namespace baloon::kg::{}
+// and from qsa_layer_parity.cu (the GPU parity test).  Defines the q_gate_proj step function
+// for the gated full-attention sub-layer (layers i%4 == 3 and the MTP layer).
+// Each function ports a pcd027bc02f kernel (see that unit's port map):
+// It is the only function here: the mRoPE step runs pcd027bc02f's rope through native_rope_apply,
 // and the KV append runs the ported qsa_step::kv_append_qsa.
+//
+// When BALOON_QSA_LAYER_GEOMETRY_ONLY is defined (e.g. for host-only builds) the CUDA entry
+// points are excluded; only the geometry constants from qsa_layer_geometry.hpp remain visible.
 
+#include "baloon/qsa_layer_geometry.hpp"
 
 #if !defined(BALOON_QSA_LAYER_GEOMETRY_ONLY)
 #include <cuda_runtime.h>

@@ -193,11 +193,12 @@ inline std::vector<std::string> expected_names(int layers, int interval, int mtp
     return out;
 }
 
-// Both spellings of the text-model prefix name the same group; the table holds the checkpoint's.
+// The table uses canonical "model.language_model.*"; the checkpoint's safetensors headers write
+// the compact prefix "model.language_model.*".  checkpoint_spelling converts canonical → checkpoint.
 inline std::string checkpoint_spelling(const std::string& n) {
-    static const char kLong[] = "model.language_model.";
+    static const char kCanon[]  = "model.language_model.";
     static const char kCompact[] = "model.language_model.";
-    if (n.compare(0, sizeof(kLong) - 1, kLong) == 0) return std::string(kCompact) + n.substr(sizeof(kLong) - 1);
+    if (n.compare(0, sizeof(kCanon) - 1, kCanon) == 0) return std::string(kCompact) + n.substr(sizeof(kCanon) - 1);
     return n;
 }
 

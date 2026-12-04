@@ -43,10 +43,10 @@ hostexe concurrent_main src/rt/concurrent_main.cpp || true
 hostexe load_main src/rt/load_main.cpp || true
 hostexe overlap_main src/rt/overlap_main.cpp || true
 hostexe vision_tool src/tools/vision_tool.cpp || true
-hostexe qsa_sublayer_parity $T/qsa_sublayer_parity.cpp
+hostexe qsa_sublayer_parity -include baloon/qsa_sublayer_shim.hpp $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
 hostexe vit_parity $T/vit_parity.cpp
-hostexe qsa_sublayer_parity $T/qsa_sublayer_parity.cpp
+hostexe qsa_sublayer_parity -include baloon/qsa_sublayer_shim.hpp $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
 hostexe weight_groups_test tests/k40_weight_groups/test_weight_groups.cpp src/core/weights.cpp
 hostexe vit_parity $T/vit_parity.cpp
@@ -121,7 +121,7 @@ link "$OUT/qsa_layer_parity" "$OBJ/qsa_layer_parity.o" $KG $ILU
 
 # ---- shared expert (the test includes its kernel source) ------------------------------------------------------------------------
 cuobj tests/test_shared_expert.cu "$OBJ/shared_expert_parity.o"
-"$CLANG" -r "$OBJ/shared_expert_parity.o" "$OBJ/kg__shared_expert_k.cu.o" -o "$OBJ/shared_expert_parity_kg.o" && mv "$OBJ/shared_expert_parity_kg.o" "$OBJ/shared_expert_parity.o"  # ix_se launchers call baloon::kg::swiglu_launch / scale_ptr_launch
+"$CLANG" -r "$OBJ/shared_expert_parity.o" "$OBJ/kg__shared_expert_k.cu.o" -o "$OBJ/shared_expert_parity_kg.o" && mv "$OBJ/shared_expert_parity_kg.o" "$OBJ/shared_expert_parity.o"  # shared_expert_k.cu includes bf16_native/gemv_bf16/gdn_native_pre via BALOON_WEAK_KG_SYMBOLS; no extra .o needed
 link "$OUT/shared_expert_parity" "$OBJ/shared_expert_parity.o"
 
 # ---- embed_parity: gather_rows16_kernel BF16 reference (u7991572426) ----

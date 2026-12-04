@@ -6,8 +6,11 @@
 namespace baloon {
 namespace kg {
 namespace {
-constexpr int THREADS = 256;                 // 4 waves
-constexpr int WAVES = THREADS / 64;
+#ifndef BALOON_KG_THREADS_DEFINED
+constexpr int GEMV_THREADS = 256;                 // 4 waves
+#define BALOON_KG_THREADS_DEFINED
+#endif
+constexpr int GEMV_WAVES = GEMV_THREADS / 64;
 
 __global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w, float* __restrict__ y,
                                        long long n_in, long long n_out) {
@@ -21,7 +24,7 @@ __global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uin
 
 __global__ void bf16_gemv_warp_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w, float* __restrict__ y,
                                       long long n_in, long long n_out) {
-    const long long o = (long long)blockIdx.x * WAVES + (threadIdx.x >> 6);
+    const long long o = (long long)blockIdx.x * GEMV_WAVES + (threadIdx.x >> 6);
     if (o >= n_out) return;                  // o is wave-uniform: the whole wave leaves together
     const int lane = threadIdx.x & 63;
     const uint16_t* row = w + o * n_in;
@@ -53,15 +56,21 @@ __global__ void bf16_gemv_split_kernel(const uint16_t* __restrict__ x, const uin
 cudaError_t finish(cudaStream_t) { return cudaGetLastError(); }
 }  // namespace
 
+#ifdef BALOON_WEAK_KG_SYMBOLS
+__attribute__((weak))
+#endif
 cudaError_t bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out, cudaStream_t s) {
     if (!x || !w || !y || n_in <= 0 || n_out <= 0) return cudaErrorInvalidValue;
     if (n_out >= 64)
-        bf16_gemv_warp_kernel<<<(unsigned)((n_out + WAVES - 1) / WAVES), THREADS, 0, s>>>(x, w, y, n_in, n_out);
+        bf16_gemv_warp_kernel<<<(unsigned)((n_out + GEMV_WAVES - 1) / GEMV_WAVES), GEMV_THREADS, 0, s>>>(x, w, y, n_in, n_out);
     else
-        bf16_gemv_naive_kernel<<<(unsigned)((n_out + THREADS - 1) / THREADS), THREADS, 0, s>>>(x, w, y, n_in, n_out);
+        bf16_gemv_naive_kernel<<<(unsigned)((n_out + GEMV_THREADS - 1) / GEMV_THREADS), GEMV_THREADS, 0, s>>>(x, w, y, n_in, n_out);
     return finish(s);
 }
 
+#ifdef BALOON_WEAK_KG_SYMBOLS
+__attribute__((weak))
+#endif
 cudaError_t bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out, int tpr,
                             cudaStream_t s) {
     if (!x || !w || !y || n_in <= 0 || n_out <= 0) return cudaErrorInvalidValue;
