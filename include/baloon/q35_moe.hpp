@@ -37,6 +37,24 @@ size_t moe_scratch_bytes();
 cudaError_t moe_step(const kg::MoeBf16Weights& w, MoeScratch& scratch,
                      const float* xn_dev, float* out_dev, cudaStream_t s);
 
+// Template overload: accepts any Layer type that has a moe sub-struct of type MoeWeights
+// (the original baloon::q35::Layer from q35_model.hpp always has this sub-struct).
+// q35_weights.cpp step 4 stores the expert stacks as L.moe.gate_up / L.moe.down (host
+// or device-mapped pointers), and the shared-expert tensors in the other moe.* fields.
+template <class Layer>
+inline cudaError_t moe_step(const Layer& L, MoeScratch& scratch,
+                             const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+    kg::MoeBf16Weights w;
+    w.router      = L.moe.router;
+    w.gate_up_proj = L.moe.gate_up;
+    w.down_proj    = L.moe.down;
+    w.sh_gate      = L.moe.sh_gate;
+    w.sh_up        = L.moe.sh_up;
+    w.sh_down      = L.moe.sh_down;
+    w.sh_scalar    = L.moe.sh_scalar;
+    return moe_step(w, scratch, xn_dev, out_dev, s);
+}
+
 }  // namespace q35
 }  // namespace baloon
 

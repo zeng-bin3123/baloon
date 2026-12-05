@@ -1322,8 +1322,8 @@ public:
         // Sentence: It loads with load_model.
         std::string err;
         if (!baloon::q35::load_model(model_dir, model_, err)) die("load_model: " + err);
-        const int H = model_.hidden;
-        const int NL = model_.n_layers;
+        const int H = (int)model_.cfg.hidden;
+        const int NL = (int)model_.cfg.layers;
         // Sentence: sets up per-layer GDN states, KV caches and MoE scratch.
         gdn_states_.resize((size_t)NL);
         kv_caches_.resize((size_t)NL);
@@ -1333,40 +1333,42 @@ public:
         GPU_TRY(cudaMalloc(&xn_,     (size_t)H * sizeof(float)));
         GPU_TRY(cudaMalloc(&mix_,    (size_t)H * sizeof(float)));
         GPU_TRY(cudaMalloc(&ffn_,    (size_t)H * sizeof(float)));
-        GPU_TRY(cudaMalloc(&logits_, (size_t)model_.vocab * sizeof(float)));
-        GPU_TRY(cudaMalloc(&ws_,     (size_t)model_.vocab * sizeof(float)));
+        GPU_TRY(cudaMalloc(&logits_, (size_t)model_.cfg.vocab * sizeof(float)));
+        GPU_TRY(cudaMalloc(&ws_,     (size_t)model_.cfg.vocab * sizeof(float)));
         GPU_TRY(cudaMalloc(&tok_in_,  sizeof(int32_t)));
         GPU_TRY(cudaMalloc(&tok_out_, sizeof(int32_t)));
+        GPU_TRY(cudaStreamCreate(&stream_));
     }
     ~Q35Driver() {
         cudaFree(x_); cudaFree(xn_); cudaFree(mix_); cudaFree(ffn_);
         cudaFree(logits_); cudaFree(ws_);
         cudaFree(tok_in_); cudaFree(tok_out_);
+        if (stream_) cudaStreamDestroy(stream_);
     }
     Q35Driver(const Q35Driver&) = delete;
     Q35Driver& operator=(const Q35Driver&) = delete;
 
     int64_t picked() const { return picked_; }
-    int64_t vocab()  const { return model_.vocab; }
-    int64_t eos()    const { return model_.eos; }
+    int64_t vocab()  const { return model_.cfg.vocab; }
+    int64_t eos()    const { return (int64_t)model_.cfg.eos; }
 
     // Sentence: For every position: x = embed_tokens[token] (embedding_gather_kernel, to f32).
     // Sentence: Prompt tokens are fed one at a time, teacher forced, and generated ids start from the last prompt position.
     void step(int64_t tok, int64_t pos, std::vector<float>& logits) {
         if (pos < 0 || pos >= cap_) die("position outside KV cache");
-        if (tok < 0 || tok >= model_.vocab) die("token outside vocab");
+        if (tok < 0 || tok >= model_.cfg.vocab) die("token outside vocab");
         if (pos == 0) reset_states();
-        const int H = model_.hidden;
+        const int H = (int)model_.cfg.hidden;
         const int32_t t32 = (int32_t)tok;
-        cudaStream_t s = model_.stream;
+        cudaStream_t s = stream_;
         // Sentence: For every position: x = embed_tokens[token] (embedding_gather_kernel, to f32).
         GPU_TRY(cudaMemcpyAsync(tok_in_, &t32, sizeof(t32), cudaMemcpyHostToDevice, s));
-        GPU_TRY(baloon::kg::embedding_gather_bf16(model_.embed_tokens, model_.vocab, H, tok_in_, 1, x_, s));
+        GPU_TRY(baloon::kg::embedding_gather_bf16(model_.embed, model_.cfg.vocab, H, tok_in_, 1, x_, s));
         // Sentence: For i in 0..39: h = x + mixer(rmsnorm(x, input_layernorm)), mixer is gdn_step or attn_step by Layer.full_attn;
-        for (int i = 0; i < model_.n_layers; ++i) {
+        for (int i = 0; i < (int)model_.cfg.layers; ++i) {
             const auto& L = model_.layers[i];
             // rms_norm_weighted_kernel, eps 1e-6
-            GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.input_norm, xn_, 1, H, 1e-6f, s));
+            GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.in_norm, xn_, 1, H, 1e-6f, s));
             if (L.full_attn) {
                 // Sentence: the mixer is attn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
@@ -1377,20 +1379,20 @@ public:
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
-            GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_attn_norm, xn_, 1, H, 1e-6f, s));
+            GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
             GPU_TRY(baloon::q35::moe_step(L, moe_scratches_[i], xn_, ffn_, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
         }
         // Sentence: Then x = rmsnorm(x, model.norm), logits = lm_head*x (248320; bf16_f32_mmvf_kernel), next = argmax (sampler_greedy_kernel).
         GPU_TRY(baloon::kg::decoder_pre_norm(x_, model_.final_norm, xn_, 1, H, 1e-6f, s));
-        GPU_TRY(baloon::kg::bf16_gemv_fp32_mmvf(model_.lm_head, xn_, logits_, model_.vocab, H, s));
+        GPU_TRY(baloon::kg::bf16_gemv_fp32_mmvf(model_.lm_head, xn_, logits_, model_.cfg.vocab, H, s));
         baloon::kern::SamplerParams sp;
         sp.temperature = 0.f;  // greedy: sampler_greedy_kernel
         sp.last_n = 0;
-        GPU_TRY(baloon::kern::sample_tokens(logits_, 1, (int)model_.vocab, nullptr, 0, nullptr, sp, 0, 0, ws_, tok_out_, s));
-        logits.resize((size_t)model_.vocab);
+        GPU_TRY(baloon::kern::sample_tokens(logits_, 1, (int)model_.cfg.vocab, nullptr, 0, nullptr, sp, 0, 0, ws_, tok_out_, s));
+        logits.resize((size_t)model_.cfg.vocab);
         int32_t out = -1;
-        GPU_TRY(cudaMemcpyAsync(logits.data(), logits_, (size_t)model_.vocab * sizeof(float), cudaMemcpyDeviceToHost, s));
+        GPU_TRY(cudaMemcpyAsync(logits.data(), logits_, (size_t)model_.cfg.vocab * sizeof(float), cudaMemcpyDeviceToHost, s));
         GPU_TRY(cudaMemcpyAsync(&out, tok_out_, sizeof(out), cudaMemcpyDeviceToHost, s));
         GPU_TRY(cudaStreamSynchronize(s));
         picked_ = out;
@@ -1413,8 +1415,8 @@ public:
 private:
     // Sentence: Generation stops at max tokens or eos 248044.
     void reset_states() {
-        cudaStream_t s = model_.stream;
-        for (int i = 0; i < model_.n_layers; ++i)
+        cudaStream_t s = stream_;
+        for (int i = 0; i < (int)model_.cfg.layers; ++i)
             if (!model_.layers[i].full_attn)
                 GPU_TRY(baloon::q35::gdn_state_reset(gdn_states_[i], s));
         GPU_TRY(cudaStreamSynchronize(s));
@@ -1429,6 +1431,7 @@ private:
     float *logits_ = nullptr, *ws_ = nullptr;
     int32_t *tok_in_ = nullptr, *tok_out_ = nullptr;
     int64_t picked_ = -1;
+    cudaStream_t stream_ = nullptr;  // created in constructor; replaces model_.stream
 
 };
 #endif  // __CUDA__

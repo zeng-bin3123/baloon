@@ -194,3 +194,9 @@ src/kernels/cuda/gdn.cu	gdn_out_norm_kernel	src/ix_gdn.cu	gdn_out_norm_kernel
 src/kernels/cuda/gdn.cu	gdn_step_kernel	src/ix_gdn.cu	gdn_step_kernel
 src/kernels/cuda/qsa.cu	qsa_gate_apply_f32_kernel	src/ilu_gdn_warp_step.cu	step_kernel
 src/kernels/cuda/router_top10.cu	router_top10_kernel	src/ix_router_top10_wave.cu	router_top10_wave_kernel
+missing:model.language_model.layers.{i}.self_attn.k_proj.weight	moe_gu	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_gu_kernel
+missing:model.language_model.layers.{i}.self_attn.k_proj.weight	moe_swiglu	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_swiglu_kernel
+missing:model.language_model.layers.{i}.self_attn.v_proj.weight	moe_down	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel
+missing:model.language_model.layers.{i}.self_attn.v_proj.weight	moe_wsum	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
+missing:model.language_model.layers.{i}.self_attn.k_proj.weight	exp_gu	src/prefill/kernels.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.self_attn.v_proj.weight	exp_down	src/prefill/kernels.cu	expert_down_bf16_kernel

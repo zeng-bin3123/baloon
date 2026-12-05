@@ -9,6 +9,9 @@
 #pragma once
 #include <cstdint>
 #include <cuda_runtime.h>
+// q35_model.hpp provides GdnWeights, Layer, Model etc.; must be included
+// BEFORE namespace baloon/q35 to avoid pulling <string>/<vector> into the namespace.
+#include "baloon/q35_model.hpp"
 
 namespace baloon {
 namespace q35 {
@@ -24,18 +27,7 @@ constexpr int GDN_VDIM = GDN_HV * GDN_S;                     // 4096
 constexpr int GDN_QKV = GDN_QDIM + GDN_KDIM + GDN_VDIM;      // 8192
 constexpr float GDN_EPS = 1e-6f;
 
-// Device pointers of one linear_attention layer.
-struct GdnWeights {
-    const uint16_t* in_proj_qkv = nullptr;   // [8192, 2048] BF16
-    const uint16_t* in_proj_z = nullptr;     // [4096, 2048] BF16
-    const uint16_t* in_proj_a = nullptr;     // [32, 2048]   BF16
-    const uint16_t* in_proj_b = nullptr;     // [32, 2048]   BF16
-    const float* conv1d = nullptr;           // [8192, 4]    f32
-    const float* A_log = nullptr;            // [32]         f32
-    const float* dt_bias = nullptr;          // [32]         f32
-    const float* ssm_norm = nullptr;         // [128]        f32, linear_attn.norm.weight as stored (plain w)
-    const uint16_t* out_proj = nullptr;      // [2048, 4096] BF16
-};
+// GdnWeights is defined in baloon/q35_model.hpp (included at top of this file, before the namespace).
 
 // Per-layer recurrent state plus the step's scratch, all device memory.
 //   conv:  [8192 x 3] f32, the last 3 qkv inputs per channel, oldest first (gdn_conv_kernel's layout).
@@ -64,14 +56,17 @@ void gdn_state_free(GdnState& st);
 cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
 
 // gdn_step(const Layer&, ...): the model's layer type (baloon::q35::Layer, filled by src/driver/q35_weights.cpp
-// load_model) is read through the members that loader assigns for a linear_attention layer:
-//   lin_in_qkv, lin_in_z, lin_in_a, lin_in_b, lin_out (BF16), lin_conv, lin_A_log, lin_dt_bias, lin_norm (f32).
+// load_model) is read through the GdnWeights gdn sub-struct that the original Layer always has.
+// q35_weights.cpp step 6 populates L.gdn from the loaded tensors, so this works with both the
+// original Layer (38fc5071, only has gdn sub-struct) and the updated Layer (also has flat lin_* fields).
 template <class Layer>
 inline GdnWeights gdn_weights_of(const Layer& L) {
     GdnWeights w;
-    w.in_proj_qkv = L.lin_in_qkv; w.in_proj_z = L.lin_in_z; w.in_proj_a = L.lin_in_a; w.in_proj_b = L.lin_in_b;
-    w.conv1d = L.lin_conv; w.A_log = L.lin_A_log; w.dt_bias = L.lin_dt_bias; w.ssm_norm = L.lin_norm;
-    w.out_proj = L.lin_out;
+    w.in_proj_qkv = L.gdn.in_proj_qkv; w.in_proj_z = L.gdn.in_proj_z;
+    w.in_proj_a = L.gdn.in_proj_a; w.in_proj_b = L.gdn.in_proj_b;
+    w.conv1d = L.gdn.conv1d; w.A_log = L.gdn.A_log; w.dt_bias = L.gdn.dt_bias;
+    w.norm = L.gdn.norm;  // use norm (the original GdnWeights field from q35_model.hpp)
+    w.out_proj = L.gdn.out_proj;
     return w;
 }
 template <class Layer>

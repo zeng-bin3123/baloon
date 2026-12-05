@@ -54,7 +54,7 @@ void gdn_state_free(GdnState& st) {
 
 cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
     if (!xn || !out || !st.conv || !st.state || !w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b ||
-        !w.conv1d || !w.A_log || !w.dt_bias || !w.ssm_norm || !w.out_proj)
+        !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj)
         return cudaErrorInvalidValue;
 
     // qkv = in_proj_qkv·x (8192 = q 2048 | k 2048 | v 4096, in that order).
@@ -97,7 +97,7 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* 
 
     // o = rmsnorm(o per head)*norm.weight*silu(z) with z = in_proj_z·x.
     GDN_TRY(kg::bf16_gemv_fp32_mmvf(w.in_proj_z, xn, st.z, GDN_VDIM, GDN_HIDDEN, s));
-    GDN_TRY(kg::gdn_ssm_norm(st.o, w.ssm_norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
+    GDN_TRY(kg::gdn_ssm_norm(st.o, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
     GDN_TRY(kg::gdn_silu_gate(st.y, st.z, st.o, GDN_VDIM, s));   // into o: the kernels are __restrict__
 
     // out = out_proj·o [2048x4096].
