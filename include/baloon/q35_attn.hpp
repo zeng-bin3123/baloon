@@ -6,13 +6,13 @@
 //
 // attn_step(layer, cache, pos, xn_dev, out_dev, s), every pointer device memory, xn_dev [2048] f32 =
 // rmsnorm(x, input_layernorm) from the driver, out_dev [2048] f32 = the mixer output (the driver adds the residual):
-//   q_proj . x -> 8192, read per head h as [query 256 | gate 256]          (interleaved per head; split_q)
-//   q, k RMSNorm over 256 with the (1+w) f32 q_norm / k_norm, eps 1e-6     (weighted_rms_norm)
+//   q_proj . x -> 8192, read per head h as [query 256 | gate 256]          (interleaved per head; cudaMemcpy2D split)
+//   q, k RMSNorm over 256 with the (1+w) f32 q_norm / k_norm, eps 1e-6     (rms_norm_weighted_kernel)
 //   k = k_proj . x [512], v = v_proj . x [512]                              (bf16_gemv_warp_kernel)
 //   NeoX rotate-half RoPE on dims 0..63, inv_freq = 1e7^(-2i/64), position = pos      (rope_neox_kernel)
 //   k, v appended to the layer's KV cache at cell pos                       (kv_append_kernel, u02c65ed515)
 //   o_h = softmax(q_h . K^T / 16) V over cells 0..pos, q head h on kv head h/8   (attn_chunk + attn_merge, u52d156705c)
-//   o *= sigmoid(gate)                                                      (qsa_gate_apply_kernel)
+//   o *= sigmoid(gate)                                                      (qsa_gate_apply_f32, u02c65ed515)
 //   out = o_proj . o [2048 x 4096]                                          (bf16_gemv_warp_kernel)
 #pragma once
 
@@ -38,13 +38,6 @@ constexpr int ATTN_ROT      = 64;                          // partial_rotary_fac
 constexpr float ATTN_THETA  = 1e7f;                        // rope_theta
 constexpr float ATTN_EPS    = 1e-6f;                       // rms_norm_eps
 constexpr float ATTN_SCALE  = 0.0625f;                     // 1/sqrt(256)
-// u7991572426 split_q_kernel (src/prefill/kernels.cu) is written for 24 heads: per token it reads a 12288-float row
-// (24 x [query 256 | gate 256]) and writes 6144 query and 6144 gate floats, element i = h*256 + d taking
-// qfull[h*512 + d] and qfull[h*512 + 256 + d]. For heads 0..15 that is exactly this model's per-head interleave, so
-// the step runs it unchanged on buffers padded to its sizes and reads only the first 16 heads.
-constexpr int ATTN_SPLITQ_IN  = 12288;  // split_q_kernel's q_proj row per token
-constexpr int ATTN_SPLITQ_OUT = 6144;   // split_q_kernel's query / gate floats per token
-static_assert(ATTN_Q_ROWS <= ATTN_SPLITQ_IN && ATTN_Q_DIM <= ATTN_SPLITQ_OUT, "split_q_kernel covers the 16 heads");
 
 // One full-attention layer's KV cache and the step's scratch, all device memory on the device current at
 // kv_cache_init (the layer's device). K and V are stored as fp16 (the attention kernel's cell format), 256 wide:
@@ -61,9 +54,9 @@ struct KvCache {
     int32_t* n_ids = nullptr;        // one int32 = cap
     float* rope_table = nullptr;     // [cap][32][cos, sin], inv_freq = 1e7^(-2i/64)
     // per-step scratch
-    float* qfull = nullptr;          // ATTN_SPLITQ_IN: q_proj output in [0, 8192), the tail zero
-    float* q = nullptr;              // ATTN_SPLITQ_OUT: query, raw, heads 0..15 in [0, 4096)
-    float* gate = nullptr;           // ATTN_SPLITQ_OUT: gate, heads 0..15 in [0, 4096)
+    float* qfull = nullptr;          // 8192 q_proj output
+    float* q = nullptr;              // 4096 query, raw
+    float* gate = nullptr;           // 4096 gate
     float* k = nullptr;              // 512 raw key
     float* v = nullptr;              // 512 value
     float* qn = nullptr;             // 4096 normed + roped query
@@ -74,7 +67,6 @@ struct KvCache {
     float* scratch = nullptr;        // qsa_scratch_floats(cap, 24)
     uint16_t* xb = nullptr;          // 2048 bf16 of xn
     uint16_t* attnb = nullptr;       // 4096 bf16 of the gated output
-    uint16_t* gate16 = nullptr;      // 4096 fp16 of gate: qsa_gate_apply_kernel reads the gate as fp16
 };
 
 // Allocates the cache for positions 0..max_ctx-1 on the current device and zero-fills it.
@@ -92,4 +84,3 @@ bool mrope_text_equals_neox(int pos);
 
 }  // namespace q35
 }  // namespace baloon
-
