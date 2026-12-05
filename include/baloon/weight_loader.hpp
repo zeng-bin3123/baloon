@@ -240,3 +240,42 @@ inline bool is_visual(const std::string& name) { return name.compare(0, 13, "mod
 
 }  // namespace wldr
 }  // namespace baloon
+
+// src/baloon/weight_loader.hpp includes this file with sf_group_norm_scale #defined to another name: the
+// definition below is then renamed and the name itself left undefined. Record it, so safetensors_loader.hpp
+// (whose own definition the same guard skips) defines the name.
+#ifdef sf_group_norm_scale
+#define BALOON_SF_GROUP_NORM_SCALE_RENAMED
+#endif
+// sf_group_norm_scale is used by q35_weights.cpp as sf::sf_group_norm_scale.
+// It returns 1 (NORM_SCALE_ONE_PLUS_W) for weight groups that use 1+w centring, 0 otherwise.
+// Logic mirrors wldr::wgroups::is_one_plus_w_norm but works on template strings from kSfTextGroups.
+// Guard against redefinition when safetensors_loader.hpp also defines this function.
+#ifndef BALOON_SF_GROUP_NORM_SCALE_DEFINED
+#define BALOON_SF_GROUP_NORM_SCALE_DEFINED
+namespace baloon { namespace sf {
+inline int sf_group_norm_scale(const char* tmpl) {
+    if (!tmpl || std::strstr(tmpl, "linear_attn.norm")) return 0;
+    return (std::strstr(tmpl, "layernorm.weight") || std::strstr(tmpl, "q_norm.weight") ||
+            std::strstr(tmpl, "k_norm.weight") || std::strstr(tmpl, ".norm.weight") ||
+            std::strstr(tmpl, "mtp.pre_fc_norm_")) ? 1 : 0;
+}
+} }  // namespace baloon::sf
+#endif  // BALOON_SF_GROUP_NORM_SCALE_DEFINED
+
+// src/baloon/weight_loader.hpp includes this file with sf_group_norm_scale #defined to another name, so the
+// definition above takes that name; its guard also skips safetensors_loader.hpp's definition, which left
+// sf::sf_group_norm_scale undefined for q35_weights.cpp. While the rename is in force: bind the renamed
+// function (the call below is renamed with it), lift the rename to define the name itself, then restore it.
+#if defined(sf_group_norm_scale) && !defined(BALOON_SF_GROUP_NORM_SCALE_FORWARDED)
+#define BALOON_SF_GROUP_NORM_SCALE_FORWARDED
+namespace baloon { namespace sf {
+inline int sf_group_norm_scale_renamed_(const char* tmpl) { return sf_group_norm_scale(tmpl); }
+} }  // namespace baloon::sf
+#pragma push_macro("sf_group_norm_scale")
+#undef sf_group_norm_scale
+namespace baloon { namespace sf {
+inline int sf_group_norm_scale(const char* tmpl) { return sf_group_norm_scale_renamed_(tmpl); }
+} }  // namespace baloon::sf
+#pragma pop_macro("sf_group_norm_scale")
+#endif  // BALOON_SF_GROUP_NORM_SCALE_FORWARDED

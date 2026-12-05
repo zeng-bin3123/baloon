@@ -5,8 +5,24 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <map>
 namespace baloon {
 namespace q35 {
+// NormScale: q35_weights.cpp stores how the f32 device copy was transformed.
+//   none      = not a normalisation weight (e.g. large projection)
+//   one_plus_w = loaded as (1 + bf16_value), folded by the loader
+//   plain     = loaded as exact f32 (e.g. linear_attn.norm.weight)
+enum class NormScale : int { none = 0, one_plus_w = 1, plain = 2 };
+
+// TensorRef: an entry in Model::tensors keyed by the safetensors tensor name.
+struct TensorRef {
+    std::vector<int64_t> shape;
+    NormScale            scale       = NormScale::none;
+    const uint16_t*      bf16        = nullptr;
+    const float*         f32         = nullptr;
+    bool                 host_mapped = false;
+};
+
 struct GdnWeights {
     const uint16_t* in_proj_qkv = nullptr;
     const uint16_t* in_proj_z   = nullptr;
@@ -74,6 +90,11 @@ struct Model {
     std::vector<MmapInfo> maps;
     size_t device_bytes = 0;
     int device = 0;
+    // layer type counters set by load_model
+    int n_full = 0;    // count of full-attention layers
+    int n_linear = 0;  // count of linear-attention (GDN) layers
+    // tensor registry: maps safetensors tensor name to its TensorRef
+    std::map<std::string, TensorRef> tensors;
 };
 // driver: LoadOptions for the q35_weights.cpp overload
 struct LoadOptions {};

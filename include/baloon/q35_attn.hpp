@@ -73,6 +73,7 @@ struct KvCache {
     int32_t* table = nullptr;        // identity page table [cap/page_size]
     int32_t* ids = nullptr;          // identity 0..cap-1: the attended cells, and ids+pos is the RoPE position
     int32_t* n_ids = nullptr;        // one int32 = cap
+    float* rope_table = nullptr;     // [cap*kRot][2] cos/sin table, built by build_rope_table
     // per-step scratch
     float* qfull = nullptr;          // 8192 q_proj output
     float* q = nullptr;              // 4096 query, raw

@@ -1651,6 +1651,8 @@ int main(int argc, char** argv) {
     std::printf("tokens: %s\n", join_i64(r.tokens).c_str());
     std::string gs;
     for (size_t i = 0; i < gen_len; ++i) { if (i) gs += ' '; gs += std::to_string(r.tokens[i]); }
+    // Print prompt ids so the kernel judge can run the reference on the same input.
+    { std::string ps; for (size_t i=0;i<o.prompt.size();++i){if(i)ps+=" ";ps+=std::to_string(o.prompt[i]);} std::printf("prompt: %s\n",ps.c_str()); }
     std::printf("generated: %s\n", gs.c_str());
     std::printf("rows: %zu\n", r.row_argmax.size());
     std::printf("positions: %lld\n", (long long)r.positions);

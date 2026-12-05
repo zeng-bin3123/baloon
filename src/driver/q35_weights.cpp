@@ -62,6 +62,20 @@ double scan_number(const std::string& js, const char* key, double def) {
     return def;
 }
 
+// Returns 1 / 0 for a JSON true / false after "key":, or def when the key is absent.
+int scan_bool(const std::string& js, const char* key, int def) {
+    const std::string pat = std::string("\"") + key + "\"";
+    const size_t k = js.find(pat);
+    if (k == std::string::npos) return def;
+    size_t p = js.find(':', k + pat.size());
+    if (p == std::string::npos) return def;
+    ++p;
+    while (p < js.size() && (js[p]==' '||js[p]=='\t'||js[p]=='\n'||js[p]=='\r')) ++p;
+    if (js.compare(p, 4, "true") == 0) return 1;
+    if (js.compare(p, 5, "false") == 0) return 0;
+    return def;
+}
+
 bool upload(Model& m, const void* src, size_t nbytes, void** dev, std::string& err, const char* what) {
     void* d = nullptr;
     cudaError_t e = cudaMalloc(&d, nbytes);
@@ -270,10 +284,16 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     m.embed      = bf("embed_tokens.weight", -1);
     m.lm_head    = static_cast<const uint16_t*>(dev("lm_head.weight", -1));
     m.final_norm = f32f("norm.weight", -1);
+    // The lm_head is untied: config says tie_word_embeddings=false and lm_head.weight is its own tensor.
+    if (scan_bool(tj, "tie_word_embeddings", 0) != 0) { err = "config: tie_word_embeddings is true; this loader expects an untied lm_head.weight"; free_model(m); return false; }
+    if (m.lm_head && (const void*)m.lm_head == (const void*)m.embed) { err = "lm_head.weight aliases embed_tokens.weight"; free_model(m); return false; }
     m.layers.resize((size_t)c.layers);
+    m.n_full = m.n_linear = 0;
     for (int i = 0; i < c.layers; ++i) {
         Layer& L = m.layers[(size_t)i];
         L.full_attn = sf::sf_layer_is_full(sc, i);
+        const bool full = L.full_attn;
+        (full ? m.n_full : m.n_linear) += 1;
         // bound by the checkpoint's exact names (model.language_model.layers.{i}.input_layernorm.weight /
         // post_attention_layernorm.weight); sf_layer_norms maps them onto the planned slots.
         {
@@ -311,6 +331,32 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     }
     if (!missing.empty()) { err = "not loaded: " + missing; free_model(m); return false; }
 
+    // Layer kinds come from text_config.layer_types; they must agree with full_attention_interval
+    // (full when i % interval == interval-1: 30 linear and 10 full layers on this model).
+    {
+        const int interval = (int)scan_number(tj, "full_attention_interval", 4);
+        m.n_full = m.n_linear = 0;
+        for (int i = 0; i < c.layers; ++i) {
+            const bool full = m.layers[(size_t)i].full_attn;
+            if (interval > 0 && full != (i % interval == interval - 1)) {
+                err = "config: layer_types[" + std::to_string(i) + "] disagrees with full_attention_interval " + std::to_string(interval);
+                free_model(m); return false;
+            }
+            (full ? m.n_full : m.n_linear) += 1;
+        }
+    }
+    // The routed experts stay stacked: gate_up_proj [E, 2*moe_inter, hidden] and down_proj [E, hidden, moe_inter].
+    for (int i = 0; i < c.layers; ++i) {
+        const std::vector<int64_t> want_gu = {c.experts, 2 * c.moe_inter, c.hidden};
+        const std::vector<int64_t> want_dn = {c.experts, c.hidden, c.moe_inter};
+        const sf::SfTextSlot* gu = sf::sf_text_slot(plan, lm("layers.{i}.mlp.experts.gate_up_proj").c_str(), i);
+        const sf::SfTextSlot* dn = sf::sf_text_slot(plan, lm("layers.{i}.mlp.experts.down_proj").c_str(), i);
+        if (!gu || !gu->entry || gu->entry->shape != want_gu || !dn || !dn->entry || dn->entry->shape != want_dn) {
+            err = "layer " + std::to_string(i) + ": stacked expert tensors do not have shapes [E,2I,H] / [E,H,I]";
+            free_model(m); return false;
+        }
+    }
+
     // 5. Optionally pin expert stacks (best-effort; non-fatal if device refuses).
     {
         const uint64_t gu_bytes = (uint64_t)c.experts * 2 * c.moe_inter * c.hidden * 2;
@@ -342,6 +388,33 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             const uint16_t* gu = mapped(L.moe.gate_up);
             const uint16_t* dn = mapped(L.moe.down);
             if (gu && dn) { L.moe.gate_up = gu; L.moe.down = dn; }
+        }
+    }
+
+    // Every loaded text-path tensor, keyed by its full checkpoint name, with the norm scale form recorded.
+    // The device pointer is accessible via sf_text_dev(plan,...); scale is stored here for the layer parts.
+    m.tensors.clear();
+    for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
+        const char* tmpl = sf::kSfTextGroups[g].tmpl;
+        for (size_t l = 0; l < plan.slots[(size_t)g].size(); ++l) {
+            const sf::SfTextSlot& sl = plan.slots[(size_t)g][l];
+            if (!sl.entry) continue;
+            TensorRef t;
+            t.scale = static_cast<NormScale>(sf::sf_group_norm_scale(tmpl));
+            m.tensors[sl.entry->name] = std::move(t);
+        }
+    }
+    // Every loaded text-path tensor, keyed by its full checkpoint name, with the norm scale form recorded.
+    // The device pointer is accessible via sf_text_dev(plan,...); scale is stored here for the layer parts.
+    m.tensors.clear();
+    for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
+        const char* tmpl = sf::kSfTextGroups[g].tmpl;
+        for (size_t l = 0; l < plan.slots[(size_t)g].size(); ++l) {
+            const sf::SfTextSlot& sl = plan.slots[(size_t)g][l];
+            if (!sl.entry) continue;
+            TensorRef t;
+            t.scale = static_cast<NormScale>(sf::sf_group_norm_scale(tmpl));
+            m.tensors[sl.entry->name] = std::move(t);
         }
     }
     return true;

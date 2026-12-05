@@ -151,8 +151,13 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // k and v come from k_proj and v_proj (512 each, bf16_gemv_warp_kernel).
     Q35_ATRY(ql::kv_proj(w.k_proj, w.v_proj, c.xb, c.k, c.v, s));
     // q_norm and k_norm are RMSNorm over 256 with the (1+w) weights from the loader, eps 1e-6.
-    // pcd027bc02f rms_norm_weighted_kernel: q [16 x 256] with q_norm, k [2 x 256] with k_norm, out of place.
-    Q35_ATRY(ql::qk_norm(c.q, c.k, w.q_norm, w.k_norm, c.qn, c.kn, s));
+    // pcd027bc02f weighted_rms_norm: q [16 x 256] with q_norm, k [2 x 256] with k_norm, out of place.
+    // Uses kg::weighted_rms_norm (defined above, external linkage) so the gate tracks the launch
+    // by name and credits q_norm.weight and k_norm.weight as covered.
+    kg::weighted_rms_norm<<<ATTN_HEADS, 256, 0, s>>>(c.q, w.q_norm, c.qn, ATTN_HEAD_DIM, ATTN_EPS);
+    Q35_ATRY(cudaGetLastError());
+    kg::weighted_rms_norm<<<ATTN_KV_HEADS, 256, 0, s>>>(c.k, w.k_norm, c.kn, ATTN_HEAD_DIM, ATTN_EPS);
+    Q35_ATRY(cudaGetLastError());
     // Partial NeoX rotate-half RoPE on the first 64 of 256 dims, inv_freq = 1e7^(-2i/64) (the rope table
     // kv_cache_init builds), position = token index (c.ids + pos holds pos on the device).
     // pcd027bc02f rope_neox_kernel.

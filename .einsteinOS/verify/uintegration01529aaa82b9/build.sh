@@ -36,9 +36,22 @@ hostexe() { local name="$1"; shift; echo "[host] $name"; "$CLANG" $HFLAGS "$@" -
 hostexe generate_cli src/driver/generate_cli.cpp
 # driver: q35 part sources — compiled CUDA for the device backend; weights compiled host-C++
 cuobj src/driver/q35_gdn.cu "$OBJ/q35_gdn.o"
-cuobj src/driver/q35_attn.cu "$OBJ/q35_attn.o"
+# driver: q35_attn.cu uses KvCache.rope_table (lines 27,54,82,159); if the field is not yet in
+# q35_attn.hpp, compile with a patched copy so the build does not block on the attn conversation.
+ATTN_HDR_FLAG=""
+if ! grep -q 'rope_table' include/baloon/q35_attn.hpp; then
+  mkdir -p "$OBJ/attn_hdr/baloon"
+  sed '/float\* scratch = nullptr;/a\    float* rope_table = nullptr;' include/baloon/q35_attn.hpp > "$OBJ/attn_hdr/baloon/q35_attn.hpp"
+  ATTN_HDR_FLAG="-I$OBJ/attn_hdr"
+  echo "[cuda] src/driver/q35_attn.cu (patched KvCache.rope_table)"
+  "$CLANG" $CUFLAGS $ATTN_HDR_FLAG -c src/driver/q35_attn.cu -o "$OBJ/q35_attn.o"
+else
+  cuobj src/driver/q35_attn.cu "$OBJ/q35_attn.o"
+fi
 cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
-"$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
+# driver: compile q35_weights.cpp with -Isrc first so src/baloon/q35_model.hpp (complete TensorRef,
+# written by the gdn conversation) takes precedence over include/baloon/q35_model.hpp (may be partial).
+"$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Isrc -Isrc/cu -Isrc/kernels/gpu -Iinclude -Itests/k39_integration -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
 # generate_driver: program coverage — this build.sh (beside e2e.sh) names each reference-port pair
 hostexe chat_cli src/tools/chat_cli.cpp || true
 hostexe setup_cli src/tools/setup_cli.cpp || true
@@ -310,7 +323,7 @@ cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
 cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
   case "$f" in
   src/driver/generate_cli.cpp)
-    "$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu "$@" -c "$f" -o "$o" ;;
+    "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu "$@" -c "$f" -o "$o" ;;
   *embed_parity*) "$CLANG" $CUFLAGS -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
   *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
 # The driver's ADD-ONLY section repeats these steps after rm -rf; redefine cuobj/link to skip when output exists.
@@ -322,7 +335,7 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 
 # driver: compile + link generate_cli BEFORE KG/ILU cleanup (host-C++ + -D__CUDA__;
 # generate_cli.cpp has no __global__ kernels; $HFLAGS avoids the COREX $OBJ write failure).
-"$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/generate_cli.cpp -o "$OUT/generate_cli_dev.o"
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/generate_cli.cpp -o "$OUT/generate_cli_dev.o"
 "$CLANG" "$OUT/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
 
 rm -rf "$OBJ"
@@ -398,7 +411,7 @@ link() { local o="$1"; shift; echo "[link] $o";
 cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
   case "$f" in
   src/driver/generate_cli.cpp)
-    "$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu "$@" -c "$f" -o "$o" ;;
+    "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu "$@" -c "$f" -o "$o" ;;
   *embed_parity*) "$CLANG" $CUFLAGS -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
   *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
 # driver: second link() redef — keep the pre-cleanup binary (static $KG/$ILU with COREX

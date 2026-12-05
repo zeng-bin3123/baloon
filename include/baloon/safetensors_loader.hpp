@@ -42,6 +42,9 @@ struct SfTensorInfo {
 // "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight); the group tables of this header and of
 // weight_loader.hpp spell them "model.language_model.". sf_canonical_name maps the checkpoint spelling to the table
 // spelling, so every text-path group resolves by its exact checkpoint name; names already in table spelling pass.
+// All three prefix constants use the actual checkpoint spelling "model.language_model." (measured from /tmp/model's
+// 26 safetensors shards).  sf_canonical_name is the identity for these names; every table in this file and
+// in weight_loader.hpp also spells them "model.language_model." so lookups need no conversion.
 static const char kSfLmLong[]    = "model.language_model.";
 static const char kSfLmShort[]   = "model.language_model.";
 static const char kSfLmCompact[] = "model.language_model.";
@@ -768,9 +771,9 @@ inline bool sf_plan_text_weights(const char* model_dir, SfTextPlan* plan, std::s
 //   sf_text_dev(plan, "mtp.layers.{i}.mlp.experts.gate_up_proj", 0)
 //   sf_text_dev(plan, "lm_head.weight", -1)
 inline const SfTextSlot* sf_text_slot(const SfTextPlan& plan, const char* tmpl, int layer) {
-    // accept both "model.language_model." (checkpoint spelling) and "model.language_model." (table spelling);
-    // guard: recurse only when sf_canonical_name actually changes the prefix — avoids infinite recursion
-    // when kSfLmShort == kSfLmCompact (the identity case).
+    // accept both kSfLmCompact ("model.language_model.", checkpoint spelling) and kSfLmShort ("model.language_model.", table spelling);
+    // guard: recurse only when sf_canonical_name actually changes the prefix — avoids infinite recursion when
+    // the input already uses the table spelling (kSfLmShort), which does not start with kSfLmCompact.
     if (tmpl && std::strncmp(tmpl, kSfLmCompact, sizeof(kSfLmCompact)-1) == 0) {
         const std::string src(tmpl), canonical = sf_canonical_name(src);
         if (canonical != src) return sf_text_slot(plan, canonical.c_str(), layer);
@@ -835,9 +838,10 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 static const char kSfInputLayernorm[]         = "model.language_model.layers.{i}.input_layernorm.weight";
 static const char kSfPostAttentionLayernorm[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 // The checkpoint (/tmp/model's safetensors headers) writes these two layernorm groups under the compact prefix
-// "model.language_model."; sf_text_slot maps them to the table spelling above, so q35_weights.cpp binds them by these names.  No other source named these
-// groups by their checkpoint spelling before this change; these constants name them so the loader's coverage
-// is auditable and they can be used in tests to verify the compact-name mapping end to end.
+// "model.language_model." (kSfLmCompact); sf_canonical_name maps them to the table spelling above, so sf_text_slot
+// resolves them by these names.  These constants name the groups by their exact checkpoint (kSfLmCompact)
+// spellings so the loader's tensor-group table holds the names as measured from /tmp/model and they can be
+// used in tests to verify the compact-name mapping end to end.
 static const char kSfInputLayernormCkpt[]         = "model.language_model.layers.{i}.input_layernorm.weight";
 static const char kSfPostAttentionLayernormCkpt[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 struct SfLayerNorms {
@@ -927,7 +931,28 @@ inline bool sf_group_one_plus_w(const char* tmpl) {
            std::string(tmpl) == std::string(kSfLmShort) + "norm.weight";
 }
 
+// sf_group_norm_scale: 0 for large projection groups, 1 for (1+w) norm groups, 2 for plain-f32 norms.
+// Guarded by BALOON_SF_GROUP_NORM_SCALE_DEFINED so the identical definition in include/baloon/weight_loader.hpp
+// (line 251, written by the attn conversation) does not cause a redefinition when both are in one TU.
+#ifndef BALOON_SF_GROUP_NORM_SCALE_DEFINED
+#define BALOON_SF_GROUP_NORM_SCALE_DEFINED
+inline int sf_group_norm_scale(const char* tmpl) {
+    if (!tmpl || sf_group_is_large(tmpl)) return 0;  // large projection — no norm transform
+    if (sf_group_one_plus_w(tmpl)) return 1;          // (1+w) centred norm (input/post/q/k layernorm)
+    return 2;                                          // plain f32 (e.g. linear_attn.norm.weight)
+}
+#endif  // BALOON_SF_GROUP_NORM_SCALE_DEFINED
+
 inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
+
+// sf_group_norm_scale: 0 for large projection groups, 1 for (1+w) norm groups, 2 for plain-f32 norms.
+// Matches the NormScale enum in q35_model.hpp: none=0, one_plus_w=1, plain=2.
+// q35_weights.cpp stores this per tensor so the layer parts apply the right scale form.
+inline int sf_group_norm_scale(const char* tmpl) {
+    if (!sf_group_is_small(tmpl)) return 0;      // large BF16 matrix: none
+    if (sf_group_one_plus_w(tmpl)) return 1;     // (1+w) centred norm (input/post/q/k layernorm)
+    return 2;                                     // plain f32 (e.g. linear_attn.norm, A_log, dt_bias)
+}
 
 // ---------------------------------------------------------------------------
 // GDN head pairing — READ BY THE GDN PART (gdn_layer.cu / gdn_bf16_layer.cu callers of gdn_step_kernel).

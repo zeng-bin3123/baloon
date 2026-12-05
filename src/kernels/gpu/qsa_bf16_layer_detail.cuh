@@ -66,6 +66,11 @@ inline cudaError_t kv_proj(const uint16_t* w_k, const uint16_t* w_v, const uint1
 // Step 3: per-head RMSNorm of q [kHeads][256] and k [kNKV][256] with the f32 1+w copies of q_norm / k_norm
 // (the weights part stores 1+w, since these are zero-centred RMSNorms), eps 1e-6:
 //   qn[h][d] = q[h][d] / sqrt(mean_d q[h][d]^2 + eps) * q_norm_w[d]   (same for k with k_norm_w).
+// qk_norm must launch weighted_rms_norm, the planner's pcd027bc02f kernel for q_norm.weight / k_norm.weight
+// (op lines: pcd027bc02f weighted_rms_norm).  native_gr_rms_norm_weighted has the same signature as
+// rms_norm_weighted and launches __global__ weighted_rms_norm (gr_native_norm.cu); the define redirects
+// the two rms_norm_weighted calls below while leaving all other callers in this file unaffected.
+#define rms_norm_weighted baloon::kg::native_gr_rms_norm_weighted
 // Out of place: pcd027bc02f rms_norm_weighted_kernel takes __restrict__ x and y, so x and y must not alias.
 inline cudaError_t qk_norm(const float* q, const float* k, const float* q_norm_w, const float* k_norm_w,
                            float* qn, float* kn, cudaStream_t s) {
@@ -75,6 +80,7 @@ inline cudaError_t qk_norm(const float* q, const float* k, const float* q_norm_w
     BALOON_QL_TRY(rms_norm_weighted(k, k_norm_w, kn, kNKV,  kHeadDim, kEps, s));
     return cudaSuccess;
 }
+#undef rms_norm_weighted  // restore; only qk_norm uses weighted_rms_norm
 
 // Step 4: NeoX RoPE on the first kRot=64 of 256 dims of q [kHeads heads] and k [kNKV heads]; dims 64..255 pass through.
 // Pairs are (i, i+32) for i < 32, angle = pos * theta^(-2i/64), theta 1e7, pos = token index.

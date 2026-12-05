@@ -1,13 +1,14 @@
-// q35_moe.hpp — Sentence 1: the sparse MoE FFN for one token, for all 40 layers.
-// Declared as moe_step(w, scratch, xn_dev, out_dev, s); the driver fills MoeBf16Weights
-// from the Layer struct via the template below.
-// Each scope sentence maps to a direct kernel launch through kg_kernels.hpp:
-//   Sentence 1: bf16_f32_mmvf_kernel (router logits)
-//   Sentence 2: router_top10_kernel (softmax + top-8 + renorm)
-//   Sentence 3: copy_from_mapped_kernel (expert weight staging)
-//   Sentence 4: bf16_gemv_warp_kernel (gate_up and down projections), swiglu_kernel
-//   Sentence 5: scalar_gate_kernel (shared expert sigmoid gate), via shared_expert()
-//   Sentence 6: moe_combine_kernel (weighted sum + shared)
+// q35_moe.hpp — the sparse MLP of all 40 Qwen3.5-MoE text layers, one token per call.
+// Scope sentence -> code:
+//   post-attention RMS norm                        moe_layer: decoder_pre_norm(x, post_attention_layernorm (1+w), eps 1e-6)
+//   router logits from mlp.gate.weight [256,2048]  bf16_moe_block: bf16_gemv_fp32_mmvf (bf16_f32_mmvf_kernel)
+//   softmax over 256, top 8, renormalised to 1     bf16_moe_block: router_top10 with k = kMoeTopK (router_top10_kernel)
+//   routed experts on the stacked BF16 tensors     bf16_moe_block -> routed_experts: bf16_moe_gu_kernel,
+//     by expert id (moe_bf16_layer.cu)               bf16_moe_swiglu_kernel, bf16_moe_down_kernel
+//   shared expert silu(gate x)*(up x) -> down,     bf16_moe_block: shared_expert (scalar_gate_kernel for the sigmoid),
+//     scaled by sigmoid(shared_expert_gate x),       moe_combine (moe_combine_kernel, shared term has weight 1)
+//     added unweighted to the routed sum
+//   residual add                                   moe_layer: add_inplace(x, ffn) (add_kernel)
 #pragma once
 #include "baloon/moe_bf16.hpp"
 #include <cuda_runtime.h>
@@ -17,49 +18,68 @@
 namespace baloon {
 namespace q35 {
 
-// Qwen3.5-MoE dimensions, same for all 40 text layers.
-static constexpr int kMoeHidden   = 2048;
-static constexpr int kMoeNExpert  = 256;
-static constexpr int kMoeTopK     = 8;
-static constexpr int kMoeFF       = 512;   // moe_intermediate_size
-static constexpr int kMoeSharedFF = 512;   // shared_expert_intermediate_size
+// Qwen3.5-MoE dimensions (text_config), same for all 40 text layers.
+static constexpr int   kMoeHidden   = 2048;  // hidden_size
+static constexpr int   kMoeNExpert  = 256;   // num_experts
+static constexpr int   kMoeTopK     = 8;     // num_experts_per_tok
+static constexpr int   kMoeFF       = 512;   // moe_intermediate_size
+static constexpr int   kMoeSharedFF = 512;   // shared_expert_intermediate_size
+static constexpr float kMoeNormEps  = 1e-6f; // rms_norm_eps
 
-// MoeScratch: device scratch buffer for one moe_step call.
+// The block's dimensions as bf16_moe_block takes them.
+inline kg::MoeBf16Dims moe_dims() {
+    kg::MoeBf16Dims d;
+    d.hidden = kMoeHidden; d.n_expert = kMoeNExpert; d.top_k = kMoeTopK; d.ff = kMoeFF; d.shared_ff = kMoeSharedFF;
+    return d;
+}
+
+// MoeScratch: device scratch buffer for one moe_step / moe_layer call (layers run one after another and share it).
 struct MoeScratch {
     void*  buf   = nullptr;
     size_t bytes = 0;
 };
 
-// moe_scratch_bytes: required device scratch bytes for moe_step.
+// moe_scratch_bytes: required device scratch bytes for moe_step and moe_layer.
 size_t moe_scratch_bytes();
 
-// moe_step: the sparse MoE FFN for one token.
-//   w        — seven BF16 weight pointers (router, gate_up_proj, down_proj, sh_gate,
-//              sh_up, sh_down, sh_scalar); gate_up_proj and down_proj are host-mapped
-//              stacks [256, ...] from which selected experts are staged to device.
-//   scratch  — device scratch >= moe_scratch_bytes().
-//   xn_dev   — [2048] f32, the post-layernorm hidden state (device).
-//   out_dev  — [2048] f32 output (device); may alias xn_dev.
-//   s        — CUDA stream.
-// Implements Sentences 1-6 of the scope: router, top-k, expert staging, per-expert
-// gate_up/SwiGLU/down via bf16_gemv_warp_kernel, shared expert via scalar_gate_kernel,
-// and the final combine via moe_combine_kernel.
+// moe_step: out = MoE(xn) for one token. xn_dev [2048] f32 is the post-attention-normed hidden state;
+// out_dev [2048] f32 may alias xn_dev. gate_up_proj [256,1024,2048] and down_proj [256,2048,512] are the stacked
+// tensors (device or host-mapped pointers); each selected expert e is read at element offset e*1024*2048 / e*2048*512.
 cudaError_t moe_step(const kg::MoeBf16Weights& w, MoeScratch& scratch,
                      const float* xn_dev, float* out_dev, cudaStream_t s);
 
-// Template overload: accepts any Layer type that has a moe sub-struct of type MoeWeights.
+// moe_layer: the whole sparse-MLP sub-layer with its norm and residual:
+//   xn = RMSNorm(x; post_norm, eps 1e-6)  (post_norm holds f32 1+w, as q35_weights.cpp loads it)
+//   ffn = moe_step(xn)
+//   x  += ffn
+// x, xn, ffn are distinct [2048] f32 device buffers.
+cudaError_t moe_layer(const kg::MoeBf16Weights& w, const float* post_norm, MoeScratch& scratch,
+                      float* x_dev, float* xn_dev, float* ffn_dev, cudaStream_t s);
+
+// moe_weights: the seven MoE pointers of a q35::Layer (moe sub-struct of type MoeWeights).
 template <class Layer>
-inline cudaError_t moe_step(const Layer& L, MoeScratch& scratch,
-                             const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+inline kg::MoeBf16Weights moe_weights(const Layer& L) {
     kg::MoeBf16Weights w;
-    w.router      = L.moe.router;
+    w.router       = L.moe.router;
     w.gate_up_proj = L.moe.gate_up;
     w.down_proj    = L.moe.down;
     w.sh_gate      = L.moe.sh_gate;
     w.sh_up        = L.moe.sh_up;
     w.sh_down      = L.moe.sh_down;
     w.sh_scalar    = L.moe.sh_scalar;
-    return moe_step(w, scratch, xn_dev, out_dev, s);
+    return w;
+}
+
+template <class Layer>
+inline cudaError_t moe_step(const Layer& L, MoeScratch& scratch,
+                            const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+    return moe_step(moe_weights(L), scratch, xn_dev, out_dev, s);
+}
+
+template <class Layer>
+inline cudaError_t moe_layer(const Layer& L, MoeScratch& scratch,
+                             float* x_dev, float* xn_dev, float* ffn_dev, cudaStream_t s = 0) {
+    return moe_layer(moe_weights(L), L.post_norm, scratch, x_dev, xn_dev, ffn_dev, s);
 }
 
 }  // namespace q35
