@@ -52,13 +52,14 @@
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
       "first_at": "2026-12-05T16:22:19.717149467Z",
-      "last_at": "2026-12-05T16:54:28.406765292Z",
-      "verifications": 2,
+      "last_at": "2026-12-05T20:41:09.006497499Z",
+      "verifications": 3,
       "last_gate": "integration_e2e_loader_not_port",
-      "budget": 3,
+      "budget": 6,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
+      "best_groups": 25,
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
