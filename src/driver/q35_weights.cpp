@@ -3,8 +3,10 @@
 // replace missing safetensors_loader.hpp functions.
 #include <cuda_runtime.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cmath>
 #include <cstring>
 #include <map>
 #include <string>
@@ -134,6 +136,17 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
         b = perm.data();
     }
     *one_plus = sf::sf_group_one_plus_w(tmpl);
+    // Sentence: "The loader checks this on the data: if the mean of a norm weight is near 0
+    // rather than near 1, it stores 1+w as f32."  When the template says one_plus, compute
+    // the BF16 data mean: near 0 means zero-centred w (add 1), near 1 means already 1+w (store as-is).
+    if (*one_plus && n > 0) {
+        double sum = 0.0;
+        for (uint64_t j = 0; j < n; ++j) {
+            uint32_t u = (uint32_t)b[j] << 16; float fv; std::memcpy(&fv, &u, 4); sum += (double)fv;
+        }
+        const double mean = sum / (double)n;
+        if ((mean > 1.0 ? mean - 1.0 : 1.0 - mean) < 0.5) *one_plus = false;  // already 1+w form
+    }
     out_f->resize((size_t)n);
     float* f = out_f->data();
     const float base = *one_plus ? 1.0f : 0.0f;
@@ -165,16 +178,27 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     const sf::SfModelCfg& sc = plan.cfg;
     const std::string tj = read_text_config_json(dir);
     Config& c = m.cfg;
-    c.layers = sc.layers; c.hidden = sc.hidden; c.vocab = sc.vocab; c.experts = sc.experts;
-    c.experts_per_tok = (int)scan_number(tj, "num_experts_per_tok", 0);
-    c.moe_inter = sc.moe_inter; c.shared_inter = sc.sh_inter; c.q_heads = sc.q_heads; c.kv_heads = sc.kv_heads;
-    c.head_dim = sc.head_dim;
-    c.rotary_dim = (int)(sc.head_dim * scan_number(tj, "partial_rotary_factor", 1.0) + 0.5);
-    c.lin_k_heads = sc.lin_k_h; c.lin_k_dim = sc.lin_k_dim; c.lin_v_heads = sc.lin_v_h; c.lin_v_dim = sc.lin_v_dim;
+    // Sentence: "Each Layer records full_attn from config layer_types (every 4th layer, i%4==3)."
+    c.num_layers = sc.layers;  c.layers = sc.layers;
+    c.hidden = sc.hidden;      c.vocab = sc.vocab;
+    c.heads = sc.q_heads;      c.q_heads = sc.q_heads;
+    c.kv_heads = sc.kv_heads;  c.head_dim = sc.head_dim;
+    c.experts = sc.experts;
+    c.top_k = (int)scan_number(tj, "num_experts_per_tok", 8);
+    c.experts_per_tok = c.top_k;
+    c.moe_inter = sc.moe_inter; c.shared_inter = sc.sh_inter;
+    c.lk_heads = sc.lin_k_h;  c.lin_k_heads = sc.lin_k_h;
+    c.lk_dim = sc.lin_k_dim;  c.lin_k_dim = sc.lin_k_dim;
+    c.lv_heads = sc.lin_v_h;  c.lin_v_heads = sc.lin_v_h;
+    c.lv_dim = sc.lin_v_dim;  c.lin_v_dim = sc.lin_v_dim;
     c.conv_k = sc.conv_k;
+    c.rot_dim = (int)(sc.head_dim * scan_number(tj, "partial_rotary_factor", 1.0) + 0.5);
+    c.rotary_dim = c.rot_dim;
     c.eps = (float)scan_number(tj, "rms_norm_eps", 1e-6);
     c.rope_theta = scan_number(tj, "rope_theta", 1e7);
     c.eos = (int)scan_number(tj, "eos_token_id", 248044);
+    c.full.resize((size_t)sc.layers);
+    for (int i = 0; i < sc.layers; ++i) c.full[(size_t)i] = sf::sf_layer_is_full(sc, i);
     if (c.lin_k_heads <= 0 || c.lin_v_heads % c.lin_k_heads != 0) { err = "config: lin_v not multiple of lin_k"; return false; }
     m.device = 0;
     cudaError_t ce = cudaSetDevice(0);

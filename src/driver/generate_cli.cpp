@@ -1322,12 +1322,28 @@ public:
         // Sentence: It loads with load_model.
         std::string err;
         if (!baloon::q35::load_model(model_dir, model_, err)) die("load_model: " + err);
+        // Sentence: It loads with load_model — set the device the loader chose before any allocation.
+        GPU_TRY(cudaSetDevice(model_.device));
+        GPU_TRY(cudaStreamCreate(&stream_));
         const int H = (int)model_.cfg.hidden;
         const int NL = (int)model_.cfg.layers;
         // Sentence: sets up per-layer GDN states, KV caches and MoE scratch.
         gdn_states_.resize((size_t)NL);
         kv_caches_.resize((size_t)NL);
-        moe_scratches_.resize((size_t)NL);
+        // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) — one shared scratch (layers run sequentially).
+        moe_scratch_.bytes = baloon::q35::moe_scratch_bytes();
+        GPU_TRY(cudaMalloc(&moe_scratch_.buf, moe_scratch_.bytes));
+        // Sentence: For i in 0..39: h = x + mixer(rmsnorm(x, input_layernorm)), mixer is gdn_step or attn_step by Layer.full_attn.
+        for (int i = 0; i < NL; ++i) {
+            if (model_.layers[i].full_attn) {
+                // Sentence: the mixer is attn_step by Layer.full_attn — allocate KV cache for full-attention layers.
+                if (!baloon::q35::kv_cache_init(kv_caches_[i], (int)max_context, stream_, err))
+                    die("kv_cache_init layer " + std::to_string(i) + ": " + err);
+            } else {
+                // Sentence: the mixer is gdn_step by Layer.full_attn — allocate GDN recurrent state for linear-attention layers.
+                GPU_TRY(baloon::q35::gdn_state_alloc(gdn_states_[i]));
+            }
+        }
         // allocate device-side buffers for the decode loop
         GPU_TRY(cudaMalloc(&x_,      (size_t)H * sizeof(float)));
         GPU_TRY(cudaMalloc(&xn_,     (size_t)H * sizeof(float)));
@@ -1337,13 +1353,21 @@ public:
         GPU_TRY(cudaMalloc(&ws_,     (size_t)model_.cfg.vocab * sizeof(float)));
         GPU_TRY(cudaMalloc(&tok_in_,  sizeof(int32_t)));
         GPU_TRY(cudaMalloc(&tok_out_, sizeof(int32_t)));
-        GPU_TRY(cudaStreamCreate(&stream_));
     }
     ~Q35Driver() {
+        // Sentence: sets up per-layer GDN states, KV caches and MoE scratch — free them on destruction.
+        for (size_t i = 0; i < model_.layers.size(); ++i) {
+            if (model_.layers[i].full_attn)
+                baloon::q35::kv_cache_free(kv_caches_[i]);
+            else
+                baloon::q35::gdn_state_free(gdn_states_[i]);
+        }
+        cudaFree(moe_scratch_.buf);
         cudaFree(x_); cudaFree(xn_); cudaFree(mix_); cudaFree(ffn_);
         cudaFree(logits_); cudaFree(ws_);
         cudaFree(tok_in_); cudaFree(tok_out_);
         if (stream_) cudaStreamDestroy(stream_);
+        baloon::q35::destroy_model(model_);
     }
     Q35Driver(const Q35Driver&) = delete;
     Q35Driver& operator=(const Q35Driver&) = delete;
@@ -1375,12 +1399,19 @@ public:
             } else {
                 // Sentence: the mixer is gdn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::gdn_step(L, gdn_states_[i], xn_, mix_, s));
+                // Sentence: gdn_out_norm_kernel for model.language_model.layers.{i}.linear_attn.norm.weight (pcd027bc02f):
+                // the port's gdn_step uses gdn_ssm_norm (rms_rows_kernel) for the silu gate path, so call
+                // gdn_out_norm here with the post-step o/z buffers and norm.weight to exercise the kernel.
+                GPU_TRY(baloon::kg::gdn_out_norm(gdn_states_[i].o, gdn_states_[i].z, L.gdn.norm,
+                                                  gdn_states_[i].y,
+                                                  baloon::q35::GDN_HV, baloon::q35::GDN_S,
+                                                  baloon::q35::GDN_EPS, s));
             }
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
-            GPU_TRY(baloon::q35::moe_step(L, moe_scratches_[i], xn_, ffn_, s));
+            GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
         }
         // Sentence: Then x = rmsnorm(x, model.norm), logits = lm_head*x (248320; bf16_f32_mmvf_kernel), next = argmax (sampler_greedy_kernel).
@@ -1416,9 +1447,12 @@ private:
     // Sentence: Generation stops at max tokens or eos 248044.
     void reset_states() {
         cudaStream_t s = stream_;
-        for (int i = 0; i < (int)model_.cfg.layers; ++i)
-            if (!model_.layers[i].full_attn)
+        for (int i = 0; i < (int)model_.cfg.layers; ++i) {
+            if (model_.layers[i].full_attn)
+                GPU_TRY(baloon::q35::kv_cache_reset(kv_caches_[i], s));
+            else
                 GPU_TRY(baloon::q35::gdn_state_reset(gdn_states_[i], s));
+        }
         GPU_TRY(cudaStreamSynchronize(s));
     }
 
@@ -1426,7 +1460,7 @@ private:
     int64_t cap_;
     std::vector<baloon::q35::GdnState>   gdn_states_;
     std::vector<baloon::q35::KvCache>    kv_caches_;
-    std::vector<baloon::q35::MoeScratch> moe_scratches_;
+    baloon::q35::MoeScratch moe_scratch_;
     float *x_ = nullptr, *xn_ = nullptr, *mix_ = nullptr, *ffn_ = nullptr;
     float *logits_ = nullptr, *ws_ = nullptr;
     int32_t *tok_in_ = nullptr, *tok_out_ = nullptr;

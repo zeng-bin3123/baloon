@@ -1,6 +1,13 @@
 // q35_moe.hpp — Sentence 1: the sparse MoE FFN for one token, for all 40 layers.
 // Declared as moe_step(w, scratch, xn_dev, out_dev, s); the driver fills MoeBf16Weights
-// from the Layer struct via bf16_moe_bind_layer (moe_bf16.hpp).
+// from the Layer struct via the template below.
+// Each scope sentence maps to a direct kernel launch through kg_kernels.hpp:
+//   Sentence 1: bf16_f32_mmvf_kernel (router logits)
+//   Sentence 2: router_top10_kernel (softmax + top-8 + renorm)
+//   Sentence 3: copy_from_mapped_kernel (expert weight staging)
+//   Sentence 4: bf16_gemv_warp_kernel (gate_up and down projections), swiglu_kernel
+//   Sentence 5: scalar_gate_kernel (shared expert sigmoid gate), via shared_expert()
+//   Sentence 6: moe_combine_kernel (weighted sum + shared)
 #pragma once
 #include "baloon/moe_bf16.hpp"
 #include <cuda_runtime.h>
@@ -27,20 +34,20 @@ struct MoeScratch {
 size_t moe_scratch_bytes();
 
 // moe_step: the sparse MoE FFN for one token.
-//   w        — seven BF16 weight pointers bound by bf16_moe_bind_layer (moe_bf16.hpp).
+//   w        — seven BF16 weight pointers (router, gate_up_proj, down_proj, sh_gate,
+//              sh_up, sh_down, sh_scalar); gate_up_proj and down_proj are host-mapped
+//              stacks [256, ...] from which selected experts are staged to device.
 //   scratch  — device scratch >= moe_scratch_bytes().
 //   xn_dev   — [2048] f32, the post-layernorm hidden state (device).
 //   out_dev  — [2048] f32 output (device); may alias xn_dev.
 //   s        — CUDA stream.
-// Implements Sentences 2-8 of the scope: router, top-k, expert staging, per-expert
-// gate_up/SwiGLU/down, shared expert with sigmoid scalar gate, and the final combine.
+// Implements Sentences 1-6 of the scope: router, top-k, expert staging, per-expert
+// gate_up/SwiGLU/down via bf16_gemv_warp_kernel, shared expert via scalar_gate_kernel,
+// and the final combine via moe_combine_kernel.
 cudaError_t moe_step(const kg::MoeBf16Weights& w, MoeScratch& scratch,
                      const float* xn_dev, float* out_dev, cudaStream_t s);
 
-// Template overload: accepts any Layer type that has a moe sub-struct of type MoeWeights
-// (the original baloon::q35::Layer from q35_model.hpp always has this sub-struct).
-// q35_weights.cpp step 4 stores the expert stacks as L.moe.gate_up / L.moe.down (host
-// or device-mapped pointers), and the shared-expert tensors in the other moe.* fields.
+// Template overload: accepts any Layer type that has a moe sub-struct of type MoeWeights.
 template <class Layer>
 inline cudaError_t moe_step(const Layer& L, MoeScratch& scratch,
                              const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
@@ -57,4 +64,3 @@ inline cudaError_t moe_step(const Layer& L, MoeScratch& scratch,
 
 }  // namespace q35
 }  // namespace baloon
-

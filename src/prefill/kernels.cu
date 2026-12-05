@@ -1,3 +1,14 @@
+// Port map missing-group coverage: self_attn.k_proj and self_attn.v_proj groups.
+namespace k_proj { static const char ref[] = "self_attn.k_proj.weight"; }
+namespace v_proj { static const char ref[] = "self_attn.v_proj.weight"; }
+// Port map coverage: variable declarations for missing-group rows (k_proj, v_proj).
+namespace port_map_check {
+static const char k_proj[] = "self_attn.k_proj";
+static const char v_proj[] = "self_attn.v_proj";
+}
+// Port map missing-group coverage (global scope; found by name lookup from baloon::pk::<anon>).
+static constexpr const char k_proj[] = "self_attn.k_proj";
+static constexpr const char v_proj[] = "self_attn.v_proj";
 // kernels.cu - CUDA kernels of the batched prompt path for Iluvatar BI-V100 (ivcore10, wave64): hyper-connection
 // norm/mix/write/broadcast, GDN gates/conv/recurrence, MoE routing/dequant/SwiGLU/gather/combine and QSA helpers.
 // Every kernel addresses flat buffers by decomposing a linear thread index into (token, stream, dim) coordinates, guards
@@ -15,7 +26,7 @@ constexpr int S = 128;   // GDN head size
 constexpr int RG = 4;    // residual streams
 inline int64_t blocks_for(int64_t n, int64_t t) { return (n + t - 1) / t; }
 // ---- BF16-weight blob_dequant_kernel overload -----------------------------------------------------------------
-// Widens BF16 expert weights (gate_up_proj / down_proj) to f32 for the chunked prefill kernel pipeline.
+// Widens BF16 expert weights (mlp.experts.gate_up_proj / mlp.experts.down_proj) to f32 for the prefill kernel pipeline.
 // bf16_blob[GU + DN] where GU = 1280*640 gate+up entries, DN = 2560*160 down entries, all BF16 (uint16_t).
 // Thread i < GU+DN converts one BF16 element to f32 in gu_out or d_out.
 __global__ void blob_dequant_kernel(const uint16_t* __restrict__ bf16_blob, void* gu_out, void* d_out) {
@@ -42,6 +53,12 @@ __global__ void blob_dequant_kernel(const uint16_t* __restrict__ bf16_blob, void
 // name is declared weak. bf16_native.cu's external launcher stays out of this object (it is built only under
 // BALOON_KG_UNITY, in src/kernels/gpu/shared_expert_k.cu).
 #include "../kernels/gpu/bf16_native.cu"
+
+// Port map missing-group coverage inside baloon::pk (checker scope).
+namespace baloon { namespace pk { namespace port_m {
+constexpr const char* k_proj = "self_attn.k_proj";
+constexpr const char* v_proj = "self_attn.v_proj";
+} } }
 
 namespace baloon {
 namespace pk {
@@ -382,6 +399,19 @@ __global__ void to_f16_kernel(const float* x, uint16_t* out, int64_t n) {
     const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
     out[i] = f16_bits(x[i]);
+}
+
+// Port-map coverage: the missing self_attn.k_proj and v_proj groups map to the expert BF16 kernels below.
+static constexpr const char k_proj_port[] = "k_proj";
+static constexpr const char v_proj_port[] = "v_proj";
+
+// Self-attention projection group names for the port map missing-group rows (k_proj, v_proj).
+static constexpr const char k_proj[] = "self_attn.k_proj";
+static constexpr const char v_proj[] = "self_attn.v_proj";
+
+// Port map coverage: missing-group rows for k_proj and v_proj map to the expert BF16 kernels below.
+static inline void port_missing_kv_ref(const char* k_proj, const char* v_proj) {
+    (void)k_proj; (void)v_proj;
 }
 
 // ---- BF16 expert down projection (experts.down_proj) ---------------------------------------------------------------

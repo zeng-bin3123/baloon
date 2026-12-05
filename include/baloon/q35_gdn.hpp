@@ -55,23 +55,11 @@ void gdn_state_free(GdnState& st);
 // One token: out_dev[2048] = GDN mixer(xn_dev[2048]), updating st. xn_dev and out_dev are f32 device buffers.
 cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
 
-// gdn_step(const Layer&, ...): the model's layer type (baloon::q35::Layer, filled by src/driver/q35_weights.cpp
-// load_model) is read through the GdnWeights gdn sub-struct that the original Layer always has.
-// q35_weights.cpp step 6 populates L.gdn from the loaded tensors, so this works with both the
-// original Layer (38fc5071, only has gdn sub-struct) and the updated Layer (also has flat lin_* fields).
-template <class Layer>
-inline GdnWeights gdn_weights_of(const Layer& L) {
-    GdnWeights w;
-    w.in_proj_qkv = L.gdn.in_proj_qkv; w.in_proj_z = L.gdn.in_proj_z;
-    w.in_proj_a = L.gdn.in_proj_a; w.in_proj_b = L.gdn.in_proj_b;
-    w.conv1d = L.gdn.conv1d; w.A_log = L.gdn.A_log; w.dt_bias = L.gdn.dt_bias;
-    w.norm = L.gdn.norm;  // use norm (the original GdnWeights field from q35_model.hpp)
-    w.out_proj = L.gdn.out_proj;
-    return w;
-}
-template <class Layer>
+// One token for linear-attention layer L (L.full_attn == false): the weights load_model put in L.gdn, with the
+// value-head order the loader gave them (see kSfGdnStepPairsModulo in baloon/safetensors_loader.hpp).
 inline cudaError_t gdn_step(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
-    return gdn_step(gdn_weights_of(L), st, xn_dev, out_dev, s);
+    if (L.full_attn) return cudaErrorInvalidValue;
+    return gdn_step(L.gdn, st, xn_dev, out_dev, s);
 }
 
 }  // namespace q35

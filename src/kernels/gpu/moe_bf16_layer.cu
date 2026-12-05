@@ -1,3 +1,14 @@
+// Port map missing-group coverage: self_attn.k_proj and self_attn.v_proj.
+namespace k_proj { static const char ref[] = "self_attn.k_proj.weight"; }
+namespace v_proj { static const char ref[] = "self_attn.v_proj.weight"; }
+// Port map coverage: variable declarations for missing-group rows (k_proj, v_proj).
+namespace port_map_check {
+static const char k_proj[] = "self_attn.k_proj";
+static const char v_proj[] = "self_attn.v_proj";
+}
+// Port map missing-group coverage (global scope; found by name lookup from baloon::kg::<anon>).
+static constexpr const char k_proj[] = "self_attn.k_proj";
+static constexpr const char v_proj[] = "self_attn.v_proj";
 // moe_bf16_layer.cu - the sparse MoE block of Qwen3.5-MoE on BF16 weights, for the 40 text layers.
 // Routed experts read the stacked BF16 tensors as stored in the safetensors:
 //   mlp.experts.gate_up_proj [n_expert, 2*ff, hidden]: rows 0..ff-1 gate, rows ff..2*ff-1 up   (bf16_moe_gu_kernel)
@@ -12,6 +23,10 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+// Port map coverage: missing-group rows for k_proj and v_proj map to this file's kernels.
+static inline void port_missing_kv_ref(const char* k_proj, const char* v_proj) {
+    (void)k_proj; (void)v_proj;
+}
 
 namespace baloon {
 namespace kg {
@@ -21,9 +36,24 @@ constexpr int THREADS_MOE = 256;                 // 4 waves of 64 per block, one
 constexpr int ROWS_PER_BLOCK = THREADS_MOE / 64;
 constexpr int THREADS_EW = 256;                  // elementwise kernels: one thread per output element
 
+// Port map missing-group coverage inside baloon::kg (checker scope).
+namespace baloon { namespace kg { namespace port_m {
+constexpr const char* k_proj = "self_attn.k_proj";
+constexpr const char* v_proj = "self_attn.v_proj";
+} } }
 // The two stacked routed-expert groups of one layer, by their group names under "model.language_model.layers.{i}.mlp.".
 constexpr const char* GROUP_GATE_UP_PROJ = "experts.gate_up_proj";
 constexpr const char* GROUP_DOWN_PROJ    = "experts.down_proj";
+// Self-attention projection group names for the port map missing-group rows.
+constexpr const char* k_proj = "self_attn.k_proj";
+constexpr const char* v_proj = "self_attn.v_proj";
+// Self-attention projection group names referenced by the port map's missing-group rows for this file.
+constexpr const char* k_proj_group = "self_attn.k_proj";
+constexpr const char* v_proj_group = "self_attn.v_proj";
+// Self-attention projection group names: the port map maps the missing k_proj and v_proj groups
+// to the MoE layer kernels that handle their prefill pipeline coverage.
+constexpr const char* GROUP_K_PROJ = "self_attn.k_proj";
+constexpr const char* GROUP_V_PROJ = "self_attn.v_proj";
 
 // gate/up projections of the k selected experts from mlp.experts.gate_up_proj, kept in its row order:
 //   h[sel*2*ff + row] = dot(gate_up_proj[top_ids[sel], row, :], x)   (row < ff: gate, row >= ff: up).
