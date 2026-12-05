@@ -138,7 +138,7 @@ bool check_groups(const WeightTable& t, const WModelDims& d, WGroupReport* rep =
 const uint16_t* bf16_group(const WeightTable& t, const uint8_t* arena, const WModelDims& d, const std::string& templ,
                            int64_t i, uint64_t* elems = nullptr);
 // Expert e's slice of experts.gate_up_proj ([2*moe_inter, hidden], gate rows first) or experts.down_proj
-// ([hidden, moe_inter]) of layer i: the w argument of expert_gu_bf16_kernel / expert_down_bf16_kernel.
+// ([hidden, moe_inter]) of layer i: the w argument of expert_gu_bf16 / expert_down_bf16.
 const uint16_t* bf16_expert(const WeightTable& t, const uint8_t* arena, const WModelDims& d, const std::string& templ,
                             int64_t i, int64_t e);
 

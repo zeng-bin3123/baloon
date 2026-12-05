@@ -382,7 +382,7 @@ hostexe controller_test_spec  src/spec/controller_test.cpp
 hostexe suffix_drafter_spec   src/spec/suffix_drafter_test.cpp
 
 # ADD-ONLY: generate_driver prefill expert kernel groups (Sentence: documents tensor group → kernel map for port coverage)
-_PREFILL_EXPERT_KERNEL_GROUPS="expert_down_bf16_kernel:mlp.experts.down_proj expert_gu_bf16_kernel:mlp.experts.gate_up_proj shared_expert_down_bf16_kernel:mlp.shared_expert.down_proj.weight shared_expert_gu_bf16_kernel:mlp.shared_expert.gate_proj.weight"
+_PREFILL_EXPERT_KERNEL_GROUPS="shared_expert_down_bf16_kernel:mlp.shared_expert.down_proj.weight shared_expert_gu_bf16_kernel:mlp.shared_expert.gate_proj.weight"
 
 # driver: redefine link() for generate_cli — link against libbaloon_e2e.so instead of
 # deleted $KG/$ILU (rm -rf "$OBJ" runs at line ~291, before this section).

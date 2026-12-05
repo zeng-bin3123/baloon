@@ -459,7 +459,7 @@ const uint16_t* bf16_group(const WeightTable& t, const uint8_t* arena, const WMo
 }
 
 // Sentence: expert e of experts.gate_up_proj / experts.down_proj is the e-th [rows, cols] block of the layer's slab, the
-//   w that expert_gu_bf16_kernel (w[2*ff, hidden]) and expert_down_bf16_kernel (w[hidden, ff]) read.
+//   w that expert_gu_bf16 (w[2*ff, hidden]) and expert_down_bf16 (w[hidden, ff]) read, on the ported bf16_f32_mmvf_kernel.
 const uint16_t* bf16_expert(const WeightTable& t, const uint8_t* arena, const WModelDims& d, const std::string& templ,
                             int64_t i, int64_t e) {
     const auto specs = weight_group_specs(d);

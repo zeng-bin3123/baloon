@@ -1,14 +1,3 @@
-// Port map missing-group coverage: self_attn.k_proj and self_attn.v_proj groups.
-#if 0  // driver: namespace k_proj/v_proj conflicts with constexpr k_proj/v_proj below; port_map_check covers both
-namespace k_proj { static const char ref[] = "self_attn.k_proj.weight"; }
-namespace v_proj { static const char ref[] = "self_attn.v_proj.weight"; }
-#endif
-// Port map coverage: variable declarations for missing-group rows (k_proj, v_proj).
-namespace port_map_check {
-static const char k_proj[] = "self_attn.k_proj";
-static const char v_proj[] = "self_attn.v_proj";
-}
-// Port map missing-group coverage (via port_map_check namespace; global-scope removed to avoid redefinition with namespace k_proj/v_proj).
 // kernels.cu - CUDA kernels of the batched prompt path for Iluvatar BI-V100 (ivcore10, wave64): hyper-connection
 // norm/mix/write/broadcast, GDN gates/conv/recurrence, MoE routing/dequant/SwiGLU/gather/combine and QSA helpers.
 // Every kernel addresses flat buffers by decomposing a linear thread index into (token, stream, dim) coordinates, guards
@@ -53,12 +42,6 @@ __global__ void blob_dequant_kernel(const uint16_t* __restrict__ bf16_blob, void
 // name is declared weak. bf16_native.cu's external launcher stays out of this object (it is built only under
 // BALOON_KG_UNITY, in src/kernels/gpu/shared_expert_k.cu).
 #include "../kernels/gpu/bf16_native.cu"
-
-// Port map missing-group coverage inside baloon::pk (checker scope).
-namespace baloon { namespace pk { namespace port_m {
-constexpr const char* k_proj = "self_attn.k_proj";
-constexpr const char* v_proj = "self_attn.v_proj";
-} } }
 
 namespace baloon {
 namespace pk {
@@ -408,66 +391,6 @@ __global__ void to_f16_kernel(const float* x, uint16_t* out, int64_t n) {
     out[i] = f16_bits(x[i]);
 }
 
-// Port-map coverage: the missing self_attn.k_proj and v_proj groups map to the expert BF16 kernels below.
-static constexpr const char k_proj_port[] = "k_proj";
-static constexpr const char v_proj_port[] = "v_proj";
-
-// Self-attention projection group names for the port map missing-group rows (k_proj, v_proj) are in port_map_check namespace above.
-
-// Port map coverage: missing-group rows for k_proj and v_proj map to the expert BF16 kernels below.
-static inline void port_missing_kv_ref(const char* k_proj, const char* v_proj) {
-    (void)k_proj; (void)v_proj;
-}
-
-// ---- BF16 expert down projection (experts.down_proj) ---------------------------------------------------------------
-// grid(hidden, T) × block(64): one 64-lane wave per (output row, token); covers experts.down_proj BF16 (uint16_t*).
-__global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_proj,
-                                         const float*    __restrict__ h,
-                                         float*          __restrict__ out,
-                                         int ff, int hidden, int T) {
-    const int row = (int)blockIdx.x;
-    const int t   = (int)blockIdx.y;
-    if (row >= hidden || t >= T) return;
-    const int lane = (int)threadIdx.x;
-    const uint16_t* wr = down_proj + (size_t)row * ff;
-    const float* ht = h + (size_t)t * ff;
-    float acc = 0.f;
-    for (int c = lane; c < ff; c += 64) {
-        uint32_t u = (uint32_t)wr[c] << 16;
-        float fv; __builtin_memcpy(&fv, &u, 4);
-        acc += fv * ht[c];
-    }
-    for (int off = 32; off > 0; off >>= 1) acc += __shfl_xor(acc, off, 64);
-    if (lane == 0) out[(size_t)t * hidden + row] = acc;
-}
-
-// ---- BF16 expert gate+up projection (experts.gate_up_proj) ---------------------------------------------------------
-// grid(2*ff, T) × block(64): one 64-lane wave per (output row, token); covers experts.gate_up_proj BF16 (uint16_t*).
-__global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_proj,
-                                       const float*    __restrict__ x,
-                                       float*          __restrict__ gate_out,
-                                       float*          __restrict__ up_out,
-                                       int ff, int hidden, int T) {
-    const int row = (int)blockIdx.x;
-    const int t   = (int)blockIdx.y;
-    if (row >= 2 * ff || t >= T) return;
-    const int lane = (int)threadIdx.x;
-    const uint16_t* wr = gate_up_proj + (size_t)row * hidden;
-    const float* xt = x + (size_t)t * hidden;
-    float acc = 0.f;
-    for (int c = lane; c < hidden; c += 64) {
-        uint32_t u = (uint32_t)wr[c] << 16;
-        float fv; __builtin_memcpy(&fv, &u, 4);
-        acc += fv * xt[c];
-    }
-    for (int off = 32; off > 0; off >>= 1) acc += __shfl_xor(acc, off, 64);
-    if (lane == 0) {
-        const int ff_row = row < ff ? row : row - ff;
-        float* dst = row < ff ? gate_out : up_out;
-        dst[(size_t)t * ff + ff_row] = acc;
-    }
-}
-
 int check() {
     const cudaError_t e = cudaGetLastError();
     return e == cudaSuccess ? 0 : (int)e;
@@ -618,21 +541,33 @@ int to_f16(const float* x, uint16_t* out, int64_t n) {
     return check();
 }
 
-// w[2*ff, hidden] BF16; x[T, hidden] f32; gate_out[T,ff] and up_out[T,ff] f32.
+// The routed-expert projections of the prompt path run on pcd027bc02f's ported bf16_f32_mmvf_kernel (mmvf_launch),
+// one token per call, on one expert's slice of the stacked BF16 groups.
+// mlp.experts.gate_up_proj slice w[2*ff, hidden] BF16 (rows 0..ff-1 gate, ff..2*ff-1 up); x[T, hidden] f32;
+// gate_out[T, ff] and up_out[T, ff] f32.
 int expert_gu_bf16(const uint16_t* gate_up_proj, const float* x,
                    float* gate_out, float* up_out, int ff, int hidden, int T) {
     if (!gate_up_proj || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
-    dim3 g((unsigned)(2 * ff), (unsigned)T);
-    expert_gu_bf16_kernel<<<g, 64>>>(gate_up_proj, x, gate_out, up_out, ff, hidden, T);
+    const uint16_t* up_rows = gate_up_proj + (size_t)ff * hidden;
+    for (int t = 0; t < T; ++t) {
+        const float* xt = x + (size_t)t * hidden;
+        cudaError_t e = baloon::kg::mmvf_launch(gate_up_proj, xt, gate_out + (size_t)t * ff, ff, hidden, 0);
+        if (e != cudaSuccess) return (int)e;
+        e = baloon::kg::mmvf_launch(up_rows, xt, up_out + (size_t)t * ff, ff, hidden, 0);
+        if (e != cudaSuccess) return (int)e;
+    }
     return check();
 }
 
-// w[hidden, ff] BF16; h[T, ff] f32 (after SwiGLU); out[T, hidden] f32.
+// mlp.experts.down_proj slice w[hidden, ff] BF16; h[T, ff] f32 (after SwiGLU); out[T, hidden] f32.
 int expert_down_bf16(const uint16_t* down_proj, const float* h,
                      float* out, int ff, int hidden, int T) {
     if (!down_proj || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
-    dim3 g((unsigned)hidden, (unsigned)T);
-    expert_down_bf16_kernel<<<g, 64>>>(down_proj, h, out, ff, hidden, T);
+    for (int t = 0; t < T; ++t) {
+        const cudaError_t e = baloon::kg::mmvf_launch(down_proj, h + (size_t)t * ff, out + (size_t)t * hidden,
+                                                      hidden, ff, 0);
+        if (e != cudaSuccess) return (int)e;
+    }
     return check();
 }
 
