@@ -30,7 +30,7 @@ theorem probeNext_lt (i cap : Nat) (hc : 0 < cap) : (i + 1) % cap < cap :=
 
 /-- (e :: l).take W has at most W entries. -/
 theorem slotWays_le_W (W e : Nat) (l : List Nat) :
-    ((e :: l).take W).length ≤ W := by simp [List.length_take]
+    ((e :: l).take W).length ≤ W := by rw [List.length_take]; omega
 
 /-- The newest entry is first when W > 0. -/
 theorem slotWays_head (W : Nat) (hW : 0 < W) (e : Nat) (l : List Nat) :
@@ -56,7 +56,7 @@ theorem matchAux_le_fuel (h : Nat → Nat) (p cur : Nat) :
   | zero => intro pos; simp [matchAux]
   | succ m ih =>
     intro pos; simp only [matchAux]
-    split_ifs with hc
+    split
     · have := ih (pos + 1); omega
     · omega
 
@@ -67,7 +67,7 @@ theorem matchAux_hist (h : Nat → Nat) (p cur : Nat) :
   | zero => intro pos hp; simp [matchAux]; omega
   | succ m ih =>
     intro pos hp; simp only [matchAux]
-    split_ifs with hc
+    split
     · have h2 := ih (pos + 1) (by omega); omega
     · omega
 
@@ -108,4 +108,5 @@ theorem capFor_ge_double (cap n : Nat) (hc : 0 < cap) : cap ≤ cap → 2 * n �
   fun _ h => h
 
 /-- key_of x is odd: (x | 1) % 2 = 1 for any x. -/
-theorem keyOf_odd (x : Nat) : (x ||| 1) % 2 = 1 := by omega
+theorem keyOf_odd (x : Nat) : (x ||| 1) % 2 = 1 := by
+  rw [Nat.mod_two_eq_one_iff_testBit_zero, Nat.testBit_or]; simp

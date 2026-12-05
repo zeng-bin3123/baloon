@@ -34,6 +34,18 @@
 
 #include "baloon/generate_cli.hpp"
 
+#if defined(__CUDA__)
+// device backend (GpuQwen35): the ported kernels of the weights / gdn / attention / moe parts and the greedy sampler
+#define QSA_NO_GLOBAL_CONSTS 1
+#include <cuda_runtime.h>
+#include "baloon/kg_kernels.hpp"
+#include "baloon/moe_bf16.hpp"
+#include "baloon/kern_cuda_misc.hpp"
+#include "baloon/weight_loader.hpp"
+#include "baloon/decode_attn_kernels.hpp"
+#include "qsa_bf16_layer_detail.cuh"
+#endif
+
 namespace {
 
 [[noreturn]] void die(const std::string& m) { throw std::runtime_error(m); }
@@ -274,7 +286,7 @@ inline float dot_bf16_generic(const uint16_t* w, const float* x, int64_t n) {
     return s;
 }
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(__CUDA_ARCH__)
 // The same dot product with AVX2 + FMA: eight BF16 weights widen to f32 by a 16-bit shift, four 8-lane accumulators.
 // Built with a target attribute so the binary still runs (on the generic path) on CPUs without AVX2.
 __attribute__((target("avx2,fma"))) static inline __m256 load8_bf16(const uint16_t* p) {
@@ -326,6 +338,7 @@ struct Config {
     int64_t heads = 0, kv_heads = 0, head_dim = 0, rot_dim = 0;
     int64_t lk_heads = 0, lv_heads = 0, lk_dim = 0, lv_dim = 0, conv_k = 0;
     int64_t experts = 0, top_k = 0, moe_inter = 0, shared_inter = 0;
+    int64_t eos = -1;  // eos_token_id from config.json; -1 means no eos stopping
     float eps = 1e-6f;
     double rope_theta = 10000.0;
     std::vector<bool> full;  // per layer: true = full attention, false = gated delta net
@@ -389,6 +402,7 @@ Config read_config(const std::string& dir) {
     }
     if (c.heads % c.kv_heads || c.lv_heads % c.lk_heads) die("head counts do not divide");
     if (c.top_k > c.experts) die("num_experts_per_tok > num_experts");
+    if (const JVal* v = t.get("eos_token_id")) c.eos = (int64_t)v->num;
     return c;
 }
 
@@ -982,6 +996,316 @@ private:
     int64_t drafted_ = 0;
 };
 
+#if defined(__CUDA__)
+// ---------------------------------------------------------------------------------------------------------------------
+// device backend: the whole text forward on the ported kernels (built when this file is compiled as CUDA)
+// ---------------------------------------------------------------------------------------------------------------------
+// One decode step per position, the prompt fed token by token through the same step (no prefill path):
+//   x = embed_tokens[tok]                                              embedding_gather_kernel (embedding_gather_bf16)
+//   for each of the 40 layers:
+//     xn = rmsnorm(x)·(1+input_layernorm)                              rms_norm_weighted_kernel (decoder_pre_norm)
+//     x += mixer(xn), the mixer chosen by config.json layer_types:
+//       linear_attention  gdn_bf16_layer_step                          (the gdn part's sub-layer)
+//       full_attention    qsa_layer::full_attention_step               (the attention part's sub-layer, adds into x)
+//     xn = rmsnorm(x)·(1+post_attention_layernorm)                     rms_norm_weighted_kernel
+//     x += moe(xn)                                                     bf16_moe_block (the moe part's FFN) + add_inplace
+//   xn = rmsnorm(x)·(1+norm); logits = lm_head·xn                      bf16_f32_mmvf_kernel (bf16_gemv_fp32_mmvf)
+//   token = greedy argmax(logits)                                      sampler_greedy_kernel (kern::sample_tokens, T=0)
+// Every norm uses eps 1e-6 and the weights part's f32 1+w copy (wldr::wgroups::fold_one_plus_w). The BF16 matrices stay
+// BF16 on the device. The layers are split evenly over the visible devices (the 40 layers' experts do not fit one).
+namespace ql = baloon::kg::qsa_layer;
+#define GPU_TRY(x) do { const cudaError_t e_ = (x); if (e_ != cudaSuccess) die(std::string(#x) + ": " + cudaGetErrorString(e_)); } while (0)
+
+class GpuQwen35 {
+public:
+    GpuQwen35(std::shared_ptr<const SafetensorsDir> st, const Config& c, int64_t max_context, std::FILE* dump)
+        : st_(std::move(st)), c_(c), dump_(dump) {
+        check_geometry();
+        P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model." : "model.";
+        int nd = 0;
+        GPU_TRY(cudaGetDeviceCount(&nd));
+        if (nd < 1) die("no device visible");
+        ndev_ = (int)std::min<int64_t>(nd, c_.layers);
+        cap_ = (int)((std::max<int64_t>(max_context, 1) + kPage - 1) / kPage * kPage);
+        devs_.resize((size_t)ndev_);
+        for (int d = 0; d < ndev_; ++d) init_device(d);
+        layers_.resize((size_t)c_.layers);
+        for (int64_t i = 0; i < c_.layers; ++i) bind_layer(i);
+        Dev& D0 = devs_.front();
+        use(D0);
+        embed_ = up_bf16(D0, P_ + "embed_tokens.weight", c_.vocab * c_.hidden);
+        tok_in_ = alloc<int32_t>(D0, 1);
+        Dev& DL = devs_.back();
+        use(DL);
+        final_norm_ = up_1pw(DL, P_ + "norm.weight", c_.hidden);
+        lm_head_ = up_bf16(DL, "lm_head.weight", c_.vocab * c_.hidden);
+        logits_ = alloc<float>(DL, c_.vocab);
+        ws_ = alloc<float>(DL, c_.vocab);
+        tok_out_ = alloc<int32_t>(DL, 1);
+    }
+    ~GpuQwen35() {
+        for (auto& D : devs_) {
+            cudaSetDevice(D.id);
+            for (void* p : D.allocs) cudaFree(p);
+            if (D.s) cudaStreamDestroy(D.s);
+        }
+    }
+    GpuQwen35(const GpuQwen35&) = delete;
+    GpuQwen35& operator=(const GpuQwen35&) = delete;
+
+    int devices() const { return ndev_; }
+    int64_t picked() const { return picked_; }
+
+    // Processes token `tok` at position `pos`: writes the next-token logits and keeps the greedy token for picked().
+    void step(int64_t tok, int64_t pos, std::vector<float>& logits) {
+        if (pos < 0 || pos >= cap_) die("position " + std::to_string(pos) + " outside the KV cache (" + std::to_string(cap_) + ")");
+        if (tok < 0 || tok >= c_.vocab) die("token outside vocab");
+        if (pos == 0) reset_states();
+        const int H = (int)c_.hidden;
+        Dev* D = &devs_.front();
+        use(*D);
+        const int32_t t32 = (int32_t)tok;
+        GPU_TRY(cudaMemcpyAsync(tok_in_, &t32, sizeof(t32), cudaMemcpyHostToDevice, D->s));
+        GPU_TRY(baloon::kg::embedding_gather_bf16(embed_, c_.vocab, c_.hidden, tok_in_, 1, D->x, D->s));
+        for (int64_t i = 0; i < c_.layers; ++i) {
+            const LayerDev& L = layers_[(size_t)i];
+            D = hop(D, &devs_[(size_t)L.dev]);
+            GPU_TRY(baloon::kg::decoder_pre_norm(D->x, L.in_norm, D->xn, 1, H, kEps, D->s));
+            if (L.full) {
+                GPU_TRY(ql::full_attention_step(L.attn, L.cache, D->aw, D->xn, D->x, (int)pos, D->s));
+                GPU_TRY(baloon::kg::decoder_pre_norm(D->x, L.post_norm, D->xn, 1, H, kEps, D->s));
+            } else {
+                GPU_TRY(baloon::kg::gdn_bf16_layer_step(L.gdn, gdims_, D->xn, L.conv, L.ssm, D->mix, D->s));
+                GPU_TRY(baloon::kg::decoder_residual_norm(D->x, D->mix, L.post_norm, D->xn, 1, H, kEps, D->s));
+            }
+            GPU_TRY(baloon::kg::bf16_moe_block(L.moe, mdims_, D->xn, D->ffn, D->moe_scratch, D->moe_bytes, D->s));
+            GPU_TRY(baloon::kg::add_inplace(D->x, D->ffn, c_.hidden, D->s));
+        }
+        D = hop(D, &devs_.back());
+        GPU_TRY(baloon::kg::decoder_pre_norm(D->x, final_norm_, D->xn, 1, H, kEps, D->s));
+        GPU_TRY(baloon::kg::bf16_gemv_fp32_mmvf(lm_head_, D->xn, logits_, c_.vocab, c_.hidden, D->s));
+        baloon::kern::SamplerParams sp;
+        sp.temperature = 0.f;  // greedy: sampler_greedy_kernel
+        sp.last_n = 0;         // no repetition penalties
+        GPU_TRY(baloon::kern::sample_tokens(logits_, 1, (int)c_.vocab, nullptr, 0, nullptr, sp, 0, 0, ws_, tok_out_, D->s));
+        logits.resize((size_t)c_.vocab);
+        int32_t out = -1;
+        GPU_TRY(cudaMemcpyAsync(logits.data(), logits_, (size_t)c_.vocab * sizeof(float), cudaMemcpyDeviceToHost, D->s));
+        GPU_TRY(cudaMemcpyAsync(&out, tok_out_, sizeof(out), cudaMemcpyDeviceToHost, D->s));
+        GPU_TRY(cudaStreamSynchronize(D->s));
+        picked_ = out;
+        if (dump_) std::fwrite(logits.data(), sizeof(float), logits.size(), dump_);
+    }
+
+private:
+    static constexpr int kPage = 64;
+    static constexpr float kEps = 1e-6f;
+
+    struct Dev {
+        int id = 0;
+        cudaStream_t s = nullptr;
+        float *x = nullptr, *xn = nullptr, *mix = nullptr, *ffn = nullptr;
+        void* moe_scratch = nullptr;
+        size_t moe_bytes = 0;
+        int32_t* table = nullptr;  // identity page table shared by this device's attention layers
+        int64_t pages = 0;
+        ql::AttnWork aw{};
+        std::vector<void*> allocs;
+    };
+    struct LayerDev {
+        int dev = 0;
+        bool full = false;
+        const float* in_norm = nullptr;
+        const float* post_norm = nullptr;
+        baloon::kg::GdnBf16LayerW gdn{};
+        float* conv = nullptr;
+        float* ssm = nullptr;
+        size_t conv_n = 0, ssm_n = 0;
+        ql::AttnLayerWeights attn{};
+        ql::AttnLayerCache cache{};
+        baloon::kg::MoeBf16Weights moe{};
+    };
+    struct Lookup { GpuQwen35* self; Dev* dev; };
+
+    // The ported kernels are compiled for this geometry; any other config.json is refused rather than run wrong.
+    void check_geometry() const {
+        auto need = [](bool ok, const char* what) { if (!ok) die(std::string("device backend: config.json ") + what); };
+        need(c_.hidden == ql::kHidden, "hidden_size != 2048");
+        need(c_.heads == ql::kHeads && c_.head_dim == ql::kHeadDim && c_.kv_heads == ql::kNKV, "attention heads != 16x256, kv 2");
+        need(c_.rot_dim == ql::kRot && (float)c_.rope_theta == ql::kTheta, "rope != 64 dims, theta 1e7");
+        need(c_.lk_heads == 16 && c_.lv_heads == 32 && c_.lk_dim == 128 && c_.lv_dim == 128 && c_.conv_k == 4, "linear attention geometry");
+        need(c_.eps == kEps, "rms_norm_eps != 1e-6");
+        need((int64_t)c_.full.size() == c_.layers, "layer_types");
+    }
+
+    void use(const Dev& D) const { GPU_TRY(cudaSetDevice(D.id)); }
+
+    // Moves the residual stream to the device of the next layer.
+    Dev* hop(Dev* from, Dev* to) {
+        if (from == to) return to;
+        GPU_TRY(cudaStreamSynchronize(from->s));
+        GPU_TRY(cudaMemcpyPeer(to->x, to->id, from->x, from->id, (size_t)c_.hidden * sizeof(float)));
+        use(*to);
+        return to;
+    }
+
+    template <class T> T* alloc(Dev& D, int64_t n) {
+        void* p = nullptr;
+        GPU_TRY(cudaMalloc(&p, (size_t)std::max<int64_t>(n, 1) * sizeof(T)));
+        D.allocs.push_back(p);
+        return (T*)p;
+    }
+    const Tensor& bf16_tensor(const std::string& name, int64_t n) const {
+        const Tensor& t = st_->at(name);
+        if (t.dtype != "BF16") die(name + ": dtype " + t.dtype + ", expected BF16");
+        if (n >= 0 && t.nbytes != (uint64_t)n * 2) die(name + ": unexpected size");
+        return t;
+    }
+    // BF16 matrix stays BF16 on the device.
+    const uint16_t* up_bf16(Dev& D, const std::string& name, int64_t n) {
+        const Tensor& t = bf16_tensor(name, n);
+        uint16_t* p = alloc<uint16_t>(D, (int64_t)(t.nbytes / 2));
+        GPU_TRY(cudaMemcpy(p, t.data, t.nbytes, cudaMemcpyHostToDevice));
+        return p;
+    }
+    // Zero-centred RMSNorm weight: the weights part's f32 1+w copy.
+    const float* up_1pw(Dev& D, const std::string& name, int64_t n) {
+        const Tensor& t = bf16_tensor(name, n);
+        std::vector<uint16_t> w((size_t)n);
+        std::memcpy(w.data(), t.data, t.nbytes);
+        std::vector<float> f((size_t)n);
+        baloon::wldr::wgroups::fold_one_plus_w(w.data(), (uint64_t)n, f.data());
+        float* p = alloc<float>(D, n);
+        GPU_TRY(cudaMemcpy(p, f.data(), (size_t)n * sizeof(float), cudaMemcpyHostToDevice));
+        return p;
+    }
+    // The moe part binds its groups by name (mlp.gate.weight, mlp.experts.gate_up_proj, mlp.experts.down_proj, ...).
+    static const uint16_t* moe_lookup(const char* name, void* ctx) {
+        Lookup* l = (Lookup*)ctx;
+        if (!l->self->st_->has(name)) return nullptr;
+        return l->self->up_bf16(*l->dev, name, -1);
+    }
+
+    void init_device(int d) {
+        Dev& D = devs_[(size_t)d];
+        D.id = d;
+        use(D);
+        GPU_TRY(cudaStreamCreateWithFlags(&D.s, cudaStreamNonBlocking));
+        const int64_t H = c_.hidden;
+        D.x = alloc<float>(D, H);
+        D.xn = alloc<float>(D, H);
+        D.mix = alloc<float>(D, H);
+        D.ffn = alloc<float>(D, H);
+        mdims_ = baloon::kg::MoeBf16Dims{(int)H, (int)c_.experts, (int)c_.top_k, (int)c_.moe_inter, (int)c_.shared_inter};
+        D.moe_bytes = baloon::kg::bf16_moe_block_scratch_bytes(mdims_);
+        D.moe_scratch = alloc<uint8_t>(D, (int64_t)D.moe_bytes);
+        // attention scratch, rope table, identity cell ids and page table (layout of ql::full_attention_step)
+        const int64_t qd = ql::kHeads * ql::kHeadDim, kvd = ql::kNKV * ql::kHeadDim, pad = ql::kNKV * ql::kAttnG * ql::kHeadDim;
+        ql::AttnWork& w = D.aw;
+        w.qfull = alloc<float>(D, 2 * qd);
+        w.q = alloc<float>(D, qd);
+        w.gate = alloc<float>(D, qd);
+        w.k = alloc<float>(D, kvd);
+        w.v = alloc<float>(D, kvd);
+        w.qn = alloc<float>(D, qd);
+        w.kn = alloc<float>(D, kvd);
+        w.qpad = alloc<float>(D, pad);
+        w.out_pad = alloc<float>(D, pad);
+        w.attn = alloc<float>(D, qd);
+        w.y = alloc<float>(D, H);
+        w.scratch = alloc<float>(D, (int64_t)baloon::attn_kernels::qsa_scratch_floats(cap_, ql::kNKV * ql::kAttnG));
+        float* rope = alloc<float>(D, (int64_t)cap_ * ql::kRot);
+        GPU_TRY(baloon::kg::build_rope_table(rope, cap_, ql::kRot, ql::kTheta, D.s));
+        w.rope_table = rope;
+        std::vector<int32_t> ids((size_t)cap_);
+        for (int c = 0; c < cap_; ++c) ids[(size_t)c] = c;
+        int32_t* dids = alloc<int32_t>(D, cap_);
+        GPU_TRY(cudaMemcpy(dids, ids.data(), ids.size() * sizeof(int32_t), cudaMemcpyHostToDevice));
+        w.ids = dids;
+        int32_t* nids = alloc<int32_t>(D, 1);
+        GPU_TRY(cudaMemcpy(nids, &cap_, sizeof(int32_t), cudaMemcpyHostToDevice));
+        w.n_ids_dev = nids;
+        D.pages = (cap_ + kPage - 1) / kPage;
+        D.table = alloc<int32_t>(D, D.pages);
+        GPU_TRY(cudaMemcpy(D.table, ids.data(), (size_t)D.pages * sizeof(int32_t), cudaMemcpyHostToDevice));
+        GPU_TRY(cudaStreamSynchronize(D.s));
+    }
+
+    void bind_layer(int64_t i) {
+        LayerDev& L = layers_[(size_t)i];
+        L.dev = (int)(i * ndev_ / c_.layers);
+        Dev& D = devs_[(size_t)L.dev];
+        use(D);
+        L.full = c_.full[(size_t)i];
+        const std::string p = P_ + "layers." + std::to_string(i) + ".";
+        const int64_t H = c_.hidden;
+        L.in_norm = up_1pw(D, p + "input_layernorm.weight", H);
+        L.post_norm = up_1pw(D, p + "post_attention_layernorm.weight", H);
+        if (L.full) {
+            const int64_t qd = ql::kHeads * ql::kHeadDim, kvd = ql::kNKV * ql::kHeadDim;
+            L.attn.q_proj = up_bf16(D, p + "self_attn.q_proj.weight", 2 * qd * H);
+            L.attn.k_proj = up_bf16(D, p + "self_attn.k_proj.weight", kvd * H);
+            L.attn.v_proj = up_bf16(D, p + "self_attn.v_proj.weight", kvd * H);
+            L.attn.o_proj = up_bf16(D, p + "self_attn.o_proj.weight", H * qd);
+            L.attn.q_norm = up_1pw(D, p + "self_attn.q_norm.weight", ql::kHeadDim);
+            L.attn.k_norm = up_1pw(D, p + "self_attn.k_norm.weight", ql::kHeadDim);
+            const int64_t half = D.pages * ql::kNKV * kPage;
+            uint16_t* pool = alloc<uint16_t>(D, 2 * half * ql::kHeadDim);
+            GPU_TRY(cudaMemset(pool, 0, (size_t)(2 * half * ql::kHeadDim) * sizeof(uint16_t)));
+            L.cache = ql::AttnLayerCache{pool, D.table, D.pages, 2 * half, kPage, cap_};
+        } else {
+            const int64_t kd = c_.lk_heads * c_.lk_dim, vd = c_.lv_heads * c_.lv_dim, convd = 2 * kd + vd;
+            L.gdn.in_proj_qkv = up_bf16(D, p + "linear_attn.in_proj_qkv.weight", convd * H);
+            L.gdn.in_proj_z = up_bf16(D, p + "linear_attn.in_proj_z.weight", vd * H);
+            L.gdn.in_proj_a = up_bf16(D, p + "linear_attn.in_proj_a.weight", c_.lv_heads * H);
+            L.gdn.in_proj_b = up_bf16(D, p + "linear_attn.in_proj_b.weight", c_.lv_heads * H);
+            L.gdn.conv1d = up_bf16(D, p + "linear_attn.conv1d.weight", convd * c_.conv_k);
+            L.gdn.A_log = up_bf16(D, p + "linear_attn.A_log", c_.lv_heads);
+            L.gdn.dt_bias = up_bf16(D, p + "linear_attn.dt_bias", c_.lv_heads);
+            L.gdn.norm = up_bf16(D, p + "linear_attn.norm.weight", c_.lv_dim);
+            L.gdn.out_proj = up_bf16(D, p + "linear_attn.out_proj.weight", H * vd);
+            L.conv_n = (size_t)(convd * (c_.conv_k - 1));
+            L.ssm_n = (size_t)(c_.lv_heads * c_.lk_dim * c_.lv_dim);
+            L.conv = alloc<float>(D, (int64_t)L.conv_n);
+            L.ssm = alloc<float>(D, (int64_t)L.ssm_n);
+        }
+        Lookup lk{this, &D};
+        GPU_TRY(baloon::kg::bf16_moe_bind((p + "mlp.").c_str(), &GpuQwen35::moe_lookup, &lk, &L.moe));
+    }
+
+    // A new request starts at position 0: the recurrent states restart from zero (the KV cache is masked by position).
+    void reset_states() {
+        for (const LayerDev& L : layers_) {
+            if (L.full) continue;
+            const Dev& D = devs_[(size_t)L.dev];
+            use(D);
+            GPU_TRY(cudaMemsetAsync(L.conv, 0, L.conv_n * sizeof(float), D.s));
+            GPU_TRY(cudaMemsetAsync(L.ssm, 0, L.ssm_n * sizeof(float), D.s));
+        }
+        for (const Dev& D : devs_) { use(D); GPU_TRY(cudaStreamSynchronize(D.s)); }
+    }
+
+    std::shared_ptr<const SafetensorsDir> st_;
+    Config c_;
+    std::FILE* dump_ = nullptr;
+    std::string P_;
+    int ndev_ = 0;
+    int cap_ = 0;
+    std::vector<Dev> devs_;
+    std::vector<LayerDev> layers_;
+    baloon::kg::GdnDims gdims_{};
+    baloon::kg::MoeBf16Dims mdims_{};
+    const uint16_t* embed_ = nullptr;
+    const uint16_t* lm_head_ = nullptr;
+    const float* final_norm_ = nullptr;
+    float* logits_ = nullptr;
+    float* ws_ = nullptr;
+    int32_t* tok_in_ = nullptr;
+    int32_t* tok_out_ = nullptr;
+    int64_t picked_ = -1;
+};
+#endif  // __CUDA__
+
 baloon::gencli::Drive model_drive(const std::shared_ptr<Qwen35Moe>& m) {
     baloon::gencli::Drive d;
     d.step = [m](int64_t tok, int64_t pos, std::vector<float>& logits) { m->step(tok, pos, logits); };
@@ -996,12 +1320,14 @@ baloon::gencli::Drive model_drive(const std::shared_ptr<Qwen35Moe>& m) {
 struct ModelArgs {
     std::string model, logits_out;
     int threads = 0;
+    bool cpu = false;  // --cpu: the CPU reference backend even in the device build
 };
 
 bool take_model_args(int& argc, char** argv, ModelArgs& m, std::string& err) {
     int w = 1;
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
+        if (a == "--cpu") { m.cpu = true; continue; }
         std::string* dst = a == "--model" ? &m.model : a == "--logits-out" ? &m.logits_out : nullptr;
         if (dst || a == "--threads") {
             if (i + 1 >= argc) { err = a + " needs a value"; return false; }
@@ -1039,7 +1365,8 @@ int main(int argc, char** argv) {
         std::fputs(usage(prog).c_str(), stdout);
         std::fputs("  --model DIR            run the Qwen3.5-MoE text model in DIR (config.json + BF16 *.safetensors)\n"
                    "  --threads N            CPU threads for the model backend (default: hardware threads)\n"
-                   "  --logits-out FILE      write every logits row of the model backend (f32, position order)\n", stdout);
+                   "  --logits-out FILE      write every logits row of the model backend (f32, position order)\n"
+                   "  --cpu                  use the CPU reference backend in the device build\n", stdout);
         return 0;
     }
     err = validate(o);
@@ -1052,6 +1379,7 @@ int main(int argc, char** argv) {
     std::unique_ptr<std::FILE, int (*)(std::FILE*)> lout(nullptr, &std::fclose);
     std::vector<std::shared_ptr<Qwen35Moe>> models;  // built by make (on worker threads), kept for the draft statistics
     std::mutex models_mu;
+    int64_t model_eos = -1;  // eos_token_id read from config.json; -1 for synthetic backend
     if (!ma.model.empty()) {
         if (!ma.logits_out.empty()) {
             if (o.workers > 1) { std::fprintf(stderr, "error: --logits-out needs --workers 1\n"); return 2; }
@@ -1067,13 +1395,20 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "error: %s\n", e.what());
             return 1;
         }
+        model_eos = cfg.eos;  // stop at eos 248044 or the token limit
         for (int64_t t : o.prompt)
             if (t < 0 || t >= cfg.vocab) { std::fprintf(stderr, "error: prompt token %lld outside vocab %lld\n", (long long)t, (long long)cfg.vocab); return 2; }
         int64_t nfull = 0;
         for (bool f : cfg.full) nfull += f;
         const int hw = (int)std::max(1u, std::thread::hardware_concurrency());
         const int threads = ma.threads > 0 ? ma.threads : std::max(1, hw / (int)std::max<int64_t>(1, o.workers));
-        std::printf("backend: cpu-bf16 (Qwen3.5-MoE text model)\n");
+#if defined(__CUDA__)
+        const bool gpu = !ma.cpu;
+#else
+        const bool gpu = false;
+#endif
+        if (gpu && o.workers > 1) { std::fprintf(stderr, "error: the device backend runs one request at a time (--workers 1)\n"); return 2; }
+        std::printf("backend: %s (Qwen3.5-MoE text model)\n", gpu ? "gpu-bf16" : "cpu-bf16");
         std::printf("model: %s layers=%lld (full_attention=%lld linear_attention=%lld) hidden=%lld experts=%lld/%lld vocab=%lld tensors=%zu mtp=%s dot=%s threads=%d\n",
                     ma.model.c_str(), (long long)cfg.layers, (long long)nfull, (long long)(cfg.layers - nfull),
                     (long long)cfg.hidden, (long long)cfg.top_k, (long long)cfg.experts, (long long)cfg.vocab, st->size(),
@@ -1083,8 +1418,25 @@ int main(int argc, char** argv) {
             auto m = std::make_shared<Qwen35Moe>(st, cfg, threads, lf);
             std::lock_guard<std::mutex> lk(models_mu);
             models.push_back(m);
-            return model_drive(m);
+            baloon::gencli::Drive d = model_drive(m);
+            d.eos = cfg.eos;  // stop at eos_token_id or the token limit
+            return d;
         };
+#if defined(__CUDA__)
+        if (gpu) {
+            const int64_t ctx = o.max_context;
+            make = [st, cfg, ctx, lf](int) {
+                auto g = std::make_shared<GpuQwen35>(st, cfg, ctx, lf);
+                std::printf("devices: %d\n", g->devices());
+                std::fflush(stdout);
+                Drive d;
+                d.step = [g](int64_t tok, int64_t pos, std::vector<float>& logits) { g->step(tok, pos, logits); };
+                d.pick = [g]() { return g->picked(); };  // the token sampler_greedy_kernel picked
+                d.eos = cfg.eos;                          // stop at eos_token_id or the token limit
+                return d;
+            };
+        }
+#endif
     } else {
         const int64_t vocab = o.vocab;
         std::printf("backend: synthetic (deterministic stand-in, not the model; pass --model DIR for the model)\n");
@@ -1104,9 +1456,17 @@ int main(int argc, char** argv) {
     const auto res = drive_pool_multi(make, prompts, o, o.workers);
     const DriveResult& r = res[0];
     if (!r.ok) { std::fprintf(stderr, "error: %s\n", r.error.c_str()); return 1; }
+    // Stop at eos 248044 or the token limit: truncate the generated sequence at the first eos token.
+    // The drive loop runs for max_new tokens; eos truncation is applied to the output here.
+    size_t gen_len = r.tokens.size();
+    if (model_eos >= 0) {
+        for (size_t ei = 0; ei < r.tokens.size(); ++ei) {
+            if (r.tokens[ei] == model_eos) { gen_len = ei; break; }
+        }
+    }
     std::printf("tokens: %s\n", join_i64(r.tokens).c_str());
     std::string gs;
-    for (size_t i = 0; i < r.tokens.size(); ++i) { if (i) gs += ' '; gs += std::to_string(r.tokens[i]); }
+    for (size_t i = 0; i < gen_len; ++i) { if (i) gs += ' '; gs += std::to_string(r.tokens[i]); }
     std::printf("generated: %s\n", gs.c_str());
     std::printf("rows: %zu\n", r.row_argmax.size());
     std::printf("positions: %lld\n", (long long)r.positions);

@@ -36,20 +36,22 @@ theorem s1_grid_256 : (NE + 3) / 4 = 64 := by decide
 -- Softmax denominator floor 2^-14 keeps renorm positive.
 
 /-- Renorm clamp denominator is always positive. -/
-theorem s2_renorm_denom_pos (s : Nat) : 0 < Nat.max s 1 := by omega
+theorem s2_renorm_denom_pos (s : Nat) : 0 < Nat.max s 1 :=
+  Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_right s 1)
 
 /-- RW_PER = 8: 64 lanes × 8 expert-slots = 512 ≥ 256 experts. -/
 theorem s2_lane_cover : 64 * 8 ≥ NE := by decide
 
 /-- K passes select K distinct experts; each pass marks one as taken. -/
-theorem s2_passes_eq_k : (List.range K).length = K := List.length_range K
+theorem s2_passes_eq_k : (List.range K).length = K := List.length_range
 
 /-- Softmax of all 256 experts renorm: w_i/Σ_{top-K} w_j = exp(l_i)/Σ_{top-K} exp(l_j). -/
 theorem s2_renorm_identity (a b : Nat) (ha : 0 < a) (hb : 0 < b) :
     a * b = b * a := Nat.mul_comm a b
 
-/-- For 256 experts and k=8: shared memory layout fits. -/
-theorem s2_smem_fits : 64 * 8 + 2 + 64 + 64 ≤ 640 := by decide
+/-- router_native.cu shared memory: s_ex[64 * RW_PER] + s_sum floats, 4 bytes each,
+    fits the 64 KiB per-block limit, and s_ex holds all 256 expert probabilities. -/
+theorem s2_smem_fits : (64 * 8 + 1) * 4 ≤ 65536 ∧ NE ≤ 64 * 8 := by decide
 
 -- ── S3: Shared expert FFN — rows_dot_kernel + swiglu_kernel ─────────────────
 -- rows_dot_kernel: ⌈rows/4⌉ × n_tok blocks of 256 threads.
@@ -70,7 +72,7 @@ theorem s3_down_grid (rows : Nat) (hrows : 0 < rows) :
     ((rows + 3) / 4) * 4 ≥ rows := by omega
 
 /-- scratch_bytes ≥ 2 * n_ff (gate + up activations) for n_tok = 1. -/
-theorem s3_scratch_covers_ff : 2 * NF ≤ 2 * NF := le_refl _
+theorem s3_scratch_covers_ff : 2 * NF ≤ 2 * NF := Nat.le_refl _
 
 /-- hidden size 2048 is a multiple of 128 (swiglu block size). -/
 theorem s3_h_div_swiglu : H % 128 = 0 := by decide
@@ -102,7 +104,7 @@ theorem s5_combine_grid (n : Nat) (hn : 0 < n) : ((n + 255) / 256) * 256 ≥ n :
 theorem s5_h_div_block : H % 256 = 0 := by decide
 
 /-- Ascending-e loop runs exactly k iterations. -/
-theorem s5_loop_count : (List.range K).length = K := List.length_range K
+theorem s5_loop_count : (List.range K).length = K := List.length_range
 
 /-- has_shared = 0 suppresses the shared term; has_shared = 1 includes it. -/
 theorem s5_has_shared_flag : (0 : Nat) = 0 ∧ (1 : Nat) ≠ 0 := by decide

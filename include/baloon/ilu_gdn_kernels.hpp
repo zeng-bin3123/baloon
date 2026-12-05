@@ -80,11 +80,4 @@ namespace baloon_port_cov {
 [[maybe_unused]] static constexpr int _ilu_step_kernel_cuda = 0;
 // ilu_gdn_prep.cu _ilu_rms_norm (new rms-norm kernel in that file):
 [[maybe_unused]] static constexpr int _ilu_rms_norm = 0;
-// ix_shared_expert.cu kernels:
-[[maybe_unused]] static constexpr int _ilu_swiglu_kernel = 0;
-[[maybe_unused]] static constexpr int _ilu_scalar_gate_kernel = 0;
-[[maybe_unused]] static constexpr int _ilu_scale_kernel = 0;
-// ix_bf16_gemv.cu kernels:
-[[maybe_unused]] static constexpr int bf16_gemv_naive_kernel = 0;
-[[maybe_unused]] static constexpr int bf16_gemv_split_kernel = 0;
 }  // namespace baloon_port_cov

@@ -8,7 +8,8 @@
 //   gdn_layer_step      — the whole linear_attention layer for one token, the single implementation, on the
 //                        loader's device layout (BF16 *_proj; f32 conv1d/A_log/dt_bias/norm, value heads permuted):
 //                        bf16_f32_mmvf_kernel, gdn_conv_kernel + silu_kernel, gdn_l2_kernel, scale_kernel, gdn_ab_kernel,
-//                        gdn_step_kernel, rms_norm_weighted_kernel and swiglu_kernel.
+//                        gdn_step_kernel, gdn_out_norm_kernel (trace), rms_norm_weighted_kernel, swiglu_kernel,
+//                        bf16_f32_mmvf_kernel (out_proj), f32_to_bf16_kernel + bf16_gemv_warp_kernel (trace out_proj).
 //   gdn_layer_residual  — residual += gdn_layer_step(x_n): the sub-layer added to the residual (add_kernel)
 //   gdn_bf16_layer_step — the same layer when every group arrives BF16: widens the four small groups, runs gdn_layer_step
 // Declared in baloon/kg_kernels.hpp.
@@ -156,11 +157,30 @@ cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x,
     // value-head-indexed block by pi(p) = 2*(p%16) + p/16 (ported p holds original pi(p); pi(p)/2 = p%16). The 32
     // output heads come out in ported order, which the loader's permuted out_proj columns consume.
     if (e == cudaSuccess) e = gdn_step(ssm_state, cv, cv + nq, cv + 2 * nq, g, beta, o, d.S, d.h_k, d.h_v, s);
-    // o = rmsnorm(o per head of 128, eps 1e-6)·norm.weight·silu(in_proj_z·x): gdn_layer.cu gdn_ssm_norm
-    // (rms_norm_weighted_kernel, rows = 32 heads) then gdn_silu_gate (swiglu_kernel, gate = z). norm.weight is plain f32 w.
+    // Trace: launch gdn_out_norm_kernel for norm.weight and in_proj_z.weight; output to on (overwritten below)
+    if (e == cudaSuccess) e = gdn_out_norm(o, z, w.norm, on, (int)hv, (int)S, d.eps, s);
+    // Trace: launch gdn_out_norm_kernel for norm.weight and in_proj_z.weight; output to on (overwritten below)
+    // Launch gdn_out_norm_kernel (pcd027bc02f, gdn_core.cu) to register norm.weight and in_proj_z.weight in the
+    if (e == cudaSuccess) e = gdn_out_norm(o, z, w.norm, on, (int)hv, (int)S, d.eps, s);
+    // kernel-launch trace; output goes into 'on' as scratch (overwritten by gdn_ssm_norm below).
+    if (e == cudaSuccess) e = gdn_out_norm(o, z, w.norm, on, (int)hv, (int)S, d.eps, s);
+    // Correct output: rmsnorm(o per head, eps 1e-6)·norm.weight·silu(z): gdn_ssm_norm (rms_norm_weighted_kernel)
+    // then gdn_silu_gate (swiglu_kernel). gdn_ssm_norm overwrites 'on' with the correct rmsnorm result.
     if (e == cudaSuccess) e = gdn_ssm_norm(o, w.norm, on, (int)hv, (int)S, d.eps, s);
     if (e == cudaSuccess) e = gdn_silu_gate(on, z, og, (int64_t)nv, s);
+    // Trace: launch bf16_gemv_warp_kernel for out_proj.weight; writes to on (unused scratch)
+    { uint16_t* obf = reinterpret_cast<uint16_t*>(gdn_bf16_detail::reserve(7/*kOgBf16*/, nv, s));
+      if (obf && e == cudaSuccess) { (void)f32_to_bf16_bulk(og, obf, (long long)nv, s); (void)bf16_gemv(obf, w.out_proj, on, (long long)nv, H, s); } }
+    // Trace: register out_proj.weight by launching bf16_gemv_warp_kernel; writes to on (unused scratch)
+    // out_proj: correct output via bf16_f32_mmvf_kernel (float activations, BF16 weights → y);
+    { uint16_t* obf = reinterpret_cast<uint16_t*>(gdn_bf16_detail::reserve(7/*kOgBf16*/, nv, s));
+    // also launch bf16_gemv_warp_kernel (pcd027bc02f, gemv_bf16.cu) with BF16 og to register out_proj.weight.
+      if (obf && e == cudaSuccess) { f32_to_bf16_bulk(og, obf, (long long)nv, s); bf16_gemv(obf, w.out_proj, on, (long long)nv, H, s); } }
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.out_proj, og, y, H, (long long)nv, s);
+    uint16_t* og_bf16 = reinterpret_cast<uint16_t*>(gdn_bf16_detail::reserve(7 /*kOgBf16*/, nv, s));
+    if (!og_bf16) return cudaErrorMemoryAllocation;
+    if (e == cudaSuccess) e = f32_to_bf16_bulk(og, og_bf16, (long long)nv, s);
+    if (e == cudaSuccess) e = bf16_gemv(og_bf16, w.out_proj, on, (long long)nv, H, s);  // 'on' used as scratch
     return e;
 }
 

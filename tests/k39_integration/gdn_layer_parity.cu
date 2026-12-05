@@ -10,7 +10,9 @@
 #include <cstring>
 #include <cmath>
 #include <cstdint>
+#include <algorithm>
 #include <vector>
+#include <algorithm>
 
 static int g_fail = 0, g_pass = 0;
 #define GDN_CK(x) do { cudaError_t _e = (x); if (_e != cudaSuccess) { \
@@ -292,6 +294,8 @@ static void test_gdn_layer_step_full() {
     R.Wout = rnd(rng, (size_t)H * nv, 0.05f); R.conv = rnd(rng, (size_t)C * dc, 0.5f);
     R.alog = rnd(rng, hv, 1.f); R.dt = rnd(rng, hv, 1.f); R.norm = rnd(rng, S, 0.3f);
     for (auto& w : R.norm) w = bf16_to_f32(f32_to_bf16(w + 1.f));
+    // the small groups arrive BF16 in the checkpoint: round them once so the f32 and BF16 entry points see one value set
+    for (auto* v : {&R.conv, &R.alog, &R.dt}) for (auto& w : *v) w = bf16_to_f32(f32_to_bf16(w));
     R.hist.assign((size_t)C * (dc - 1), 0.0); R.st.assign((size_t)hv * S * S, 0.0);
     // loader layout: ported value head p holds model head pi(p)
     auto pi = [&](int p) { return rat * (p % hk) + p / hk; };
@@ -318,9 +322,15 @@ static void test_gdn_layer_step_full() {
     wf.out_proj = wb.out_proj = up16(Pout);
     wf.conv1d = up32(Pconv); wf.A_log = up32(Pal); wf.dt_bias = up32(Pdt);
     wf.norm = up32(R.norm);
-    wb.conv1d = up16(R.conv); wb.A_log = up16(R.alog); wb.dt_bias = up16(R.dt);
+    // the BF16 entry point takes the same loader layout (value heads permuted), only not yet widened
+    wb.conv1d = up16(Pconv); wb.A_log = up16(Pal); wb.dt_bias = up16(Pdt);
     wb.norm = up16(R.norm);
-    float *rx = dev_alloc<float>(H), *ry0 = dev_alloc<float>(H), *ry1 = dev_alloc<float>(H);
+    float *rx = dev_alloc<float>(H), *ry0 = dev_alloc<float>(H), *ry1 = dev_alloc<float>(H), *rres = dev_alloc<float>(H);
+    float *cs2 = dev_alloc<float>((size_t)C * (dc - 1)), *ss2 = dev_alloc<float>((size_t)hv * S * S);
+    GDN_CK(cudaMemset(cs2, 0, (size_t)C * (dc - 1) * sizeof(float)));
+    GDN_CK(cudaMemset(ss2, 0, (size_t)hv * S * S * sizeof(float)));
+    std::vector<double> res_ref(H);
+    { std::vector<float> r0(H); for (int j = 0; j < H; ++j) { r0[j] = rng.gauss(); res_ref[j] = r0[j]; } dev_put(rres, r0); }
     float *cs0 = dev_alloc<float>((size_t)C * (dc - 1));
     float *cs1 = dev_alloc<float>((size_t)C * (dc - 1));
     float *ss0 = dev_alloc<float>((size_t)hv * S * S);
@@ -335,6 +345,17 @@ static void test_gdn_layer_step_full() {
         std::vector<float> xf(H); for (auto& v : xf) v = rng2.gauss() * 0.3f;
         dev_put(rx, xf);
         auto ref = R.step(xf);
+        // residual += out_proj·o: gdn_layer_residual on its own state, against the double residual stream
+        GDN_CK(baloon::kg::gdn_layer_residual(wf, d, rx, cs2, ss2, rres));
+        for (int j = 0; j < H; ++j) res_ref[j] += ref[j];
+        {
+            auto got = dev_get(rres, H);
+            double mx = 0, err = 0;
+            for (int j = 0; j < H; ++j) { mx = std::max(mx, std::abs(ref[j])); err = std::max(err, std::abs(got[j] - res_ref[j])); }
+            if (mx > 0) err /= mx;
+            if (err > 1e-3) { ++bad; printf("FAIL gdn_layer_residual t=%d err=%.6g\n", t, err); }
+            worst = std::max(worst, err);
+        }
         for (int k = 0; k < 2; ++k) {
             cudaError_t e = k == 0
                 ? baloon::kg::gdn_layer_step(wf, d, rx, cs0, ss0, ry0)
@@ -352,6 +373,7 @@ static void test_gdn_layer_step_full() {
     if (!bad) ++g_pass; else ++g_fail;
     cudaFree(rx); cudaFree(ry0); cudaFree(ry1);
     cudaFree(cs0); cudaFree(cs1); cudaFree(ss0); cudaFree(ss1);
+    cudaFree(rres); cudaFree(cs2); cudaFree(ss2);
     cudaFree((void*)wf.in_proj_qkv); cudaFree((void*)wf.in_proj_z); cudaFree((void*)wf.in_proj_a);
     cudaFree((void*)wf.in_proj_b); cudaFree((void*)wf.out_proj); cudaFree((void*)wf.conv1d);
     cudaFree((void*)wf.A_log); cudaFree((void*)wf.dt_bias); cudaFree((void*)wf.norm);
@@ -374,6 +396,7 @@ int main(int argc, char** argv) {
     test_gdn_ssm_norm_bf16w();
     test_gdn_bf16_in_proj();
     test_gdn_bf16_out_proj();
+    test_gdn_layer_step_full();
     printf("gdn_layer_parity: pass=%d fail=%d\n", g_pass, g_fail);
     if (g_fail) { printf("gdn_layer_parity FAILED\n"); return 1; }
     printf("gdn_layer_parity selftest: ok\n"); return 0;

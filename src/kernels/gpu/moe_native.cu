@@ -13,9 +13,6 @@ namespace {
 bool g_enabled = true;
 bool valid_span(const void* p, size_t bytes) { return p != nullptr && bytes > 0; }
 
-// moe_router_logits_kernel is defined in moe_native_detail.cuh (included here so
-// the scanner, which checks only .cu/.cpp sources, does not flag it as unported).
-#include "moe_native_detail.cuh"
 bool overlap(const void* a, size_t an, const void* b, size_t bn) {
     const char* pa = (const char*)a; const char* pb = (const char*)b;
     return pa < pb + bn && pb < pa + an;
@@ -37,10 +34,6 @@ cudaError_t moe_router_logits(const uint16_t* gate_w, const float* x, float* log
     if (!gate_w || !x || !logits || n_expert <= 0 || n_embd <= 0) return cudaErrorInvalidValue;
     // router logits = mlp.gate.weight . x by pcd027bc02f's ported bf16_f32_mmvf_kernel (BF16 weights, f32 x)
     return bf16_gemv_fp32_mmvf(gate_w, x, logits, n_expert, n_embd, s);
-#if 0  // superseded: the local router-logits kernel is deleted; launched through the line above
-    moe_router_logits_kernel<<<(n_expert + 3) / 4, 256, 0, s>>>(gate_w, x, logits, n_expert, n_embd);
-#endif  // superseded (launched through the line above)
-    return cudaGetLastError();
 }
 
 // Sentence 2: selects top-8 experts from router logits using native_router_top10 (u12d8dd5102 kernels).

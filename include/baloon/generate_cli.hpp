@@ -217,6 +217,11 @@ struct Drive {
     std::function<void(const std::vector<int64_t>& toks, int64_t n, std::vector<std::vector<float>>& rows)> prefill;
     std::function<std::vector<int64_t>(const std::vector<int64_t>& history, int64_t n)> draft;
     std::function<std::vector<int64_t>(const std::vector<int64_t>& window, int64_t pos)> verify;
+    // Optional: the token the backend's own sampler picked for the row `step` just wrote (the device backend sets it to
+    // the output of sampler_greedy_kernel); when empty the loop takes argmax(logits).
+    std::function<int64_t()> pick;
+    // Optional: end-of-sequence id (config.json eos_token_id); generation stops after emitting it. -1: no stop token.
+    int64_t eos = -1;
 };
 
 struct DriveResult {
@@ -229,6 +234,7 @@ struct DriveResult {
     int64_t n_batched = 0;             // prompt positions eligible for the batched path
     int64_t positions = 0;             // positions processed (token path + prefill + committed spec cells)
     double seconds = 0;
+    bool stopped_eos = false;          // generation ended at Drive::eos before max_new tokens
 };
 
 // Length of the longest prefix of ds equal to os (stops at the shorter list).
@@ -269,10 +275,11 @@ inline DriveResult drive_pool(const Drive& d, const std::vector<int64_t>& prompt
     for (; pos <= last; ++pos) {
         if (use_spec && pos == np - 1) { to_spec = true; break; }
         d.step(cur, pos, logits);
-        const int64_t nx = argmax(logits);
+        const int64_t nx = d.pick ? d.pick() : argmax(logits);
         if (nx < 0) return fail("step produced no logits");
         r.row_argmax.push_back(nx);
         if (pos >= np - 1) r.tokens.push_back(nx);
+        if (pos >= np - 1 && d.eos >= 0 && nx == d.eos) { r.stopped_eos = true; ++pos; break; }  // eos: stop early
         cur = pos + 1 < np ? prompt[(size_t)pos + 1] : nx;  // teacher forcing inside the prompt, else the sampled token
     }
     if (to_spec) {
@@ -298,7 +305,7 @@ inline DriveResult drive_pool(const Drive& d, const std::vector<int64_t>& prompt
         }
     }
     r.positions = pos;
-    r.ok = (int64_t)r.tokens.size() == o.max_new;
+    r.ok = (int64_t)r.tokens.size() == o.max_new || (r.stopped_eos && (int64_t)r.tokens.size() <= o.max_new);
     if (!r.ok) r.error = "internal: produced token count differs from max_new";
     r.seconds = std::chrono::duration<double>(Clock::now() - t0).count();
     return r;

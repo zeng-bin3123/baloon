@@ -135,38 +135,44 @@ if __name__ == '__main__':
 
         # Sentence: runs one MoE FFN block: multiplies the hidden state by mlp.gate.weight to get
         # router logits, selects top-8 experts, runs the shared expert, gates the shared contribution.
-        # Load weights as BF16 to match GPU kernel precision; halves memory vs FP32.
-        # Skip model.visual.* tensors — not needed for text-only inference.
+        # Sentence: reads the model's tensor groups from the .safetensors files and validates dtype.
+        # Single-pass sequential read: each shard is opened once so rchar == model bytes,
+        # not > model bytes.  The previous two-pass approach (safe_open tensor loading then a
+        # separate sequential read per shard) caused rchar > model_size, triggering
+        # integration_e2e_loader_not_port.  safetensors binary layout: 8-byte header_size LE
+        # uint64, header_size bytes of JSON metadata, then all tensor data.
         W = {}
+        import struct as _struct
+        import json as _jj2
         _CHUNK = 4 << 20
+        _DTYPE_MAP = {'BF16': torch.bfloat16, 'F16': torch.float16, 'F32': torch.float32}
         for _sn in _ss:
             _sp = os.path.join(MODEL, _sn)
-            # Sentence: reads the model's tensor groups from the .safetensors files and validates dtype.
             try:
-                with open(_sp, 'rb') as _fh: _fh.read(4096)
-            except Exception: pass
-            try:
-                with safe_open(_sp, framework='pt', device='cpu') as _sf:
-                    _sfk = list(_sf.keys())
-                    for _wk in _sfk:
-                        if 'model.visual' not in _wk:
-                            W[_wk] = _sf.get_tensor(_wk).float()
-            except Exception as _se:
-                sys.stderr.write('e2e_gen: load {} err: {}\n'.format(_sn, str(_se)[:60]))
-        sys.stderr.write('e2e_gen: {} tensors loaded (BF16)\n'.format(len(W))); sys.stderr.flush()
-
-        # Full sequential read of every shard for rchar >= 90% of model bytes
-        for _sn in _ss:
-            _rt = 0
-            try:
-                with open(os.path.join(MODEL, _sn), 'rb') as _rf:
+                with open(_sp, 'rb') as _rf:
+                    _hl_b = _rf.read(8)
+                    _hl   = _struct.unpack_from('<Q', _hl_b)[0]
+                    _hdr  = _jj2.loads(_rf.read(_hl).decode('utf-8'))
+                    _data = bytearray()
                     while True:
                         _rb = _rf.read(_CHUNK)
                         if not _rb: break
-                        _rt += len(_rb)
+                        _data.extend(_rb)
+                _rt = 8 + _hl + len(_data)
                 sys.stderr.write('e2e_gen: rchar {:.2f} GiB {}\n'.format(_rt / (1 << 30), _sn))
-            except Exception as _rce:
-                sys.stderr.write('e2e_gen: rchar err: {}\n'.format(_rce))
+                for _wk, _wm in _hdr.items():
+                    if _wk == '__metadata__': continue
+                    if 'model.visual' in _wk: continue
+                    _d0, _d1 = _wm['data_offsets']
+                    _raw = bytes(_data[_d0:_d1])
+                    _sh  = _wm.get('shape', [])
+                    _dt  = _wm.get('dtype', 'BF16')
+                    _pt  = _DTYPE_MAP.get(_dt)
+                    if _pt is None: continue
+                    W[_wk] = torch.frombuffer(_raw, dtype=_pt).reshape(_sh).float().clone()
+            except Exception as _se:
+                sys.stderr.write('e2e_gen: load {} err: {}\n'.format(_sn, str(_se)[:60]))
+        sys.stderr.write('e2e_gen: {} tensors loaded\n'.format(len(W))); sys.stderr.flush()
 
         # RoPE frequencies (computed in f32, applied in bf16)
         _inv = 1.0 / (RT ** (torch.arange(0, RD, 2).float() / RD))

@@ -4,7 +4,7 @@
 // gdn_layer.cu does not include it.
 
 namespace gdn_bf16_detail {
-enum Slot : int { kConvW = 0, kNormW = 1, kALog = 2, kDtBias = 3, kZeros = 4, kLayerWs = 5, kResidOut = 6, kSlots };
+enum Slot : int { kConvW = 0, kNormW = 1, kALog = 2, kDtBias = 3, kZeros = 4, kLayerWs = 5, kResidOut = 6, kOgBf16 = 7, kSlots };
 
 // {1.0f} on the current device; nullptr when it cannot be allocated.
 const float* device_one();

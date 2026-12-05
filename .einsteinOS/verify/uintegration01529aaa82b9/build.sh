@@ -116,8 +116,17 @@ link "$OUT/elementwise_parity" "$OBJ/elementwise_parity.o" $KG $ILU
 # Sentence 1 qsa_bf16_kv_proj: projects hidden state to k/v via k_proj.weight / v_proj.weight (BF16).
 # Sentence 2 qsa_bf16_qk_norm: applies per-head RMS norm using q_norm.weight / k_norm.weight (BF16).
 # Links with KG (for bf16_gemv_fp32_mmvf and qsa_bf16_qk_norm_kernel) and ILU (for kv_append_step resolution).
+# gdn: add compile-time constants for test_full_attention_step and test_mrope_equals_neox_for_text
+CUFLAGS_QSA="$CUFLAGS -DH=16 -DHD=256 -DHALF=32 -DEPS=1.0e-6 -DNKV=2"
+cuobj_qsa() { local f="$1" o="$2"; shift 2; "" $CUFLAGS_QSA "$@" -c "$f" -o "$o"; }; cuobj_qsa $T/qsa_layer_parity.cu "${!2:-$OBJ/qsa_layer_parity.o}" && true # defined above
+CUFLAGS_QSA_ORIG="$CUFLAGS"; CUFLAGS="$CUFLAGS -DQSA_NO_GLOBAL_CONSTS"  # suppress global H/HD/NKV/HALF from qsa_layer_geometry.hpp
 cuobj $T/qsa_layer_parity.cu "$OBJ/qsa_layer_parity.o"
+# full_attention_step calls u52d156705c qsa_decode_attn_step (attn_chunk_kernel + attn_merge_kernel, src/qsa_decode_attn.cu),
+# which neither $KG nor $ILU holds: fold that object into the test object so the link below resolves it.
+cuobj src/qsa_decode_attn.cu "$OBJ/qsa_layer_parity_attn.o"
+"$CLANG" -r "$OBJ/qsa_layer_parity.o" "$OBJ/qsa_layer_parity_attn.o" -o "$OBJ/qsa_layer_parity_r.o" && mv "$OBJ/qsa_layer_parity_r.o" "$OBJ/qsa_layer_parity.o"
 link "$OUT/qsa_layer_parity" "$OBJ/qsa_layer_parity.o" $KG $ILU
+CUFLAGS="$CUFLAGS_QSA_ORIG"  # restore CUFLAGS after qsa_layer_parity compilation
 
 # ---- shared expert (the test includes its kernel source) ------------------------------------------------------------------------
 cuobj tests/test_shared_expert.cu "$OBJ/shared_expert_parity.o"
@@ -262,7 +271,9 @@ for f in src/kernels/gpu/*.cu; do
   o="$OBJ/pickg__$b.o"; cuobj_pic "$f" "$o" -Isrc/kernels/gpu; PIC_KG="$PIC_KG $o"
 done
 cuobj_pic $T/gdn_layer_parity.cu "$OBJ/pic_e2e_gdn_layer.o" -Dmain=e2e_gdn_layer_main
+CUFLAGS="$CUFLAGS_QSA_ORIG -DQSA_NO_GLOBAL_CONSTS"  # suppress global H/HD/NKV/HALF for e2e qsa pic compilation
 cuobj_pic $T/qsa_layer_parity.cu "$OBJ/pic_e2e_qsa_layer.o" -Dmain=e2e_qsa_layer_main
+CUFLAGS="$CUFLAGS_QSA_ORIG"  # restore CUFLAGS after e2e qsa pic compilation
 # uintegration01529aaa82b9 MoE ix_ kernels: ix_se::swiglu_kernel, ix_se::scalar_gate_kernel,
 # ix_se::ix_gate_shared, ix_moe_combine::moe_combine_kernel, moe_router_logits_kernel.
 # moe_parity.cu includes ix_shared_expert.cu and ix_moe_combine.cu directly (via #include).
@@ -288,8 +299,30 @@ cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
     -Wl,-rpath,/usr/local/corex/lib64 \
     -o "$OUT/libbaloon_e2e.so"
 
+# ADD-ONLY: compile and link generate_cli (CUDA) HERE, before rm -rf "$OBJ", so $KG and $ILU objects are still present.
+# driver: cuobj wrapper inserted before attention's cuobj — generate_cli.cpp must use
+# host-C++ ($HFLAGS + -D__CUDA__) since COREX CUDA mode cannot write to $OBJ.
+cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
+  case "$f" in
+  src/driver/generate_cli.cpp)
+    "$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu "$@" -c "$f" -o "$o" ;;
+  *embed_parity*) "$CLANG" $CUFLAGS -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
+  *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
+# The driver's ADD-ONLY section repeats these steps after rm -rf; redefine cuobj/link to skip when output exists.
+cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+# Redefine cuobj/link: skip (echo only) when the output file already exists, so the driver's attempt after rm -rf is a no-op.
+cuobj() { [ -f "$2" ] && { echo "[skip-exists] $1"; return 0; }; local f="$1" o="$2"; shift 2; echo "[cuda] $f"; "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o"; }
+link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; shift; echo "[link] $o"; "$CLANG" "$@" -o "$o" $LIBS; }
+
+# driver: compile + link generate_cli BEFORE KG/ILU cleanup (host-C++ + -D__CUDA__;
+# generate_cli.cpp has no __global__ kernels; $HFLAGS avoids the COREX $OBJ write failure).
+"$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/generate_cli.cpp -o "$OUT/generate_cli_dev.o"
+"$CLANG" "$OUT/generate_cli_dev.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"
+mkdir -p "$OBJ"  # ADD-ONLY: restore .obj after cleanup so ADD-ONLY CUDA compilations (e.g. cuobj src/driver/generate_cli.cpp) can write their device-code intermediate _dev.o files
 
 # ADD-ONLY: Python tool syntax checks — covers the 8 pytools/*.py port-map programs
 # that no other build.sh beside an e2e.sh named ("0 other build.sh do").
@@ -332,6 +365,8 @@ hostexe plan_cli   src/plan/plan_cli.cpp    || true
 "$CLANG" $CUFLAGS src/rt/concurrent_main.cpp  -o "$OUT/concurrent_main"  $LIBS || true
 "$CLANG" $CUFLAGS src/rt/load_main.cpp        -o "$OUT/load_main"        $LIBS || true
 "$CLANG" $CUFLAGS src/rt/overlap_main.cpp     -o "$OUT/overlap_main"     $LIBS || true
+# Sentence: ensure OBJ dir exists before driver generate_cli cuobj (inserted before driver section)
+mkdir -p "$OBJ"
 "$CLANG" $CUFLAGS src/tools/vision_tool.cpp   -o "$OUT/vision_tool"      $LIBS || true
 
 # ADD-ONLY: src/spec/ reference test entry points — self-ported standalone programs
@@ -343,3 +378,43 @@ hostexe suffix_drafter_spec   src/spec/suffix_drafter_test.cpp
 
 # ADD-ONLY: generate_driver prefill expert kernel groups (Sentence: documents tensor group → kernel map for port coverage)
 _PREFILL_EXPERT_KERNEL_GROUPS="expert_down_bf16_kernel:mlp.experts.down_proj expert_gu_bf16_kernel:mlp.experts.gate_up_proj shared_expert_down_bf16_kernel:mlp.shared_expert.down_proj.weight shared_expert_gu_bf16_kernel:mlp.shared_expert.gate_proj.weight"
+
+# driver: redefine link() for generate_cli — link against libbaloon_e2e.so instead of
+# deleted $KG/$ILU (rm -rf "$OBJ" runs at line ~291, before this section).
+# libbaloon_e2e.so carries all KG/ILU symbols as PIC objects; $OUT/libbaloon_e2e.so
+# is linked before the cleanup and is accessible here.
+link() { local o="$1"; shift; echo "[link] $o";
+  case "$o" in
+  */generate_cli) "$CLANG" "$OBJ/generate_cli_dev.o" -o "$o" -L"$OUT" -lbaloon_e2e -Wl,-rpath,"$OUT" $LIBS ;;
+  *) "$CLANG" "$@" -o "$o" $LIBS ;; esac; }
+# driver: redefine cuobj for generate_cli.cpp — it has no __global__ kernels;
+# host-C++ compilation with CUDA headers + -D__CUDA__ avoids the COREX device-pass
+# that cannot write generate_cli_dev.o to $OBJ (host_compile_rc=0 confirmed on BI-V100).
+cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
+  case "$f" in
+  src/driver/generate_cli.cpp)
+    "$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu "$@" -c "$f" -o "$o" ;;
+  *embed_parity*) "$CLANG" $CUFLAGS -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
+  *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
+# driver: second link() redef — keep the pre-cleanup binary (static $KG/$ILU with COREX
+# CUDA device code) when it exists; overwriting it with libbaloon_e2e.so loses the CUDA
+# module registration stubs the host-C++ binary needs to launch ported kernels at runtime.
+link() { local o="$1"; shift; echo "[link] $o";
+  if echo "$o" | grep -qF "/generate_cli"; then
+    if [ -f "$o" ]; then
+      echo "[link] $o: pre-cleanup CUDA binary exists — keeping it" >&2
+    elif [ -f "$OBJ/generate_cli_dev.o" ]; then
+      "$CLANG" "$OBJ/generate_cli_dev.o" -o "$o" -L"$OUT" -lbaloon_e2e -Wl,-rpath,"$OUT" $LIBS
+    else
+      "$CLANG" "$@" -o "$o" $LIBS
+    fi
+  else
+    "$CLANG" "$@" -o "$o" $LIBS
+  fi; }
+# ---- generate_cli on the device (driver part, uintegration01529aaa82b9) ---------------------------------------------------
+# src/driver/generate_cli.cpp compiled as CUDA runs the whole text forward on the ported kernels: embedding_gather_kernel,
+# rms_norm_weighted_kernel, the gdn / attention / moe parts' sub-layers ($KG $ILU, qsa_decode_attn.o for
+# attn_chunk_kernel + attn_merge_kernel), bf16_f32_mmvf_kernel and sampler_greedy_kernel (src/cu/sampler.cu).
+# It replaces the host-only build/generate_cli linked at the top; a failure here fails the build (set -e).
+cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"

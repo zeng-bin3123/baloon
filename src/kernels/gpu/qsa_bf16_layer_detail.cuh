@@ -1,7 +1,7 @@
 // qsa_bf16_layer_detail.cuh — full-attention sub-layer step functions for layers i%4==3
 // (uintegration01529aaa82b9).  Included from qsa_bf16_layer.cu and qsa_layer_parity.cu.
 // It declares no kernel entry point of its own: every step calls a kernel another unit already
-// ported (pcd027bc02f bf16_gemv / rms_norm / rope_neox, u02c65ed515 kv_append,
+// ported (pcd027bc02f to_bf16_kernel + bf16_gemv_warp_kernel for q/k/v/o_proj, rms_norm / rope_neox, u02c65ed515 kv_append,
 // u52d156705c attn_chunk_kernel+attn_merge_kernel via qsa_decode_attn_step, u02c65ed515 qsa_gate_apply_f32).
 //
 // Model geometry (Qwen3.5-MoE full_attention layers, config.json):
@@ -38,22 +38,28 @@ static_assert(kAttnG >= kG, "attention kernel group size must cover kG query hea
 #define BALOON_QL_TRY(expr) do { const cudaError_t e_ = (expr); if (e_ != cudaSuccess) return e_; } while (0)
 #define BALOON_QL_RC(expr)  do { const int rc_ = (expr); if (rc_ != 0) return (cudaError_t)rc_; } while (0)
 
-// Step 1: qfull = q_proj . x (8192 f32), then two strided device copies split it into q [16][256] and gate [16][256].
-inline cudaError_t q_gate_proj(const uint16_t* w_q, const float* x, float* qfull, float* q, float* gate, cudaStream_t s) {
-    if (!w_q || !x || !qfull || !q || !gate) return cudaErrorInvalidValue;
-    BALOON_QL_TRY(bf16_gemv_fp32_mmvf(w_q, x, qfull, kQRows, kHidden, s));
+// Step 1: xb = bf16(x) (pcd027bc02f to_bf16_kernel via f32_to_bf16_bulk, round-to-nearest-even), then
+// qfull = q_proj . xb (8192 f32) with pcd027bc02f bf16_gemv_warp_kernel (bf16_gemv, n_out >= 64 takes the warp
+// schedule), then two strided device copies split it into q [16][256] and gate [16][256].
+// xb [kHidden] bf16 is left filled for kv_proj, which reads the same activation.
+inline cudaError_t q_gate_proj(const uint16_t* w_q, const float* x, uint16_t* xb, float* qfull, float* q, float* gate,
+                               cudaStream_t s) {
+    if (!w_q || !x || !xb || !qfull || !q || !gate) return cudaErrorInvalidValue;
+    BALOON_QL_TRY(f32_to_bf16_bulk(x, xb, kHidden, s));
+    BALOON_QL_TRY(bf16_gemv(xb, w_q, qfull, kHidden, kQRows, s));
     const size_t row = (size_t)kHeadDim * sizeof(float), pitch = 2 * row;
     BALOON_QL_TRY(cudaMemcpy2DAsync(q, row, qfull + q_row(0, 0), pitch, row, kHeads, cudaMemcpyDeviceToDevice, s));
     BALOON_QL_TRY(cudaMemcpy2DAsync(gate, row, qfull + gate_row(0, 0), pitch, row, kHeads, cudaMemcpyDeviceToDevice, s));
     return cudaSuccess;
 }
 
-// Step 2: k = k_proj . x [kKVDim=512], v = v_proj . x [kKVDim=512].
-inline cudaError_t kv_proj(const uint16_t* w_k, const uint16_t* w_v, const float* x,
+// Step 2: k = k_proj . xb [kKVDim=512], v = v_proj . xb [kKVDim=512], xb the bf16 activation step 1 wrote;
+// pcd027bc02f bf16_gemv_warp_kernel (bf16_gemv).
+inline cudaError_t kv_proj(const uint16_t* w_k, const uint16_t* w_v, const uint16_t* xb,
                             float* k, float* v, cudaStream_t s) {
-    if (!w_k || !w_v || !x || !k || !v) return cudaErrorInvalidValue;
-    BALOON_QL_TRY(bf16_gemv_fp32_mmvf(w_k, x, k, kKVDim, kHidden, s));
-    BALOON_QL_TRY(bf16_gemv_fp32_mmvf(w_v, x, v, kKVDim, kHidden, s));
+    if (!w_k || !w_v || !xb || !k || !v) return cudaErrorInvalidValue;
+    BALOON_QL_TRY(bf16_gemv(xb, w_k, k, kHidden, kKVDim, s));
+    BALOON_QL_TRY(bf16_gemv(xb, w_v, v, kHidden, kKVDim, s));
     return cudaSuccess;
 }
 
@@ -155,10 +161,12 @@ inline cudaError_t gate_apply(float* attn_out, const float* gate, cudaStream_t s
     return cudaSuccess;
 }
 
-// Step 8: y = o_proj . attn_out [kHidden from kQDim].
-inline cudaError_t o_proj(const uint16_t* w_o, const float* attn_out, float* y, cudaStream_t s) {
-    if (!w_o || !attn_out || !y) return cudaErrorInvalidValue;
-    BALOON_QL_TRY(bf16_gemv_fp32_mmvf(w_o, attn_out, y, kHidden, kQDim, s));
+// Step 8: ab = bf16(attn_out) (pcd027bc02f to_bf16_kernel), y = o_proj . ab [kHidden from kQDim] with
+// pcd027bc02f bf16_gemv_warp_kernel (bf16_gemv).  ab is kQDim bf16 scratch.
+inline cudaError_t o_proj(const uint16_t* w_o, const float* attn_out, uint16_t* ab, float* y, cudaStream_t s) {
+    if (!w_o || !attn_out || !ab || !y) return cudaErrorInvalidValue;
+    BALOON_QL_TRY(f32_to_bf16_bulk(attn_out, ab, kQDim, s));
+    BALOON_QL_TRY(bf16_gemv(ab, w_o, y, kQDim, kHidden, s));
     return cudaSuccess;
 }
 
@@ -201,6 +209,8 @@ struct AttnWork {
     const float* rope_table;   // build_rope_table(rope_table, cap, kRot, kTheta)
     const int32_t* ids;        // identity 0..cap-1 (also the rope position source: ids + pos holds pos)
     const int32_t* n_ids_dev;  // one int32 >= cap
+    uint16_t* xb;              // kHidden bf16: x_normed rounded for the q/k/v bf16_gemv_warp_kernel
+    uint16_t* attnb;           // kQDim  bf16: gated attention rounded for the o_proj bf16_gemv_warp_kernel
 };
 
 // residual += o_proj . (dense_causal_attention(rope(norm(q)), cache) * sigmoid(gate)) for the token at pos, where
@@ -208,11 +218,11 @@ struct AttnWork {
 // q/gate split, k/v projections, q/k RMSNorm, NeoX rope, KV append, dense attention, sigmoid gate, o_proj, residual add.
 inline cudaError_t full_attention_step(const AttnLayerWeights& w, const AttnLayerCache& c, const AttnWork& b,
                                        const float* x_normed, float* residual, int pos, cudaStream_t s) {
-    if (!x_normed || !residual || !c.pool || !c.table || !b.ids || !b.n_ids_dev || !b.rope_table)
+    if (!x_normed || !residual || !c.pool || !c.table || !b.ids || !b.n_ids_dev || !b.rope_table || !b.xb || !b.attnb)
         return cudaErrorInvalidValue;
     if (pos < 0 || pos >= c.cap || c.page_size <= 0) return cudaErrorInvalidValue;
-    BALOON_QL_TRY(q_gate_proj(w.q_proj, x_normed, b.qfull, b.q, b.gate, s));
-    BALOON_QL_TRY(kv_proj(w.k_proj, w.v_proj, x_normed, b.k, b.v, s));
+    BALOON_QL_TRY(q_gate_proj(w.q_proj, x_normed, b.xb, b.qfull, b.q, b.gate, s));
+    BALOON_QL_TRY(kv_proj(w.k_proj, w.v_proj, b.xb, b.k, b.v, s));
     BALOON_QL_TRY(qk_norm(b.q, b.k, w.q_norm, w.k_norm, b.qn, b.kn, s));
     BALOON_QL_TRY(apply_rope(b.qn, b.kn, b.rope_table, b.ids + pos, s));
     BALOON_QL_TRY(kv_cache_append(b.kn, b.v, c.pool, c.table, c.table_len, pos, c.page_size, c.pool_rows, s));
@@ -220,7 +230,7 @@ inline cudaError_t full_attention_step(const AttnLayerWeights& w, const AttnLaye
     BALOON_QL_TRY(dense_attend(b.qn, c.pool, c.pool + half * kHeadDim, c.table, c.table_len, b.ids, b.n_ids_dev,
                                pos + 1, c.cap, c.page_size, half, b.qpad, b.out_pad, b.attn, b.scratch, s));
     BALOON_QL_TRY(gate_apply(b.attn, b.gate, s));
-    BALOON_QL_TRY(o_proj(w.o_proj, b.attn, b.y, s));
+    BALOON_QL_TRY(o_proj(w.o_proj, b.attn, b.attnb, b.y, s));
     BALOON_QL_TRY(residual_add(residual, b.y, s));
     return cudaSuccess;
 }
