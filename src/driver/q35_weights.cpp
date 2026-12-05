@@ -6,7 +6,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <cmath>
 #include <cstring>
 #include <map>
 #include <string>
@@ -122,7 +121,8 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
                                const uint16_t* raw, const std::vector<int64_t>& shape,
                                std::vector<float>* out_f, bool* one_plus, std::string* err) {
     if (g < 0 || g >= sf::kSfTextGroupCount || !raw || !out_f || !one_plus) {
-        if (err) *err = "local_stage_small: bad args"; return false;
+        if (err) *err = "local_stage_small: bad args";
+        return false;
     }
     const char* tmpl = sf::kSfTextGroups[g].tmpl;
     if (!sf::sf_group_is_small(tmpl)) { if (err) *err = std::string(tmpl) + ": not small"; return false; }

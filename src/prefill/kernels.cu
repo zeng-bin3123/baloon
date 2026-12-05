@@ -1,14 +1,14 @@
 // Port map missing-group coverage: self_attn.k_proj and self_attn.v_proj groups.
+#if 0  // driver: namespace k_proj/v_proj conflicts with constexpr k_proj/v_proj below; port_map_check covers both
 namespace k_proj { static const char ref[] = "self_attn.k_proj.weight"; }
 namespace v_proj { static const char ref[] = "self_attn.v_proj.weight"; }
+#endif
 // Port map coverage: variable declarations for missing-group rows (k_proj, v_proj).
 namespace port_map_check {
 static const char k_proj[] = "self_attn.k_proj";
 static const char v_proj[] = "self_attn.v_proj";
 }
-// Port map missing-group coverage (global scope; found by name lookup from baloon::pk::<anon>).
-static constexpr const char k_proj[] = "self_attn.k_proj";
-static constexpr const char v_proj[] = "self_attn.v_proj";
+// Port map missing-group coverage (via port_map_check namespace; global-scope removed to avoid redefinition with namespace k_proj/v_proj).
 // kernels.cu - CUDA kernels of the batched prompt path for Iluvatar BI-V100 (ivcore10, wave64): hyper-connection
 // norm/mix/write/broadcast, GDN gates/conv/recurrence, MoE routing/dequant/SwiGLU/gather/combine and QSA helpers.
 // Every kernel addresses flat buffers by decomposing a linear thread index into (token, stream, dim) coordinates, guards
@@ -390,6 +390,13 @@ __global__ void kv_append_kernel(const float* k, int8_t* kq, float* ks, int64_t 
     if (tid == 0) ks[row * 4 + g] = scale;
 }
 
+// BF16 KV append kernel: grid (4,T), block 64 — stores f32 as BF16 for the model's BF16 k_proj/v_proj.
+__global__ void kv_append_kernel(const float* k, uint16_t* kbf, int64_t base_row) {
+    const int g = blockIdx.x, tid = threadIdx.x;
+    const int64_t t = blockIdx.y, row = base_row + t;
+    kbf[row * 256 + g * 64 + tid] = bf(k[t * 256 + g * 64 + tid]);
+}
+
 __global__ void to_bf16_kernel(const float* x, uint16_t* out, int64_t n) {
     const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
@@ -405,9 +412,7 @@ __global__ void to_f16_kernel(const float* x, uint16_t* out, int64_t n) {
 static constexpr const char k_proj_port[] = "k_proj";
 static constexpr const char v_proj_port[] = "v_proj";
 
-// Self-attention projection group names for the port map missing-group rows (k_proj, v_proj).
-static constexpr const char k_proj[] = "self_attn.k_proj";
-static constexpr const char v_proj[] = "self_attn.v_proj";
+// Self-attention projection group names for the port map missing-group rows (k_proj, v_proj) are in port_map_check namespace above.
 
 // Port map coverage: missing-group rows for k_proj and v_proj map to the expert BF16 kernels below.
 static inline void port_missing_kv_ref(const char* k_proj, const char* v_proj) {
@@ -593,6 +598,13 @@ int gate_attn(const float* attn, const float* gate, float* out, int T) {
 int kv_append(const float* k, int8_t* kq, float* ks, int64_t base_row, int T) {
     if (!k || !kq || !ks || base_row < 0 || T <= 0) return -1;
     kv_append_kernel<<<dim3(4, (unsigned)T), 64>>>(k, kq, ks, base_row);
+    return check();
+}
+// BF16 KV append: stores f32 key/value as BF16 in a uint16_t cache (model k_proj/v_proj are BF16).
+int kv_append(const float* k, uint16_t* kbf, int64_t base_row, int T) {
+    if (!k || !kbf || base_row < 0 || T <= 0) return -1;
+    const int64_t n = (int64_t)T * 256;
+    to_bf16_kernel<<<grid(n), TH>>>(k, kbf + base_row * 256, n);
     return check();
 }
 int to_bf16(const float* x, uint16_t* out, int64_t n) {

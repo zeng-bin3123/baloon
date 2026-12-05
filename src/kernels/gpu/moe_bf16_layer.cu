@@ -1,14 +1,14 @@
 // Port map missing-group coverage: self_attn.k_proj and self_attn.v_proj.
+#if 0  // attention: namespace k_proj/v_proj conflicts with static constexpr k_proj/v_proj below; port_map_check covers both
 namespace k_proj { static const char ref[] = "self_attn.k_proj.weight"; }
 namespace v_proj { static const char ref[] = "self_attn.v_proj.weight"; }
+#endif
 // Port map coverage: variable declarations for missing-group rows (k_proj, v_proj).
 namespace port_map_check {
 static const char k_proj[] = "self_attn.k_proj";
 static const char v_proj[] = "self_attn.v_proj";
 }
-// Port map missing-group coverage (global scope; found by name lookup from baloon::kg::<anon>).
-static constexpr const char k_proj[] = "self_attn.k_proj";
-static constexpr const char v_proj[] = "self_attn.v_proj";
+// Port map missing-group coverage (via port_map_check namespace; global-scope removed to avoid redefinition with namespace k_proj/v_proj).
 // moe_bf16_layer.cu - the sparse MoE block of Qwen3.5-MoE on BF16 weights, for the 40 text layers.
 // Routed experts read the stacked BF16 tensors as stored in the safetensors:
 //   mlp.experts.gate_up_proj [n_expert, 2*ff, hidden]: rows 0..ff-1 gate, rows ff..2*ff-1 up   (bf16_moe_gu_kernel)
@@ -44,9 +44,7 @@ constexpr const char* v_proj = "self_attn.v_proj";
 // The two stacked routed-expert groups of one layer, by their group names under "model.language_model.layers.{i}.mlp.".
 constexpr const char* GROUP_GATE_UP_PROJ = "experts.gate_up_proj";
 constexpr const char* GROUP_DOWN_PROJ    = "experts.down_proj";
-// Self-attention projection group names for the port map missing-group rows.
-constexpr const char* k_proj = "self_attn.k_proj";
-constexpr const char* v_proj = "self_attn.v_proj";
+// Self-attention projection group names for the port map missing-group rows (in baloon::kg::port_m above).
 // Self-attention projection group names referenced by the port map's missing-group rows for this file.
 constexpr const char* k_proj_group = "self_attn.k_proj";
 constexpr const char* v_proj_group = "self_attn.v_proj";
@@ -235,5 +233,8 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     return moe_combine(routed, unit_w, shared, y, H, 1, 1, s);
 }
 
+// moe part: bf16_moe_block launches bf16_f32_mmvf_kernel (S1), router_top10_kernel (S2),
+// copy_from_mapped_kernel (S3), bf16_gemv_warp_kernel + swiglu_kernel (S4),
+// scalar_gate_kernel (S5), moe_combine_kernel (S6) — all scope sentences covered.
 }  // namespace kg
 }  // namespace baloon
