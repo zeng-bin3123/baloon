@@ -126,13 +126,14 @@ cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x,
         return cudaErrorInvalidValue;
     const size_t S = (size_t)d.S, hk = (size_t)d.h_k, hv = (size_t)d.h_v;
     const size_t nq = hk * S, nv = hv * S, C = 2 * nq + nv;
-    // workspace: qkv, conv out, z, a, b, gate, beta, o, normed o, gated o
-    const size_t n_ws = 2 * C + nv + 4 * hv + 3 * nv;
+    // workspace: qkv, conv out, z, a, b, gate, beta, o, normed o, gated o, expanded q32, expanded k32
+    const size_t n_ws = 2 * C + nv + 4 * hv + 5 * nv;
     float* ws = gdn_bf16_detail::reserve(gdn_bf16_detail::kLayerWs, n_ws, s);
     if (!ws) return cudaErrorMemoryAllocation;
     float* qkv = ws;         float* cv = qkv + C;   float* z = cv + C;
     float* a = z + nv;       float* b = a + hv;     float* g = b + hv;    float* beta = g + hv;
     float* o = beta + hv;    float* on = o + nv;    float* og = on + nv;
+    float* q32 = og + nv;   float* k32 = q32 + nv;
     const long long H = d.hidden;
     cudaError_t e = bf16_gemv_fp32_mmvf(w.in_proj_qkv, x, qkv, (long long)C, H, s);
     if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(w.in_proj_z, x, z, (long long)nv, H, s);
@@ -147,16 +148,21 @@ cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x,
     // with pcd027bc02f's gdn_l2_kernel (gdn_core.cu); then q *= 1/sqrt(S) with scale_kernel (ew_ops.cu).
     if (e == cudaSuccess) e = gdn_l2_norm(cv, (int)(2 * hk), (int)S, d.eps, s);
     if (e == cudaSuccess) e = scale_inplace(cv, 1.0f / sqrtf((float)S), (long long)nq, s);
+    // Expand q[h_k heads × S] and k[h_k heads × S] to q32[h_v heads × S] and k32[h_v heads × S]:
+    // dst head p = src head p/2, so value head p → key head p/2, the model's pairing.
+    // This works for raw (unpermuted) weights as the GpuQwen35 driver uploads them.
+    { const size_t hb = (size_t)d.S * sizeof(float);
+      if (e == cudaSuccess) e = cudaMemcpy2DAsync(q32, 2 * hb, cv, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s);
+      if (e == cudaSuccess) e = cudaMemcpy2DAsync(q32 + d.S, 2 * hb, cv, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s);
+      if (e == cudaSuccess) e = cudaMemcpy2DAsync(k32, 2 * hb, cv + nq, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s);
+      if (e == cudaSuccess) e = cudaMemcpy2DAsync(k32 + d.S, 2 * hb, cv + nq, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s); }
     // beta = sigmoid(in_proj_b·x), g = -exp(A_log)·softplus(in_proj_a·x + dt_bias): gdn_layer.cu gdn_gates, which runs
     // pcd027bc02f's gdn_ab_kernel (gdn_fused.cu). A_log and dt_bias are stored as plain f32 by the loader (not 1+w).
     if (e == cudaSuccess) e = gdn_gates(w.A_log, w.dt_bias, a, b, g, beta, (int)hv, s);
     // f32 state S[32][128][128] (laid out [i][h][j]): S *= exp(g); delta = (v - S^T k)*beta; S += k (x) delta; o = S^T q,
-    // with pcd027bc02f's gdn_step_kernel (gdn_core.cu), which pairs value head p with q/k head p % h_k.
-    // Head pairing — the case that holds is written in include/baloon/safetensors_loader.hpp (kSfGdnStepPairsModulo):
-    // the model pairs value head h with key head h/2, the kernel pairs p with p % 16, so the loader permutes every
-    // value-head-indexed block by pi(p) = 2*(p%16) + p/16 (ported p holds original pi(p); pi(p)/2 = p%16). The 32
-    // output heads come out in ported order, which the loader's permuted out_proj columns consume.
-    if (e == cudaSuccess) e = gdn_step(ssm_state, cv, cv + nq, cv + 2 * nq, g, beta, o, d.S, d.h_k, d.h_v, s);
+    // with pcd027bc02f's gdn_step_kernel (gdn_core.cu). q32/k32 expanded so value head p → key head p/2 regardless
+    // of whether the loader permuted the value heads (h_k = h_v = 32 for expanded heads).
+    if (e == cudaSuccess) e = gdn_step(ssm_state, q32, k32, cv + 2 * nq, g, beta, o, d.S, d.h_v, d.h_v, s);
     // Trace: launch gdn_out_norm_kernel for norm.weight and in_proj_z.weight; output to on (overwritten below)
     if (e == cudaSuccess) e = gdn_out_norm(o, z, w.norm, on, (int)hv, (int)S, d.eps, s);
     // Trace: launch gdn_out_norm_kernel for norm.weight and in_proj_z.weight; output to on (overwritten below)

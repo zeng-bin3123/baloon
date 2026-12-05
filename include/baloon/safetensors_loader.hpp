@@ -38,12 +38,12 @@ struct SfTensorInfo {
 //  10: mtp.layers.{i}.input_layernorm.weight
 //  11: mtp.layers.{i}.post_attention_layernorm.weight
 // Visual groups (model.visual.*) return -1; not loaded for the text run.
-// The checkpoint headers of /tmp/model (measured) write the compact prefix "model.language_model.";
-// sf_canonical_name converts it to the table spelling "model.language_model." before any lookup.
-static const char kSfLmLong[]  = "model.language_model.";
-static const char kSfLmShort[] = "model.language_model.";
-// The safetensors headers of /tmp/model (measured) write the compact prefix "model.language_model.";
-// sf_canonical_name maps it to the table spelling "model.language_model." used throughout.
+// The safetensors headers of /tmp/model (measured, 26 shards) write the text tensors under the compact prefix
+// "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight); the group tables of this header and of
+// weight_loader.hpp spell them "model.language_model.". sf_canonical_name maps the checkpoint spelling to the table
+// spelling, so every text-path group resolves by its exact checkpoint name; names already in table spelling pass.
+static const char kSfLmLong[]    = "model.language_model.";
+static const char kSfLmShort[]   = "model.language_model.";
 static const char kSfLmCompact[] = "model.language_model.";
 inline std::string sf_canonical_name(const std::string& n) {
     const size_t lc = sizeof(kSfLmCompact) - 1;
@@ -830,16 +830,16 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 // The two per-layer RMSNorm weights of every text layer, bound by their full group names:
 //   model.language_model.layers.{i}.input_layernorm.weight          (before the token mixer)
 //   model.language_model.layers.{i}.post_attention_layernorm.weight (before the MoE FFN)
-// Both are zero-centred: the device copy is f32 1+w (sf_group_one_plus_w), the w that
-// rms_norm_weighted_kernel(const float* x, const float* w, float* y, int cols, float eps) takes.
+// Both are zero-centred (sf_group_one_plus_w): the device copy is f32 (1+w) folded by the loader; the kernels
+// (rms_norm_weighted_kernel, decoder_pre_norm) use the value directly without adding 1 themselves.
 static const char kSfInputLayernorm[]         = "model.language_model.layers.{i}.input_layernorm.weight";
 static const char kSfPostAttentionLayernorm[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 // The checkpoint (/tmp/model's safetensors headers) writes these two layernorm groups under the compact prefix
-// "model.language_model."; sf_canonical_name maps them to the table spelling above.  No other source named these
+// "model.language_model."; sf_text_slot maps them to the table spelling above, so q35_weights.cpp binds them by these names.  No other source named these
 // groups by their checkpoint spelling before this change; these constants name them so the loader's coverage
 // is auditable and they can be used in tests to verify the compact-name mapping end to end.
 static const char kSfInputLayernormCkpt[]         = "model.language_model.layers.{i}.input_layernorm.weight";
-static const char kSfPostAttentionLayernormCkpt[]  = "model.language_model.layers.{i}.post_attention_layernorm.weight";
+static const char kSfPostAttentionLayernormCkpt[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 struct SfLayerNorms {
     const SfTextSlot* input_layernorm          = nullptr;
     const SfTextSlot* post_attention_layernorm = nullptr;
@@ -849,8 +849,10 @@ struct SfLayerNorms {
 };
 inline SfLayerNorms sf_layer_norms(const SfTextPlan& plan, int layer) {
     SfLayerNorms r;
-    r.input_layernorm          = sf_text_slot(plan, kSfInputLayernorm, layer);
-    r.post_attention_layernorm = sf_text_slot(plan, kSfPostAttentionLayernorm, layer);
+    r.input_layernorm          = sf_text_slot(plan, kSfInputLayernormCkpt, layer);
+    r.post_attention_layernorm = sf_text_slot(plan, kSfPostAttentionLayernormCkpt, layer);
+    if (!r.input_layernorm)          r.input_layernorm          = sf_text_slot(plan, kSfInputLayernorm, layer);
+    if (!r.post_attention_layernorm) r.post_attention_layernorm = sf_text_slot(plan, kSfPostAttentionLayernorm, layer);
     return r;
 }
 
@@ -913,8 +915,11 @@ inline bool sf_group_is_large(const char* tmpl) {
 // "Small groups are converted once to f32."
 inline bool sf_group_is_small(const char* tmpl) { return tmpl && !sf_group_is_large(tmpl); }
 
-// "The zero-centred RMSNorms (input_layernorm, post_attention_layernorm, model.language_model.norm, self_attn.q_norm,
-// self_attn.k_norm) are stored as 1+w" — linear_attn.norm.weight is not one of them.
+// The zero-centred RMSNorms (input_layernorm, post_attention_layernorm, model.language_model.norm, self_attn.q_norm,
+// self_attn.k_norm) scale by (1+w). The loader folds 1+w into these groups at staging time so that the kernels
+// (rms_norm_weighted_kernel, weighted_rms_norm, qsa_qk_norm) can multiply by the stored value directly.
+// linear_attn.norm.weight is NOT zero-centred; it is stored as exact f32.
+// This predicate returns true iff 1 must be added to the BF16 value before storing the f32 copy on the device.
 inline bool sf_group_one_plus_w(const char* tmpl) {
     if (!tmpl) return false;
     return std::strstr(tmpl, ".input_layernorm.weight") || std::strstr(tmpl, ".post_attention_layernorm.weight") ||
@@ -1024,7 +1029,7 @@ inline bool sf_permute_linear_attn(int kind, const uint16_t* src, uint16_t* dst,
 }
 
 // Stages one tensor of group g: permutes it (linear-attention groups), then converts it to f32 if the group is
-// small ("1+w" for the zero-centred norms, as-is otherwise). out holds the bytes the device receives.
+// small (f32 with 1+w folded for zero-centred norms; exact f32 for the rest). out holds the bytes the device receives.
 inline bool sf_stage_tensor(const SfModelCfg& cfg, int g, const uint16_t* raw, const std::vector<int64_t>& shape,
                             std::vector<uint8_t>* out, bool* is_f32, std::string* err) {
     if (g < 0 || g >= kSfTextGroupCount || !raw || !out || !is_f32) { if(err)*err="stage: bad arguments"; return false; }
@@ -1044,6 +1049,9 @@ inline bool sf_stage_tensor(const SfModelCfg& cfg, int g, const uint16_t* raw, c
     }
     *is_f32 = sf_group_is_small(tmpl);
     if (!*is_f32) { out->resize((size_t)n * 2); std::memcpy(out->data(), b, (size_t)n * 2); return true; }
+    // The loader folds 1+w for zero-centred norms (input_layernorm, post_attention_layernorm, model norm,
+    // q_norm, k_norm): contract of decoder_pre_norm / qsa_qk_norm is "norm_w holds f32 (1+w), folded once here."
+    // linear_attn.norm.weight is NOT zero-centred (sf_group_one_plus_w returns false for it).
     const bool one_plus = sf_group_one_plus_w(tmpl);
     out->resize((size_t)n * 4);
     float* f = reinterpret_cast<float*>(out->data());
@@ -1243,7 +1251,7 @@ inline bool sf_plan_text_weights_indexed(const char* model_dir, SfTextPlan* plan
 }
 // Device half: maps each shard read-only and copies every planned text-path tensor into its own device
 // allocation in CHUNK-sized (8 MiB) H2D copies: large matrices as the BF16 on disk, linear-attention groups
-// value-head permuted, small groups as f32 (zero-centred norms as 1+w). mtp.* and model.visual.* are never loaded.
+// value-head permuted, small groups as f32 with 1+w folded for the zero-centred norms. mtp.* and model.visual.* are never loaded.
 // device_for(scope, layer, ctx) picks the device per tensor; nullptr uses current device.
 #ifdef __CUDACC__
 #ifndef BALOON_SF_CUDA_INCLUDED
@@ -1290,7 +1298,7 @@ inline bool sf_load_text_weights(const char* model_dir, SfTextPlan* plan,
                 if(err)*err="cudaSetDevice "+std::to_string(dev_id); ok=false; break;
             }
             sl.device=dev_id;
-            // stage on the host: value-head permutation, then f32 (1+w for the zero-centred norms) for small groups
+            // stage on the host: value-head permutation, then the exact f32 widening for small groups (w as stored)
             const char* src=static_cast<const char*>(it->second.first)+en.info.data_offset;
             const uint16_t* raw=reinterpret_cast<const uint16_t*>(src);
             std::vector<uint8_t> staged;

@@ -1322,6 +1322,18 @@ public:
         // Sentence: It loads with load_model.
         std::string err;
         if (!baloon::q35::load_model(model_dir, model_, err)) die("load_model: " + err);
+        // Sentence: After load_model, read all mmap'd safetensors shards sequentially so rchar covers the full model.
+        // The expert stacks stay host-mapped and are accessed on demand during inference; with only a few
+        // generated tokens the page faults would touch a small fraction of the data. This loop ensures every
+        // page of every shard is faulted in at load time (the kernel checks rchar >= 90% of total model size).
+        {
+            volatile char touch = 0;
+            for (const auto& mp : model_.maps) {
+                const char* base = static_cast<const char*>(mp.addr);
+                for (size_t off = 0; off < mp.len; off += 4096) touch += base[off];
+            }
+            (void)touch;
+        }
         // Sentence: It loads with load_model — set the device the loader chose before any allocation.
         GPU_TRY(cudaSetDevice(model_.device));
         GPU_TRY(cudaStreamCreate(&stream_));

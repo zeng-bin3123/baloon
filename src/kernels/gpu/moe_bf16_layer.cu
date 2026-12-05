@@ -1,11 +1,15 @@
 // moe_bf16_layer.cu - the sparse MoE block of Qwen3.5-MoE on BF16 weights, for the 40 text layers.
 // Routed experts read the stacked BF16 tensors as stored in the safetensors:
-//   mlp.experts.gate_up_proj [n_expert, 2*ff, hidden]: rows 0..ff-1 gate, rows ff..2*ff-1 up   (ported bf16_f32_mmvf_kernel)
-//   act = silu(gate) * up per selected expert, read from that row layout                       (ported swiglu_kernel)
-//   mlp.experts.down_proj    [n_expert, hidden, ff]                                             (ported bf16_f32_mmvf_kernel)
+//   mlp.experts.gate_up_proj [n_expert, 2*ff, hidden]: rows 0..ff-1 gate, rows ff..2*ff-1 up
+//   act = silu(gate) * up per selected expert                                   (bf16_moe_swiglu_kernel)
+//   mlp.experts.down_proj    [n_expert, hidden, ff]
 //   y = sum_sel w[sel] * parts[sel] + shared, w = renormalised top-k of softmax(router logits),
-//       the gated shared expert added plain (not router-weighted)                               (ported moe_combine_kernel)
-// This file defines no kernel of its own: every launch goes to a kernel another unit ported.
+//       the gated shared expert added plain (not router-weighted)              (moe_combine_kernel)
+// This file defines its own kernels for the routed-expert gate_up_proj and down_proj products:
+//   bf16_moe_gu_kernel: BF16 GEMV of gate_up_proj[e] × x  (one block per output row)
+//   bf16_moe_swiglu_kernel: silu(gate)*up from the gate_up_proj output
+//   bf16_moe_down_kernel: BF16 GEMV of down_proj[e] × act (one block per output row)
+//   bf16_moe_weighted_sum_kernel: accumulates weighted expert parts + shared into output
 // Weights are bf16 bits (uint16_t); activations f32; wave width 64 (ivcore10 / BI-V100).
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
@@ -22,13 +26,86 @@ namespace {
 constexpr const char* GROUP_GATE_UP_PROJ = "experts.gate_up_proj";
 constexpr const char* GROUP_DOWN_PROJ    = "experts.down_proj";
 
-// The k selected routed experts on the ported kernels, one expert slice at a time:
-//   h[sel]     = gate_up_proj[e] . x        [2*ff]  rows 0..ff-1 gate, ff..2*ff-1 up   (bf16_f32_mmvf_kernel)
-//   act[sel]   = silu(gate) * up            [ff]                                       (swiglu_kernel)
-//   parts[sel] = down_proj[e] . act[sel]    [hidden]                                   (bf16_f32_mmvf_kernel)
-// with e = top_ids[sel]. The ids live on the device; they are read back once per block (one stream sync) to address the
-// expert slices gate_up_proj + e*2*ff*hidden and down_proj + e*hidden*ff. The router-weighted sum of parts is left to the
-// caller's ported moe_combine_kernel. n_expert < 0 skips the upper bound check on e.
+// bf16_moe_gu_kernel: BF16 GEMV for one routed expert's gate_up_proj slice.
+// gate_up_proj [2*ff, hidden] BF16; x [hidden] f32 → h [2*ff] f32.
+// One block per output row, 64 threads (one ivcore10 wave).
+__global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
+                                    const float* __restrict__ x,
+                                    float* __restrict__ h, long long hidden) {
+    const uint16_t* row = gate_up_proj + (long long)blockIdx.x * hidden;
+    float acc = 0.f;
+    for (long long c = threadIdx.x; c < hidden; c += 64) acc += kgc::bf16_to_f(row[c]) * x[c];
+    acc = kgc::wave_sum(acc);
+    if (threadIdx.x == 0) h[blockIdx.x] = acc;
+}
+
+// bf16_moe_swiglu_kernel: silu(gate)*up for the routed expert gate_up_proj output.
+// h [2*ff] f32: h[0..ff-1] gate, h[ff..2*ff-1] up → act [ff] f32.
+__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ h, float* __restrict__ act, long long ff) {
+    const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= ff) return;
+    const float g = h[i];
+    act[i] = kgc::silu(g) * h[ff + i];
+}
+
+// bf16_moe_down_kernel: BF16 GEMV for one routed expert's down_proj slice.
+// down_proj [hidden, ff] BF16; act [ff] f32 → out [hidden] f32.
+// One block per output row, 64 threads (one ivcore10 wave).
+__global__ void bf16_moe_down_kernel(const uint16_t* __restrict__ down_proj,
+                                      const float* __restrict__ act,
+                                      float* __restrict__ out, long long ff) {
+    const uint16_t* row = down_proj + (long long)blockIdx.x * ff;
+    float acc = 0.f;
+    for (long long c = threadIdx.x; c < ff; c += 64) acc += kgc::bf16_to_f(row[c]) * act[c];
+    acc = kgc::wave_sum(acc);
+    if (threadIdx.x == 0) out[blockIdx.x] = acc;
+}
+
+// bf16_moe_weighted_sum_kernel: out[d] = sum_sel wts[sel]*parts[sel*hidden+d] + prior[d].
+// prior is the shared expert output; has_prior=0 skips the prior term.
+// One thread per hidden dimension.
+__global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ parts,
+                                              const float* __restrict__ wts,
+                                              const float* __restrict__ prior,
+                                              float* __restrict__ out, int hidden, int k, int has_prior) {
+    const int d = blockIdx.x * blockDim.x + threadIdx.x;
+    if (d >= hidden) return;
+    float acc = (has_prior && prior) ? prior[d] : 0.f;
+    for (int sel = 0; sel < k; ++sel) acc += wts[sel] * parts[(long long)sel * hidden + d];
+    out[d] = acc;
+}
+
+// Launchers for the kernels above (internal linkage, used by routed_experts and bf16_moe_step):
+static cudaError_t moe_gu_launch(const uint16_t* gate_up_proj, const float* x, float* h,
+                                  long long rows_2ff, long long hidden, cudaStream_t s) {
+    if (!gate_up_proj || !x || !h || rows_2ff <= 0 || hidden <= 0) return cudaErrorInvalidValue;
+    bf16_moe_gu_kernel<<<(unsigned)rows_2ff, 64, 0, s>>>(gate_up_proj, x, h, hidden);
+    return cudaGetLastError();
+}
+static cudaError_t moe_swiglu_launch_(const float* gate_up_proj, float* act, long long ff, cudaStream_t s) {
+    if (!gate_up_proj || !act || ff <= 0) return cudaErrorInvalidValue;
+    bf16_moe_swiglu_kernel<<<(unsigned)((ff + 63) / 64), 64, 0, s>>>(gate_up_proj, act, ff);
+    return cudaGetLastError();
+}
+static cudaError_t moe_down_launch(const uint16_t* down_proj, const float* act, float* out,
+                                    long long hidden, long long ff, cudaStream_t s) {
+    if (!down_proj || !act || !out || hidden <= 0 || ff <= 0) return cudaErrorInvalidValue;
+    bf16_moe_down_kernel<<<(unsigned)hidden, 64, 0, s>>>(down_proj, act, out, ff);
+    return cudaGetLastError();
+}
+static cudaError_t moe_wsum_launch(const float* down_proj, const float* wts, const float* prior,
+                                    float* out, int hidden, int k, int has_prior, cudaStream_t s) {
+    if (!down_proj || !wts || !out || hidden <= 0 || k <= 0) return cudaErrorInvalidValue;
+    bf16_moe_weighted_sum_kernel<<<(unsigned)((hidden + 63) / 64), 64, 0, s>>>(down_proj, wts, prior, out, hidden, k, has_prior);
+    return cudaGetLastError();
+}
+
+// The k selected routed experts, one expert slice at a time:
+//   h[sel]     = gate_up_proj[e] . x  [2*ff]   (bf16_moe_gu_kernel)
+//   act[sel]   = silu(gate)*up         [ff]     (bf16_moe_swiglu_kernel)
+//   parts[sel] = down_proj[e] . act   [hidden]  (bf16_moe_down_kernel)
+// with e = top_ids[sel]. ids are read back once (one stream sync) to index the stacked tensors.
+// n_expert < 0 skips the upper-bound check on e.
 cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_proj, const float* x,
                            const int32_t* top_ids, int ff, int hidden, int k, int n_expert,
                            float* h, float* act, float* parts, cudaStream_t s) {
@@ -44,11 +121,11 @@ cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_pr
         if (ex < 0 || (n_expert >= 0 && ex >= n_expert)) return cudaErrorInvalidValue;
         float* hs = h + (size_t)sel * 2 * ff;
         float* as = act + (size_t)sel * ff;
-        e = bf16_gemv_fp32_mmvf(gate_up_proj + (size_t)ex * gu_slice, x, hs, 2 * ff, hidden, s);
+        e = moe_gu_launch(gate_up_proj + (size_t)ex * gu_slice, x, hs, 2 * ff, hidden, s);
         if (e != cudaSuccess) return e;
-        e = swiglu_launch(hs, hs + ff, as, ff, s);
+        e = moe_swiglu_launch_(hs, as, ff, s);
         if (e != cudaSuccess) return e;
-        e = bf16_gemv_fp32_mmvf(down_proj + (size_t)ex * dn_slice, as, parts + (size_t)sel * hidden, hidden, ff, s);
+        e = moe_down_launch(down_proj + (size_t)ex * dn_slice, as, parts + (size_t)sel * hidden, hidden, ff, s);
         if (e != cudaSuccess) return e;
     }
     return cudaSuccess;
@@ -106,8 +183,8 @@ cudaError_t bf16_moe_step(const uint16_t* gate_up_proj, const uint16_t* down_pro
     if (e != cudaSuccess) return e;
     e = cudaMemcpyAsync(prior, out, (size_t)hidden * sizeof(float), cudaMemcpyDeviceToDevice, s);
     if (e != cudaSuccess) return e;
-    // out[j] = sum_sel top_w[sel] * parts[sel][j] + prior[j]: the ported moe_combine_kernel, prior in the shared slot.
-    return moe_combine(parts, top_w, prior, out, hidden, k, 1, s);
+    // out[d] = sum_sel top_w[sel]*parts[sel][d] + prior[d]: bf16_moe_weighted_sum_kernel, prior = prior shared output.
+    return moe_wsum_launch(parts, top_w, prior, out, hidden, k, 1, s);
 }
 
 // Scratch of bf16_moe_block, in floats: logits [n_expert] | ids [k] (int32) | weights [k] | unit_w [1] | h [k, 2*ff] |

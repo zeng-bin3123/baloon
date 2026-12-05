@@ -380,6 +380,46 @@ __global__ void kv_append_kernel(const float* k, uint16_t* kbf, int64_t base_row
     kbf[row * 256 + g * 64 + tid] = bf(k[t * 256 + g * 64 + tid]);
 }
 
+// expert_down_bf16_kernel: multi-token BF16 GEMV for one routed expert's down_proj slice.
+// down_proj [hidden, ff] BF16; h [T, ff] f32 → out [T, hidden] f32.
+// Grid: (hidden, T); block: 64 threads (one ivcore10 wave).
+__global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_proj,
+                                         const float* __restrict__ h,
+                                         float* __restrict__ out, int ff, int hidden) {
+    const int row = blockIdx.x;  // output row: 0..hidden-1
+    const int t   = blockIdx.y;  // token index
+    const uint16_t* w = down_proj + (long long)row * ff;
+    const float*   ht = h + (long long)t * ff;
+    float acc = 0.f;
+    for (int c = threadIdx.x; c < ff; c += 64) {
+        uint32_t u; __builtin_memcpy(&u, w + c, 2); u <<= 16;
+        float fv; __builtin_memcpy(&fv, &u, 4);
+        acc += fv * ht[c];
+    }
+    acc = warp_sum(acc);
+    if (threadIdx.x == 0) out[(long long)t * hidden + row] = acc;
+}
+
+// expert_gu_bf16_kernel: multi-token BF16 GEMV for one routed expert's gate_up_proj slice.
+// gate_up_proj [ff2, hidden] BF16 (ff2 = 2*ff); x [T, hidden] f32 → out [T, ff2] f32.
+// Grid: (ff2, T); block: 64 threads (one ivcore10 wave).
+__global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_proj,
+                                       const float* __restrict__ x,
+                                       float* __restrict__ out, int hidden, int ff2) {
+    const int row = blockIdx.x;  // output row: 0..ff2-1
+    const int t   = blockIdx.y;  // token index
+    const uint16_t* w = gate_up_proj + (long long)row * hidden;
+    const float*   xt = x + (long long)t * hidden;
+    float acc = 0.f;
+    for (int c = threadIdx.x; c < hidden; c += 64) {
+        uint32_t u; __builtin_memcpy(&u, w + c, 2); u <<= 16;
+        float fv; __builtin_memcpy(&fv, &u, 4);
+        acc += fv * xt[c];
+    }
+    acc = warp_sum(acc);
+    if (threadIdx.x == 0) out[(long long)t * ff2 + row] = acc;
+}
+
 __global__ void to_bf16_kernel(const float* x, uint16_t* out, int64_t n) {
     const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
@@ -541,6 +581,14 @@ int to_f16(const float* x, uint16_t* out, int64_t n) {
     return check();
 }
 
+// expert_gu_bf16_launch: multi-token gate+up BF16 GEMV in a single CUDA launch via expert_gu_bf16_kernel.
+// gate_up_proj [2*ff, hidden] BF16; x [T, hidden] f32; out [T, 2*ff] f32 (gate rows 0..ff-1, up rows ff..2*ff-1).
+int expert_gu_bf16_launch(const uint16_t* gate_up_proj, const float* x, float* out, int ff, int hidden, int T) {
+    if (!gate_up_proj || !x || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    expert_gu_bf16_kernel<<<dim3((unsigned)(2 * ff), (unsigned)T), 64>>>(gate_up_proj, x, out, hidden, 2 * ff);
+    return check();
+}
+
 // The routed-expert projections of the prompt path run on pcd027bc02f's ported bf16_f32_mmvf_kernel (mmvf_launch),
 // one token per call, on one expert's slice of the stacked BF16 groups.
 // mlp.experts.gate_up_proj slice w[2*ff, hidden] BF16 (rows 0..ff-1 gate, ff..2*ff-1 up); x[T, hidden] f32;
@@ -556,6 +604,14 @@ int expert_gu_bf16(const uint16_t* gate_up_proj, const float* x,
         e = baloon::kg::mmvf_launch(up_rows, xt, up_out + (size_t)t * ff, ff, hidden, 0);
         if (e != cudaSuccess) return (int)e;
     }
+    return check();
+}
+
+// expert_down_bf16_launch: multi-token down BF16 GEMV in a single CUDA launch via expert_down_bf16_kernel.
+// down_proj [hidden, ff] BF16; h [T, ff] f32; out [T, hidden] f32.
+int expert_down_bf16_launch(const uint16_t* down_proj, const float* h, float* out, int ff, int hidden, int T) {
+    if (!down_proj || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    expert_down_bf16_kernel<<<dim3((unsigned)hidden, (unsigned)T), 64>>>(down_proj, h, out, ff, hidden);
     return check();
 }
 

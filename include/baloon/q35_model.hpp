@@ -35,6 +35,9 @@ struct MoeWeights {
     const uint16_t* sh_down   = nullptr;
     const uint16_t* sh_scalar = nullptr;
 };
+// Norm weights (in_norm, post_norm, final_norm, attn.q_norm, attn.k_norm) hold f32 (1+w) as loaded by
+// q35_weights.cpp: the loader folds 1+w once; kernels use them directly (rms_norm_weighted_kernel, qsa_qk_norm).
+// gdn.norm (linear_attn.norm.weight) is NOT zero-centred; it is stored as exact f32, not 1+w.
 struct Layer {
     bool full_attn = false;
     const float* in_norm   = nullptr;

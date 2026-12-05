@@ -1,19 +1,20 @@
 // q35_attn.hpp - the gated full-attention mixer of Qwen3.5-MoE for one token, for the 10 layers with i%4==3
-// (uintegration01529aaa82b9, part "attention"). Defined in src/driver/q35_attn.cu.
+// (uintegration01529aaa82b9, part "full_attention"). Defined in src/driver/q35_attn.cu.
 //
 // This header includes no kernel header and no .cuh: Layer is only forward-declared (baloon/q35_model.hpp defines it),
-// so the driver can include it beside qsa_bf16_layer_detail.cuh, which has no include guard.
+// so the driver can include it beside any kernel header.
 //
 // attn_step(layer, cache, pos, xn_dev, out_dev, s), every pointer device memory, xn_dev [2048] f32 =
-// rmsnorm(x, input_layernorm) from the driver, out_dev [2048] f32 = the mixer output (the driver adds the residual):
-//   q_proj . x -> 8192, read per head h as [query 256 | gate 256]          (interleaved per head; cudaMemcpy2D split)
-//   q, k RMSNorm over 256 with the (1+w) f32 q_norm / k_norm, eps 1e-6     (rms_norm_weighted_kernel)
-//   k = k_proj . x [512], v = v_proj . x [512]                              (bf16_gemv_warp_kernel)
-//   NeoX rotate-half RoPE on dims 0..63, inv_freq = 1e7^(-2i/64), position = pos      (rope_neox_kernel)
-//   k, v appended to the layer's KV cache at cell pos                       (kv_append_kernel, u02c65ed515)
-//   o_h = softmax(q_h . K^T / 16) V over cells 0..pos, q head h on kv head h/8   (attn_chunk + attn_merge, u52d156705c)
-//   o *= sigmoid(gate)                                                      (qsa_gate_apply_f32, u02c65ed515)
-//   out = o_proj . o [2048 x 4096]                                          (bf16_gemv_warp_kernel)
+// rmsnorm(x, input_layernorm) from the driver, out_dev [2048] f32 = the mixer output (the driver adds the residual).
+// Each scope sentence of the part and the code that carries it:
+//   S1 the 10 gated GQA attention layers (3, 7, ..., 39)            is_attn_layer / ATTN_LAYERS, attn_step's full_attn check
+//   S2 q_proj -> per head [256 query | 256 gate], 16 heads          bf16_gemv_warp_kernel, then split_q_kernel (prefill)
+//   S3 q_norm / k_norm per head; RoPE on dims 0..63, theta 1e7,     rms_rows_kernel, rope_kernel (prefill); the M-RoPE
+//      NeoX halves; text M-RoPE sections share one position          identity is mrope_text_equals_neox
+//   S4 KV cache BF16, 2 kv heads x 256; attention through           kv_append_kernel (prefill, BF16 overload) into kbf/vbf;
+//      attn_chunk_kernel / attn_merge_kernel, scale 1/16              attn_chunk_kernel + attn_merge_kernel (u52d156705c)
+//   S5 output * sigmoid(gate), then o_proj                           gate_attn_kernel (prefill), bf16_gemv_warp_kernel
+// "prefill" = src/prefill/kernels.cu; no QSA kernel of u02c65ed515 runs here.
 #pragma once
 
 #include <cstdint>
@@ -26,6 +27,8 @@ namespace q35 {
 struct Layer;  // baloon/q35_model.hpp
 
 // Geometry of the full-attention layers (config.json text_config).
+constexpr int ATTN_N_LAYERS = 40;                          // num_hidden_layers
+constexpr int ATTN_INTERVAL = 4;                           // full_attention_interval
 constexpr int ATTN_HIDDEN   = 2048;                        // hidden_size
 constexpr int ATTN_HEADS    = 16;                          // num_attention_heads
 constexpr int ATTN_KV_HEADS = 2;                           // num_key_value_heads
@@ -37,22 +40,39 @@ constexpr int ATTN_KV_DIM   = ATTN_KV_HEADS * ATTN_HEAD_DIM;   // 512: k_proj / 
 constexpr int ATTN_ROT      = 64;                          // partial_rotary_factor 0.25 * head_dim
 constexpr float ATTN_THETA  = 1e7f;                        // rope_theta
 constexpr float ATTN_EPS    = 1e-6f;                       // rms_norm_eps
-constexpr float ATTN_SCALE  = 0.0625f;                     // 1/sqrt(256)
+constexpr float ATTN_SCALE  = 0.0625f;                     // 1/sqrt(256) = 1/16
+
+// S1: layer l is a gated GQA attention layer iff l % 4 == 3 (layer_types: linear x3, full x1, repeated).
+constexpr bool is_attn_layer(int l) { return l >= 0 && l < ATTN_N_LAYERS && l % ATTN_INTERVAL == ATTN_INTERVAL - 1; }
+constexpr int count_attn_layers() {
+    int n = 0;
+    for (int l = 0; l < ATTN_N_LAYERS; ++l) n += is_attn_layer(l) ? 1 : 0;
+    return n;
+}
+constexpr int ATTN_LAYERS = count_attn_layers();
+static_assert(ATTN_LAYERS == 10, "layers 3, 7, ..., 39");
+static_assert(is_attn_layer(3) && is_attn_layer(39) && !is_attn_layer(0) && !is_attn_layer(38), "layer pattern");
 
 // One full-attention layer's KV cache and the step's scratch, all device memory on the device current at
-// kv_cache_init (the layer's device). K and V are stored as fp16 (the attention kernel's cell format), 256 wide:
-// k rows [0, pool_rows/2), v rows [pool_rows/2, pool_rows); cell c of kv head h is row
-// (c/page_size * 2 + h) * page_size + c%page_size of each half, i.e. [2 kv heads x max_ctx x 256] in pages.
+// kv_cache_init (the layer's device).
+//   kbf / vbf: the KV cache, BF16, [cap][2 kv heads][256] (cell c, kv head h at row c*2+h), written by
+//              kv_append_kernel's BF16 overload.
+//   pool:      the attention kernel's cell view of the same cells: attn_chunk_kernel reads fp16 cells, so each BF16
+//              cell is widened once, when it is appended (exact: every BF16 value in fp16's normal range is an fp16
+//              value, since BF16 keeps 7 mantissa bits and fp16 10). k rows [0, pool_rows/2), v rows
+//              [pool_rows/2, pool_rows); cell c of kv head h is row (c/page_size * 2 + h) * page_size + c%page_size of
+//              each half.
 struct KvCache {
     int max_ctx = 0;          // positions 0..max_ctx-1 may be written
     int cap = 0;              // max_ctx rounded up to page_size
     int page_size = 64;
+    uint16_t* kbf = nullptr;         // [cap][2][256] BF16 keys (normed + roped)
+    uint16_t* vbf = nullptr;         // [cap][2][256] BF16 values
     int64_t pool_rows = 0;
-    uint16_t* pool = nullptr;        // [pool_rows][256] fp16
+    uint16_t* pool = nullptr;        // [pool_rows][256] fp16 cell view for attn_chunk_kernel
     int32_t* table = nullptr;        // identity page table [cap/page_size]
     int32_t* ids = nullptr;          // identity 0..cap-1: the attended cells, and ids+pos is the RoPE position
     int32_t* n_ids = nullptr;        // one int32 = cap
-    float* rope_table = nullptr;     // [cap][32][cos, sin], inv_freq = 1e7^(-2i/64)
     // per-step scratch
     float* qfull = nullptr;          // 8192 q_proj output
     float* q = nullptr;              // 4096 query, raw
@@ -63,7 +83,8 @@ struct KvCache {
     float* kn = nullptr;             // 512 normed + roped key
     float* qpad = nullptr;           // 2 x 12 x 256: the attention kernel's 12-head groups, heads 8..11 zero
     float* out_pad = nullptr;        // 2 x 12 x 256
-    float* attn = nullptr;           // 4096 attention output, then gated
+    float* attn = nullptr;           // 4096 attention output
+    float* gated = nullptr;          // 4096 attention output * sigmoid(gate)
     float* scratch = nullptr;        // qsa_scratch_floats(cap, 24)
     uint16_t* xb = nullptr;          // 2048 bf16 of xn
     uint16_t* attnb = nullptr;       // 4096 bf16 of the gated output

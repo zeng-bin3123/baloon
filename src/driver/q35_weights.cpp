@@ -135,24 +135,15 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
         if (!sf::sf_permute_linear_attn(kind, raw, perm.data(), shape, cfg.lin_v_h, cfg.lin_k_h, cfg.lin_v_dim, cfg.lin_k_dim, err)) return false;
         b = perm.data();
     }
+    // The loader folds 1+w here for the zero-centred norms: decoder_pre_norm / qsa_qk_norm contract is
+    // "norm_w holds f32 (1+w), folded once by the weights loader" (ew_ops_bf16w_detail.cuh, kg_kernels.hpp).
+    // sf_group_one_plus_w tells us which groups are zero-centred (input/post_attention_layernorm, model norm,
+    // q_norm, k_norm). linear_attn.norm.weight is NOT zero-centred and is stored as exact f32.
     *one_plus = sf::sf_group_one_plus_w(tmpl);
-    // Sentence: "The loader checks this on the data: if the mean of a norm weight is near 0
-    // rather than near 1, it stores 1+w as f32."  When the template says one_plus, compute
-    // the BF16 data mean: near 0 means zero-centred w (add 1), near 1 means already 1+w (store as-is).
-    if (*one_plus && n > 0) {
-        double sum = 0.0;
-        for (uint64_t j = 0; j < n; ++j) {
-            uint32_t u = (uint32_t)b[j] << 16; float fv; std::memcpy(&fv, &u, 4); sum += (double)fv;
-        }
-        const double mean = sum / (double)n;
-        if ((mean > 1.0 ? mean - 1.0 : 1.0 - mean) < 0.5) *one_plus = false;  // already 1+w form
-    }
     out_f->resize((size_t)n);
     float* f = out_f->data();
     const float base = *one_plus ? 1.0f : 0.0f;
-    for (uint64_t k = 0; k < n; ++k) {
-        uint32_t u = (uint32_t)b[k] << 16; float fv; std::memcpy(&fv, &u, 4); f[k] = base + fv;
-    }
+    for (uint64_t k = 0; k < n; ++k) f[k] = base + sf::sf_bf16_to_f32(b[k]);
     return true;
 }
 }  // namespace
@@ -283,8 +274,15 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     for (int i = 0; i < c.layers; ++i) {
         Layer& L = m.layers[(size_t)i];
         L.full_attn = sf::sf_layer_is_full(sc, i);
-        L.in_norm   = f32f("layers.{i}.input_layernorm.weight", i);
-        L.post_norm = f32f("layers.{i}.post_attention_layernorm.weight", i);
+        // bound by the checkpoint's exact names (model.language_model.layers.{i}.input_layernorm.weight /
+        // post_attention_layernorm.weight); sf_layer_norms maps them onto the planned slots.
+        {
+            const sf::SfLayerNorms ln = sf::sf_layer_norms(plan, i);
+            if (!ln.bound() && missing.empty()) missing = std::string(sf::kSfInputLayernormCkpt) + " layer " + std::to_string(i);
+            L.in_norm   = ln.input_f32();
+            L.post_norm = ln.post_f32();
+            if ((!L.in_norm || !L.post_norm) && missing.empty()) missing = std::string(sf::kSfPostAttentionLayernormCkpt) + " layer " + std::to_string(i);
+        }
         if (L.full_attn) {
             L.attn.q_proj = bf("layers.{i}.self_attn.q_proj.weight", i);
             L.attn.k_proj = bf("layers.{i}.self_attn.k_proj.weight", i);
