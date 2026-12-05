@@ -179,14 +179,6 @@ src/kernels/cuda/qsa.cu	qsa_attend_kernel	src/prefill/kernels.cu	rope_kernel
 src/kernels/cuda/qsa.cu	kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel
 src/kernels/cuda/shared_expert.cu	swiglu_kernel	src/kernels/gpu/shared_expert_k.cu	swiglu_kernel
 src/kernels/cuda/shared_expert.cu	scale_kernel	src/kernels/gpu/shared_expert_k.cu	scale_kernel
-missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	qsa_kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel
-missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	bf16_moe_gu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_gu_kernel
-missing:model.language_model.layers.{i}.mlp.experts.down_proj	bf16_moe_down_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel
-missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	bf16_moe_swiglu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_swiglu_kernel
-missing:model.language_model.layers.{i}.mlp.experts.down_proj	bf16_moe_weighted_sum_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
-missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/kernels.cu	expert_gu_bf16_kernel
-missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/kernels.cu	expert_down_bf16_kernel
-missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	router_top10_wave_kernel	src/ix_router_top10_wave.cu	router_top10_wave_kernel
 src/kernels/cuda/gdn.cu	gdn_conv_kernel	src/kernels/gpu/gdn_core.cu	gdn_conv_kernel
 src/kernels/cuda/gdn.cu	gdn_l2_kernel	src/kernels/gpu/gdn_core.cu	gdn_l2_kernel
 src/kernels/cuda/gdn.cu	gdn_out_norm_kernel	src/kernels/gpu/gdn_core.cu	gdn_out_norm_kernel

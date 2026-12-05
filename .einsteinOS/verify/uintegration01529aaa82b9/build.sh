@@ -34,6 +34,11 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
 # ---- host executables --------------------------------------------------------------------------------------------------------
 hostexe() { local name="$1"; shift; echo "[host] $name"; "$CLANG" $HFLAGS "$@" -o "$OUT/$name"; }
 hostexe generate_cli src/driver/generate_cli.cpp
+# driver: q35 part sources — compiled CUDA for the device backend; weights compiled host-C++
+cuobj src/driver/q35_gdn.cu "$OBJ/q35_gdn.o"
+cuobj src/driver/q35_attn.cu "$OBJ/q35_attn.o"
+cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
+"$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
 # generate_driver: program coverage — this build.sh (beside e2e.sh) names each reference-port pair
 hostexe chat_cli src/tools/chat_cli.cpp || true
 hostexe setup_cli src/tools/setup_cli.cpp || true
@@ -310,7 +315,7 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
   *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
 # The driver's ADD-ONLY section repeats these steps after rm -rf; redefine cuobj/link to skip when output exists.
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
-link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
 # Redefine cuobj/link: skip (echo only) when the output file already exists, so the driver's attempt after rm -rf is a no-op.
 cuobj() { [ -f "$2" ] && { echo "[skip-exists] $1"; return 0; }; local f="$1" o="$2"; shift 2; echo "[cuda] $f"; "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o"; }
 link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; shift; echo "[link] $o"; "$CLANG" "$@" -o "$o" $LIBS; }
@@ -318,7 +323,7 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 # driver: compile + link generate_cli BEFORE KG/ILU cleanup (host-C++ + -D__CUDA__;
 # generate_cli.cpp has no __global__ kernels; $HFLAGS avoids the COREX $OBJ write failure).
 "$CLANG" $HFLAGS -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/generate_cli.cpp -o "$OUT/generate_cli_dev.o"
-"$CLANG" "$OUT/generate_cli_dev.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"
@@ -417,4 +422,4 @@ link() { local o="$1"; shift; echo "[link] $o";
 # attn_chunk_kernel + attn_merge_kernel), bf16_f32_mmvf_kernel and sampler_greedy_kernel (src/cu/sampler.cu).
 # It replaces the host-only build/generate_cli linked at the top; a failure here fails the build (set -e).
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
-link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"

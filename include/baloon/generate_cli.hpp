@@ -73,6 +73,8 @@ struct Options {
     std::vector<int64_t> prompt;     // --prompt-ids
     int64_t max_new = 32;            // --max-new
     int64_t max_context = 4096;      // --max-context
+    std::string model;               // --model DIR (empty = synthetic)
+    bool check_first_token = false;  // --check-first-token
     int64_t prefill_until = 0;       // --prefill-until (0 = whole prompt but the last position)
     int64_t spec = 0;                // --spec S (0 = off, else verify window size >= 2)
     bool expert_cache_auto = false;  // --expert-cache auto
@@ -107,6 +109,8 @@ inline std::string usage(const char* prog) {
     s += "  --vocab V              synthetic backend vocabulary (default 257)\n";
     s += "  --workers N            worker threads for the request pool (default 1)\n";
     s += "  --gpus a,b             device list\n";
+    s += "  --model DIR            Qwen3.5-MoE text model (config.json + BF16 *.safetensors)\n";
+    s += "  --check-first-token    print top-5 logits after the prompt, then exit\n";
     s += "  -h, --help             this text\n";
     return s;
 }
@@ -157,6 +161,14 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
             const double d = std::strtod(v.c_str(), &end);
             if (v.empty() || end != v.c_str() + v.size()) { err = "bad number for --pcie: " + v; return false; }
             o.pcie = d;
+        } else if (a == "--model") {
+            if (!val(v)) return false;
+            o.model = v;
+        } else if (a == "--check-first-token") { o.check_first_token = true;
+        } else if (a == "--model") {
+            if (!val(v)) return false;
+            o.model = v;
+        } else if (a == "--check-first-token") { o.check_first_token = true;
         } else { err = "unknown option: " + a; return false; }
     }
     return true;

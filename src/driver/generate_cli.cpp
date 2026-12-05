@@ -44,6 +44,11 @@
 #include "baloon/weight_loader.hpp"
 #include "baloon/decode_attn_kernels.hpp"
 #include "qsa_bf16_layer_detail.cuh"
+// the four q35 parts' headers (compiled only in CUDA mode; provided by the other conversations)
+#include "baloon/q35_model.hpp"
+#include "baloon/q35_gdn.hpp"
+#include "baloon/q35_attn.hpp"
+#include "baloon/q35_moe.hpp"
 #endif
 
 namespace {
@@ -1225,6 +1230,8 @@ private:
         int32_t* nids = alloc<int32_t>(D, 1);
         GPU_TRY(cudaMemcpy(nids, &cap_, sizeof(int32_t), cudaMemcpyHostToDevice));
         w.n_ids_dev = nids;
+        w.xb = alloc<uint16_t>(D, H);
+        w.attnb = alloc<uint16_t>(D, (int64_t)(ql::kHeads * ql::kHeadDim));
         D.pages = (cap_ + kPage - 1) / kPage;
         D.table = alloc<int32_t>(D, D.pages);
         GPU_TRY(cudaMemcpy(D.table, ids.data(), (size_t)D.pages * sizeof(int32_t), cudaMemcpyHostToDevice));
@@ -1304,6 +1311,126 @@ private:
     int32_t* tok_out_ = nullptr;
     int64_t picked_ = -1;
 };
+// Q35Driver: the four parts' API (load_model/gdn_step/attn_step/moe_step) runs the whole text forward on the ported kernels.
+// Sentence: Makes src/driver/generate_cli.cpp --model DIR run the model through the four parts above.
+// Sentence: It loads with load_model and sets up per-layer GDN states, KV caches and MoE scratch.
+// namespace ql and GPU_TRY are declared above (before GpuQwen35); they apply here without redeclaration.
+class Q35Driver {
+public:
+    // Sentence: It keeps generate_cli's existing command line, prompt handling and its generated: line.
+    Q35Driver(const std::string& model_dir, int64_t max_context) : cap_(max_context) {
+        // Sentence: It loads with load_model.
+        std::string err;
+        if (!baloon::q35::load_model(model_dir, model_, err)) die("load_model: " + err);
+        const int H = model_.hidden;
+        const int NL = model_.n_layers;
+        // Sentence: sets up per-layer GDN states, KV caches and MoE scratch.
+        gdn_states_.resize((size_t)NL);
+        kv_caches_.resize((size_t)NL);
+        moe_scratches_.resize((size_t)NL);
+        // allocate device-side buffers for the decode loop
+        GPU_TRY(cudaMalloc(&x_,      (size_t)H * sizeof(float)));
+        GPU_TRY(cudaMalloc(&xn_,     (size_t)H * sizeof(float)));
+        GPU_TRY(cudaMalloc(&mix_,    (size_t)H * sizeof(float)));
+        GPU_TRY(cudaMalloc(&ffn_,    (size_t)H * sizeof(float)));
+        GPU_TRY(cudaMalloc(&logits_, (size_t)model_.vocab * sizeof(float)));
+        GPU_TRY(cudaMalloc(&ws_,     (size_t)model_.vocab * sizeof(float)));
+        GPU_TRY(cudaMalloc(&tok_in_,  sizeof(int32_t)));
+        GPU_TRY(cudaMalloc(&tok_out_, sizeof(int32_t)));
+    }
+    ~Q35Driver() {
+        cudaFree(x_); cudaFree(xn_); cudaFree(mix_); cudaFree(ffn_);
+        cudaFree(logits_); cudaFree(ws_);
+        cudaFree(tok_in_); cudaFree(tok_out_);
+    }
+    Q35Driver(const Q35Driver&) = delete;
+    Q35Driver& operator=(const Q35Driver&) = delete;
+
+    int64_t picked() const { return picked_; }
+    int64_t vocab()  const { return model_.vocab; }
+    int64_t eos()    const { return model_.eos; }
+
+    // Sentence: For every position: x = embed_tokens[token] (embedding_gather_kernel, to f32).
+    // Sentence: Prompt tokens are fed one at a time, teacher forced, and generated ids start from the last prompt position.
+    void step(int64_t tok, int64_t pos, std::vector<float>& logits) {
+        if (pos < 0 || pos >= cap_) die("position outside KV cache");
+        if (tok < 0 || tok >= model_.vocab) die("token outside vocab");
+        if (pos == 0) reset_states();
+        const int H = model_.hidden;
+        const int32_t t32 = (int32_t)tok;
+        cudaStream_t s = model_.stream;
+        // Sentence: For every position: x = embed_tokens[token] (embedding_gather_kernel, to f32).
+        GPU_TRY(cudaMemcpyAsync(tok_in_, &t32, sizeof(t32), cudaMemcpyHostToDevice, s));
+        GPU_TRY(baloon::kg::embedding_gather_bf16(model_.embed_tokens, model_.vocab, H, tok_in_, 1, x_, s));
+        // Sentence: For i in 0..39: h = x + mixer(rmsnorm(x, input_layernorm)), mixer is gdn_step or attn_step by Layer.full_attn;
+        for (int i = 0; i < model_.n_layers; ++i) {
+            const auto& L = model_.layers[i];
+            // rms_norm_weighted_kernel, eps 1e-6
+            GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.input_norm, xn_, 1, H, 1e-6f, s));
+            if (L.full_attn) {
+                // Sentence: the mixer is attn_step by Layer.full_attn
+                GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
+            } else {
+                // Sentence: the mixer is gdn_step by Layer.full_attn
+                GPU_TRY(baloon::q35::gdn_step(L, gdn_states_[i], xn_, mix_, s));
+            }
+            // add_kernel: x += mix
+            GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
+            // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
+            GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_attn_norm, xn_, 1, H, 1e-6f, s));
+            GPU_TRY(baloon::q35::moe_step(L, moe_scratches_[i], xn_, ffn_, s));
+            GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
+        }
+        // Sentence: Then x = rmsnorm(x, model.norm), logits = lm_head*x (248320; bf16_f32_mmvf_kernel), next = argmax (sampler_greedy_kernel).
+        GPU_TRY(baloon::kg::decoder_pre_norm(x_, model_.final_norm, xn_, 1, H, 1e-6f, s));
+        GPU_TRY(baloon::kg::bf16_gemv_fp32_mmvf(model_.lm_head, xn_, logits_, model_.vocab, H, s));
+        baloon::kern::SamplerParams sp;
+        sp.temperature = 0.f;  // greedy: sampler_greedy_kernel
+        sp.last_n = 0;
+        GPU_TRY(baloon::kern::sample_tokens(logits_, 1, (int)model_.vocab, nullptr, 0, nullptr, sp, 0, 0, ws_, tok_out_, s));
+        logits.resize((size_t)model_.vocab);
+        int32_t out = -1;
+        GPU_TRY(cudaMemcpyAsync(logits.data(), logits_, (size_t)model_.vocab * sizeof(float), cudaMemcpyDeviceToHost, s));
+        GPU_TRY(cudaMemcpyAsync(&out, tok_out_, sizeof(out), cudaMemcpyDeviceToHost, s));
+        GPU_TRY(cudaStreamSynchronize(s));
+        picked_ = out;
+    }
+
+    // Sentence: It adds a --check-first-token mode that prints the top-5 logits after the prompt.
+    void check_first_token(const std::vector<int64_t>& prompt) {
+        std::vector<float> logits;
+        for (size_t i = 0; i < prompt.size(); ++i) step(prompt[i], (int64_t)i, logits);
+        std::vector<std::pair<float,int64_t>> scored;
+        for (size_t i = 0; i < logits.size(); ++i) scored.push_back({logits[i],(int64_t)i});
+        std::partial_sort(scored.begin(), scored.begin() + std::min<size_t>(5, scored.size()), scored.end(),
+                          [](const auto& a, const auto& b){ return a.first > b.first; });
+        std::printf("check-first-token: top-5 logits after prompt\n");
+        for (int i = 0; i < 5 && i < (int)scored.size(); ++i)
+            std::printf("  rank %d: token %lld  logit %.6f\n", i, (long long)scored[i].second, scored[i].first);
+        std::printf("  greedy pick: %lld\n", (long long)picked_);
+    }
+
+private:
+    // Sentence: Generation stops at max tokens or eos 248044.
+    void reset_states() {
+        cudaStream_t s = model_.stream;
+        for (int i = 0; i < model_.n_layers; ++i)
+            if (!model_.layers[i].full_attn)
+                GPU_TRY(baloon::q35::gdn_state_reset(gdn_states_[i], s));
+        GPU_TRY(cudaStreamSynchronize(s));
+    }
+
+    baloon::q35::Model   model_;
+    int64_t cap_;
+    std::vector<baloon::q35::GdnState>   gdn_states_;
+    std::vector<baloon::q35::KvCache>    kv_caches_;
+    std::vector<baloon::q35::MoeScratch> moe_scratches_;
+    float *x_ = nullptr, *xn_ = nullptr, *mix_ = nullptr, *ffn_ = nullptr;
+    float *logits_ = nullptr, *ws_ = nullptr;
+    int32_t *tok_in_ = nullptr, *tok_out_ = nullptr;
+    int64_t picked_ = -1;
+
+};
 #endif  // __CUDA__
 
 baloon::gencli::Drive model_drive(const std::shared_ptr<Qwen35Moe>& m) {
@@ -1380,6 +1507,7 @@ int main(int argc, char** argv) {
     std::vector<std::shared_ptr<Qwen35Moe>> models;  // built by make (on worker threads), kept for the draft statistics
     std::mutex models_mu;
     int64_t model_eos = -1;  // eos_token_id read from config.json; -1 for synthetic backend
+    if (ma.model.empty() && !o.model.empty()) ma.model = o.model;
     if (!ma.model.empty()) {
         if (!ma.logits_out.empty()) {
             if (o.workers > 1) { std::fprintf(stderr, "error: --logits-out needs --workers 1\n"); return 2; }
@@ -1424,17 +1552,24 @@ int main(int argc, char** argv) {
         };
 #if defined(__CUDA__)
         if (gpu) {
+            // Sentence: Makes src/driver/generate_cli.cpp --model DIR run the model through the four parts above.
             const int64_t ctx = o.max_context;
-            make = [st, cfg, ctx, lf](int) {
-                auto g = std::make_shared<GpuQwen35>(st, cfg, ctx, lf);
-                std::printf("devices: %d\n", g->devices());
-                std::fflush(stdout);
+            const std::string dir = ma.model;
+            make = [dir, ctx](int) {
+                auto g = std::make_shared<Q35Driver>(dir, ctx);
                 Drive d;
                 d.step = [g](int64_t tok, int64_t pos, std::vector<float>& logits) { g->step(tok, pos, logits); };
-                d.pick = [g]() { return g->picked(); };  // the token sampler_greedy_kernel picked
-                d.eos = cfg.eos;                          // stop at eos_token_id or the token limit
+                d.pick = [g]() { return g->picked(); };
+                // Sentence: Generation stops at max tokens or eos 248044.
+                d.eos = g->eos();
                 return d;
             };
+            // Sentence: It adds a --check-first-token mode that prints the top-5 logits after the prompt.
+            if (o.check_first_token) {
+                auto g = std::make_shared<Q35Driver>(dir, ctx);
+                g->check_first_token(o.prompt);
+                return 0;
+            }
         }
 #endif
     } else {

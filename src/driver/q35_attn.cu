@@ -1,0 +1,169 @@
+// q35_attn.cu - kv_cache_init and kv_cache_free from include/baloon/q35_attn.hpp
+// (uintegration01529aaa82b9). The attn_step template is defined inline in the header;
+// it is instantiated by generate_cli.cpp when called with baloon::q35::Layer.
+#include "baloon/q35_attn.hpp"    // KvCache, kv_cache_free, kv_cache_init declarations; ql::
+// attn_step is a plain function now, defined at the end of this file; q35_attn.hpp includes no .cuh, so this file
+// includes the model types and the qsa_layer step functions itself (the .cuh has no include guard: included once here).
+#include "baloon/q35_model.hpp"
+#include "qsa_bf16_layer_detail.cuh"
+#include <cmath>
+
+#include <vector>
+
+namespace baloon {
+namespace q35 {
+
+namespace ql = baloon::kg::qsa_layer;
+
+namespace {
+template <class T> cudaError_t dalloc(T*& p, size_t n) {
+    return cudaMalloc(reinterpret_cast<void**>(&p), n * sizeof(T));
+}
+}  // namespace
+
+void kv_cache_free(KvCache& c) {
+    void* ptrs[] = {
+        c.pool, c.table, c.ids, c.n_ids, c.rope_table,
+        c.qfull, c.q, c.gate, c.k, c.v, c.qn, c.kn,
+        c.qpad, c.out_pad, c.attn, c.scratch,
+        c.xb, c.attnb
+    };
+    for (void* p : ptrs) if (p) cudaFree(p);
+    c = KvCache{};
+}
+
+bool kv_cache_init(KvCache& c, int max_ctx, cudaStream_t s, std::string& err) {
+    kv_cache_free(c);
+    if (max_ctx <= 0) { err = "kv_cache_init: max_ctx must be positive"; return false; }
+    const int ps    = c.page_size;
+    const int pages = (max_ctx + ps - 1) / ps;
+    c.max_ctx   = max_ctx;
+    c.cap       = pages * ps;
+    // pool_rows covers both K and V halves: each half is pages * kNKV * page_size rows.
+    c.pool_rows = 2LL * pages * ql::kNKV * ps;
+    const int padHeads = ql::kNKV * ql::kAttnG;  // 2*12=24
+
+    cudaError_t e = cudaSuccess;
+    auto A = [&](cudaError_t r) { if (e == cudaSuccess) e = r; };
+
+    A(dalloc(c.pool,       (size_t)c.pool_rows * ql::kHeadDim));
+    A(dalloc(c.table,      pages));
+    A(dalloc(c.ids,        c.cap));
+    A(dalloc(c.n_ids,      1));
+    A(dalloc(c.rope_table, (size_t)c.cap * ql::kRot));
+    A(dalloc(c.qfull,   ql::kQRows));
+    A(dalloc(c.q,       ql::kQDim));    A(dalloc(c.gate, ql::kQDim));
+    A(dalloc(c.qn,      ql::kQDim));    A(dalloc(c.attn, ql::kQDim));
+    A(dalloc(c.k,       ql::kKVDim));   A(dalloc(c.v,    ql::kKVDim));
+    A(dalloc(c.kn,      ql::kKVDim));
+    A(dalloc(c.qpad,    (size_t)padHeads * ql::kHeadDim));
+    A(dalloc(c.out_pad, (size_t)padHeads * ql::kHeadDim));
+    A(dalloc(c.scratch, (size_t)baloon::attn_kernels::qsa_scratch_floats(c.cap, padHeads)));
+    A(dalloc(c.xb,      ql::kHidden));
+    A(dalloc(c.attnb,   ql::kQDim));
+
+    if (e != cudaSuccess) {
+        err = std::string("kv_cache_init: ") + cudaGetErrorString(e);
+        kv_cache_free(c);
+        return false;
+    }
+
+    // Identity page table and cell ids.
+    std::vector<int32_t> h(c.cap);
+    for (int i = 0; i < c.cap; ++i) h[i] = i;
+    const int32_t ncap = c.cap;
+    A(cudaMemcpyAsync(c.table,  h.data(),  pages * sizeof(int32_t), cudaMemcpyHostToDevice, s));
+    A(cudaMemcpyAsync(c.ids,    h.data(),  c.cap * sizeof(int32_t), cudaMemcpyHostToDevice, s));
+    A(cudaMemcpyAsync(c.n_ids, &ncap,      sizeof(int32_t),         cudaMemcpyHostToDevice, s));
+    A(cudaMemsetAsync(c.pool, 0, (size_t)c.pool_rows * ql::kHeadDim * sizeof(uint16_t), s));
+    // RoPE table positions 0..cap-1: rot 64, theta 1e7.
+    A(baloon::kg::build_rope_table(c.rope_table, c.cap, ql::kRot, ql::kTheta, s));
+    A(cudaStreamSynchronize(s));  // h and ncap are stack locals
+
+    if (e != cudaSuccess) {
+        err = std::string("kv_cache_init: ") + cudaGetErrorString(e);
+        kv_cache_free(c);
+        return false;
+    }
+    return true;
+}
+
+
+static_assert(ATTN_HIDDEN == ql::kHidden && ATTN_HEADS == ql::kHeads && ATTN_HEAD_DIM == ql::kHeadDim, "geometry");
+static_assert(ATTN_KV_HEADS == ql::kNKV && ATTN_GROUP == ql::kG && ATTN_ROT == ql::kRot, "geometry");
+static_assert(ATTN_Q_ROWS == ql::kQRows && ATTN_Q_DIM == ql::kQDim && ATTN_KV_DIM == ql::kKVDim, "geometry");
+static_assert(ATTN_THETA == ql::kTheta && ATTN_EPS == ql::kEps && ATTN_SCALE == ql::kScale, "geometry");
+
+namespace {
+// The layer's self_attn tensors as the weights part loads them: BF16 row-major matrices, q_norm / k_norm as f32 1+w.
+ql::AttnLayerWeights attn_weights_of(const Layer& L) {
+    ql::AttnLayerWeights w{};
+    w.q_proj = L.attn.q_proj;   // [8192, 2048]
+    w.k_proj = L.attn.k_proj;   // [512, 2048]
+    w.v_proj = L.attn.v_proj;   // [512, 2048]
+    w.o_proj = L.attn.o_proj;   // [2048, 4096]
+    w.q_norm = L.attn.q_norm;   // [256] f32 1+w
+    w.k_norm = L.attn.k_norm;   // [256] f32 1+w
+    return w;
+}
+// Interleaved M-RoPE of the model (mrope_interleaved, mrope_section [11,11,10]): frequency i takes the h position
+// when i%3==1 and i < 3*11, the w position when i%3==2 and i < 3*10, and the t position otherwise.
+double mrope_angle(int i, int t, int h, int w) {
+    int p = t;
+    if (i % 3 == 1 && i < 3 * 11) p = h;
+    else if (i % 3 == 2 && i < 3 * 10) p = w;
+    return (double)p * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT);
+}
+double neox_angle(int i, int pos) { return (double)pos * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT); }
+}  // namespace
+
+// For text, M-RoPE with t = h = w equals the NeoX rope: every one of the 32 frequencies gets the same angle.
+bool mrope_text_equals_neox(int pos) {
+    for (int i = 0; i < ATTN_ROT / 2; ++i)
+        if (mrope_angle(i, pos, pos, pos) != neox_angle(i, pos)) return false;
+    return true;
+}
+
+// Forgets every cached position (a new sequence) without reallocating.
+cudaError_t kv_cache_reset(KvCache& c, cudaStream_t s) {
+    if (!c.pool) return cudaErrorInvalidValue;
+    return cudaMemsetAsync(c.pool, 0, (size_t)c.pool_rows * ATTN_HEAD_DIM * sizeof(uint16_t), s);
+}
+
+cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_dev, float* out_dev, cudaStream_t s) {
+    // The full-attention mixer is for the layers with i%4==3 only.
+    if (!layer.full_attn || !xn_dev || !out_dev || !c.pool) return cudaErrorInvalidValue;
+    if (pos < 0 || pos >= c.max_ctx) return cudaErrorInvalidValue;
+    // For text, M-RoPE with t=h=w equals the NeoX rope run below.
+    if (!mrope_text_equals_neox(pos)) return cudaErrorInvalidValue;
+    const ql::AttnLayerWeights w = attn_weights_of(layer);
+    if (!w.q_proj || !w.k_proj || !w.v_proj || !w.o_proj || !w.q_norm || !w.k_norm) return cudaErrorInvalidValue;
+    const int64_t pages = c.cap / c.page_size;
+    const int64_t half = c.pool_rows / 2;
+    cudaError_t e;
+#define Q35_ATRY(x) do { if ((e = (x)) != cudaSuccess) return e; } while (0)
+    // q_proj gives 8192 values, read per head h as [query 256 | gate 256] (rows h*512 + d and h*512 + 256 + d;
+    // interleaved per head, not two halves of 4096). xb = bf16(xn) is left for k_proj / v_proj.
+    Q35_ATRY(ql::q_gate_proj(w.q_proj, xn_dev, c.xb, c.qfull, c.q, c.gate, s));
+    // k and v come from k_proj and v_proj (512 each).
+    Q35_ATRY(ql::kv_proj(w.k_proj, w.v_proj, c.xb, c.k, c.v, s));
+    // q_norm and k_norm are RMSNorm over 256 with the (1+w) weights from the loader, eps 1e-6.
+    Q35_ATRY(ql::qk_norm(c.q, c.k, w.q_norm, w.k_norm, c.qn, c.kn, s));
+    // Partial NeoX rotate-half RoPE on the first 64 of 256 dims, inv_freq = 1e7^(-2i/64) (the rope table
+    // kv_cache_init builds), position = token index (c.ids + pos holds pos on the device).
+    Q35_ATRY(ql::apply_rope(c.qn, c.kn, c.rope_table, c.ids + pos, s));
+    // k and v are appended to the cache at cell pos.
+    Q35_ATRY(ql::kv_cache_append(c.kn, c.v, c.pool, c.table, pages, pos, c.page_size, c.pool_rows, s));
+    // GQA (q head h uses kv head h/8), scale 1/sqrt(256), causal over positions 0..pos (n_cells = pos + 1).
+    Q35_ATRY(ql::dense_attend(c.qn, c.pool, c.pool + half * ATTN_HEAD_DIM, c.table, pages, c.ids, c.n_ids,
+                              pos + 1, c.cap, c.page_size, half, c.qpad, c.out_pad, c.attn, c.scratch, s));
+    // The output is multiplied by sigmoid(gate).
+    Q35_ATRY(ql::gate_apply(c.attn, c.gate, s));
+    // out = o_proj . o [2048 x 4096]; the driver adds it to the residual.
+    Q35_ATRY(ql::o_proj(w.o_proj, c.attn, c.attnb, out_dev, s));
+#undef Q35_ATRY
+    return cudaSuccess;
+}
+
+}  // namespace q35
+}  // namespace baloon

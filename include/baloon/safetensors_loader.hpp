@@ -1066,6 +1066,181 @@ inline int sf_default_device(int g, int layer, int ndev, int layers) {
     return d < ndev ? d : ndev - 1;
 }
 
+// ---------------------------------------------------------------------------
+// Index-driven planning (q35 weights part): model.safetensors.index.json names the shard of every tensor;
+// only the shards it lists are opened, each header is read through a read-only mmap, and every text-path
+// tensor the index names must be found in exactly the shard the index gives.
+// ---------------------------------------------------------------------------
+inline void sf_js_ws(const char* s, size_t n, size_t* p) {
+    while (*p < n && (s[*p]==' '||s[*p]=='\t'||s[*p]=='\n'||s[*p]=='\r'||s[*p]==',')) ++*p;
+}
+inline bool sf_js_str(const char* s, size_t n, size_t* p, std::string* out) {
+    if (*p >= n || s[*p] != '"') return false;
+    ++*p; out->clear();
+    while (*p < n && s[*p] != '"') { if (s[*p] == '\\' && *p + 1 < n) ++*p; out->push_back(s[*p]); ++*p; }
+    if (*p >= n) return false;
+    ++*p; return true;
+}
+inline bool sf_js_u64(const char* s, size_t n, size_t* p, uint64_t* v) {
+    sf_js_ws(s, n, p);
+    if (*p >= n || s[*p] < '0' || s[*p] > '9') return false;
+    uint64_t x = 0;
+    while (*p < n && s[*p] >= '0' && s[*p] <= '9') x = x * 10 + (uint64_t)(s[(*p)++] - '0');
+    *v = x; return true;
+}
+// Skips one JSON value (object, array, string, number or literal) starting at *p.
+inline bool sf_js_skip(const char* s, size_t n, size_t* p) {
+    sf_js_ws(s, n, p);
+    if (*p >= n) return false;
+    if (s[*p] == '"') { std::string t; return sf_js_str(s, n, p, &t); }
+    if (s[*p] == '{' || s[*p] == '[') {
+        int depth = 0;
+        while (*p < n) {
+            const char c = s[*p];
+            if (c == '"') { std::string t; if (!sf_js_str(s, n, p, &t)) return false; continue; }
+            if (c == '{' || c == '[') ++depth;
+            else if ((c == '}' || c == ']') && --depth == 0) { ++*p; return true; }
+            ++*p;
+        }
+        return false;
+    }
+    while (*p < n && s[*p] != ',' && s[*p] != '}' && s[*p] != ']') ++*p;
+    return true;
+}
+inline uint64_t sf_dtype_size(const char* dt) {
+    if (!std::strcmp(dt,"BF16")||!std::strcmp(dt,"F16")||!std::strcmp(dt,"I16")||!std::strcmp(dt,"U16")) return 2;
+    if (!std::strcmp(dt,"F32")||!std::strcmp(dt,"I32")||!std::strcmp(dt,"U32")) return 4;
+    if (!std::strcmp(dt,"F64")||!std::strcmp(dt,"I64")||!std::strcmp(dt,"U64")) return 8;
+    return 1;  // U8, I8, BOOL, F8_*
+}
+// Reads the "weight_map" of model.safetensors.index.json: canonical tensor name -> shard file name.
+inline bool sf_read_index_weight_map(const char* model_dir, std::map<std::string, std::string>* wm, std::string* err) {
+    if (!model_dir || !wm) { if(err)*err="null argument"; return false; }
+    const std::string path = std::string(model_dir) + "/model.safetensors.index.json";
+    std::FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) { if(err)*err="cannot open "+path; return false; }
+    std::string js; char buf[65536]; size_t r;
+    while ((r = std::fread(buf, 1, sizeof(buf), f)) > 0) js.append(buf, r);
+    std::fclose(f);
+    const size_t k = js.find("\"weight_map\"");
+    size_t p = (k == std::string::npos) ? k : js.find('{', k);
+    if (p == std::string::npos) { if(err)*err=path+": no weight_map object"; return false; }
+    const char* s = js.data(); const size_t n = js.size();
+    ++p; wm->clear();
+    while (true) {
+        sf_js_ws(s, n, &p);
+        if (p >= n) { if(err)*err=path+": weight_map is not closed"; return false; }
+        if (s[p] == '}') break;
+        std::string name, file;
+        if (!sf_js_str(s, n, &p, &name)) { if(err)*err=path+": bad weight_map key"; return false; }
+        sf_js_ws(s, n, &p);
+        if (p >= n || s[p] != ':') { if(err)*err=path+": no ':' after "+name; return false; }
+        ++p; sf_js_ws(s, n, &p);
+        if (!sf_js_str(s, n, &p, &file)) { if(err)*err=path+": bad shard name for "+name; return false; }
+        (*wm)[sf_canonical_name(name)] = file;
+    }
+    if (wm->empty()) { if(err)*err=path+": weight_map is empty"; return false; }
+    return true;
+}
+// Reads one shard's header through a read-only mmap of its first 8 + header-length bytes and adds every tensor
+// (canonical name, dtype, shape, absolute byte range) to entries. Offsets are checked against the file size.
+inline bool sf_scan_one_shard(const std::string& path, std::map<std::string, SfEntry>& entries, std::string* err) {
+    const int fd = open(path.c_str(), O_RDONLY);
+    if (fd < 0) { if(err)*err="cannot open "+path; return false; }
+    struct stat st;
+    uint8_t lenbuf[8] = {};
+    if (fstat(fd, &st) != 0 || st.st_size < 8 || pread(fd, lenbuf, 8, 0) != 8) { close(fd); if(err)*err=path+": not a safetensors file"; return false; }
+    uint64_t json_len = 0;
+    for (int i = 0; i < 8; ++i) json_len |= (uint64_t)lenbuf[i] << (8 * i);
+    if (!json_len || json_len > (uint64_t)st.st_size - 8) { close(fd); if(err)*err=path+": header length out of range"; return false; }
+    const size_t map_sz = (size_t)(8 + json_len);
+    void* m = mmap(nullptr, map_sz, PROT_READ, MAP_SHARED, fd, 0);
+    close(fd);
+    if (m == MAP_FAILED) { if(err)*err="mmap "+path; return false; }
+    const char* s = static_cast<const char*>(m) + 8; const size_t n = (size_t)json_len;
+    const uint64_t data_base = 8 + json_len, file_size = (uint64_t)st.st_size;
+    bool ok = true; std::string why;
+    size_t p = 0; sf_js_ws(s, n, &p);
+    if (p >= n || s[p] != '{') { ok = false; why = "header is not an object"; } else ++p;
+    while (ok) {
+        sf_js_ws(s, n, &p);
+        if (p >= n) { ok = false; why = "header is not closed"; break; }
+        if (s[p] == '}') break;
+        std::string key;
+        if (!sf_js_str(s, n, &p, &key)) { ok = false; why = "bad tensor name"; break; }
+        sf_js_ws(s, n, &p);
+        if (p >= n || s[p] != ':') { ok = false; why = "no ':' after "+key; break; }
+        ++p; sf_js_ws(s, n, &p);
+        if (key == "__metadata__") { if (!sf_js_skip(s, n, &p)) { ok = false; why = "bad __metadata__"; } continue; }
+        if (p >= n || s[p] != '{') { ok = false; why = key+": entry is not an object"; break; }
+        ++p;
+        SfEntry en; en.name = sf_canonical_name(key); en.shard = path;
+        std::string dtype; uint64_t o0 = 0, o1 = 0; bool have_off = false;
+        while (ok) {
+            sf_js_ws(s, n, &p);
+            if (p >= n) { ok = false; why = key+": entry is not closed"; break; }
+            if (s[p] == '}') { ++p; break; }
+            std::string field;
+            if (!sf_js_str(s, n, &p, &field)) { ok = false; why = key+": bad field"; break; }
+            sf_js_ws(s, n, &p);
+            if (p >= n || s[p] != ':') { ok = false; why = key+": no ':' after "+field; break; }
+            ++p; sf_js_ws(s, n, &p);
+            if (field == "dtype") { if (!sf_js_str(s, n, &p, &dtype)) { ok = false; why = key+": bad dtype"; } }
+            else if (field == "shape" || field == "data_offsets") {
+                if (p >= n || s[p] != '[') { ok = false; why = key+": "+field+" is not an array"; break; }
+                ++p; std::vector<uint64_t> v;
+                while (true) {
+                    sf_js_ws(s, n, &p);
+                    if (p < n && s[p] == ']') { ++p; break; }
+                    uint64_t x; if (!sf_js_u64(s, n, &p, &x)) { ok = false; why = key+": bad "+field; break; }
+                    v.push_back(x);
+                }
+                if (!ok) break;
+                if (field == "shape") { for (uint64_t x : v) en.shape.push_back((int64_t)x); }
+                else if (v.size() == 2) { o0 = v[0]; o1 = v[1]; have_off = true; }
+                else { ok = false; why = key+": data_offsets needs 2 values"; }
+            } else if (!sf_js_skip(s, n, &p)) { ok = false; why = key+": bad "+field; }
+        }
+        if (!ok) break;
+        if (dtype.empty() || !have_off || o1 < o0 || data_base + o1 > file_size) { ok = false; why = key+": dtype or data_offsets missing or past the end of the file"; break; }
+        uint64_t elems = 1; for (int64_t d : en.shape) elems *= (uint64_t)d;
+        std::memcpy(en.info.dtype, dtype.c_str(), dtype.size() < 7 ? dtype.size() : 7);
+        en.info.data_offset = data_base + o0;
+        en.info.nbytes = o1 - o0;
+        en.info.elem_count = elems;
+        if (elems * sf_dtype_size(en.info.dtype) != en.info.nbytes) { ok = false; why = key+": byte range does not match dtype x shape"; break; }
+        entries[en.name] = std::move(en);
+    }
+    munmap(m, map_sz);
+    if (!ok && err) *err = path + ": " + why;
+    return ok;
+}
+// The text-path plan as sf_plan_text_weights makes it, but driven by model.safetensors.index.json: the shards the
+// index lists are scanned (each once), and every non-visual, non-mtp tensor of the index must be in the header of
+// the shard the index names for it.
+inline bool sf_plan_text_weights_indexed(const char* model_dir, SfTextPlan* plan, std::string* err) {
+    if (!plan || !model_dir) { if(err)*err="null argument"; return false; }
+    if (!sf_read_text_config(model_dir, &plan->cfg, err)) return false;
+    if (!sf_check_layer_interval(plan->cfg, err)) return false;
+    std::map<std::string, std::string> wm;
+    if (!sf_read_index_weight_map(model_dir, &wm, err)) return false;
+    std::map<std::string, int> files;
+    for (const auto& kv : wm) files[kv.second] = 1;
+    plan->entries.clear();
+    for (const auto& f : files)
+        if (!sf_scan_one_shard(std::string(model_dir) + "/" + f.first, plan->entries, err)) return false;
+    for (const auto& kv : wm) {
+        if (wldr::wgroups::is_visual(kv.first) || sf_name_is_mtp(kv.first)) continue;
+        auto it = plan->entries.find(kv.first);
+        if (it == plan->entries.end()) { if(err)*err="index names "+kv.first+" in "+kv.second+" but no shard header has it"; return false; }
+        const std::string& sh = it->second.shard;
+        const size_t slash = sh.find_last_of('/');
+        if ((slash == std::string::npos ? sh : sh.substr(slash + 1)) != kv.second) {
+            if(err)*err=kv.first+": index says "+kv.second+", found in "+sh; return false;
+        }
+    }
+    return sf_resolve_text_plan(plan, err);
+}
 // Device half: maps each shard read-only and copies every planned text-path tensor into its own device
 // allocation in CHUNK-sized (8 MiB) H2D copies: large matrices as the BF16 on disk, linear-attention groups
 // value-head permuted, small groups as f32 (zero-centred norms as 1+w). mtp.* and model.visual.* are never loaded.
