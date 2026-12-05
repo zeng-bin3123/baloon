@@ -52,8 +52,8 @@
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
       "first_at": "2026-12-05T16:22:19.717149467Z",
-      "last_at": "2026-12-05T16:22:19.717149467Z",
-      "verifications": 1,
+      "last_at": "2026-12-05T16:54:28.406765292Z",
+      "verifications": 2,
       "last_gate": "integration_e2e_loader_not_port",
       "budget": 3,
       "best_took_permille": 1000,
