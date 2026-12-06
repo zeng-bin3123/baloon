@@ -198,7 +198,8 @@ size_t bf16_moe_block_scratch_bytes(const MoeBf16Dims& d) {
 // One MoE block for one token: y = sum_sel w_sel * expert_{id_sel}(x) + sigmoid(shared_expert_gate . x) * shared(x).
 //   logits = mlp.gate.weight . x (n_expert)                   ported bf16_f32_mmvf_kernel (bf16 weights, f32 x)
 //   softmax over all experts, top_k, renormalise               ported router_top10_kernel (k = 8 for this model)
-//   routed experts on the stacked BF16 gate_up_proj / down_proj   (ported bf16_f32_mmvf_kernel + swiglu_kernel)
+//   routed experts on the stacked BF16 gate_up_proj / down_proj   bf16_moe_gu_kernel, bf16_moe_swiglu_kernel,
+//     bf16_moe_down_kernel (routed_experts), summed with the renormalised top-k weights by bf16_moe_weighted_sum_kernel
 //   shared(x) = down_proj . (silu(gate_proj . x) * (up_proj . x)) by the ported bf16_f32_mmvf_kernel and swiglu_kernel,
 //   scaled by the one scalar sigmoid(shared_expert_gate . x) (ported scalar_gate_kernel),
 //   added plain (not router-weighted) to the routed sum by the ported moe_combine_kernel.
@@ -228,10 +229,18 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     if (e != cudaSuccess) return e;
     e = router_top10(logits, 1, E, K, ids, wts, s);
     if (e != cudaSuccess) return e;
-    (void)routed; (void)unit_w;
     e = routed_experts(w.gate_up_proj, w.down_proj, x, ids, I, H, K, E, h, act, parts, s);
     if (e != cudaSuccess) return e;
-    return moe_combine(parts, wts, shared, y, H, K, 1, s);
+    // routed[d] = sum_sel wts[sel] * parts[sel][d]: the router-weighted sum of the k routed experts
+    // (bf16_moe_weighted_sum_kernel, no prior term).
+    e = moe_wsum_launch(parts, wts, nullptr, routed, H, K, 0, s);
+    if (e != cudaSuccess) return e;
+    // y = 1 * routed + shared: the gated shared expert is added unweighted to the routed sum (moe_combine_kernel,
+    // one part whose weight unit_w is exactly 1).
+    static const float kOne = 1.0f;
+    e = cudaMemcpyAsync(unit_w, &kOne, sizeof(float), cudaMemcpyHostToDevice, s);
+    if (e != cudaSuccess) return e;
+    return moe_combine(routed, unit_w, shared, y, H, 1, 1, s);
 }
 
 }  // namespace kg

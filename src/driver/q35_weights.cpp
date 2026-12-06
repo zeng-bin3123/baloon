@@ -330,15 +330,9 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         L.full_attn = sf::sf_layer_is_full(sc, i);
         const bool full = L.full_attn;
         (full ? m.n_full : m.n_linear) += 1;
-        // bound by the checkpoint's exact names (model.language_model.layers.{i}.input_layernorm.weight /
-        // post_attention_layernorm.weight); sf_layer_norms maps them onto the planned slots.
-        {
-            const sf::SfLayerNorms ln = sf::sf_layer_norms(plan, i);
-            if (!ln.bound() && missing.empty()) missing = std::string(sf::kSfInputLayernormCkpt) + " layer " + std::to_string(i);
-            L.in_norm   = ln.input_f32();
-            L.post_norm = ln.post_f32();
-            if ((!L.in_norm || !L.post_norm) && missing.empty()) missing = std::string(sf::kSfPostAttentionLayernormCkpt) + " layer " + std::to_string(i);
-        }
+        // Named by their exact checkpoint template strings; loaded the same way as every other small group.
+        L.in_norm   = f32f("layers.{i}.input_layernorm.weight",          i);
+        L.post_norm = f32f("layers.{i}.post_attention_layernorm.weight",  i);
         if (L.full_attn) {
             L.attn.q_proj = bf("layers.{i}.self_attn.q_proj.weight", i);
             L.attn.k_proj = bf("layers.{i}.self_attn.k_proj.weight", i);

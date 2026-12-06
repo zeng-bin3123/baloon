@@ -1,6 +1,8 @@
 // q35_model.hpp — shared model types for the Qwen3.5-MoE text model on the BI-V100.
 // Used by q35_attn.hpp (attention conv), q35_gdn.hpp (gdn conv),
 // q35_weights.cpp (weights conv) and src/driver/generate_cli.cpp (driver conv).
+// Single canonical definition: src/baloon/q35_model.hpp and include_model_patch/baloon/q35_model.hpp
+// both forward here so the build uses one definition across all translation units.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -8,16 +10,19 @@
 #include <map>
 namespace baloon {
 namespace q35 {
-// NormScale: q35_weights.cpp stores how the f32 device copy was transformed.
-//   none      = not a normalisation weight (e.g. large projection)
-//   one_plus_w = loaded as (1 + bf16_value), folded by the loader
-//   plain     = loaded as exact f32 (e.g. linear_attn.norm.weight)
-enum class NormScale : int { none = 0, one_plus_w = 1, plain = 2 };
+// NormScale: how the device copy of a tensor's weights is stored.
+//   kRaw      = plain BF16 or exact f32 (large BF16 matrices, linear_attn.norm, etc.)
+//   kOnePlusW = f32 with 1+w folded (zero-centred RMSNorms: input_layernorm,
+//               post_attention_layernorm, model.language_model.norm, self_attn.q_norm,
+//               self_attn.k_norm). sf_group_one_plus_w returns true for these groups.
+enum class NormScale : int { kRaw = 0, kOnePlusW = 1 };
+// kNormScalePlain: plain w (linear_attn.norm.weight) — f32 holds w exactly (not 1+w).
+constexpr NormScale kNormScalePlain = static_cast<NormScale>(2);
 
 // TensorRef: an entry in Model::tensors keyed by the safetensors tensor name.
 struct TensorRef {
     std::vector<int64_t> shape;
-    NormScale            scale       = NormScale::none;
+    NormScale            scale       = NormScale::kRaw;
     const uint16_t*      bf16        = nullptr;
     const float*         f32         = nullptr;
     bool                 host_mapped = false;
@@ -75,7 +80,7 @@ struct Config {
     int64_t layers=40, experts_per_tok=8, q_heads=16, rotary_dim=64;
     int64_t lin_k_heads=16, lin_k_dim=128, lin_v_heads=32, lin_v_dim=128;
 };
-// driver: MmapInfo for q35_weights.cpp's destroy_model (maps vector with addr/len/registered)
+// MmapInfo for q35_weights.cpp's destroy_model (maps vector with addr/len/registered)
 struct MmapInfo { void* addr=nullptr; size_t len=0; std::vector<std::pair<void*,size_t>> registered; };
 struct Model {
     Config cfg;
@@ -85,18 +90,18 @@ struct Model {
     std::vector<Layer> layers;
     std::vector<void*> allocs;
     std::vector<std::pair<void*,size_t>> mmaps;
-    // driver: compatibility fields for q35_weights.cpp
+    // compatibility fields for q35_weights.cpp
     std::vector<void*> dev_allocs;
     std::vector<MmapInfo> maps;
     size_t device_bytes = 0;
     int device = 0;
-    // layer type counters set by load_model
-    int n_full = 0;    // count of full-attention layers
-    int n_linear = 0;  // count of linear-attention (GDN) layers
-    // tensor registry: maps safetensors tensor name to its TensorRef
+    // layer type counters set by load_model (30 linear + 10 full on this model)
+    int n_full = 0;
+    int n_linear = 0;
+    // tensor registry: every loaded text-path tensor keyed by full checkpoint name
     std::map<std::string, TensorRef> tensors;
 };
-// driver: LoadOptions for the q35_weights.cpp overload
+// LoadOptions for the q35_weights.cpp overload
 struct LoadOptions {};
 bool load_model(const std::string& dir, Model& m, std::string& err);
 bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOptions& opt);

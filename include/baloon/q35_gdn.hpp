@@ -46,6 +46,10 @@ struct GdnState {
     float* k32 = nullptr;    // 4096, k expanded likewise
     float* o = nullptr;      // 4096, delta-rule output
     float* y = nullptr;      // 4096, normed and gated output
+    // 4096 f32 of +inf, written once by gdn_state_alloc: the gate operand of gdn_out_norm_kernel. That kernel gates with
+    // sigmoid(z) = 1/(1+expf(-z)), which is exactly 1.0f at z = +inf, so it yields rmsnorm(o)*norm.weight with no gate,
+    // and the model's silu(z) gate is applied after it by swiglu_kernel.
+    float* unit_gate = nullptr;
 };
 
 cudaError_t gdn_state_alloc(GdnState& st);

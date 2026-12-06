@@ -3,6 +3,7 @@
 // code otherwise, and -1 on invalid arguments (nothing launched).
 #pragma once
 #include <cstdint>
+#include <new>  // std::nothrow for expert_bf16.cu and other TUs that do new (std::nothrow) …
 
 namespace baloon {
 namespace pk {

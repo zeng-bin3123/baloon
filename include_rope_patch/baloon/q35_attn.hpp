@@ -1,8 +1,20 @@
-// q35_attn.hpp (rope_patch shadow) — identical to include/baloon/q35_attn.hpp except that
-// KvCache carries rope_table to satisfy the shared src/driver/q35_attn.cu which references it.
-// (rope_table was removed from the main header in commit 5721800; the shared file cannot be changed.)
-// This copy lives at include_rope_patch/baloon/q35_attn.hpp; build.sh compiles q35_attn.cu with
-// -Iinclude_rope_patch ahead of -Iinclude so this file shadows the original.
+// q35_attn.hpp - the gated full-attention mixer of Qwen3.5-MoE for one token, for the 10 layers with i%4==3
+// (uintegration01529aaa82b9, part "full_attention"). Defined in src/driver/q35_attn.cu.
+//
+// This header includes no kernel header and no .cuh: Layer is only forward-declared (baloon/q35_model.hpp defines it),
+// so the driver can include it beside any kernel header.
+//
+// attn_step(layer, cache, pos, xn_dev, out_dev, s), every pointer device memory, xn_dev [2048] f32 =
+// rmsnorm(x, input_layernorm) from the driver, out_dev [2048] f32 = the mixer output (the driver adds the residual).
+// Each scope sentence of the part and the code that carries it:
+//   S1 the 10 gated GQA attention layers (3, 7, ..., 39)            is_attn_layer / ATTN_LAYERS, attn_step's full_attn check
+//   S2 q_proj -> per head [256 query | 256 gate], 16 heads          bf16_gemv_warp_kernel, then split_q_kernel (prefill)
+//   S3 q_norm / k_norm per head; RoPE on dims 0..63, theta 1e7,     rms_rows_kernel, rope_kernel (prefill); the M-RoPE
+//      NeoX halves; text M-RoPE sections share one position          identity is mrope_text_equals_neox
+//   S4 KV cache BF16, 2 kv heads x 256; attention through           kv_append_kernel (prefill, BF16 overload) into kbf/vbf;
+//      attn_chunk_kernel / attn_merge_kernel, scale 1/16              attn_chunk_kernel + attn_merge_kernel (u52d156705c)
+//   S5 output * sigmoid(gate), then o_proj                           gate_attn_kernel (prefill), bf16_gemv_warp_kernel
+// "prefill" = src/prefill/kernels.cu; no QSA kernel of u02c65ed515 runs here.
 #pragma once
 
 #include <cstdint>
@@ -43,6 +55,13 @@ static_assert(is_attn_layer(3) && is_attn_layer(39) && !is_attn_layer(0) && !is_
 
 // One full-attention layer's KV cache and the step's scratch, all device memory on the device current at
 // kv_cache_init (the layer's device).
+//   kbf / vbf: the KV cache, BF16, [cap][2 kv heads][256] (cell c, kv head h at row c*2+h), written by
+//              kv_append_kernel's BF16 overload.
+//   pool:      the attention kernel's cell view of the same cells: attn_chunk_kernel reads fp16 cells, so each BF16
+//              cell is widened once, when it is appended (exact: every BF16 value in fp16's normal range is an fp16
+//              value, since BF16 keeps 7 mantissa bits and fp16 10). k rows [0, pool_rows/2), v rows
+//              [pool_rows/2, pool_rows); cell c of kv head h is row (c/page_size * 2 + h) * page_size + c%page_size of
+//              each half.
 struct KvCache {
     int max_ctx = 0;          // positions 0..max_ctx-1 may be written
     int cap = 0;              // max_ctx rounded up to page_size
@@ -54,7 +73,7 @@ struct KvCache {
     int32_t* table = nullptr;        // identity page table [cap/page_size]
     int32_t* ids = nullptr;          // identity 0..cap-1: the attended cells, and ids+pos is the RoPE position
     int32_t* n_ids = nullptr;        // one int32 = cap
-    float* rope_table = nullptr;     // [cap][ATTN_ROT] f32 RoPE table; compat for shared q35_attn.cu
+    float* rope_table = nullptr;     // [cap*kRot][2] cos/sin table, built by build_rope_table
     // per-step scratch
     float* qfull = nullptr;          // 8192 q_proj output
     float* q = nullptr;              // 4096 query, raw
@@ -87,4 +106,3 @@ bool mrope_text_equals_neox(int pos);
 
 }  // namespace q35
 }  // namespace baloon
-

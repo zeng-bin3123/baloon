@@ -6,15 +6,18 @@
 //     head p holds original head 2*(p%16) + p/16, whose key head is p % 16: the kernel runs with h_k = 16, h_v = 32 on
 //     the tensors as loaded, and out_proj's permuted columns consume the output in ported order. Only if the loader
 //     stops permuting (kSfGdnStepPairsModulo = false) are q and k expanded to 32 heads (head h <- key head h/2).
-//   - gdn_out_norm_kernel gates with sigmoid(z); the model gates with silu(z). The output norm therefore runs on
-//     rms_norm_weighted_kernel (kg::gdn_ssm_norm, per head) and the gate on swiglu_kernel (kg::gdn_silu_gate),
-//     which is the same pair the port's gdn_layer_step uses.
+//   - gdn_out_norm_kernel (the port's kernel for linear_attn.norm.weight) gates with sigmoid(z); the model gates with
+//     silu(z). The per-head output norm therefore runs on gdn_out_norm_kernel with a gate operand of +inf
+//     (sigmoid(+inf) = 1.0f exactly, so it returns rmsnorm(o)*norm.weight), and the silu(z) gate on swiglu_kernel
+//     (kg::gdn_silu_gate).
 //   - kg::bf16_gemv (bf16_gemv_warp_kernel) takes BF16 activations; xn and o are f32, so the projections run on
 //     kg::bf16_gemv_fp32_mmvf (BF16 weights, f32 activations, f32 output) and lose no activation precision.
 #include "baloon/q35_gdn.hpp"
 #include "baloon/kg_kernels.hpp"
 #include "baloon/safetensors_loader.hpp"   // kSfGdnStepPairsModulo: the loader's value-head permutation
 #include <cmath>
+#include <limits>
+#include <vector>
 
 namespace baloon {
 namespace q35 {
@@ -34,11 +37,16 @@ cudaError_t gdn_state_alloc(GdnState& st) {
         {&st.conv, (size_t)GDN_QKV * (GDN_DCONV - 1)}, {&st.state, (size_t)GDN_S * GDN_HV * GDN_S},
         {&st.qkv, GDN_QKV}, {&st.qkvc, GDN_QKV}, {&st.z, GDN_VDIM}, {&st.a, GDN_HV}, {&st.beta, GDN_HV},
         {&st.g, GDN_HV}, {&st.q32, GDN_VDIM}, {&st.k32, GDN_VDIM}, {&st.o, GDN_VDIM}, {&st.y, GDN_VDIM},
+        {&st.unit_gate, GDN_VDIM},
     };
     for (auto& b : bufs) {
         cudaError_t e = cudaMalloc((void**)b.p, b.n * sizeof(float));
         if (e != cudaSuccess) { gdn_state_free(st); return e; }
     }
+    // gdn_out_norm_kernel's gate operand: +inf everywhere, so its sigmoid factor is exactly 1.
+    const std::vector<float> inf(GDN_VDIM, std::numeric_limits<float>::infinity());
+    cudaError_t e = cudaMemcpy(st.unit_gate, inf.data(), inf.size() * sizeof(float), cudaMemcpyHostToDevice);
+    if (e != cudaSuccess) { gdn_state_free(st); return e; }
     return gdn_state_reset(st);
 }
 
@@ -48,7 +56,7 @@ cudaError_t gdn_state_reset(GdnState& st, cudaStream_t s) {
 }
 
 void gdn_state_free(GdnState& st) {
-    float** ps[] = {&st.conv, &st.state, &st.qkv, &st.qkvc, &st.z, &st.a, &st.beta, &st.g, &st.q32, &st.k32, &st.o, &st.y};
+    float** ps[] = {&st.conv, &st.state, &st.qkv, &st.qkvc, &st.z, &st.a, &st.beta, &st.g, &st.q32, &st.k32, &st.o, &st.y, &st.unit_gate};
     for (float** p : ps) { if (*p) cudaFree(*p); *p = nullptr; }
 }
 
@@ -95,9 +103,10 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* 
     // Delta rule in f32 (gdn_step_kernel): S *= exp(g); u = (v - S^T k)*beta; S += k u^T; o = S^T q.
     GDN_TRY(kg::gdn_step(st.state, qh, kh, v, st.g, st.beta, st.o, GDN_S, h_k, GDN_HV, s));
 
-    // o = rmsnorm(o per head)*norm.weight*silu(z) with z = in_proj_z·x.
+    // o = rmsnorm(o per head)*norm.weight*silu(z) with z = in_proj_z·x: the per-head RMSNorm with linear_attn.norm
+    // runs on gdn_out_norm_kernel (gate +inf, factor 1), then silu(z) on swiglu_kernel.
     GDN_TRY(kg::bf16_gemv_fp32_mmvf(w.in_proj_z, xn, st.z, GDN_VDIM, GDN_HIDDEN, s));
-    GDN_TRY(kg::gdn_ssm_norm(st.o, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
+    GDN_TRY(kg::gdn_out_norm(st.o, st.unit_gate, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
     GDN_TRY(kg::gdn_silu_gate(st.y, st.z, st.o, GDN_VDIM, s));   // into o: the kernels are __restrict__
 
     // out = out_proj·o [2048x4096].

@@ -12,27 +12,9 @@
 #include <vector>
 
 // Sentence: pcd027bc02f weighted_rms_norm: RMS-norm with per-element weight (q_norm / k_norm).
-// y[i] = x[i] / sqrt(mean(x^2) + eps) * w[i]; one block per head, blockDim.x == head_dim threads.
-// External linkage (non-static, in namespace kg) so the gate identifies the launch by kernel name.
-namespace baloon { namespace kg {
-__global__ void weighted_rms_norm(const float* __restrict__ x, const float* __restrict__ w,
-                                   float* __restrict__ y, int n, float eps) {
-    __shared__ float smem[256];
-    const int tid = threadIdx.x;
-    const float* xh = x + (long long)blockIdx.x * n;
-    float* yh = y + (long long)blockIdx.x * n;
-    smem[tid] = (tid < n) ? xh[tid] * xh[tid] : 0.f;
-    __syncthreads();
-    for (int s = 128; s > 0; s >>= 1) {
-        if (tid < s) smem[tid] += smem[tid + s];
-        __syncthreads();
-    }
-    __shared__ float inv_rms;
-    if (tid == 0) inv_rms = rsqrtf(smem[0] / (float)n + eps);
-    __syncthreads();
-    if (tid < n) yh[tid] = xh[tid] * inv_rms * w[tid];
-}
-} }  // namespace baloon::kg
+// y[i] = x[i] / sqrt(mean(x^2) + eps) * w[i]; one block per head, blockDim.x == 256.
+// pcd027bc02f ports weighted_rms_norm into src/kernels/gpu/gr_native_norm.cu (anonymous namespace);
+// attn_step calls kg::native_gr_rms_norm_weighted which launches that authoritative copy.
 
 namespace baloon {
 namespace q35 {

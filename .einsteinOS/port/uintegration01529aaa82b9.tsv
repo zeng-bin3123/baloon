@@ -193,6 +193,8 @@ missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	bf16_moe_down_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	bf16_moe_weighted_sum_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/kernels.cu	expert_down_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_launch	src/prefill/expert_bf16.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_launch	src/prefill/expert_bf16.cu	expert_down_bf16_kernel
 src/prefill/kernels.cu	split_q_kernel	src/prefill/kernels.cu	split_q_kernel
 src/prefill/kernels.cu	rms_rows_kernel	src/prefill/kernels.cu	rms_rows_kernel
 src/prefill/kernels.cu	rope_kernel	src/prefill/kernels.cu	rope_kernel
@@ -217,5 +219,4 @@ src/prefill/kernels.cu	swiglu_pair_kernel	src/prefill/kernels.cu	swiglu_pair_ker
 src/prefill/kernels.cu	to_bf16_kernel	src/prefill/kernels.cu	to_bf16_kernel
 src/prefill/kernels.cu	to_f16_kernel	src/prefill/kernels.cu	to_f16_kernel
 src/prefill/kernels.cu	gdn_rec_kernel	src/prefill/kernels.cu	gdn_rec_kernel
-src/kernels/cuda/native_gr_norm.cu	weighted_rms_norm	src/driver/q35_attn.cu	weighted_rms_norm
 src/kernels/cuda/elementwise.cu	gdn_gate_kernel	src/kernels/gpu/ew_ops.cu	gdn_gate_kernel

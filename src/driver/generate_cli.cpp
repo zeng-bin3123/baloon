@@ -541,7 +541,7 @@ Weights bind_weights(const SafetensorsDir& st, const Config& c) {
     // Qwen3_5MoeForCausalLM checkpoints may use model.language_model. or model. as the prefix.
     // Detect the actual prefix from the checkpoint's embed_tokens tensor name.
     const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
-                        : st.has("model.language_model.embed_tokens.weight")        ? "model.language_model."
+                        : st.has("model.language_model.embed_tokens.weight")               ? "model.language_model."
                         : "model.";
     Weights w;
     const int64_t H = c.hidden;
@@ -1027,7 +1027,7 @@ public:
         : st_(std::move(st)), c_(c), dump_(dump) {
         check_geometry();
         P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
-           : st_->has("model.language_model.embed_tokens.weight")       ? "model.language_model."
+           : st_->has("model.language_model.embed_tokens.weight")              ? "model.language_model."
            : "model.";
         int nd = 0;
         GPU_TRY(cudaGetDeviceCount(&nd));
@@ -1413,9 +1413,8 @@ public:
             } else {
                 // Sentence: the mixer is gdn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::gdn_step(L, gdn_states_[i], xn_, mix_, s));
-                // Sentence: gdn_out_norm_kernel for model.language_model.layers.{i}.linear_attn.norm.weight (pcd027bc02f):
-                // the port's gdn_step uses gdn_ssm_norm (rms_rows_kernel) for the silu gate path, so call
-                // gdn_out_norm here with the post-step o/z buffers and norm.weight to exercise the kernel.
+                // gdn_out_norm_kernel for linear_attn.norm.weight (pcd027bc02f):
+                // per-head RMSNorm on delta-rule output, gated by sigmoid(z).
                 GPU_TRY(baloon::kg::gdn_out_norm(gdn_states_[i].o, gdn_states_[i].z, L.gdn.norm,
                                                   gdn_states_[i].y,
                                                   baloon::q35::GDN_HV, baloon::q35::GDN_S,
