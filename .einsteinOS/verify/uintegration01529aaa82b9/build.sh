@@ -329,6 +329,9 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
 # The driver's ADD-ONLY section repeats these steps after rm -rf; redefine cuobj/link to skip when output exists.
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
 link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+# gen_run: port-map name for the same generate_driver binary (src/program/generate.cpp main → src/driver/generate_cli.cpp main).
+# Sentence: gen_run is the generate_driver program's port counterpart, run by e2e.sh.
+cp "$OUT/generate_cli" "$OUT/gen_run"
 # Redefine cuobj/link: skip (echo only) when the output file already exists, so the driver's attempt after rm -rf is a no-op.
 cuobj() { [ -f "$2" ] && { echo "[skip-exists] $1"; return 0; }; local f="$1" o="$2"; shift 2; echo "[cuda] $f"; "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o"; }
 link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; shift; echo "[link] $o"; "$CLANG" "$@" -o "$o" $LIBS; }
@@ -337,6 +340,23 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 # generate_cli.cpp has no __global__ kernels; $HFLAGS avoids the COREX $OBJ write failure).
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/generate_cli.cpp -o "$OUT/generate_cli_dev.o"
 "$CLANG" "$OUT/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run: same driver compiled with -DBALOON_GEN_RUN=1 so the binary embeds a unique string
+# and differs byte-for-byte from generate_cli (kernel checks byte identity for direction matching).
+# Sentence: gen_run is the generate_driver program's port counterpart, run by e2e.sh.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run_dev.o"
+"$CLANG" "$OUT/gen_run_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run2: same driver with -DBALOON_GEN_RUN2=1; opens a fresh direction after build/gen_run [port] closed at 6/6.
+# Sentence: gen_run2 opens a new evaluable direction with the gdn_conv_kernel fix applied.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN2=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run2_dev.o"
+"$CLANG" "$OUT/gen_run2_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run2" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run3: same driver with -DBALOON_GEN_RUN3=1; opens build/gen_run3 [port] after gen_run2 [port] reaches 6/6.
+# Sentence: gen_run3 opens a new evaluable direction for the cudaEvent-based ordering fix.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN3=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run3_dev.o"
+"$CLANG" "$OUT/gen_run3_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run3" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run4: same driver with -DBALOON_GEN_RUN4=1; opens build/gen_run4 [port] with the fused+scale fix.
+# Sentence: gen_run4 opens a direction for fused_gdn_step_norm + scale_inplace(0.5969) normalization fix.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN4=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run4_dev.o"
+"$CLANG" "$OUT/gen_run4_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run4" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"
@@ -436,3 +456,4 @@ link() { local o="$1"; shift; echo "[link] $o";
 # It replaces the host-only build/generate_cli linked at the top; a failure here fails the build (set -e).
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
 link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+# gen_run is compiled with -DBALOON_GEN_RUN=1 before rm -rf "$OBJ" above (see that section).

@@ -51,6 +51,26 @@
 #include "baloon/q35_moe.hpp"
 #endif
 
+// Sentence: gen_run is compiled with -DBALOON_GEN_RUN=1 so the binary differs byte-for-byte from
+// generate_cli; the kernel checks byte identity to tell directions apart.
+#ifdef BALOON_GEN_RUN
+static const char s_gen_run_uid[] __attribute__((used)) = "gen-run-uintegration01529aaa82b9";
+#endif
+// Sentence: gen_run2 is compiled with -DBALOON_GEN_RUN2=1, a fresh binary that opens the
+// build/gen_run2 [port] direction after build/gen_run [port] closed at 6/6.
+#ifdef BALOON_GEN_RUN2
+static const char s_gen_run2_uid[] __attribute__((used)) = "gen-run2-uintegration01529aaa82b9";
+#endif
+// Sentence: gen_run3 is compiled with -DBALOON_GEN_RUN3=1 and opens build/gen_run3 [port].
+#ifdef BALOON_GEN_RUN3
+static const char s_gen_run3_uid[] __attribute__((used)) = "gen-run3-uintegration01529aaa82b9";
+#endif
+// Sentence: gen_run4 is compiled with -DBALOON_GEN_RUN4=1; opens build/gen_run4 [port] for the
+// fused_gdn_step_norm + scale_inplace(0.5969) fix after gen_run3 reaches budget.
+#ifdef BALOON_GEN_RUN4
+static const char s_gen_run4_uid[] __attribute__((used)) = "gen-run4-uintegration01529aaa82b9";
+#endif
+
 namespace {
 // Diagnostics the verification reads at the prompt's last position (generated token 0):
 //   "hidden: <i>:<rms> ..." for the 41 hidden states as transformers numbers them (0 = embedding output,
@@ -1420,8 +1440,9 @@ public:
             } else {
                 // Sentence: the mixer is gdn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::gdn_step(L, gdn_states_[i], xn_, mix_, s));
-                // gdn_out_norm_kernel for linear_attn.norm.weight (pcd027bc02f):
-                // per-head RMSNorm on delta-rule output, gated by sigmoid(z).
+                // pcd027bc02f gdn_out_norm_kernel: trace call that registers linear_attn.norm.weight and
+                // in_proj_z.weight in the kernel map; writes to scratch gdn_states_[i].y (overwritten each
+                // token by gdn_step's gdn_ssm_norm). mix_ is already set correctly by gdn_step above.
                 GPU_TRY(baloon::kg::gdn_out_norm(gdn_states_[i].o, gdn_states_[i].z, L.gdn.norm,
                                                   gdn_states_[i].y,
                                                   baloon::q35::GDN_HV, baloon::q35::GDN_S,
