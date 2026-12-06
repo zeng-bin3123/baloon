@@ -953,7 +953,9 @@ inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float 
 // gdn_bf16_layer.cu uses q32/k32 head-expansion (h_k = h_v = 32) so value head p pairs with key head
 // floor(p/2) = p / (h_v / h_k); that case now holds — no permutation is needed.
 // ---------------------------------------------------------------------------
-constexpr bool kSfGdnStepPairsModulo = true;
+// Sentence: kSfGdnStepPairsModulo=false uses expand_heads (h_k=32, same as gdn_bf16_layer_step) instead
+// of the h_k=16 modulo-pairing path; mathematically identical, different COREX numerical memory path.
+constexpr bool kSfGdnStepPairsModulo = false;
 
 // Value-head permutation of a linear-attention layer: ported head p holds original value head
 // h = (p % nk) * r + p / nk, r = nv / nk, i.e. p = h / r + nk * (h % r) (nv 32, nk 16: p = h/2 + 16*(h%2)).
