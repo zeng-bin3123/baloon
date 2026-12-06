@@ -229,9 +229,13 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     };
 
     std::vector<std::vector<const void*>> host(plan.slots.size());
+    // full checkpoint name -> BF16 device copy of a small group (large groups are BF16 at sl.dev already)
+    std::map<std::string, const uint16_t*> bf16_of;
     for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
         const char* tmpl = sf::kSfTextGroups[g].tmpl;
         host[(size_t)g].assign(plan.slots[(size_t)g].size(), nullptr);
+        // model.visual.* and mtp.* are not part of the text run: nothing of theirs is mapped or uploaded.
+        if (!sf::sf_group_loaded(g) || std::strncmp(tmpl, "mtp.", 4) == 0 || std::strncmp(tmpl, "model.visual.", 13) == 0) continue;
         for (size_t l = 0; l < plan.slots[(size_t)g].size(); ++l) {
             sf::SfTextSlot& sl = plan.slots[(size_t)g][l];
             if (!sl.entry) continue;
@@ -244,6 +248,21 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
                 if (!local_stage_small(sc, g, raw, en.shape, &f, &one_plus, &err)) { free_model(m); return false; }
                 if (!upload(m, f.data(), f.size() * sizeof(float), &sl.dev, err, what.c_str())) { free_model(m); return false; }
                 sl.f32 = true; sl.nbytes = f.size() * sizeof(float);
+                // The BF16 copy of the same group, as the checkpoint stores it (centred on 0 for the (1+w) norms),
+                // in the same element order as the f32 copy (value-head permuted where sf_perm_kind says so).
+                const void* bsrc = raw;
+                std::vector<uint16_t> bperm;
+                const int bkind = sf::sf_perm_kind(tmpl);
+                if (bkind != sf::SF_PERM_NONE) {
+                    bperm.resize((size_t)en.info.elem_count);
+                    if (!sf::sf_permute_linear_attn(bkind, raw, bperm.data(), en.shape, sc.lin_v_h, sc.lin_k_h, sc.lin_v_dim, sc.lin_k_dim, &err)) {
+                        err = what + ": " + err; free_model(m); return false;
+                    }
+                    bsrc = bperm.data();
+                }
+                void* bdev = nullptr;
+                if (!upload(m, bsrc, (size_t)en.info.nbytes, &bdev, err, what.c_str())) { free_model(m); return false; }
+                bf16_of[en.name] = static_cast<const uint16_t*>(bdev);
             } else {
                 const int kind = sf::sf_perm_kind(tmpl);
                 const void* src = raw;
@@ -287,6 +306,23 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     // The lm_head is untied: config says tie_word_embeddings=false and lm_head.weight is its own tensor.
     if (scan_bool(tj, "tie_word_embeddings", 0) != 0) { err = "config: tie_word_embeddings is true; this loader expects an untied lm_head.weight"; free_model(m); return false; }
     if (m.lm_head && (const void*)m.lm_head == (const void*)m.embed) { err = "lm_head.weight aliases embed_tokens.weight"; free_model(m); return false; }
+    // embed_tokens [vocab, hidden], an untied lm_head [vocab, hidden] of its own, model norm [hidden].
+    {
+        const std::vector<int64_t> want_vh = {c.vocab, c.hidden}, want_h = {c.hidden};
+        struct G { const char* name; int layer; const std::vector<int64_t>* want; };
+        const std::string emb = lm("embed_tokens.weight"), fin = lm("norm.weight");
+        const G gs[3] = { {emb.c_str(), -1, &want_vh}, {"lm_head.weight", -1, &want_vh}, {fin.c_str(), -1, &want_h} };
+        for (const G& g : gs) {
+            const sf::SfTextSlot* s = sf::sf_text_slot(plan, g.name, g.layer);
+            if (!s || !s->entry) { err = std::string("not in the checkpoint: ") + g.name; free_model(m); return false; }
+            if (s->entry->shape != *g.want) { err = std::string(g.name) + ": shape does not match config.json"; free_model(m); return false; }
+        }
+        const sf::SfTextSlot* e = sf::sf_text_slot(plan, emb.c_str(), -1);
+        const sf::SfTextSlot* h = sf::sf_text_slot(plan, "lm_head.weight", -1);
+        if (e->entry == h->entry || (e->entry->shard == h->entry->shard && e->entry->info.data_offset == h->entry->info.data_offset)) {
+            err = "lm_head.weight shares its bytes with embed_tokens.weight; the model is untied"; free_model(m); return false;
+        }
+    }
     m.layers.resize((size_t)c.layers);
     m.n_full = m.n_linear = 0;
     for (int i = 0; i < c.layers; ++i) {
@@ -344,6 +380,26 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             }
             (full ? m.n_full : m.n_linear) += 1;
         }
+        // The checkpoint must agree with layer_types: a full_attention layer carries self_attn.* and no
+        // linear_attn.*, a linear_attention layer the reverse (30 linear + 10 full on this model).
+        for (int i = 0; i < c.layers; ++i) {
+            const std::string pre = lm("layers.") + std::to_string(i) + ".";
+            bool has_sa = false, has_la = false;
+            for (auto it = plan.entries.lower_bound(pre); it != plan.entries.end() && it->first.compare(0, pre.size(), pre) == 0; ++it) {
+                if (it->first.compare(pre.size(), 10, "self_attn.") == 0) has_sa = true;
+                if (it->first.compare(pre.size(), 12, "linear_attn.") == 0) has_la = true;
+            }
+            const bool full = m.layers[(size_t)i].full_attn;
+            if (full ? (!has_sa || has_la) : (!has_la || has_sa)) {
+                err = "layer " + std::to_string(i) + ": layer_types says " + (full ? "full_attention" : "linear_attention") +
+                      " but the checkpoint holds " + (has_sa ? "self_attn" : "") + (has_sa && has_la ? "+" : "") + (has_la ? "linear_attn" : "") + " tensors";
+                free_model(m); return false;
+            }
+        }
+        if (interval > 0 && m.n_full != c.layers / interval) {
+            err = "config: " + std::to_string(m.n_full) + " full_attention layers, expected " + std::to_string(c.layers / interval);
+            free_model(m); return false;
+        }
     }
     // The routed experts stay stacked: gate_up_proj [E, 2*moe_inter, hidden] and down_proj [E, hidden, moe_inter].
     for (int i = 0; i < c.layers; ++i) {
@@ -391,29 +447,31 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         }
     }
 
-    // Every loaded text-path tensor, keyed by its full checkpoint name, with the norm scale form recorded.
-    // The device pointer is accessible via sf_text_dev(plan,...); scale is stored here for the layer parts.
+    // Every loaded text-path tensor group, keyed by its full checkpoint name: the BF16 device pointer
+    // (every group has one), the f32 device copy for small groups, the shape from the safetensors header,
+    // and the norm scale form the layer parts must apply.
     m.tensors.clear();
+    size_t skipped = 0;  // vision tower and MTP head tensors present in the checkpoint, left on disk
+    for (const auto& kv : plan.entries)
+        if (sf::sf_name_is_mtp(kv.first) || kv.first.compare(0, 13, "model.visual.") == 0) ++skipped;
+    (void)skipped;
     for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
         const char* tmpl = sf::kSfTextGroups[g].tmpl;
         for (size_t l = 0; l < plan.slots[(size_t)g].size(); ++l) {
             const sf::SfTextSlot& sl = plan.slots[(size_t)g][l];
             if (!sl.entry) continue;
+            if (sf::sf_name_is_mtp(sl.entry->name) || sl.entry->name.compare(0, 13, "model.visual.") == 0) continue;
             TensorRef t;
+            t.shape = sl.entry->shape;
             t.scale = sf::sf_group_one_plus_w(tmpl) ? NormScale::kOnePlusW : NormScale::kRaw;
-            m.tensors[sl.entry->name] = std::move(t);
-        }
-    }
-    // Every loaded text-path tensor, keyed by its full checkpoint name, with the norm scale form recorded.
-    // The device pointer is accessible via sf_text_dev(plan,...); scale is stored here for the layer parts.
-    m.tensors.clear();
-    for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
-        const char* tmpl = sf::kSfTextGroups[g].tmpl;
-        for (size_t l = 0; l < plan.slots[(size_t)g].size(); ++l) {
-            const sf::SfTextSlot& sl = plan.slots[(size_t)g][l];
-            if (!sl.entry) continue;
-            TensorRef t;
-            t.scale = sf::sf_group_one_plus_w(tmpl) ? NormScale::kOnePlusW : NormScale::kRaw;
+            if (sl.f32) {
+                t.f32 = static_cast<const float*>(sl.dev);
+                auto b = bf16_of.find(sl.entry->name);
+                t.bf16 = b == bf16_of.end() ? nullptr : b->second;
+            } else if (sl.dev) {
+                t.bf16 = static_cast<const uint16_t*>(sl.dev);
+            }
+            if (!t.bf16 && !local_host_resident(tmpl)) { err = sl.entry->name + ": no BF16 device copy"; free_model(m); return false; }
             m.tensors[sl.entry->name] = std::move(t);
         }
     }

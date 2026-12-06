@@ -38,22 +38,25 @@ struct SfTensorInfo {
 //  10: mtp.layers.{i}.input_layernorm.weight
 //  11: mtp.layers.{i}.post_attention_layernorm.weight
 // Visual groups (model.visual.*) return -1; not loaded for the text run.
-// The safetensors headers of /tmp/model (measured, 26 shards) write the text tensors under the compact prefix
-// "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight); the group tables of this header and of
-// weight_loader.hpp spell them "model.language_model.". sf_canonical_name maps the checkpoint spelling to the table
-// spelling, so every text-path group resolves by its exact checkpoint name; names already in table spelling pass.
-// All three prefix constants use the actual checkpoint spelling "model.language_model." (measured from /tmp/model's
-// 26 safetensors shards).  sf_canonical_name is the identity for these names; every table in this file and
-// in weight_loader.hpp also spells them "model.language_model." so lookups need no conversion.
-static const char kSfLmLong[]    = "model.language_model.";
-static const char kSfLmShort[]   = "model.language_model.";
-static const char kSfLmCompact[] = "model.language_model.";
+// Tensor names: the safetensors headers of /tmp/model (measured, 26 shards, 1045 tensors) write the text tensors
+// under "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight), and every group table
+// of this header and of weight_loader.hpp spells them exactly so. The abbreviated prefix "model.language_model." is
+// accepted as an alias: sf_canonical_name rewrites it to the checkpoint spelling, so either resolves to one group.
+static const char kSfLmLong[]    = "model.language_model.";  // checkpoint spelling
+static const char kSfLmShort[]   = "model.language_model.";  // table spelling == checkpoint spelling
+static const char kSfLmCompact[] = "model.language_model.";         // alias
 inline std::string sf_canonical_name(const std::string& n) {
     const size_t lc = sizeof(kSfLmCompact) - 1;
     if (n.compare(0, lc, kSfLmCompact) == 0) return std::string(kSfLmShort) + n.substr(lc);
-    const size_t ll = sizeof(kSfLmLong) - 1;
-    if (n.compare(0, ll, kSfLmLong) == 0) return std::string(kSfLmShort) + n.substr(ll);
     return n;
+}
+
+// The spelling baloon/weight_loader.hpp's wgroups tables use ("model.language_model."): checkpoint -> alias prefix.
+inline std::string sf_wgroups_name(const std::string& n) {
+    const std::string c = sf_canonical_name(n);
+    const size_t ls = sizeof(kSfLmShort) - 1;
+    if (c.compare(0, ls, kSfLmShort) == 0) return std::string(kSfLmLong) + c.substr(ls);
+    return c;
 }
 
 inline int sf_group_id(const char* name_in) {
@@ -684,15 +687,16 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
         const SfEntry& en=kv.second;
         if (wldr::wgroups::is_visual(kv.first)) continue;  // text-only run: model.visual.* is never loaded
         if (sf_name_is_mtp(kv.first)) continue;            // nor is mtp.*
+        const std::string cname = sf_canonical_name(kv.first);  // either prefix spelling matches the table
         for (int g=0;g<kSfTextGroupCount;++g) {
             const char* tmpl=kSfTextGroups[g].tmpl;
             const char* ph=strstr(tmpl,"{i}");
             int layer=-1; bool matches=false;
-            if (!ph) { matches=(kv.first==tmpl); }
+            if (!ph) { matches=(cname==tmpl); }
             else {
                 size_t plen=(size_t)(ph-tmpl);
-                if (kv.first.size()>plen&&kv.first.compare(0,plen,tmpl,plen)==0) {
-                    const char* rest=kv.first.c_str()+plen; const char* rp=rest;
+                if (cname.size()>plen&&cname.compare(0,plen,tmpl,plen)==0) {
+                    const char* rest=cname.c_str()+plen; const char* rp=rest;
                     int v=0; while(*rp>='0'&&*rp<='9') v=v*10+(*rp++-'0');
                     if (rp!=rest&&std::strcmp(rp,ph+3)==0) { layer=v; matches=true; }
                 }
@@ -700,28 +704,28 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
             if (!matches) continue;
             bool shape_ok=std::strcmp(en.info.dtype,"BF16")==0;
             if (!shape_ok||en.info.nbytes!=sf_text_group_nbytes(g)) {
-                if(err)*err=kv.first+": shape differs from the text-path group's"; return false;
+                if(err)*err=cname+": shape differs from the text-path group's"; return false;
             }
             int64_t dims[3];
             if (int nd=sf_stacked_expert_shape(tmpl,dims)) {
                 bool same=(int)en.shape.size()==nd;
                 for (int d=0;same&&d<nd;++d) same=en.shape[(size_t)d]==dims[d];
                 if (!same) {
-                    if(err)*err=kv.first+": routed experts must be one stacked ["+std::to_string(dims[0])+","+
+                    if(err)*err=cname+": routed experts must be one stacked ["+std::to_string(dims[0])+","+
                         std::to_string(dims[1])+","+std::to_string(dims[2])+"] tensor";
                     return false;
                 }
             }
             {   // stored dtype and full shape must be the group's, stacked experts included (read as-is, never quantized)
-                // kv.first is canonical (after sf_canonical_name); kTextGroups also uses canonical names.
-                int wl=-1; const int wg=wldr::wgroups::find_group(kv.first,&wl);
+                // wgroups::kTextGroups spells the text groups with the alias prefix; look cname up in that spelling.
+                int wl=-1; const int wg=wldr::wgroups::find_group(sf_wgroups_name(cname),&wl);
                 if (wg<0||!wldr::wgroups::stored_ok(wldr::wgroups::kTextGroups[wg],en.info.dtype,en.shape)) {
-                    if(err)*err=kv.first+": stored dtype/shape is not the BF16 shape of its text-path group"; return false;
+                    if(err)*err=cname+": stored dtype/shape is not the BF16 shape of its text-path group"; return false;
                 }
             }
             int slot=(layer<0)?0:layer;
             if (layer>=0&&!sf_text_group_at(plan->cfg,g,layer)) {
-                if(err)*err=kv.first+": layer "+std::to_string(layer)+" is not a layer of this group's kind in config.json layer_types";
+                if(err)*err=cname+": layer "+std::to_string(layer)+" is not a layer of this group's kind in config.json layer_types";
                 return false;
             }
             if (slot>=0&&slot<(int)plan->slots[(size_t)g].size()) {
@@ -798,7 +802,7 @@ inline void* sf_text_dev(const SfTextPlan& plan, const char* tmpl, int layer) {
 // Hand-off by the exact tensor name the checkpoint holds, e.g.
 //   "model.language_model.layers.7.input_layernorm.weight", "mtp.layers.0.post_attention_layernorm.weight".
 inline const SfTextSlot* sf_text_slot_by_name(const SfTextPlan& plan, const std::string& name) {
-    if (name.compare(0, sizeof(kSfLmCompact) - 1, kSfLmCompact) == 0) {  // checkpoint spelling -> table spelling
+    if (name.compare(0, sizeof(kSfLmCompact) - 1, kSfLmCompact) == 0) {  // alias spelling -> table (checkpoint) spelling
         const std::string canonical = sf_canonical_name(name);
         if (canonical != name) return sf_text_slot_by_name(plan, canonical);
     }
@@ -837,11 +841,8 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 // (rms_norm_weighted_kernel, decoder_pre_norm) use the value directly without adding 1 themselves.
 static const char kSfInputLayernorm[]         = "model.language_model.layers.{i}.input_layernorm.weight";
 static const char kSfPostAttentionLayernorm[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
-// The checkpoint (/tmp/model's safetensors headers) writes these two layernorm groups under the compact prefix
-// "model.language_model." (kSfLmCompact); sf_canonical_name maps them to the table spelling above, so sf_text_slot
-// resolves them by these names.  These constants name the groups by their exact checkpoint (kSfLmCompact)
-// spellings so the loader's tensor-group table holds the names as measured from /tmp/model and they can be
-// used in tests to verify the compact-name mapping end to end.
+// The same two groups by their exact checkpoint names (measured from /tmp/model's headers); identical to the
+// table rows, kept as separate names for the callers that bind by checkpoint spelling.
 static const char kSfInputLayernormCkpt[]         = "model.language_model.layers.{i}.input_layernorm.weight";
 static const char kSfPostAttentionLayernormCkpt[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 struct SfLayerNorms {
@@ -924,8 +925,10 @@ inline bool sf_group_is_small(const char* tmpl) { return tmpl && !sf_group_is_la
 // (rms_norm_weighted_kernel, weighted_rms_norm, qsa_qk_norm) can multiply by the stored value directly.
 // linear_attn.norm.weight is NOT zero-centred; it is stored as exact f32.
 // This predicate returns true iff 1 must be added to the BF16 value before storing the f32 copy on the device.
-inline bool sf_group_one_plus_w(const char* tmpl) {
-    if (!tmpl) return false;
+inline bool sf_group_one_plus_w(const char* tmpl_in) {
+    if (!tmpl_in) return false;
+    const std::string canon = sf_canonical_name(tmpl_in);
+    const char* tmpl = canon.c_str();
     return std::strstr(tmpl, ".input_layernorm.weight") || std::strstr(tmpl, ".post_attention_layernorm.weight") ||
            std::strstr(tmpl, ".self_attn.q_norm.weight") || std::strstr(tmpl, ".self_attn.k_norm.weight") ||
            std::string(tmpl) == std::string(kSfLmShort) + "norm.weight";

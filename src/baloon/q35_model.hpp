@@ -66,7 +66,10 @@ struct MmapInfo { void* addr=nullptr; size_t len=0; std::vector<std::pair<void*,
 // NormScale: how the device copy of a tensor's weights is stored (raw BF16 or 1+w-folded f32).
 // kRaw    = plain BF16 or exact f32 (large BF16 matrices, linear_attn.norm, etc.)
 // kOnePlusW = f32 with 1+w folded (zero-centred RMSNorms). sf_group_norm_scale returns 1 for these.
+// The bf16 copy of a kOnePlusW group is the checkpoint's centred-on-0 w; a kernel reading it applies (1+w).
 enum class NormScale : int { kRaw = 0, kOnePlusW = 1 };
+// An RMSNorm weight applied as stored, plain w (linear_attn.norm.weight): f32 holds w exactly, bf16 holds w.
+constexpr NormScale kNormScalePlain = static_cast<NormScale>(2);
 // TensorRef: one entry in Model::tensors keyed by full checkpoint name.
 struct TensorRef {
     std::vector<int64_t> shape;
