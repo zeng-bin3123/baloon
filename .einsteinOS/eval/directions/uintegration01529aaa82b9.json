@@ -139,8 +139,8 @@
     "build/gen_run6 [port]": {
       "key": "build/gen_run6 [port]",
       "first_at": "2026-12-06T22:25:11.704510887Z",
-      "last_at": "2026-12-06T22:50:46.594240792Z",
-      "verifications": 2,
+      "last_at": "2026-12-06T23:08:50.679265839Z",
+      "verifications": 3,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
@@ -148,7 +148,7 @@
       "best_tokens": 1,
       "best_groups": 27,
       "best_rank": 2,
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-06T23:08:50.679265839Z"
     },
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
