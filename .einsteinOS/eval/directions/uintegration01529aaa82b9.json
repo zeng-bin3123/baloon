@@ -52,9 +52,9 @@
     "build/gen_run [port]": {
       "key": "build/gen_run [port]",
       "first_at": "2026-12-05T23:28:43.688337429Z",
-      "last_at": "2026-12-06T12:23:19.940317235Z",
-      "verifications": 5,
-      "last_gate": "integration_wrong_tokens",
+      "last_at": "2026-12-06T13:00:36.452433421Z",
+      "verifications": 6,
+      "last_gate": "integration_e2e_loader_not_port",
       "budget": 6,
       "best_took_permille": 1000,
       "best_units": 5,
@@ -66,7 +66,7 @@
       "best_port_gap": 1.912700000000001,
       "best_hidden": 1,
       "hidden_seen": true,
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-06T13:00:36.452433421Z"
     },
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
