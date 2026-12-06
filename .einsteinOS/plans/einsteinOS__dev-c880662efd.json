@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 56372,
     "started": "2026-12-06T07:33:49.33757964Z",
-    "renewed": "2026-12-06T18:07:01.023871199Z"
+    "renewed": "2026-12-06T18:17:44.050164754Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -789,7 +789,7 @@
     "pe1ab8a4555": 1,
     "pe1f7ca5c00": 1,
     "pfcccb31b26": 1,
-    "uintegration01529aaa82b9": 37
+    "uintegration01529aaa82b9": 38
   },
   "fail_history": {
     "p17652417b0": [
@@ -941,6 +941,7 @@
       "integration_direction_closed",
       "integration_direction_closed",
       "integration_direction_closed",
+      "existing_code_fails",
       "existing_code_fails",
       "existing_code_fails",
       "existing_code_fails",
