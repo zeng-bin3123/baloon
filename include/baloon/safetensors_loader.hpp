@@ -933,17 +933,8 @@ inline bool sf_group_one_plus_w(const char* tmpl) {
 
 inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
 
-// When src/baloon/weight_loader.hpp's macro-rename path was taken, include/baloon/weight_loader.hpp defined
-// sf_group_norm_scale_wl_impl_ (the renamed form) in namespace baloon::sf and set BALOON_SF_GROUP_NORM_SCALE_RENAMED.
-// After the undef the name sf_group_norm_scale is free; forward it here so q35_weights.cpp's sf::sf_group_norm_scale
-// resolves.  The guard uses a distinct name so the -Iinclude path (which defines the function directly in
-// weight_loader.hpp) never enters this block.
-#ifdef BALOON_SF_GROUP_NORM_SCALE_RENAMED
-#ifndef BALOON_SF_GROUP_NORM_SCALE_FORWARDED_SF
-#define BALOON_SF_GROUP_NORM_SCALE_FORWARDED_SF
-inline int sf_group_norm_scale(const char* tmpl) { return sf_group_norm_scale_wl_impl_(tmpl); }
-#endif  // BALOON_SF_GROUP_NORM_SCALE_FORWARDED_SF
-#endif  // BALOON_SF_GROUP_NORM_SCALE_RENAMED
+// sf_group_norm_scale has exactly one definition, in baloon/weight_loader.hpp (included above).
+
 
 // ---------------------------------------------------------------------------
 // GDN head pairing — READ BY THE GDN PART (gdn_layer.cu / gdn_bf16_layer.cu callers of gdn_step_kernel).
@@ -959,7 +950,7 @@ inline int sf_group_norm_scale(const char* tmpl) { return sf_group_norm_scale_wl
 // gdn_bf16_layer.cu uses q32/k32 head-expansion (h_k = h_v = 32) so value head p pairs with key head
 // floor(p/2) = p / (h_v / h_k); that case now holds — no permutation is needed.
 // ---------------------------------------------------------------------------
-constexpr bool kSfGdnStepPairsModulo = false;
+constexpr bool kSfGdnStepPairsModulo = true;
 
 // Value-head permutation of a linear-attention layer: ported head p holds original value head
 // h = (p % nk) * r + p / nk, r = nv / nk, i.e. p = h / r + nk * (h % r) (nv 32, nk 16: p = h/2 + 16*(h%2)).

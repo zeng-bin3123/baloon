@@ -217,5 +217,5 @@ src/prefill/kernels.cu	swiglu_pair_kernel	src/prefill/kernels.cu	swiglu_pair_ker
 src/prefill/kernels.cu	to_bf16_kernel	src/prefill/kernels.cu	to_bf16_kernel
 src/prefill/kernels.cu	to_f16_kernel	src/prefill/kernels.cu	to_f16_kernel
 src/prefill/kernels.cu	gdn_rec_kernel	src/prefill/kernels.cu	gdn_rec_kernel
-src/kernels/cuda/native_gr_norm.cu	weighted_rms_norm	src/kernels/gpu/ew_ops.cu	rms_norm_weighted_kernel
+src/kernels/cuda/native_gr_norm.cu	weighted_rms_norm	src/driver/q35_attn.cu	weighted_rms_norm
 src/kernels/cuda/elementwise.cu	gdn_gate_kernel	src/kernels/gpu/ew_ops.cu	gdn_gate_kernel

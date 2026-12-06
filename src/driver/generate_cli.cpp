@@ -1423,10 +1423,12 @@ public:
             }
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
+            if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
+            if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
         }
         // Sentence: Then x = rmsnorm(x, model.norm), logits = lm_head*x (248320; bf16_f32_mmvf_kernel), next = argmax (sampler_greedy_kernel).
         GPU_TRY(baloon::kg::decoder_pre_norm(x_, model_.final_norm, xn_, 1, H, 1e-6f, s));
@@ -1458,6 +1460,19 @@ public:
     }
 
 private:
+    // BALOON_DUMP_LAYERS=1: after each layer's mixer and MoE, print |x| and x[:4] (the format of
+    // pytools/ref_decode_np.py --dump-layers), so the first diverging layer can be read off.
+    const bool dump_layers_ = [] { const char* e = std::getenv("BALOON_DUMP_LAYERS"); return e && *e && *e != '0'; }();
+    void dump_x(int layer, const char* what, cudaStream_t s) {
+        const int H = (int)model_.cfg.hidden;
+        std::vector<float> h((size_t)H);
+        GPU_TRY(cudaMemcpyAsync(h.data(), x_, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost, s));
+        GPU_TRY(cudaStreamSynchronize(s));
+        double n2 = 0;
+        for (float v : h) n2 += (double)v * v;
+        std::printf("  layer %2d %s |x|=%.4f x[:4]=[%.8f %.8f %.8f %.8f]\n", layer, what, std::sqrt(n2), h[0], h[1], h[2], h[3]);
+    }
+
     // Sentence: Generation stops at max tokens or eos 248044.
     void reset_states() {
         cudaStream_t s = stream_;
@@ -1606,10 +1621,14 @@ int main(int argc, char** argv) {
             // Sentence: Makes src/driver/generate_cli.cpp --model DIR run the model through the four parts above.
             const int64_t ctx = o.max_context;
             const std::string dir = ma.model;
-            make = [dir, ctx](int) {
+            make = [dir, ctx, lf](int) {
                 auto g = std::make_shared<Q35Driver>(dir, ctx);
                 Drive d;
-                d.step = [g](int64_t tok, int64_t pos, std::vector<float>& logits) { g->step(tok, pos, logits); };
+                // --logits-out: every position's f32 logits row, in position order (as the CPU backend writes them).
+                d.step = [g, lf](int64_t tok, int64_t pos, std::vector<float>& logits) {
+                    g->step(tok, pos, logits);
+                    if (lf) { std::fwrite(logits.data(), sizeof(float), logits.size(), lf); std::fflush(lf); }
+                };
                 d.pick = [g]() { return g->picked(); };
                 // Sentence: Generation stops at max tokens or eos 248044.
                 d.eos = g->eos();
