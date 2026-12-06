@@ -104,6 +104,23 @@
       "hidden_seen": true,
       "closed_at": "0001-01-01T00:00:00Z"
     },
+    "build/gen_run4 [port]": {
+      "key": "build/gen_run4 [port]",
+      "first_at": "2026-12-06T15:29:11.066240319Z",
+      "last_at": "2026-12-06T15:29:11.066240319Z",
+      "verifications": 1,
+      "last_gate": "integration_wrong_tokens",
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 5,
+      "best_tokens": 0,
+      "best_groups": 27,
+      "best_rank": 10194,
+      "best_port_rank": 1073741824,
+      "best_hidden": 1,
+      "hidden_seen": true,
+      "closed_at": "0001-01-01T00:00:00Z"
+    },
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
       "first_at": "2026-12-05T16:22:19.717149467Z",
