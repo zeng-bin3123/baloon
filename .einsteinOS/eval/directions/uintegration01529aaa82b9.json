@@ -89,8 +89,8 @@
     "build/gen_run3 [port]": {
       "key": "build/gen_run3 [port]",
       "first_at": "2026-12-06T14:51:38.574724322Z",
-      "last_at": "2026-12-06T14:51:38.574724322Z",
-      "verifications": 1,
+      "last_at": "2026-12-06T15:09:05.598522358Z",
+      "verifications": 2,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
@@ -99,7 +99,7 @@
       "best_groups": 27,
       "best_rank": 12515,
       "best_port_rank": 3,
-      "best_port_gap": 1.9189000000000007,
+      "best_port_gap": 1.8995999999999995,
       "best_hidden": 1,
       "hidden_seen": true,
       "closed_at": "0001-01-01T00:00:00Z"
