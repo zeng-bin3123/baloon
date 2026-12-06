@@ -55,25 +55,28 @@
       "last_at": "2026-12-06T00:41:18.234196972Z",
       "verifications": 3,
       "last_gate": "integration_wrong_tokens",
-      "budget": 3,
+      "budget": 6,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
       "best_groups": 27,
-      "closed_at": "2026-12-06T00:41:18.234196972Z"
+      "rank_reopened": true,
+      "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
       "first_at": "2026-12-05T16:22:19.717149467Z",
-      "last_at": "2026-12-05T22:40:03.059521056Z",
-      "verifications": 9,
+      "last_at": "2026-12-06T02:20:37.983562103Z",
+      "verifications": 10,
       "last_gate": "integration_wrong_tokens",
-      "budget": 9,
+      "budget": 12,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
       "best_groups": 27,
-      "closed_at": "2026-12-05T22:40:03.059521056Z"
+      "best_rank": 12515,
+      "rank_reopened": true,
+      "closed_at": "0001-01-01T00:00:00Z"
     },
     "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
       "key": "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]",
