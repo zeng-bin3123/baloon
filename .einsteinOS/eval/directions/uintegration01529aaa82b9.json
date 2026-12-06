@@ -139,8 +139,8 @@
     "build/gen_run6 [port]": {
       "key": "build/gen_run6 [port]",
       "first_at": "2026-12-06T22:25:11.704510887Z",
-      "last_at": "2026-12-06T22:25:11.704510887Z",
-      "verifications": 1,
+      "last_at": "2026-12-06T22:50:46.594240792Z",
+      "verifications": 2,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
