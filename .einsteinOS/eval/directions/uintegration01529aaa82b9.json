@@ -66,8 +66,8 @@
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
       "first_at": "2026-12-05T16:22:19.717149467Z",
-      "last_at": "2026-12-06T07:16:05.891718307Z",
-      "verifications": 13,
+      "last_at": "2026-12-06T08:11:17.346460479Z",
+      "verifications": 14,
       "last_gate": "integration_wrong_tokens",
       "budget": 15,
       "best_took_permille": 1000,
