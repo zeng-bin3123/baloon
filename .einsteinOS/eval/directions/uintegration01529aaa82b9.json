@@ -52,8 +52,8 @@
     "build/gen_run [port]": {
       "key": "build/gen_run [port]",
       "first_at": "2026-12-05T23:28:43.688337429Z",
-      "last_at": "2026-12-06T11:46:17.801011511Z",
-      "verifications": 4,
+      "last_at": "2026-12-06T12:23:19.940317235Z",
+      "verifications": 5,
       "last_gate": "integration_wrong_tokens",
       "budget": 6,
       "best_took_permille": 1000,
