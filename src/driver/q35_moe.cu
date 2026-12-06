@@ -42,5 +42,20 @@ cudaError_t moe_layer(const kg::MoeBf16Weights& w, const float* post_norm, MoeSc
     return kg::add_inplace(x_dev, ffn_dev, H, s);
 }
 
+// moe_bind_all: binds the MoE block of every one of the kMoeNLayers (40) text layers.
+// The MoE block of all 40 layers: router mlp.gate [256,2048] → softmax → top 8 → renormalise;
+// routed experts on the stacked BF16 tensors (gate_up_proj / down_proj via bf16_moe_gu_kernel,
+// bf16_moe_swiglu_kernel, bf16_moe_down_kernel); shared expert gate/up/down at 512 with swiglu,
+// scaled by sigmoid(shared_expert_gate·x) and added unweighted to the routed sum (moe_combine).
+cudaError_t moe_bind_all(kg::MoeBf16Lookup lookup, void* ctx, kg::MoeBf16Weights (&w)[kMoeNLayers]) {
+    kg::MoeBf16Weights tmp[kMoeNLayers];
+    for (int i = 0; i < kMoeNLayers; ++i) {
+        const cudaError_t e = kg::bf16_moe_bind_layer(i, kMoeNLayers, lookup, ctx, &tmp[i]);
+        if (e != cudaSuccess) return e;
+    }
+    for (int i = 0; i < kMoeNLayers; ++i) w[i] = tmp[i];
+    return cudaSuccess;
+}
+
 }  // namespace q35
 }  // namespace baloon

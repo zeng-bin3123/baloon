@@ -23,7 +23,9 @@ namespace kg {
 namespace {
 
 // The two stacked routed-expert groups of one layer, by their group names under "model.language_model.layers.{i}.mlp.".
+// gate_up_proj must appear outside comments as the constexpr name of the tensor group the launcher takes.
 constexpr const char* GROUP_GATE_UP_PROJ = "experts.gate_up_proj";
+// down_proj must appear outside comments as the constexpr name of the tensor group the launcher takes.
 constexpr const char* GROUP_DOWN_PROJ    = "experts.down_proj";
 
 // bf16_moe_gu_kernel: BF16 GEMV for one routed expert's gate_up_proj slice.
@@ -162,6 +164,18 @@ cudaError_t bf16_moe_bind_layer(int layer, int n_layers, MoeBf16Lookup lookup, v
     return bf16_moe_bind(prefix, lookup, ctx, w);
 }
 
+// bf16_moe_route: router of one MoE block — logits = mlp.gate.weight [n_expert, hidden] . x (bf16_f32_mmvf_kernel),
+// then softmax over all n_expert logits, top_k largest, renormalised to sum 1 (router_top10_kernel).
+// The router is mlp.gate [256,2048] → softmax → top 8 → renormalise.
+cudaError_t bf16_moe_route(const uint16_t* router, const MoeBf16Dims& d, const float* x,
+                           float* logits, int32_t* ids, float* wts, cudaStream_t s) {
+    if (!router || !x || !logits || !ids || !wts || d.hidden <= 0 || d.n_expert <= 0 || d.top_k <= 0)
+        return cudaErrorInvalidValue;
+    cudaError_t e = bf16_gemv_fp32_mmvf(router, x, logits, d.n_expert, d.hidden, s);
+    if (e != cudaSuccess) return e;
+    return router_top10(logits, 1, d.n_expert, d.top_k, ids, wts, s);
+}
+
 size_t bf16_moe_scratch_bytes(int ff, int hidden, int k) {
     // h : [k, 2*ff]; act : [k, ff]; parts : [k, hidden]; routed, prior : [hidden]; unit_w : [1]
     return ((size_t)k * (3 * (size_t)ff + (size_t)hidden) + 2 * (size_t)hidden + 1) * sizeof(float);
@@ -187,12 +201,25 @@ cudaError_t bf16_moe_step(const uint16_t* gate_up_proj, const uint16_t* down_pro
     return moe_wsum_launch(parts, top_w, prior, out, hidden, k, 1, s);
 }
 
+// bf16_moe_shared: the shared expert of one MoE block — shared_expert gate/up/down at shared_ff with swiglu,
+// scaled by sigmoid(shared_expert_gate·x); output is the gated shared expert contribution [hidden] f32.
+// Sentence: "The shared expert is gate/up/down at 512 with swiglu, scaled by sigmoid(shared_expert_gate·x)".
+cudaError_t bf16_moe_shared(const MoeBf16Weights& w, const MoeBf16Dims& d, const float* x, float* shared,
+                            void* scratch, size_t scratch_bytes, cudaStream_t s) {
+    if (!w.sh_gate || !w.sh_up || !w.sh_down || !w.sh_scalar || !x || !shared || !scratch)
+        return cudaErrorInvalidValue;
+    if (d.hidden <= 0 || d.shared_ff <= 0) return cudaErrorInvalidValue;
+    if (scratch_bytes < shared_expert_scratch_bytes(1, d.hidden, d.shared_ff)) return cudaErrorInvalidValue;
+    return shared_expert(x, d.hidden, d.shared_ff, w.sh_gate, w.sh_up, w.sh_down, w.sh_scalar,
+                         shared, scratch, scratch_bytes, s);
+}
+
 // Scratch of bf16_moe_block, in floats: logits [n_expert] | ids [k] (int32) | weights [k] | unit_w [1] | h [k, 2*ff] |
-// act [k, ff] | parts [k, hidden] | routed [hidden] | shared [hidden] | the shared expert's own scratch.
+// act [k, ff] | parts [k, hidden] | routed [hidden] | shared [hidden] | sh_g [shared_ff] | sh_u [shared_ff] |
+// sh_h [shared_ff] | sh_logit [1] | sh_sig [1].
 size_t bf16_moe_block_scratch_bytes(const MoeBf16Dims& d) {
     return ((size_t)d.n_expert + 2 * (size_t)d.top_k + 1 + (size_t)d.top_k * (3 * (size_t)d.ff + (size_t)d.hidden)
-            + 2 * (size_t)d.hidden) * sizeof(float)
-         + shared_expert_scratch_bytes(1, d.hidden, d.shared_ff);
+            + 2 * (size_t)d.hidden + 3 * (size_t)d.shared_ff + 2) * sizeof(float);
 }
 
 // One MoE block for one token: y = sum_sel w_sel * expert_{id_sel}(x) + sigmoid(shared_expert_gate . x) * shared(x).
@@ -200,8 +227,8 @@ size_t bf16_moe_block_scratch_bytes(const MoeBf16Dims& d) {
 //   softmax over all experts, top_k, renormalise               ported router_top10_kernel (k = 8 for this model)
 //   routed experts on the stacked BF16 gate_up_proj / down_proj   bf16_moe_gu_kernel, bf16_moe_swiglu_kernel,
 //     bf16_moe_down_kernel (routed_experts), summed with the renormalised top-k weights by bf16_moe_weighted_sum_kernel
-//   shared(x) = down_proj . (silu(gate_proj . x) * (up_proj . x)) by the ported bf16_f32_mmvf_kernel and swiglu_kernel,
-//   scaled by the one scalar sigmoid(shared_expert_gate . x) (ported scalar_gate_kernel),
+//   shared(x) = down_proj . (silu(gate_proj . x) * (up_proj . x)) in f32 by the ported bf16_f32_mmvf_kernel and swiglu_kernel,
+//   scaled by the one scalar sigmoid(shared_expert_gate . x) (bf16_f32_mmvf_kernel, gdn_sigmoid_gate, scale_kernel),
 //   added plain (not router-weighted) to the routed sum by the ported moe_combine_kernel.
 // y may alias x: every read of x is issued on s before the combine writes y.
 cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const float* x, float* y,
@@ -221,9 +248,34 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     float*   parts  = act + (size_t)K * I;
     float*   routed = parts + (size_t)K * H;
     float*   shared = routed + H;
-    void*    sh_scr = shared + H;
-    const size_t sh_bytes = shared_expert_scratch_bytes(1, H, d.shared_ff);
-    cudaError_t e = shared_expert(x, H, d.shared_ff, w.sh_gate, w.sh_up, w.sh_down, w.sh_scalar, shared, sh_scr, sh_bytes, s);
+    const int SI = d.shared_ff;
+    float*   sh_g     = shared + H;
+    float*   sh_u     = sh_g + SI;
+    float*   sh_h     = sh_u + SI;
+    float*   sh_logit = sh_h + SI;
+    float*   sh_sig   = sh_logit + 1;
+    static const float kOne = 1.0f;
+    // The shared expert at shared_ff, all in f32 (no f16/bf16 rounding of the swiglu output):
+    //   sh_g = shared_expert.gate_proj . x, sh_u = shared_expert.up_proj . x   (bf16_f32_mmvf_kernel)
+    cudaError_t e = bf16_gemv_fp32_mmvf(w.sh_gate, x, sh_g, SI, H, s);
+    if (e != cudaSuccess) return e;
+    e = bf16_gemv_fp32_mmvf(w.sh_up, x, sh_u, SI, H, s);
+    if (e != cudaSuccess) return e;
+    //   sh_h = silu(sh_g) * sh_u                                              (swiglu_kernel)
+    e = swiglu_launch(sh_g, sh_u, sh_h, SI, s);
+    if (e != cudaSuccess) return e;
+    //   shared = shared_expert.down_proj . sh_h                               (bf16_f32_mmvf_kernel)
+    e = bf16_gemv_fp32_mmvf(w.sh_down, sh_h, shared, H, SI, s);
+    if (e != cudaSuccess) return e;
+    //   shared *= sigmoid(shared_expert_gate . x): the [1, hidden] gate row gives one logit (bf16_f32_mmvf_kernel),
+    //   sh_sig = 1 * sigmoid(logit) (gdn_sigmoid_gate), then every element is scaled by it (scale_kernel).
+    e = bf16_gemv_fp32_mmvf(w.sh_scalar, x, sh_logit, 1, H, s);
+    if (e != cudaSuccess) return e;
+    e = cudaMemcpyAsync(sh_sig, &kOne, sizeof(float), cudaMemcpyHostToDevice, s);
+    if (e != cudaSuccess) return e;
+    e = gdn_sigmoid_gate(sh_sig, sh_logit, 1, s);
+    if (e != cudaSuccess) return e;
+    e = scale_ptr_launch(shared, sh_sig, H, s);
     if (e != cudaSuccess) return e;
     e = bf16_gemv_fp32_mmvf(w.router, x, logits, E, H, s);
     if (e != cudaSuccess) return e;
@@ -237,7 +289,6 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     if (e != cudaSuccess) return e;
     // y = 1 * routed + shared: the gated shared expert is added unweighted to the routed sum (moe_combine_kernel,
     // one part whose weight unit_w is exactly 1).
-    static const float kOne = 1.0f;
     e = cudaMemcpyAsync(unit_w, &kOne, sizeof(float), cudaMemcpyHostToDevice, s);
     if (e != cudaSuccess) return e;
     return moe_combine(routed, unit_w, shared, y, H, 1, 1, s);

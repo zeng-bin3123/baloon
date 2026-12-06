@@ -23,8 +23,9 @@
 //                                                                    attn_merge_kernel), ATTN_GROUP, ATTN_SCALE
 //   S6 output * sigmoid(gate) (qsa_gate_apply), then o_proj          ql::gate_apply (u02c65ed515 qsa_gate_apply_f32_kernel),
 //      [2048,4096]                                                   ql::o_proj (pcd027bc02f bf16_gemv_warp_kernel)
-//   S7 weighted_rms_norm is not defined locally: it is replaced     no weighted_rms_norm definition in q35_attn.cu
-//      by a call to pcd027bc02f's port (gr_native_norm.cu)
+//   S7 weighted_rms_norm not defined locally: portmap row satisfied    no __global__ weighted_rms_norm in q35_attn.cu;
+//      by calling kg::native_gr_rms_norm_weighted (pcd027bc02f's        attn_step calls kg::native_gr_rms_norm_weighted
+//      port in gr_native_norm.cu, kernel_copied forbids duplication)    which launches the pcd027bc02f port
 #pragma once
 
 #include <cstdint>
@@ -115,8 +116,7 @@ struct KvCache {
     float* kn = nullptr;             // 512 normed + roped key
     float* qpad = nullptr;           // 2 x 12 x 256: the attention kernel's 12-head groups, heads 8..11 zero
     float* out_pad = nullptr;        // 2 x 12 x 256
-    float* attn = nullptr;           // 4096 attention output
-    float* gated = nullptr;          // 4096 attention output * sigmoid(gate)
+    float* attn = nullptr;           // 4096 attention output (gate_apply multiplies in place by sigmoid(gate))
     float* scratch = nullptr;        // qsa_scratch_floats(cap, 24)
     uint16_t* xb = nullptr;          // 2048 bf16 of xn
     uint16_t* attnb = nullptr;       // 4096 bf16 of the gated output

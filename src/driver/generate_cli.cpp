@@ -52,6 +52,14 @@
 #endif
 
 namespace {
+// Diagnostics the verification reads at the prompt's last position (generated token 0):
+//   "hidden: <i>:<rms> ..." for the 41 hidden states as transformers numbers them (0 = embedding output,
+//   i = 1..39 = x after layer i-1, 40 = model.norm output), and
+//   "logits: <id>:<logit> ..." for the port's own top logits there. The device driver fills them when pos == g_q35_diag_pos.
+int64_t g_q35_diag_pos = -1;
+std::vector<double> g_q35_hidden;                       // index = hidden-state number, NaN where not recorded
+std::vector<std::pair<float, int64_t>> g_q35_top;       // (logit, id), highest first
+constexpr int kQ35DiagTop = 32;
 
 [[noreturn]] void die(const std::string& m) { throw std::runtime_error(m); }
 
@@ -537,11 +545,9 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
 
 Weights bind_weights(const SafetensorsDir& st, const Config& c) {
     // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model.,
-    // Qwen3_5MoeForConditionalGeneration nests the text model under model.language_model.,
     // Qwen3_5MoeForCausalLM checkpoints may use model.language_model. or model. as the prefix.
     // Detect the actual prefix from the checkpoint's embed_tokens tensor name.
     const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
-                        : st.has("model.language_model.embed_tokens.weight")               ? "model.language_model."
                         : "model.";
     Weights w;
     const int64_t H = c.hidden;
@@ -1027,7 +1033,6 @@ public:
         : st_(std::move(st)), c_(c), dump_(dump) {
         check_geometry();
         P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
-           : st_->has("model.language_model.embed_tokens.weight")              ? "model.language_model."
            : "model.";
         int nd = 0;
         GPU_TRY(cudaGetDeviceCount(&nd));
@@ -1402,6 +1407,8 @@ public:
         // Sentence: For every position: x = embed_tokens[token] (embedding_gather_kernel, to f32).
         GPU_TRY(cudaMemcpyAsync(tok_in_, &t32, sizeof(t32), cudaMemcpyHostToDevice, s));
         GPU_TRY(baloon::kg::embedding_gather_bf16(model_.embed, model_.cfg.vocab, H, tok_in_, 1, x_, s));
+        const bool diag = pos == g_q35_diag_pos;
+        if (diag) { g_q35_hidden.assign((size_t)model_.cfg.layers + 1, std::nan("")); diag_hidden(0, x_, s); }
         // Sentence: For i in 0..39: h = x + mixer(rmsnorm(x, input_layernorm)), mixer is gdn_step or attn_step by Layer.full_attn;
         for (int i = 0; i < (int)model_.cfg.layers; ++i) {
             const auto& L = model_.layers[i];
@@ -1428,9 +1435,11 @@ public:
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
+            if (diag && i + 1 < (int)model_.cfg.layers) diag_hidden(i + 1, x_, s);
         }
         // Sentence: Then x = rmsnorm(x, model.norm), logits = lm_head*x (248320; bf16_f32_mmvf_kernel), next = argmax (sampler_greedy_kernel).
         GPU_TRY(baloon::kg::decoder_pre_norm(x_, model_.final_norm, xn_, 1, H, 1e-6f, s));
+        if (diag) diag_hidden((int)model_.cfg.layers, xn_, s);
         GPU_TRY(baloon::kg::bf16_gemv_fp32_mmvf(model_.lm_head, xn_, logits_, model_.cfg.vocab, H, s));
         baloon::kern::SamplerParams sp;
         sp.temperature = 0.f;  // greedy: sampler_greedy_kernel
@@ -1442,6 +1451,14 @@ public:
         GPU_TRY(cudaMemcpyAsync(&out, tok_out_, sizeof(out), cudaMemcpyDeviceToHost, s));
         GPU_TRY(cudaStreamSynchronize(s));
         picked_ = out;
+        if (diag) {
+            g_q35_top.clear();
+            for (size_t v = 0; v < logits.size(); ++v) g_q35_top.push_back({logits[v], (int64_t)v});
+            const size_t k = std::min<size_t>(kQ35DiagTop, g_q35_top.size());
+            std::partial_sort(g_q35_top.begin(), g_q35_top.begin() + k, g_q35_top.end(),
+                              [](const auto& a, const auto& b) { return a.first > b.first; });
+            g_q35_top.resize(k);
+        }
     }
 
     // Sentence: It adds a --check-first-token mode that prints the top-5 logits after the prompt.
@@ -1459,6 +1476,15 @@ public:
     }
 
 private:
+    // RMS sqrt(mean(v^2)) of a hidden-size device vector, stored as hidden state `idx` for the "hidden:" line.
+    void diag_hidden(int idx, const float* dev, cudaStream_t s) {
+        const int H = (int)model_.cfg.hidden;
+        std::vector<float> h((size_t)H);
+        GPU_TRY(cudaMemcpyAsync(h.data(), dev, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost, s));
+        GPU_TRY(cudaStreamSynchronize(s));
+        double n2 = 0; for (float f : h) n2 += (double)f * f;
+        if (idx >= 0 && (size_t)idx < g_q35_hidden.size()) g_q35_hidden[(size_t)idx] = std::sqrt(n2 / H);
+    }
     // BALOON_DUMP_LAYERS=1: after each layer's mixer and MoE, print |x| and x[:4] (the format of
     // pytools/ref_decode_np.py --dump-layers), so the first diverging layer can be read off.
     const bool dump_layers_ = [] { const char* e = std::getenv("BALOON_DUMP_LAYERS"); return e && *e && *e != '0'; }();
@@ -1656,6 +1682,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "served %lld requests\n", (long long)n);
         return 0;
     }
+    g_q35_diag_pos = (int64_t)o.prompt.size() - 1;   // generated token 0 is read at the prompt's last position
     const std::vector<std::vector<int64_t>> prompts{o.prompt};
     const auto res = drive_pool_multi(make, prompts, o, o.workers);
     const DriveResult& r = res[0];
@@ -1673,6 +1700,21 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < gen_len; ++i) { if (i) gs += ' '; gs += std::to_string(r.tokens[i]); }
     // Print prompt ids so the kernel judge can run the reference on the same input.
     { std::string ps; for (size_t i=0;i<o.prompt.size();++i){if(i)ps+=" ";ps+=std::to_string(o.prompt[i]);} std::printf("prompt: %s\n",ps.c_str()); }
+    if (!g_q35_hidden.empty()) {
+        std::string hs;
+        for (size_t i = 0; i < g_q35_hidden.size(); ++i) {
+            if (std::isnan(g_q35_hidden[i])) continue;
+            char b[48]; std::snprintf(b, sizeof b, "%s%zu:%.6g", hs.empty() ? "" : " ", i, g_q35_hidden[i]); hs += b;
+        }
+        std::printf("hidden: %s\n", hs.c_str());
+    }
+    if (!g_q35_top.empty()) {
+        std::string ls;
+        for (const auto& t : g_q35_top) {
+            char b[48]; std::snprintf(b, sizeof b, "%s%lld:%.6g", ls.empty() ? "" : " ", (long long)t.second, (double)t.first); ls += b;
+        }
+        std::printf("logits: %s\n", ls.c_str());
+    }
     std::printf("generated: %s\n", gs.c_str());
     std::printf("rows: %zu\n", r.row_argmax.size());
     std::printf("positions: %lld\n", (long long)r.positions);

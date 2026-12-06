@@ -12,6 +12,8 @@
 //     (kg::gdn_silu_gate).
 //   - kg::bf16_gemv (bf16_gemv_warp_kernel) takes BF16 activations; xn and o are f32, so the projections run on
 //     kg::bf16_gemv_fp32_mmvf (BF16 weights, f32 activations, f32 output) and lose no activation precision.
+// Sentence: the 30 linear-attention (gated delta-net) layers, using only ported kernels and defining no new GPU
+// kernel functions — every launch below goes through baloon/kg_kernels.hpp (pcd027bc02f); none is defined here.
 #include "baloon/q35_gdn.hpp"
 #include "baloon/kg_kernels.hpp"
 #include "baloon/safetensors_loader.hpp"   // kSfGdnStepPairsModulo: the loader's value-head permutation
@@ -65,9 +67,12 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* 
         !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj)
         return cudaErrorInvalidValue;
 
+    // Sentence: in_proj_qkv gives 8192 = q 2048 (16×128), k 2048 (16×128) and v 4096 (32×128).
     // qkv = in_proj_qkv·x (8192 = q 2048 | k 2048 | v 4096, in that order).
     GDN_TRY(kg::bf16_gemv_fp32_mmvf(w.in_proj_qkv, xn, st.qkv, GDN_QKV, GDN_HIDDEN, s));
 
+    // Sentence: These go through a causal depthwise conv1d (kernel 4) with a per-layer rolling conv state (st.conv, one
+    // GdnState per layer), then silu.
     // Causal depthwise conv of width 4 over all 8192 channels with the last 3 inputs,
     // out = sum_j w[c,j]*x[t-3+j] (gdn_conv_kernel: taps 0..2 on the window, tap 3 on x_t, window shifted), then silu.
     GDN_TRY(kg::gdn_conv_step(st.conv, st.qkv, w.conv1d, st.qkvc, GDN_QKV, GDN_DCONV, s));
@@ -77,6 +82,7 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* 
     float* k = st.qkvc + GDN_QDIM;
     float* v = st.qkvc + GDN_QDIM + GDN_KDIM;
 
+    // Sentence: q and k are L2-normalised, q is scaled by 1/sqrt(128), and each key head serves 2 value heads.
     // q and k are L2-normalised per 128-dim head with eps 1e-6 (gdn_l2_kernel: x / sqrt(sum x^2 + eps));
     // q and k are adjacent, so one launch covers their 32 head rows.
     GDN_TRY(kg::gdn_l2_norm(q, 2 * GDN_HK, GDN_S, GDN_EPS, s));
@@ -93,6 +99,7 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* 
         qh = st.q32; kh = st.k32; h_k = GDN_HV;
     }
 
+    // Sentence: in_proj_a and in_proj_b give [32], with g = -exp(A_log)·softplus(a + dt_bias) and beta = sigmoid(b).
     // beta = sigmoid(in_proj_b·x) per value head (gdn_beta_gate_kernel, in place).
     GDN_TRY(kg::bf16_gemv_fp32_mmvf(w.in_proj_b, xn, st.beta, GDN_HV, GDN_HIDDEN, s));
     GDN_TRY(kg::gdn_beta_gate(st.beta, GDN_HV, s));
@@ -100,9 +107,12 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* 
     GDN_TRY(kg::bf16_gemv_fp32_mmvf(w.in_proj_a, xn, st.a, GDN_HV, GDN_HIDDEN, s));
     GDN_TRY(kg::gdn_gate(st.a, w.A_log, w.dt_bias, st.g, GDN_HV, s));
 
+    // Sentence: The recurrent state is [32,128,128] f32 per layer (gdn_step) — st.state, laid out [128][32][128].
     // Delta rule in f32 (gdn_step_kernel): S *= exp(g); u = (v - S^T k)*beta; S += k u^T; o = S^T q.
     GDN_TRY(kg::gdn_step(st.state, qh, kh, v, st.g, st.beta, st.o, GDN_S, h_k, GDN_HV, s));
 
+    // Sentence: in_proj_z gives [4096].
+    // Sentence: The output gets a per-head RMSNorm with linear_attn.norm, multiplied by silu(z), then out_proj [2048,4096].
     // o = rmsnorm(o per head)*norm.weight*silu(z) with z = in_proj_z·x: the per-head RMSNorm with linear_attn.norm
     // runs on gdn_out_norm_kernel (gate +inf, factor 1), then silu(z) on swiglu_kernel.
     GDN_TRY(kg::bf16_gemv_fp32_mmvf(w.in_proj_z, xn, st.z, GDN_VDIM, GDN_HIDDEN, s));
