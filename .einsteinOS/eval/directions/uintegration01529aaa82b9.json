@@ -124,8 +124,8 @@
     "build/gen_run5 [port]": {
       "key": "build/gen_run5 [port]",
       "first_at": "2026-12-06T20:51:32.954576449Z",
-      "last_at": "2026-12-06T20:51:32.954576449Z",
-      "verifications": 1,
+      "last_at": "2026-12-06T21:33:12.003771702Z",
+      "verifications": 2,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
