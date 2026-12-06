@@ -66,8 +66,8 @@
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
       "first_at": "2026-12-05T16:22:19.717149467Z",
-      "last_at": "2026-12-06T03:17:05.866114621Z",
-      "verifications": 11,
+      "last_at": "2026-12-06T05:03:20.391475568Z",
+      "verifications": 12,
       "last_gate": "integration_wrong_tokens",
       "budget": 12,
       "best_took_permille": 1000,
@@ -76,7 +76,7 @@
       "best_groups": 27,
       "best_rank": 12515,
       "rank_reopened": true,
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-06T05:03:20.391475568Z"
     },
     "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
       "key": "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]",
