@@ -52,15 +52,15 @@
     "build/gen_run [port]": {
       "key": "build/gen_run [port]",
       "first_at": "2026-12-05T23:28:43.688337429Z",
-      "last_at": "2026-12-06T00:31:28.897348705Z",
-      "verifications": 2,
+      "last_at": "2026-12-06T00:41:18.234196972Z",
+      "verifications": 3,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
       "best_groups": 27,
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-06T00:41:18.234196972Z"
     },
     "build/generate_cli [port]": {
       "key": "build/generate_cli [port]",
