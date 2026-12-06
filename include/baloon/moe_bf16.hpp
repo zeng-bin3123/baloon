@@ -31,6 +31,16 @@ cudaError_t bf16_moe_bind_layer(int layer, int n_layers, MoeBf16Lookup lookup, v
 // shared_ff 512 (shared_expert_intermediate_size), for each of the 40 text layers.
 struct MoeBf16Dims { int hidden = 0, n_expert = 0, top_k = 0, ff = 0, shared_ff = 0; };
 size_t bf16_moe_block_scratch_bytes(const MoeBf16Dims& d);
+// bf16_moe_route: the router of one MoE block. logits = mlp.gate.weight [n_expert, hidden] . x (bf16_f32_mmvf_kernel),
+// then softmax over all n_expert logits, the top_k largest, renormalised to sum 1 (router_top10_kernel):
+// ids [top_k] int32, wts [top_k] f32, logits [n_expert] f32 scratch, all device memory.
+cudaError_t bf16_moe_route(const uint16_t* router, const MoeBf16Dims& d, const float* x,
+                           float* logits, int32_t* ids, float* wts, cudaStream_t s = 0);
+// bf16_moe_shared: the shared expert of one MoE block, at shared_ff:
+// shared = sigmoid(shared_expert_gate . x) * down_proj . (silu(gate_proj . x) * (up_proj . x))   [hidden] f32.
+// scratch must hold shared_expert_scratch_bytes(1, hidden, shared_ff) bytes.
+cudaError_t bf16_moe_shared(const MoeBf16Weights& w, const MoeBf16Dims& d, const float* x, float* shared,
+                            void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
 // bf16_moe_block: the MoE block for one token, x [hidden] f32 -> y [hidden] f32 (y may alias x).
 // y = routed sum + sigmoid(shared_expert_gate . x) * shared_expert(x), the shared term added plain.
 cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const float* x, float* y,

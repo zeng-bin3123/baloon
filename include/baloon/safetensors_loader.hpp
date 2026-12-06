@@ -20,7 +20,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/mman.h>
-#include "baloon/weight_loader.hpp"
+#include "weight_loader.hpp"  // same directory: resolves through every forwarding copy
 
 namespace baloon {
 namespace sf {

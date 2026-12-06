@@ -25,6 +25,7 @@ static constexpr int   kMoeTopK     = 8;     // num_experts_per_tok
 static constexpr int   kMoeFF       = 512;   // moe_intermediate_size
 static constexpr int   kMoeSharedFF = 512;   // shared_expert_intermediate_size
 static constexpr float kMoeNormEps  = 1e-6f; // rms_norm_eps
+static constexpr int   kMoeNLayers  = 40;    // num_hidden_layers: every text layer has this MoE block
 
 // The block's dimensions as bf16_moe_block takes them.
 inline kg::MoeBf16Dims moe_dims() {
@@ -55,6 +56,11 @@ cudaError_t moe_step(const kg::MoeBf16Weights& w, MoeScratch& scratch,
 // x, xn, ffn are distinct [2048] f32 device buffers.
 cudaError_t moe_layer(const kg::MoeBf16Weights& w, const float* post_norm, MoeScratch& scratch,
                       float* x_dev, float* xn_dev, float* ffn_dev, cudaStream_t s);
+
+// moe_bind_all: binds the MoE block of every one of the kMoeNLayers (40) text layers, layer i from its exact names
+// model.language_model.layers.{i}.mlp.* (bf16_moe_bind_layer); returns cudaErrorInvalidValue naming nothing if
+// any layer misses any of its seven groups, and then w is left unchanged.
+cudaError_t moe_bind_all(kg::MoeBf16Lookup lookup, void* ctx, kg::MoeBf16Weights (&w)[kMoeNLayers]);
 
 // moe_weights: the seven MoE pointers of a q35::Layer (moe sub-struct of type MoeWeights).
 template <class Layer>

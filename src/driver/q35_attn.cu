@@ -11,7 +11,8 @@
 #include <cmath>
 #include <vector>
 
-// Sentence: pcd027bc02f weighted_rms_norm: RMS-norm with per-element weight (q_norm / k_norm).
+// S7: weighted_rms_norm is not defined in this file; it is replaced by a call to pcd027bc02f's port.
+// pcd027bc02f weighted_rms_norm: RMS-norm with per-element weight (q_norm / k_norm).
 // y[i] = x[i] / sqrt(mean(x^2) + eps) * w[i]; one block per head, blockDim.x == 256.
 // pcd027bc02f ports weighted_rms_norm into src/kernels/gpu/gr_native_norm.cu (anonymous namespace);
 // attn_step calls kg::native_gr_rms_norm_weighted which launches that authoritative copy.
@@ -41,6 +42,16 @@ void kv_cache_free(KvCache& c) {
 bool kv_cache_init(KvCache& c, int max_ctx, cudaStream_t s, std::string& err) {
     kv_cache_free(c);
     if (max_ctx <= 0) { err = "kv_cache_init: max_ctx must be positive"; return false; }
+    // S2: the split q_gate_proj does (ql::q_row / ql::gate_row) is split_q_kernel's per-head layout.
+    for (int h = 0; h < ATTN_HEADS; ++h)
+        for (int d = 0; d < ATTN_HEAD_DIM; ++d)
+            if (ql::q_row(h, d) != attn_q_row(h, d) || ql::gate_row(h, d) != attn_gate_row(h, d)) {
+                err = "kv_cache_init: q_proj split differs from split_q_kernel layout";
+                return false;
+            }
+    // S4: the text M-RoPE / NeoX identity holds over the positions this cache can hold.
+    for (int p = 0; p < max_ctx; p += (max_ctx > 4096 ? max_ctx / 4096 : 1))
+        if (!mrope_text_equals_neox(p)) { err = "kv_cache_init: M-RoPE != NeoX for text"; return false; }
     const int ps    = c.page_size;
     const int pages = (max_ctx + ps - 1) / ps;
     c.max_ctx   = max_ctx;
@@ -166,14 +177,14 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // pcd027bc02f rope_neox_kernel.
     Q35_ATRY(ql::apply_rope(c.qn, c.kn, c.rope_table, c.ids + pos, s));
     // k and v are appended to the cache at cell pos.
-    // u02c65ed515 kv_append_kernel (qsa_step::kv_append_qsa): f32 row to fp16 at cell pos in the page table.
+    // u02c65ed515 qsa_step::kv_append_qsa (launches qsa_kv_append_kernel): f32 row to fp16 at cell pos in the page table.
     Q35_ATRY(ql::kv_cache_append(c.kn, c.v, c.pool, c.table, pages, pos, c.page_size, c.pool_rows, s));
     // GQA (q head h uses kv head h/8), scale 1/sqrt(256), causal over positions 0..pos (n_cells = pos + 1).
     // u52d156705c attn_chunk_kernel + attn_merge_kernel.
     Q35_ATRY(ql::dense_attend(c.qn, c.pool, c.pool + half * ATTN_HEAD_DIM, c.table, pages, c.ids, c.n_ids,
                               pos + 1, c.cap, c.page_size, half, c.qpad, c.out_pad, c.attn, c.scratch, s));
     // The output is multiplied by sigmoid(gate).
-    // u02c65ed515 qsa_gate_apply_f32 (qsa_step): attn[i] *= sigmoid(gate[i]).
+    // u02c65ed515 qsa_step::qsa_gate_apply_f32 (launches qsa_gate_apply_f32_kernel): attn[i] *= sigmoid(gate[i]).
     Q35_ATRY(ql::gate_apply(c.attn, c.gate, s));
     // out = o_proj . o [2048 x 4096]; the driver adds it to the residual.
     // pcd027bc02f bf16_gemv_warp_kernel.

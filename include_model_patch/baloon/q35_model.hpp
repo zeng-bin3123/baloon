@@ -1,3 +1,4 @@
-// include_model_patch/baloon/q35_model.hpp — forwards to the canonical definition.
+// include_model_patch/baloon/q35_model.hpp — forwards to include/baloon/q35_model.hpp (the single definition).
+// A relative include, so it resolves whether or not include/ is also on the include path.
 #pragma once
-#include_next "baloon/q35_model.hpp"
+#include "../../include/baloon/q35_model.hpp"

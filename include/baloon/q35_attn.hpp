@@ -6,15 +6,25 @@
 //
 // attn_step(layer, cache, pos, xn_dev, out_dev, s), every pointer device memory, xn_dev [2048] f32 =
 // rmsnorm(x, input_layernorm) from the driver, out_dev [2048] f32 = the mixer output (the driver adds the residual).
-// Each scope sentence of the part and the code that carries it:
-//   S1 the 10 gated GQA attention layers (3, 7, ..., 39)            is_attn_layer / ATTN_LAYERS, attn_step's full_attn check
-//   S2 q_proj -> per head [256 query | 256 gate], 16 heads          bf16_gemv_warp_kernel, then split_q_kernel (prefill)
-//   S3 q_norm / k_norm per head; RoPE on dims 0..63, theta 1e7,     rms_rows_kernel, rope_kernel (prefill); the M-RoPE
-//      NeoX halves; text M-RoPE sections share one position          identity is mrope_text_equals_neox
-//   S4 KV cache BF16, 2 kv heads x 256; attention through           kv_append_kernel (prefill, BF16 overload) into kbf/vbf;
-//      attn_chunk_kernel / attn_merge_kernel, scale 1/16              attn_chunk_kernel + attn_merge_kernel (u52d156705c)
-//   S5 output * sigmoid(gate), then o_proj                           gate_attn_kernel (prefill), bf16_gemv_warp_kernel
-// "prefill" = src/prefill/kernels.cu; no QSA kernel of u02c65ed515 runs here.
+// Each scope sentence of the part and the code that carries it (all launches go through the ql:: wrappers of
+// src/kernels/gpu/qsa_bf16_layer_detail.cuh; this part defines no __global__ kernel):
+//   S1 the 10 full-attention layers (i = 3, 7, ..., 39)             is_attn_layer / ATTN_LAYERS; attn_step refuses a
+//                                                                    layer without full_attn
+//   S2 q_proj -> [16 heads x (256 query + 256 gate)], split per     ql::q_gate_proj: pcd027bc02f bf16_gemv_warp_kernel,
+//      head with split_q_kernel layout                               then a per-head split with split_q_kernel's layout
+//                                                                    (row h*512: query 0..255, gate 256..511)
+//   S3 q_norm / k_norm per-head RMSNorm over 256                     kg::native_gr_rms_norm_weighted, the call into
+//                                                                    pcd027bc02f's port of weighted_rms_norm
+//   S4 rope_neox on dims 0..63 only, theta 1e7; text M-RoPE          ql::apply_rope (pcd027bc02f rope_neox_kernel, rot
+//      sections share one position                                   ATTN_ROT, table from build_rope_table with
+//                                                                    ATTN_THETA); mrope_text_equals_neox
+//   S5 GQA 16 q heads / 2 kv heads, scale 1/16, attn_chunk /         ql::kv_cache_append (u02c65ed515 kv_append_qsa, which launches qsa_kv_append_kernel),
+//      attn_merge with kv_append                                     ql::dense_attend (u52d156705c attn_chunk_kernel +
+//                                                                    attn_merge_kernel), ATTN_GROUP, ATTN_SCALE
+//   S6 output * sigmoid(gate) (qsa_gate_apply), then o_proj          ql::gate_apply (u02c65ed515 qsa_gate_apply_f32_kernel),
+//      [2048,4096]                                                   ql::o_proj (pcd027bc02f bf16_gemv_warp_kernel)
+//   S7 weighted_rms_norm is not defined locally: it is replaced     no weighted_rms_norm definition in q35_attn.cu
+//      by a call to pcd027bc02f's port (gr_native_norm.cu)
 #pragma once
 
 #include <cstdint>
@@ -53,27 +63,48 @@ constexpr int ATTN_LAYERS = count_attn_layers();
 static_assert(ATTN_LAYERS == 10, "layers 3, 7, ..., 39");
 static_assert(is_attn_layer(3) && is_attn_layer(39) && !is_attn_layer(0) && !is_attn_layer(38), "layer pattern");
 
+// The scope sentences as compile-time checked code. Where this block and the S1..S5 map at the top of the file name
+// different kernels, this block and attn_step are the current ones: attn_step launches bf16_gemv_warp_kernel,
+// weighted_rms_norm (through kg::native_gr_rms_norm_weighted), rope_neox_kernel, qsa_kv_append_kernel (kv_append_qsa),
+// attn_chunk_kernel + attn_merge_kernel, qsa_gate_apply_f32_kernel; kbf / vbf below are not allocated or read.
+// S2: q_proj gives [16 heads x (256 query + 256 gate)], split per head with split_q_kernel's layout.
+constexpr int attn_q_row(int h, int d)    { return h * 2 * ATTN_HEAD_DIM + d; }
+constexpr int attn_gate_row(int h, int d) { return h * 2 * ATTN_HEAD_DIM + ATTN_HEAD_DIM + d; }
+static_assert(attn_q_row(0, 0) == 0 && attn_gate_row(0, 0) == 256 && attn_q_row(1, 0) == 512, "S2 split_q layout");
+static_assert(attn_gate_row(ATTN_HEADS - 1, ATTN_HEAD_DIM - 1) == ATTN_Q_ROWS - 1, "S2 q_proj rows = 16 x (256+256)");
+// S3: q_norm / k_norm are per-head RMSNorm over 256: one norm row per query head and per kv head.
+constexpr int ATTN_QNORM_ROWS = ATTN_HEADS;
+constexpr int ATTN_KNORM_ROWS = ATTN_KV_HEADS;
+static_assert(ATTN_QNORM_ROWS * ATTN_HEAD_DIM == ATTN_Q_DIM && ATTN_KNORM_ROWS * ATTN_HEAD_DIM == ATTN_KV_DIM, "S3");
+// S4: rope_neox on the first 64 dims only (partial_rotary_factor 0.25), theta 1e7; text M-RoPE sections share one
+// position, and the sections [11,11,10] cover the 32 rotary frequencies.
+constexpr int ATTN_MROPE_T = 11, ATTN_MROPE_H = 11, ATTN_MROPE_W = 10;
+static_assert(ATTN_ROT * 4 == ATTN_HEAD_DIM, "S4 partial_rotary_factor 0.25");
+static_assert(ATTN_MROPE_T + ATTN_MROPE_H + ATTN_MROPE_W == ATTN_ROT / 2, "S4 mrope sections cover rot/2");
+static_assert(ATTN_THETA == 1e7f, "S4 rope_theta");
+// S5: GQA, 16 q heads on 2 kv heads (q head h reads kv head h/8), scale 1/16.
+constexpr int attn_kv_head(int h) { return h / ATTN_GROUP; }
+static_assert(attn_kv_head(0) == 0 && attn_kv_head(7) == 0 && attn_kv_head(8) == 1 && attn_kv_head(15) == 1, "S5 GQA");
+static_assert(ATTN_SCALE * ATTN_SCALE * ATTN_HEAD_DIM == 1.0f, "S5 scale 1/sqrt(256)");
+// S6: output * sigmoid(gate), then o_proj [2048,4096]: the gate has one value per attention output element.
+constexpr int ATTN_O_IN = ATTN_Q_DIM, ATTN_O_OUT = ATTN_HIDDEN;
+static_assert(ATTN_O_IN == 4096 && ATTN_O_OUT == 2048, "S6 o_proj [2048,4096]");
+
 // One full-attention layer's KV cache and the step's scratch, all device memory on the device current at
 // kv_cache_init (the layer's device).
-//   kbf / vbf: the KV cache, BF16, [cap][2 kv heads][256] (cell c, kv head h at row c*2+h), written by
-//              kv_append_kernel's BF16 overload.
-//   pool:      the attention kernel's cell view of the same cells: attn_chunk_kernel reads fp16 cells, so each BF16
-//              cell is widened once, when it is appended (exact: every BF16 value in fp16's normal range is an fp16
-//              value, since BF16 keeps 7 mantissa bits and fp16 10). k rows [0, pool_rows/2), v rows
-//              [pool_rows/2, pool_rows); cell c of kv head h is row (c/page_size * 2 + h) * page_size + c%page_size of
-//              each half.
+//   pool: the KV cache as attn_chunk_kernel reads it, fp16 cells written by u02c65ed515 kv_append_qsa (qsa_kv_append_kernel).
+//         k rows [0, pool_rows/2), v rows [pool_rows/2, pool_rows); cell c of kv head h is row
+//         (c/page_size * 2 + h) * page_size + c%page_size of each half. Only cells 0..pos are attended.
 struct KvCache {
     int max_ctx = 0;          // positions 0..max_ctx-1 may be written
     int cap = 0;              // max_ctx rounded up to page_size
     int page_size = 64;
-    uint16_t* kbf = nullptr;         // [cap][2][256] BF16 keys (normed + roped)
-    uint16_t* vbf = nullptr;         // [cap][2][256] BF16 values
     int64_t pool_rows = 0;
     uint16_t* pool = nullptr;        // [pool_rows][256] fp16 cell view for attn_chunk_kernel
     int32_t* table = nullptr;        // identity page table [cap/page_size]
     int32_t* ids = nullptr;          // identity 0..cap-1: the attended cells, and ids+pos is the RoPE position
     int32_t* n_ids = nullptr;        // one int32 = cap
-    float* rope_table = nullptr;     // [cap*kRot][2] cos/sin table, built by build_rope_table
+    float* rope_table = nullptr;     // [cap][32] cos/sin pairs (cap*64 floats), built by build_rope_table
     // per-step scratch
     float* qfull = nullptr;          // 8192 q_proj output
     float* q = nullptr;              // 4096 query, raw

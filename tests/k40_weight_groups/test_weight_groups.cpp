@@ -12,6 +12,14 @@
 
 #include "baloon/core_weights.hpp"
 #include "baloon/safetensors_loader.hpp"
+// One definition: every forwarding copy of the model headers lands on include/baloon. If any copy held a
+// definition of its own, these includes would redefine its types and this file would not compile.
+#include "../../include_model_patch/baloon/q35_model.hpp"
+#include "../../include_model_patch/baloon/safetensors_loader.hpp"
+#include "../../src/baloon/q35_model.hpp"
+#include "../../src/baloon/safetensors_loader.hpp"
+#include "../../src/baloon/weight_loader.hpp"
+#include "baloon/q35_model.hpp"
 
 using namespace baloon::core;
 
@@ -680,11 +688,44 @@ static void check_real_staging(const std::string& dir) {
     CHECK(sentences == 11);
 }
 
+// The weights loader (src/driver/q35_weights.cpp) names every text group by its exact checkpoint name: each
+// template of kSfTextGroups appears there as a whole string literal, the two decoder layernorms included.
+static void test_loader_names_groups() {
+    std::string root = __FILE__;
+    const std::string tail = "tests/k40_weight_groups/test_weight_groups.cpp";
+    root = root.size() >= tail.size() ? root.substr(0, root.size() - tail.size()) : std::string();
+    const std::string path = root + "src/driver/q35_weights.cpp";
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) { std::printf("loader names: skipped (no %s)\n", path.c_str()); return; }
+    std::string src; char buf[65536]; size_t n;
+    while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) src.append(buf, n);
+    std::fclose(f);
+    // mtp.* is not part of the text run: the loader skips it and names none of its groups.
+    int named = 0, text = 0;
+    for (int g = 0; g < baloon::sf::kSfTextGroupCount; ++g) {
+        const char* t = baloon::sf::kSfTextGroups[g].tmpl;
+        const std::string lit = std::string("\"") + t + "\"";
+        const bool found = src.find(lit) != std::string::npos;
+        if (std::strncmp(t, "mtp.", 4) == 0) {
+            if (found) std::fprintf(stderr, "FAIL loader names skipped group %s\n", lit.c_str());
+            CHECK(!found);
+            continue;
+        }
+        ++text;
+        if (!found) std::fprintf(stderr, "FAIL loader does not name %s\n", lit.c_str());
+        CHECK(found); named += found;
+    }
+    CHECK(src.find("\"model.language_model.layers.{i}.input_layernorm.weight\"") != std::string::npos);
+    CHECK(src.find("\"model.language_model.layers.{i}.post_attention_layernorm.weight\"") != std::string::npos);
+    std::printf("loader names: %d of %d text groups by exact name, no mtp.* group\n", named, text);
+}
+
 int main() {
     test_real_config();
     test_small_load();
     test_real_model();
     test_text_binding();
+    test_loader_names_groups();
     std::printf(fails ? "weight groups: %d failure(s)\n" : "weight groups: PASS (all invariants hold)\n", fails);
     return fails ? 1 : 0;
 }

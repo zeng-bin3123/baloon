@@ -6,7 +6,7 @@
 #include <cstring>
 #include <vector>
 #include <string>
-#include "baloon/f16_conversion.hpp"
+#include "f16_conversion.hpp"  // same directory: resolves through every forwarding copy
 
 namespace baloon {
 namespace wldr {

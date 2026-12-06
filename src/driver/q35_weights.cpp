@@ -297,12 +297,13 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         if (!p && missing.empty()) missing = tmpl + " layer " + std::to_string(layer);
         return static_cast<const uint16_t*>(p);
     };
-    auto bf  = [&](const char* rest, int l) { return static_cast<const uint16_t*>(dev(lm(rest), l)); };
-    auto f32f = [&](const char* rest, int l) { return static_cast<const float*>(dev(lm(rest), l)); };
+    // Every text group is named by its exact checkpoint name (no prefix is spliced in at run time).
+    auto bf  = [&](const char* name, int l) { return static_cast<const uint16_t*>(dev(name, l)); };
+    auto f32f = [&](const char* name, int l) { return static_cast<const float*>(dev(name, l)); };
 
-    m.embed      = bf("embed_tokens.weight", -1);
+    m.embed      = bf("model.language_model.embed_tokens.weight", -1);
     m.lm_head    = static_cast<const uint16_t*>(dev("lm_head.weight", -1));
-    m.final_norm = f32f("norm.weight", -1);
+    m.final_norm = f32f("model.language_model.norm.weight", -1);
     // The lm_head is untied: config says tie_word_embeddings=false and lm_head.weight is its own tensor.
     if (scan_bool(tj, "tie_word_embeddings", 0) != 0) { err = "config: tie_word_embeddings is true; this loader expects an untied lm_head.weight"; free_model(m); return false; }
     if (m.lm_head && (const void*)m.lm_head == (const void*)m.embed) { err = "lm_head.weight aliases embed_tokens.weight"; free_model(m); return false; }
@@ -310,7 +311,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     {
         const std::vector<int64_t> want_vh = {c.vocab, c.hidden}, want_h = {c.hidden};
         struct G { const char* name; int layer; const std::vector<int64_t>* want; };
-        const std::string emb = lm("embed_tokens.weight"), fin = lm("norm.weight");
+        const std::string emb = "model.language_model.embed_tokens.weight", fin = "model.language_model.norm.weight";
         const G gs[3] = { {emb.c_str(), -1, &want_vh}, {"lm_head.weight", -1, &want_vh}, {fin.c_str(), -1, &want_h} };
         for (const G& g : gs) {
             const sf::SfTextSlot* s = sf::sf_text_slot(plan, g.name, g.layer);
@@ -331,33 +332,33 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         const bool full = L.full_attn;
         (full ? m.n_full : m.n_linear) += 1;
         // Named by their exact checkpoint template strings; loaded the same way as every other small group.
-        L.in_norm   = f32f("layers.{i}.input_layernorm.weight",          i);
-        L.post_norm = f32f("layers.{i}.post_attention_layernorm.weight",  i);
+        L.in_norm   = f32f("model.language_model.layers.{i}.input_layernorm.weight",          i);
+        L.post_norm = f32f("model.language_model.layers.{i}.post_attention_layernorm.weight",  i);
         if (L.full_attn) {
-            L.attn.q_proj = bf("layers.{i}.self_attn.q_proj.weight", i);
-            L.attn.k_proj = bf("layers.{i}.self_attn.k_proj.weight", i);
-            L.attn.v_proj = bf("layers.{i}.self_attn.v_proj.weight", i);
-            L.attn.o_proj = bf("layers.{i}.self_attn.o_proj.weight", i);
-            L.attn.q_norm = f32f("layers.{i}.self_attn.q_norm.weight", i);
-            L.attn.k_norm = f32f("layers.{i}.self_attn.k_norm.weight", i);
+            L.attn.q_proj = bf("model.language_model.layers.{i}.self_attn.q_proj.weight", i);
+            L.attn.k_proj = bf("model.language_model.layers.{i}.self_attn.k_proj.weight", i);
+            L.attn.v_proj = bf("model.language_model.layers.{i}.self_attn.v_proj.weight", i);
+            L.attn.o_proj = bf("model.language_model.layers.{i}.self_attn.o_proj.weight", i);
+            L.attn.q_norm = f32f("model.language_model.layers.{i}.self_attn.q_norm.weight", i);
+            L.attn.k_norm = f32f("model.language_model.layers.{i}.self_attn.k_norm.weight", i);
         } else {
-            L.gdn.in_proj_qkv = bf("layers.{i}.linear_attn.in_proj_qkv.weight", i);
-            L.gdn.in_proj_z   = bf("layers.{i}.linear_attn.in_proj_z.weight", i);
-            L.gdn.in_proj_a   = bf("layers.{i}.linear_attn.in_proj_a.weight", i);
-            L.gdn.in_proj_b   = bf("layers.{i}.linear_attn.in_proj_b.weight", i);
-            L.gdn.out_proj    = bf("layers.{i}.linear_attn.out_proj.weight", i);
-            L.gdn.conv1d      = f32f("layers.{i}.linear_attn.conv1d.weight", i);
-            L.gdn.A_log       = f32f("layers.{i}.linear_attn.A_log", i);
-            L.gdn.dt_bias     = f32f("layers.{i}.linear_attn.dt_bias", i);
-            L.gdn.norm        = f32f("layers.{i}.linear_attn.norm.weight", i);
+            L.gdn.in_proj_qkv = bf("model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight", i);
+            L.gdn.in_proj_z   = bf("model.language_model.layers.{i}.linear_attn.in_proj_z.weight", i);
+            L.gdn.in_proj_a   = bf("model.language_model.layers.{i}.linear_attn.in_proj_a.weight", i);
+            L.gdn.in_proj_b   = bf("model.language_model.layers.{i}.linear_attn.in_proj_b.weight", i);
+            L.gdn.out_proj    = bf("model.language_model.layers.{i}.linear_attn.out_proj.weight", i);
+            L.gdn.conv1d      = f32f("model.language_model.layers.{i}.linear_attn.conv1d.weight", i);
+            L.gdn.A_log       = f32f("model.language_model.layers.{i}.linear_attn.A_log", i);
+            L.gdn.dt_bias     = f32f("model.language_model.layers.{i}.linear_attn.dt_bias", i);
+            L.gdn.norm        = f32f("model.language_model.layers.{i}.linear_attn.norm.weight", i);
         }
-        L.moe.router   = bf("layers.{i}.mlp.gate.weight", i);
-        L.moe.sh_gate  = bf("layers.{i}.mlp.shared_expert.gate_proj.weight", i);
-        L.moe.sh_up    = bf("layers.{i}.mlp.shared_expert.up_proj.weight", i);
-        L.moe.sh_down  = bf("layers.{i}.mlp.shared_expert.down_proj.weight", i);
-        L.moe.sh_scalar = bf("layers.{i}.mlp.shared_expert_gate.weight", i);
-        L.moe.gate_up  = hst(lm("layers.{i}.mlp.experts.gate_up_proj"), i);
-        L.moe.down     = hst(lm("layers.{i}.mlp.experts.down_proj"), i);
+        L.moe.router   = bf("model.language_model.layers.{i}.mlp.gate.weight", i);
+        L.moe.sh_gate  = bf("model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight", i);
+        L.moe.sh_up    = bf("model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight", i);
+        L.moe.sh_down  = bf("model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight", i);
+        L.moe.sh_scalar = bf("model.language_model.layers.{i}.mlp.shared_expert_gate.weight", i);
+        L.moe.gate_up  = hst("model.language_model.layers.{i}.mlp.experts.gate_up_proj", i);
+        L.moe.down     = hst("model.language_model.layers.{i}.mlp.experts.down_proj", i);
     }
     if (!missing.empty()) { err = "not loaded: " + missing; free_model(m); return false; }
 
@@ -399,8 +400,8 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     for (int i = 0; i < c.layers; ++i) {
         const std::vector<int64_t> want_gu = {c.experts, 2 * c.moe_inter, c.hidden};
         const std::vector<int64_t> want_dn = {c.experts, c.hidden, c.moe_inter};
-        const sf::SfTextSlot* gu = sf::sf_text_slot(plan, lm("layers.{i}.mlp.experts.gate_up_proj").c_str(), i);
-        const sf::SfTextSlot* dn = sf::sf_text_slot(plan, lm("layers.{i}.mlp.experts.down_proj").c_str(), i);
+        const sf::SfTextSlot* gu = sf::sf_text_slot(plan, "model.language_model.layers.{i}.mlp.experts.gate_up_proj", i);
+        const sf::SfTextSlot* dn = sf::sf_text_slot(plan, "model.language_model.layers.{i}.mlp.experts.down_proj", i);
         if (!gu || !gu->entry || gu->entry->shape != want_gu || !dn || !dn->entry || dn->entry->shape != want_dn) {
             err = "layer " + std::to_string(i) + ": stacked expert tensors do not have shapes [E,2I,H] / [E,H,I]";
             free_model(m); return false;
@@ -434,11 +435,15 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             }
             return static_cast<const uint16_t*>(d);
         };
+        int n_mapped = 0;
         for (Layer& L : m.layers) {
             const uint16_t* gu = mapped(L.moe.gate_up);
             const uint16_t* dn = mapped(L.moe.down);
-            if (gu && dn) { L.moe.gate_up = gu; L.moe.down = dn; }
+            if (gu && dn) { L.moe.gate_up = gu; L.moe.down = dn; ++n_mapped; }
         }
+        // Layers whose stacks stayed pageable are staged slice by slice by routed_experts (moe_bf16_layer.cu).
+        std::fprintf(stderr, "load_model: routed experts device-mapped in %d of %d layers, %d staged per token\n",
+                     n_mapped, (int)m.layers.size(), (int)m.layers.size() - n_mapped);
     }
 
     // Every loaded text-path tensor group, keyed by its full checkpoint name: the BF16 device pointer
