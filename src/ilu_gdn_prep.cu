@@ -25,18 +25,8 @@ int status(cudaError_t e) { return e == cudaSuccess ? kOk : e == cudaErrorInvali
 
 }  // namespace
 
-// _ilu_gdn_gate_kernel: port of src/kernels/cuda/elementwise.cu gdn_gate_kernel.
-// Sentence: g[h] = -exp(a_log[h]) * softplus(alpha[h] + dt_bias[h]) for each of the n value heads.
-// Parameter list identical to pcd027bc02f's port (ew_ops.cu gdn_gate_kernel):
-//   (const float*, const float*, const float*, float*, int)
-__global__ void _ilu_gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ a_log,
-                                     const float* __restrict__ dt_bias, float* __restrict__ g, int n) {
-    const int h = (int)blockIdx.x * (int)blockDim.x + (int)threadIdx.x;
-    if (h >= n) return;
-    const float v = alpha[h] + dt_bias[h];
-    const float sp = v > 20.f ? v : log1pf(expf(v));
-    g[h] = -expf(a_log[h]) * sp;
-}
+// gdn_gate_kernel is ported once, in src/kernels/gpu/ew_ops.cu (pcd027bc02f's port).
+// No duplicate definition here; this file delegates to kg:: wrappers for every kernel.
 
 int conv_silu(float* hist, const float* x, const float* w, float* out, int channels, void* stream) {
     if (!native_gdn_pre::count_ok(channels)) return kInvalid;

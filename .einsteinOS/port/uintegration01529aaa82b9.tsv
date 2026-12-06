@@ -178,7 +178,6 @@ src/kernels/cuda/gdn.cu	gdn_l2_kernel	src/kernels/gpu/gdn_core.cu	gdn_l2_kernel
 src/kernels/cuda/gdn.cu	gdn_out_norm_kernel	src/kernels/gpu/gdn_core.cu	gdn_out_norm_kernel
 src/kernels/cuda/gdn.cu	gdn_beta_gate_kernel	src/kernels/gpu/gdn_core.cu	gdn_beta_gate_kernel
 src/kernels/cuda/gdn.cu	gdn_step_kernel	src/kernels/gpu/gdn_core.cu	gdn_step_kernel
-src/kernels/cuda/elementwise.cu	gdn_gate_kernel	src/ilu_gdn_prep.cu	_ilu_gdn_gate_kernel
 src/core/device_main.cpp	human	src/rt/device_main.cpp	human
 src/core/device_main.cpp	main	src/rt/device_main.cpp	main
 src/kernels/cuda/gdn.cu	gdn_beta_gate_kernel	src/ix_gdn.cu	gdn_beta_gate_kernel

@@ -400,7 +400,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             const sf::SfTextSlot& sl = plan.slots[(size_t)g][l];
             if (!sl.entry) continue;
             TensorRef t;
-            t.scale = static_cast<NormScale>(sf::sf_group_norm_scale(tmpl));
+            t.scale = sf::sf_group_one_plus_w(tmpl) ? NormScale::kOnePlusW : NormScale::kRaw;
             m.tensors[sl.entry->name] = std::move(t);
         }
     }
@@ -413,7 +413,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             const sf::SfTextSlot& sl = plan.slots[(size_t)g][l];
             if (!sl.entry) continue;
             TensorRef t;
-            t.scale = static_cast<NormScale>(sf::sf_group_norm_scale(tmpl));
+            t.scale = sf::sf_group_one_plus_w(tmpl) ? NormScale::kOnePlusW : NormScale::kRaw;
             m.tensors[sl.entry->name] = std::move(t);
         }
     }

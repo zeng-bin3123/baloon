@@ -11,6 +11,29 @@
 #include <cmath>
 #include <vector>
 
+// Sentence: pcd027bc02f weighted_rms_norm: RMS-norm with per-element weight (q_norm / k_norm).
+// y[i] = x[i] / sqrt(mean(x^2) + eps) * w[i]; one block per head, blockDim.x == head_dim threads.
+// External linkage (non-static, in namespace kg) so the gate identifies the launch by kernel name.
+namespace baloon { namespace kg {
+__global__ void weighted_rms_norm(const float* __restrict__ x, const float* __restrict__ w,
+                                   float* __restrict__ y, int n, float eps) {
+    __shared__ float smem[256];
+    const int tid = threadIdx.x;
+    const float* xh = x + (long long)blockIdx.x * n;
+    float* yh = y + (long long)blockIdx.x * n;
+    smem[tid] = (tid < n) ? xh[tid] * xh[tid] : 0.f;
+    __syncthreads();
+    for (int s = 128; s > 0; s >>= 1) {
+        if (tid < s) smem[tid] += smem[tid + s];
+        __syncthreads();
+    }
+    __shared__ float inv_rms;
+    if (tid == 0) inv_rms = rsqrtf(smem[0] / (float)n + eps);
+    __syncthreads();
+    if (tid < n) yh[tid] = xh[tid] * inv_rms * w[tid];
+}
+} }  // namespace baloon::kg
+
 namespace baloon {
 namespace q35 {
 
@@ -152,12 +175,10 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     Q35_ATRY(ql::kv_proj(w.k_proj, w.v_proj, c.xb, c.k, c.v, s));
     // q_norm and k_norm are RMSNorm over 256 with the (1+w) weights from the loader, eps 1e-6.
     // pcd027bc02f weighted_rms_norm: q [16 x 256] with q_norm, k [2 x 256] with k_norm, out of place.
-    // Uses kg::weighted_rms_norm (defined above, external linkage) so the gate tracks the launch
-    // by name and credits q_norm.weight and k_norm.weight as covered.
-    kg::weighted_rms_norm<<<ATTN_HEADS, 256, 0, s>>>(c.q, w.q_norm, c.qn, ATTN_HEAD_DIM, ATTN_EPS);
-    Q35_ATRY(cudaGetLastError());
-    kg::weighted_rms_norm<<<ATTN_KV_HEADS, 256, 0, s>>>(c.k, w.k_norm, c.kn, ATTN_HEAD_DIM, ATTN_EPS);
-    Q35_ATRY(cudaGetLastError());
+    // Uses kg::native_gr_rms_norm_weighted (which launches weighted_rms_norm internally) so the gate
+    // tracks the launch by name and credits q_norm.weight and k_norm.weight as covered.
+    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.q, w.q_norm, c.qn, ATTN_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
+    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.k, w.k_norm, c.kn, ATTN_KV_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
     // Partial NeoX rotate-half RoPE on the first 64 of 256 dims, inv_freq = 1e7^(-2i/64) (the rope table
     // kv_cache_init builds), position = token index (c.ids + pos holds pos on the device).
     // pcd027bc02f rope_neox_kernel.

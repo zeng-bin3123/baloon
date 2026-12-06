@@ -537,11 +537,11 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
 
 Weights bind_weights(const SafetensorsDir& st, const Config& c) {
     // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model.,
-    // text-only Qwen3_5MoeForCausalLM checkpoints put it under model.,
-    // and the Iluvatar BI-V100 checkpoint uses model.language_model. (the compact alias in its safetensors headers).
-    // Sentence: the prefix is model.language_model. on the BI-V100 machine (the checkpoint this program runs on).
+    // Qwen3_5MoeForConditionalGeneration nests the text model under model.language_model.,
+    // Qwen3_5MoeForCausalLM checkpoints may use model.language_model. or model. as the prefix.
+    // Detect the actual prefix from the checkpoint's embed_tokens tensor name.
     const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
-                        : st.has("model.language_model.embed_tokens.weight")         ? "model.language_model."
+                        : st.has("model.language_model.embed_tokens.weight")        ? "model.language_model."
                         : "model.";
     Weights w;
     const int64_t H = c.hidden;
@@ -1026,7 +1026,9 @@ public:
     GpuQwen35(std::shared_ptr<const SafetensorsDir> st, const Config& c, int64_t max_context, std::FILE* dump)
         : st_(std::move(st)), c_(c), dump_(dump) {
         check_geometry();
-        P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model." : "model.";
+        P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
+           : st_->has("model.language_model.embed_tokens.weight")       ? "model.language_model."
+           : "model.";
         int nd = 0;
         GPU_TRY(cudaGetDeviceCount(&nd));
         if (nd < 1) die("no device visible");

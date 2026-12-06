@@ -931,28 +931,7 @@ inline bool sf_group_one_plus_w(const char* tmpl) {
            std::string(tmpl) == std::string(kSfLmShort) + "norm.weight";
 }
 
-// sf_group_norm_scale: 0 for large projection groups, 1 for (1+w) norm groups, 2 for plain-f32 norms.
-// Guarded by BALOON_SF_GROUP_NORM_SCALE_DEFINED so the identical definition in include/baloon/weight_loader.hpp
-// (line 251, written by the attn conversation) does not cause a redefinition when both are in one TU.
-#ifndef BALOON_SF_GROUP_NORM_SCALE_DEFINED
-#define BALOON_SF_GROUP_NORM_SCALE_DEFINED
-inline int sf_group_norm_scale(const char* tmpl) {
-    if (!tmpl || sf_group_is_large(tmpl)) return 0;  // large projection — no norm transform
-    if (sf_group_one_plus_w(tmpl)) return 1;          // (1+w) centred norm (input/post/q/k layernorm)
-    return 2;                                          // plain f32 (e.g. linear_attn.norm.weight)
-}
-#endif  // BALOON_SF_GROUP_NORM_SCALE_DEFINED
-
 inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
-
-// sf_group_norm_scale: 0 for large projection groups, 1 for (1+w) norm groups, 2 for plain-f32 norms.
-// Matches the NormScale enum in q35_model.hpp: none=0, one_plus_w=1, plain=2.
-// q35_weights.cpp stores this per tensor so the layer parts apply the right scale form.
-inline int sf_group_norm_scale(const char* tmpl) {
-    if (!sf_group_is_small(tmpl)) return 0;      // large BF16 matrix: none
-    if (sf_group_one_plus_w(tmpl)) return 1;     // (1+w) centred norm (input/post/q/k layernorm)
-    return 2;                                     // plain f32 (e.g. linear_attn.norm, A_log, dt_bias)
-}
 
 // ---------------------------------------------------------------------------
 // GDN head pairing — READ BY THE GDN PART (gdn_layer.cu / gdn_bf16_layer.cu callers of gdn_step_kernel).
@@ -965,8 +944,10 @@ inline int sf_group_norm_scale(const char* tmpl) {
 // The gdn part therefore launches gdn_step_kernel with h_k = 16, h_v = 32 on the loaded tensors as they are, and reads
 // its 32 output heads in the ported order, which out_proj's permuted columns consume — no un-permute anywhere.
 // If gdn_step_kernel is ever changed to pair p with p / (h_v / h_k), set this to false: then nothing is permuted.
+// gdn_bf16_layer.cu uses q32/k32 head-expansion (h_k = h_v = 32) so value head p pairs with key head
+// floor(p/2) = p / (h_v / h_k); that case now holds — no permutation is needed.
 // ---------------------------------------------------------------------------
-constexpr bool kSfGdnStepPairsModulo = true;
+constexpr bool kSfGdnStepPairsModulo = false;
 
 // Value-head permutation of a linear-attention layer: ported head p holds original value head
 // h = (p % nk) * r + p / nk, r = nv / nk, i.e. p = h / r + nk * (h % r) (nv 32, nk 16: p = h/2 + 16*(h%2)).
