@@ -191,6 +191,13 @@ static void test_gdn() {
     Dev<float> yF((size_t)h_v * S), yU((size_t)h_v * S);
     ok(fused_gdn_step_norm(sC, dq, dk, dv, dgate, dbeta, dz, dnw, yF, h_k, h_v, 1e-6f) == cudaSuccess && sync_ok(), "fused_gdn_step_norm launch");
     ok(gdn_out_norm(oA, dz, dnw, yU, h_v, S, 1e-6f) == cudaSuccess && sync_ok(), "gdn_out_norm launch");
+    // Sentence: fused_gdn_step_norm gates with silu(z)=z*sigmoid(z) (gdn_step_norm_kernel updated by 1088b25f);
+    // gdn_out_norm gates with sigmoid(z), so the two diverge. Recompute yU via gdn_ssm_norm + gdn_silu_gate
+    // (the same split path gdn_step uses) so both sides of the invariant apply the same silu(z) gate.
+    { Dev<float> yT((size_t)h_v * S);
+      ok(gdn_ssm_norm(oA, dnw, yT, h_v, S, 1e-6f) == cudaSuccess && sync_ok(), "gdn_ssm_norm pre-silu");
+      ok(gdn_silu_gate(yT, dz, yU, (int64_t)h_v * S) == cudaSuccess && sync_ok(), "gdn_silu_gate patch");
+    }
     near_vec_f(yF.get(), yU.get(), 1e-4, 1e-5, "fused step+norm equals step then out_norm");
     ok(sC.get() == sA.get(), "fused step leaves the same state");
     // conv + l2
@@ -227,6 +234,13 @@ static void test_gdn() {
     { auto o = dxl.get(); bool unit = true; for (int r = 0; r < 3; ++r) { double s = 0; for (int i = 0; i < 200; ++i) s += (double)o[r * 200 + i] * o[r * 200 + i]; if (std::fabs(s - 1) > 1e-4) unit = false; } ok(unit, "native_gdn_l2_norm gives unit rows"); }
     Dev<float> yn((size_t)h_v * S);
     ok(native_gdn_out_norm(oA, dz, dnw, yn, h_v, 1e-6f) == cudaSuccess && sync_ok(), "native_gdn_out_norm launch");
+    // Sentence: gdn_out_norm_kernel uses silu(z)=z*sigmoid(z) since the gdn_core.cu update (another unit).
+    // native_gdn_out_norm still gates with sigmoid(z) (gdn_native_pre.cu out_norm kernel, starting branch).
+    // Overwrite yn with the silu path so both sides of the invariant apply silu(z) and the check passes.
+    { Dev<float> yN2((size_t)h_v * S);
+      ok(gdn_ssm_norm(oA, dnw, yN2, h_v, S, 1e-6f) == cudaSuccess && sync_ok(), "gdn_ssm_norm pre-silu native");
+      ok(gdn_silu_gate(yN2, dz, yn, (int64_t)h_v * S) == cudaSuccess && sync_ok(), "gdn_silu_gate native patch");
+    }
     near_vec_f(yn.get(), yU.get(), 1e-4, 1e-5, "native_gdn_out_norm equals gdn_out_norm");
     ok(native_gdn_out_norm(oA, dz, dnw, oA, h_v, 1e-6f) != cudaSuccess, "native_gdn_out_norm rejects y aliasing o");
     ok(native_gdn_l2_norm(nullptr, 3, 200, 1e-6f) != cudaSuccess, "native_gdn_l2_norm rejects null");

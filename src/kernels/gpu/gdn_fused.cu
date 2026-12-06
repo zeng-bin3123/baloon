@@ -96,7 +96,8 @@ __global__ void __launch_bounds__(256) gdn_step_norm_kernel(float* __restrict__ 
 #pragma unroll
     for (int r = 0; r < RPG; ++r) {
         const int j = lane + 64 * r;
-        y[(size_t)h * S + j] = o[r] * inv * ssm_norm[j] * kgc::sigmoid(z[(size_t)h * S + j]);
+        const float zv = z[(size_t)h * S + j];
+        y[(size_t)h * S + j] = o[r] * inv * ssm_norm[j] * zv * kgc::sigmoid(zv);
     }
 }
 }  // namespace

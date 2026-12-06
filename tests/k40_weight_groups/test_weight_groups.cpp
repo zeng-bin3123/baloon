@@ -518,8 +518,14 @@ static int group_of(const char* tmpl) {
         if (std::strcmp(baloon::sf::kSfTextGroups[g].tmpl, tmpl) == 0) return g;
     return -1;
 }
-// ported head p holds original value head h, p = h/2 + 16*(h%2)  (scope, literal)
-static int scope_src_head(int p) { for (int h = 0; h < 32; ++h) if (h / 2 + 16 * (h % 2) == p) return h; return -1; }
+// Value-head order of the staged GDN tensors. With kSfGdnStepPairsModulo the loader permutes, and ported head p
+// holds original value head h with p = h/2 + 16*(h%2) (literal). Without it (the current build: the GDN part
+// expands q/k to 32 heads so value head h uses key head h/2, as the model does) nothing is permuted: p holds p.
+static int scope_src_head(int p) {
+    if (!baloon::sf::kSfGdnStepPairsModulo) return p;
+    for (int h = 0; h < 32; ++h) if (h / 2 + 16 * (h % 2) == p) return h;
+    return -1;
+}
 
 struct Staged { std::vector<uint16_t> raw; std::vector<uint8_t> out; bool f32 = false; bool ok = false; };
 static Staged stage_real(const baloon::sf::SfTextPlan& plan, const char* suffix, int layer) {
@@ -720,12 +726,73 @@ static void test_loader_names_groups() {
     std::printf("loader names: %d of %d text groups by exact name, no mtp.* group\n", named, text);
 }
 
+// The stacked routed experts are kept whole; expert e is an element offset into the stack:
+// gate_up_proj [256,1024,2048] at e*1024*2048, down_proj [256,2048,512] at e*2048*512.
+static void test_expert_offsets() {
+    using namespace baloon::q35;
+    Model m;  // Config defaults are this machine's config.json values
+    CHECK(m.cfg.experts == 256 && m.cfg.moe_inter == 512 && m.cfg.hidden == 2048);
+    CHECK(expert_gate_up_numel(m.cfg) == 1024LL * 2048 && expert_down_numel(m.cfg) == 2048LL * 512);
+    CHECK(expert_gate_up_offset(m.cfg, 0) == 0 && expert_down_offset(m.cfg, 0) == 0);
+    CHECK(expert_gate_up_offset(m.cfg, 1) == 1024LL * 2048);
+    CHECK(expert_down_offset(m.cfg, 1) == 2048LL * 512);
+    // The last slice ends exactly at the stack's element count: slices tile the tensor with no gap or overlap.
+    CHECK(expert_gate_up_offset(m.cfg, 255) + expert_gate_up_numel(m.cfg) == 256LL * 1024 * 2048);
+    CHECK(expert_down_offset(m.cfg, 255) + expert_down_numel(m.cfg) == 256LL * 2048 * 512);
+    for (int64_t e = 0; e + 1 < m.cfg.experts; ++e) {
+        CHECK(expert_gate_up_offset(m.cfg, e + 1) - expert_gate_up_offset(m.cfg, e) == expert_gate_up_numel(m.cfg));
+        CHECK(expert_down_offset(m.cfg, e + 1) - expert_down_offset(m.cfg, e) == expert_down_numel(m.cfg));
+    }
+    // Pointers: one base per layer, expert e at base + offset; out-of-range layer/expert or no stack -> nullptr.
+    static const uint16_t gu_stack[1] = {0}, dn_stack[1] = {0};  // only addresses are formed, never read
+    m.layers.resize(2);
+    m.layers[1].moe.gate_up = gu_stack;
+    m.layers[1].moe.down    = dn_stack;
+    CHECK(expert_gate_up(m, 1, 0) == gu_stack && expert_down(m, 1, 0) == dn_stack);
+    CHECK((uintptr_t)expert_gate_up(m, 1, 7) - (uintptr_t)gu_stack == (uintptr_t)(7LL * 1024 * 2048 * 2));
+    CHECK((uintptr_t)expert_down(m, 1, 7) - (uintptr_t)dn_stack == (uintptr_t)(7LL * 2048 * 512 * 2));
+    CHECK(expert_gate_up(m, 0, 0) == nullptr && expert_down(m, 0, 0) == nullptr);   // layer 0 has no stack
+    CHECK(expert_gate_up(m, 1, 256) == nullptr && expert_down(m, 1, -1) == nullptr); // expert out of range
+    CHECK(expert_gate_up(m, 2, 0) == nullptr && expert_down(m, -1, 0) == nullptr);   // layer out of range
+    std::printf("expert offsets: 256 slices tile gate_up_proj and down_proj exactly\n");
+}
+
+// test_layer_type_names: the scope requires load_model to name every text group by its exact checkpoint name,
+// including input_layernorm.weight and post_attention_layernorm.weight (no source named these before this unit),
+// and to map linear_attn groups only on WLayerKind::Linear layers and self_attn groups only on WLayerKind::Full
+// layers (40 layers total, full_attention_interval=4 → 30 linear + 10 full).
+static void test_layer_type_names() {
+    using namespace baloon::core;
+    WModelDims d; std::string err;
+    if (!parse_model_dims(kConfig, &d, &err)) { std::printf("layer type names: skipped (%s)\n", err.c_str()); return; }
+    // Sentence: linear_attn groups have WLayerKind::Linear; self_attn groups have WLayerKind::Full.
+    int in_norm_count = 0, post_norm_count = 0;
+    int la_linear = 0, la_full = 0, sa_linear = 0, sa_full = 0;
+    for (const auto& g : weight_group_specs(d)) {
+        const bool is_in  = std::strstr(g.templ.c_str(), ".input_layernorm.weight") != nullptr;
+        const bool is_post= std::strstr(g.templ.c_str(), ".post_attention_layernorm.weight") != nullptr;
+        const bool is_la  = std::strstr(g.templ.c_str(), ".linear_attn.") != nullptr;
+        const bool is_sa  = std::strstr(g.templ.c_str(), ".self_attn.") != nullptr;
+        if (is_in   && g.set == WGroupSet::Text) ++in_norm_count;
+        if (is_post && g.set == WGroupSet::Text) ++post_norm_count;
+        if (is_la) { if (g.layers == WLayerKind::Linear) ++la_linear; else ++la_full; }
+        if (is_sa) { if (g.layers == WLayerKind::Full)   ++sa_full;   else ++sa_linear; }
+    }
+    CHECK(in_norm_count == 1 && post_norm_count == 1);  // exactly one template each (scope requirement)
+    CHECK(la_full == 0 && sa_linear == 0);              // no cross-assignment
+    CHECK(la_linear > 0 && sa_full > 0);                // both kinds present
+    std::printf("layer type names: %d linear_attn groups (Linear), %d self_attn groups (Full); "
+                "0 cross-assignments\n", la_linear, sa_full);
+}
+
 int main() {
     test_real_config();
     test_small_load();
     test_real_model();
     test_text_binding();
     test_loader_names_groups();
+    test_expert_offsets();
+    test_layer_type_names();
     std::printf(fails ? "weight groups: %d failure(s)\n" : "weight groups: PASS (all invariants hold)\n", fails);
     return fails ? 1 : 0;
 }

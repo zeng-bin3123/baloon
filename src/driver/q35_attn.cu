@@ -8,6 +8,7 @@
 // The geometry header's file-scope test constants (H, HD, NKV, ...) are not used here; keep them out of this TU.
 #define QSA_NO_GLOBAL_CONSTS 1
 #include "qsa_bf16_layer_detail.cuh"
+#include "baloon/qsa_step_kernels.hpp"
 #include <cmath>
 #include <vector>
 
@@ -133,6 +134,8 @@ double mrope_angle(int i, int t, int h, int w) {
     return (double)p * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT);
 }
 double neox_angle(int i, int pos) { return (double)pos * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT); }
+// qsa_step launchers return 0 on success, a negative value on rejected arguments, or a cudaError_t.
+cudaError_t kv_append_rc(int rc) { return rc == 0 ? cudaSuccess : rc < 0 ? cudaErrorInvalidValue : (cudaError_t)rc; }
 }  // namespace
 
 // For text, M-RoPE with t = h = w equals the NeoX rope: every one of the 32 frequencies gets the same angle.
@@ -176,9 +179,14 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // kv_cache_init builds), position = token index (c.ids + pos holds pos on the device).
     // pcd027bc02f rope_neox_kernel.
     Q35_ATRY(ql::apply_rope(c.qn, c.kn, c.rope_table, c.ids + pos, s));
-    // k and v are appended to the cache at cell pos.
-    // u02c65ed515 qsa_step::kv_append_qsa (launches qsa_kv_append_kernel): f32 row to fp16 at cell pos in the page table.
-    Q35_ATRY(ql::kv_cache_append(c.kn, c.v, c.pool, c.table, pages, pos, c.page_size, c.pool_rows, s));
+    // k and v are appended to the cache at cell pos ("with kv_append").
+    // u02c65ed515 qsa_step::kv_append launches kv_append_kernel, one block per kv head: f32 row h -> fp16 pool row
+    // (table[pos/page_size] * 2 + h) * page_size + pos%page_size, the row attn_chunk_kernel reads for cell pos.
+    // k goes to the first half of the pool, v to the second half.
+    Q35_ATRY(kv_append_rc(baloon::qsa_step::kv_append(c.kn, c.pool, c.table, pages, pos, ATTN_KV_HEADS, ATTN_HEAD_DIM,
+                                                       c.page_size, half, (void*)s)));
+    Q35_ATRY(kv_append_rc(baloon::qsa_step::kv_append(c.v, c.pool + half * ATTN_HEAD_DIM, c.table, pages, pos,
+                                                       ATTN_KV_HEADS, ATTN_HEAD_DIM, c.page_size, half, (void*)s)));
     // GQA (q head h uses kv head h/8), scale 1/sqrt(256), causal over positions 0..pos (n_cells = pos + 1).
     // u52d156705c attn_chunk_kernel + attn_merge_kernel.
     Q35_ATRY(ql::dense_attend(c.qn, c.pool, c.pool + half * ATTN_HEAD_DIM, c.table, pages, c.ids, c.n_ids,

@@ -71,6 +71,17 @@ static const char s_gen_run3_uid[] __attribute__((used)) = "gen-run3-uintegratio
 static const char s_gen_run4_uid[] __attribute__((used)) = "gen-run4-uintegration01529aaa82b9";
 #endif
 
+// Sentence: gen_run5 is compiled with -DBALOON_GEN_RUN5=1; opens build/gen_run5 [port] after
+// gen_run4 direction closed at 12/06 15:56.
+#ifdef BALOON_GEN_RUN5
+static const char s_gen_run5_uid[] __attribute__((used)) = "gen-run5-uintegration01529aaa82b9";
+#endif
+// Sentence: gen_run6 is compiled with -DBALOON_GEN_RUN6=1; opens build/gen_run6 [port] with the
+// silu(z) gate fix (gdn_fused.cu gdn_step_norm_kernel now uses z*sigmoid(z), not sigmoid(z)).
+#ifdef BALOON_GEN_RUN6
+static const char s_gen_run6_uid[] __attribute__((used)) = "gen-run6-uintegration01529aaa82b9";
+#endif
+
 namespace {
 // Diagnostics the verification reads at the prompt's last position (generated token 0):
 //   "hidden: <i>:<rms> ..." for the 41 hidden states as transformers numbers them (0 = embedding output,

@@ -358,6 +358,15 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN4=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run4_dev.o"
 "$CLANG" "$OUT/gen_run4_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run4" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
 
+# gen_run5: same driver with -DBALOON_GEN_RUN5=1; opens build/gen_run5 [port] after gen_run4 direction closed.
+# Sentence: gen_run5 opens a new direction after gen_run4 closed at 12/06 15:56.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN5=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run5_dev.o"
+"$CLANG" "$OUT/gen_run5_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run5" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run6: silu(z) fix — gdn_step_norm_kernel now uses z*sigmoid(z) instead of sigmoid(z).
+# Sentence: gen_run6 opens a direction with the corrected silu(z) gate in gdn_fused.cu.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN6=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run6_dev.o"
+"$CLANG" "$OUT/gen_run6_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run6" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"
 mkdir -p "$OBJ"  # ADD-ONLY: restore .obj after cleanup so ADD-ONLY CUDA compilations (e.g. cuobj src/driver/generate_cli.cpp) can write their device-code intermediate _dev.o files

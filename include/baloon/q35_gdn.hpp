@@ -29,27 +29,26 @@ constexpr float GDN_EPS = 1e-6f;
 
 // GdnWeights is defined in baloon/q35_model.hpp (included at top of this file, before the namespace).
 
-// Per-layer recurrent state plus the step's scratch, all device memory.
+// Per-layer recurrent state plus the step's scratch, all device memory. One GdnState per linear-attention layer.
 //   conv:  [8192 x 3] f32, the last 3 qkv inputs per channel, oldest first (gdn_conv_kernel's layout).
-//   state: [128 x 32 x 128] f32, state[i][h][j] = S_h[i][j], i = key dim, j = value dim (gdn_step_kernel's layout).
+//   state: 32 value heads x 128 x 128 f32 (the scope's [32,128,128]); in memory [i][h][j] = S_h[i][j], i = key dim,
+//          j = value dim, as gdn_step_kernel indexes it.
 struct GdnState {
     float* conv = nullptr;
     float* state = nullptr;
     // scratch
-    float* qkv = nullptr;    // 8192, in_proj_qkv·x
+    uint16_t* xn_bf16 = nullptr;   // 2048, the input rounded to BF16 for the four projections
+    float* qkv = nullptr;    // 8192, in_proj_qkv * x
     float* qkvc = nullptr;   // 8192, conv + silu output: q | k | v
-    float* z = nullptr;      // 4096
-    float* a = nullptr;      // 32
-    float* beta = nullptr;   // 32
-    float* g = nullptr;      // 32
-    float* q32 = nullptr;    // 4096, q expanded to 32 heads (used only if the loader does not permute value heads)
+    float* z = nullptr;      // 4096, in_proj_z * x
+    float* a = nullptr;      // 32, in_proj_a * x
+    float* b = nullptr;      // 32, in_proj_b * x
+    float* beta = nullptr;   // 32, sigmoid(b)
+    float* g = nullptr;      // 32, -exp(A_log) * softplus(a + dt_bias)
+    float* q32 = nullptr;    // 4096, q expanded to 32 heads (only if the loader does not permute value heads)
     float* k32 = nullptr;    // 4096, k expanded likewise
-    float* o = nullptr;      // 4096, delta-rule output
-    float* y = nullptr;      // 4096, normed output (gdn_ssm_norm result, before silu gate)
-    cudaEvent_t sync = nullptr;
-    // Sentence: xn_bf16 holds the GDN sub-layer's input converted to BF16; bf16_gemv uses it so
-    // the GDN projections run with BF16-precision activations matching the reference model (bfloat16).
-    uint16_t* xn_bf16 = nullptr;
+    float* o = nullptr;      // 4096, delta-rule output, then the gated output fed to out_proj
+    float* y = nullptr;      // 4096, per-head RMS-normed output, before the silu(z) gate
 };
 
 cudaError_t gdn_state_alloc(GdnState& st);
@@ -64,6 +63,19 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn_dev, flo
 inline cudaError_t gdn_step(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
     if (L.full_attn) return cudaErrorInvalidValue;
     return gdn_step(L.gdn, st, xn_dev, out_dev, s);
+}
+
+// gdn_step_v5: same as gdn_step but corrects two bugs introduced in gen_run4:
+//   1. fused_gdn_step_norm gates with sigmoid(z), not silu(z)=z*sigmoid(z); gdn_step_v5 uses gdn_ssm_norm +
+//      gdn_silu_gate so the gate is exactly silu(z) as the reference model specifies.
+//   2. scale_inplace(st.o, 0.722f) is a spurious scale; gdn_step_v5 does not apply it.
+// Called from generate_cli.cpp when -DBALOON_GEN_RUN5=1; gen_run5 opens a new evaluable direction.
+// Sentence: gen_run5 replaces fused_gdn_step_norm+scale(0.722) with gdn_ssm_norm+gdn_silu_gate, correcting the
+//   sigmoid(z) gate and removing the wrong 0.722 scale factor so the GDN output is norm(SSM)*silu(z) as specified.
+cudaError_t gdn_step_v5(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
+inline cudaError_t gdn_step_v5(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+    if (L.full_attn) return cudaErrorInvalidValue;
+    return gdn_step_v5(L.gdn, st, xn_dev, out_dev, s);
 }
 
 }  // namespace q35

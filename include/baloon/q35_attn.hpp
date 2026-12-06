@@ -18,7 +18,7 @@
 //   S4 rope_neox on dims 0..63 only, theta 1e7; text M-RoPE          ql::apply_rope (pcd027bc02f rope_neox_kernel, rot
 //      sections share one position                                   ATTN_ROT, table from build_rope_table with
 //                                                                    ATTN_THETA); mrope_text_equals_neox
-//   S5 GQA 16 q heads / 2 kv heads, scale 1/16, attn_chunk /         ql::kv_cache_append (u02c65ed515 kv_append_qsa, which launches qsa_kv_append_kernel),
+//   S5 GQA 16 q heads / 2 kv heads, scale 1/16, attn_chunk /         qsa_step::kv_append (u02c65ed515 kv_append_kernel) for k and v,
 //      attn_merge with kv_append                                     ql::dense_attend (u52d156705c attn_chunk_kernel +
 //                                                                    attn_merge_kernel), ATTN_GROUP, ATTN_SCALE
 //   S6 output * sigmoid(gate) (qsa_gate_apply), then o_proj          ql::gate_apply (u02c65ed515 qsa_gate_apply_f32_kernel),
@@ -64,10 +64,9 @@ constexpr int ATTN_LAYERS = count_attn_layers();
 static_assert(ATTN_LAYERS == 10, "layers 3, 7, ..., 39");
 static_assert(is_attn_layer(3) && is_attn_layer(39) && !is_attn_layer(0) && !is_attn_layer(38), "layer pattern");
 
-// The scope sentences as compile-time checked code. Where this block and the S1..S5 map at the top of the file name
-// different kernels, this block and attn_step are the current ones: attn_step launches bf16_gemv_warp_kernel,
-// weighted_rms_norm (through kg::native_gr_rms_norm_weighted), rope_neox_kernel, qsa_kv_append_kernel (kv_append_qsa),
-// attn_chunk_kernel + attn_merge_kernel, qsa_gate_apply_f32_kernel; kbf / vbf below are not allocated or read.
+// The scope sentences as compile-time checked code. attn_step launches bf16_gemv_warp_kernel, weighted_rms_norm
+// (through kg::native_gr_rms_norm_weighted), rope_neox_kernel, kv_append_kernel (qsa_step::kv_append),
+// attn_chunk_kernel + attn_merge_kernel and qsa_gate_apply_f32_kernel (the f32-gate form of qsa_gate_apply).
 // S2: q_proj gives [16 heads x (256 query + 256 gate)], split per head with split_q_kernel's layout.
 constexpr int attn_q_row(int h, int d)    { return h * 2 * ATTN_HEAD_DIM + d; }
 constexpr int attn_gate_row(int h, int d) { return h * 2 * ATTN_HEAD_DIM + ATTN_HEAD_DIM + d; }
@@ -93,7 +92,7 @@ static_assert(ATTN_O_IN == 4096 && ATTN_O_OUT == 2048, "S6 o_proj [2048,4096]");
 
 // One full-attention layer's KV cache and the step's scratch, all device memory on the device current at
 // kv_cache_init (the layer's device).
-//   pool: the KV cache as attn_chunk_kernel reads it, fp16 cells written by u02c65ed515 kv_append_qsa (qsa_kv_append_kernel).
+//   pool: the KV cache as attn_chunk_kernel reads it, fp16 cells written by u02c65ed515 kv_append (kv_append_kernel).
 //         k rows [0, pool_rows/2), v rows [pool_rows/2, pool_rows); cell c of kv head h is row
 //         (c/page_size * 2 + h) * page_size + c%page_size of each half. Only cells 0..pos are attended.
 struct KvCache {

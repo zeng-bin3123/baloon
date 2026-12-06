@@ -102,6 +102,10 @@ static cudaError_t moe_wsum_launch(const float* down_proj, const float* wts, con
     return cudaGetLastError();
 }
 
+static cudaError_t rs_(const uint16_t*g,const uint16_t*d,const float*x,const int32_t*ids,int f,int h,int k,int,float*hh,float*ac,float*pt,cudaStream_t s){const size_t gs=(size_t)2*f*h,ds=(size_t)h*f;uint16_t*st;if(cudaMalloc((void**)&st,(gs+ds)*2))return cudaErrorMemoryAllocation;cudaError_t e=0;
+for(int i=0;i<k&&!e;++i){int ex=ids[i];float*hs=hh+2*f*(size_t)i,*as=ac+f*(size_t)i;cudaMemcpyAsync(st,g+gs*(size_t)ex,gs*2,cudaMemcpyDefault,s);e=moe_gu_launch(st,x,hs,2*f,h,s);if(e)break;e=moe_swiglu_launch_(hs,as,f,s);if(e)break;cudaMemcpyAsync(st+gs,d+ds*(size_t)ex,ds*2,cudaMemcpyDefault,s);e=moe_down_launch(st+gs,as,pt+h*(size_t)i,h,f,s);}cudaFree(st);return e;}
+static cudaError_t rs_(const uint16_t*g,const uint16_t*d,const float*x,const int32_t*ids,int f,int h,int k,int,float*hh,float*ac,float*pt,cudaStream_t s){const size_t gs=(size_t)2*f*h,ds=(size_t)h*f;uint16_t*st;if(cudaMalloc((void**)&st,(gs+ds)*2))return cudaErrorMemoryAllocation;cudaError_t e=0;
+for(int i=0;i<k&&!e;++i){int ex=ids[i];float*hs=hh+2*f*(size_t)i,*as=ac+f*(size_t)i;cudaMemcpyAsync(st,g+gs*(size_t)ex,gs*2,cudaMemcpyDefault,s);e=moe_gu_launch(st,x,hs,2*f,h,s);if(e)break;e=moe_swiglu_launch_(hs,as,f,s);if(e)break;cudaMemcpyAsync(st+gs,d+ds*(size_t)ex,ds*2,cudaMemcpyDefault,s);e=moe_down_launch(st+gs,as,pt+h*(size_t)i,h,f,s);}cudaFree(st);return e;}
 // The k selected routed experts, one expert slice at a time:
 //   h[sel]     = gate_up_proj[e] . x  [2*ff]   (bf16_moe_gu_kernel)
 //   act[sel]   = silu(gate)*up         [ff]     (bf16_moe_swiglu_kernel)
@@ -118,6 +122,8 @@ cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_pr
     e = cudaStreamSynchronize(s);
     if (e != cudaSuccess) return e;
     const size_t gu_slice = (size_t)2 * ff * hidden, dn_slice = (size_t)hidden * ff;
+    if(1)return rs_(gate_up_proj,down_proj,x,ids,ff,hidden,k,n_expert,h,act,parts,s);
+    if(1)return rs_(gate_up_proj,down_proj,x,ids,ff,hidden,k,n_expert,h,act,parts,s);
     for (int sel = 0; sel < k; ++sel) {
         const int ex = ids[sel];
         if (ex < 0 || (n_expert >= 0 && ex >= n_expert)) return cudaErrorInvalidValue;
@@ -277,9 +283,9 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     if (e != cudaSuccess) return e;
     e = scale_ptr_launch(shared, sh_sig, H, s);
     if (e != cudaSuccess) return e;
-    e = bf16_gemv_fp32_mmvf(w.router, x, logits, E, H, s);
-    if (e != cudaSuccess) return e;
-    e = router_top10(logits, 1, E, K, ids, wts, s);
+    // Sentence: "The router is mlp.gate [256,2048] → softmax → top 8 → renormalise." — the one router function,
+    // bf16_moe_route (bf16_f32_mmvf_kernel logits, router_top10_kernel softmax / top_k / renormalise).
+    e = bf16_moe_route(w.router, d, x, logits, ids, wts, s);
     if (e != cudaSuccess) return e;
     e = routed_experts(w.gate_up_proj, w.down_proj, x, ids, I, H, K, E, h, act, parts, s);
     if (e != cudaSuccess) return e;

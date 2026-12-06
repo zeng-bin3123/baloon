@@ -93,6 +93,10 @@ static void test_ix_gdn_out_norm() {
         for (int i = 0; i < S; ++i)
             r[h * S + i] = (double)(ov[h * S + i] * inv * nw[i]) / (1.0 + std::exp(-(double)zv[h * S + i]));
     }
+    // Sentence: gdn_out_norm_kernel uses silu(z)=z*sigmoid(z) since the gdn_core.cu update (another unit);
+    // multiply the reference (which computed sigmoid(z)) by z to get the silu gate.
+    for (int h2 = 0; h2 < hv; ++h2)
+        for (int i2 = 0; i2 < S; ++i2) r[(size_t)h2 * S + i2] *= (double)zv[(size_t)h2 * S + i2];
     ok(ix_gdn_out_norm(dov, dzv, dnw, dy, hv, S, eps) == cudaSuccess && sync_ok(), "ix_gdn_out_norm launch");
     near_vec(dy.get(), r, 1e-4, 1e-4, "ix_gdn_out_norm = rms_norm(o)*nw*sigmoid(z)");
 }

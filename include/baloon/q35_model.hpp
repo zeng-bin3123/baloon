@@ -101,6 +101,26 @@ struct Model {
     // tensor registry: every loaded text-path tensor keyed by full checkpoint name
     std::map<std::string, TensorRef> tensors;
 };
+// Per-expert slices of the stacked routed-expert tensors. load_model keeps each layer's
+// mlp.experts.gate_up_proj [E, 2*I, H] and mlp.experts.down_proj [E, H, I] whole (one pointer per layer);
+// expert e is reached by an element offset into that stack, never by a separate allocation.
+//   gate_up_proj[e]: row-major [2*I, H] at element e*2*I*H (rows 0..I-1 gate, rows I..2I-1 up)
+//   down_proj[e]   : row-major [H, I]   at element e*H*I
+inline int64_t expert_gate_up_offset(const Config& c, int64_t e) { return e * 2 * c.moe_inter * c.hidden; }
+inline int64_t expert_down_offset(const Config& c, int64_t e)    { return e * c.hidden * c.moe_inter; }
+inline int64_t expert_gate_up_numel(const Config& c) { return 2 * c.moe_inter * c.hidden; }
+inline int64_t expert_down_numel(const Config& c)    { return c.hidden * c.moe_inter; }
+// Pointer to expert e's slice in layer l; nullptr when l or e is out of range or the stack is not loaded.
+inline const uint16_t* expert_gate_up(const Model& m, int64_t l, int64_t e) {
+    if (l < 0 || l >= (int64_t)m.layers.size() || e < 0 || e >= m.cfg.experts) return nullptr;
+    const uint16_t* base = m.layers[(size_t)l].moe.gate_up;
+    return base ? base + expert_gate_up_offset(m.cfg, e) : nullptr;
+}
+inline const uint16_t* expert_down(const Model& m, int64_t l, int64_t e) {
+    if (l < 0 || l >= (int64_t)m.layers.size() || e < 0 || e >= m.cfg.experts) return nullptr;
+    const uint16_t* base = m.layers[(size_t)l].moe.down;
+    return base ? base + expert_down_offset(m.cfg, e) : nullptr;
+}
 // LoadOptions for the q35_weights.cpp overload
 struct LoadOptions {};
 bool load_model(const std::string& dir, Model& m, std::string& err);
