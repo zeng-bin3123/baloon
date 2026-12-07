@@ -333,6 +333,19 @@
       "best_units": 7,
       "best_tokens": 0,
       "closed_at": "2026-11-22T06:37:42.840675582Z"
+    },
+    "src/driver/generate_cli.cpp [port]": {
+      "key": "src/driver/generate_cli.cpp [port]",
+      "first_at": "2026-12-07T15:24:59.841474563Z",
+      "last_at": "2026-12-07T15:24:59.841474563Z",
+      "verifications": 0,
+      "last_gate": "integration_reference_impl_missing",
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 5,
+      "best_tokens": 0,
+      "best_groups": 27,
+      "closed_at": "0001-01-01T00:00:00Z"
     }
   }
 }
