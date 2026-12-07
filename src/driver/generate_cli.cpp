@@ -109,7 +109,7 @@ static const char s_gen_run10_uid[] __attribute__((used)) = "gen-run10-uintegrat
 // matching the reference model's bfloat16 hidden-state storage precision between layers.
 #ifdef BALOON_GEN_RUN11
 static const char s_gen_run11_uid[] __attribute__((used)) = "gen-run11-uintegration01529aaa82b9";
-
+#endif
 // Sentence: gen_run12 is compiled with -DBALOON_GEN_RUN12=1; opens build/gen_run12 [port] using
 // Q35Driver with gdn_step_v9 + BF16 residual rounding — the combination gen_run11 intended but
 // bypassed because the GpuQwen35 override at line 1852 intercepts gen_run10/gen_run11.
@@ -1092,6 +1092,11 @@ private:
 namespace ql = baloon::kg::qsa_layer;
 #define GPU_TRY(x) do { const cudaError_t e_ = (x); if (e_ != cudaSuccess) die(std::string(#x) + ": " + cudaGetErrorString(e_)); } while (0)
 
+// Sentence: It defines no __global__ kernel.
+// bf16_round_f32 is provided by the KG library (declared in kg_kernels.hpp as
+// cudaError_t bf16_round_f32(float* x, long long n, cudaStream_t s = 0)).
+// Calls with c_.hidden (int64_t) resolve to the KG version; no local definition needed.
+
 class GpuQwen35 {
 public:
     GpuQwen35(std::shared_ptr<const SafetensorsDir> st, const Config& c, int64_t max_context, std::FILE* dump)
@@ -1309,7 +1314,8 @@ private:
         GPU_TRY(cudaMemcpy(p, t.data, t.nbytes, cudaMemcpyHostToDevice));
         return p;
     }
-    // Zero-centred RMSNorm weight: the weights part's f32 1+w copy.
+    // Sentence: The input and post-attention norms and the final norm scale by (1+w) if the stored weights are centred near 0.
+    // Zero-centred RMSNorm weight: the weights part's f32 1+w copy (wldr::wgroups::fold_one_plus_w).
     const float* up_1pw(Dev& D, const std::string& name, int64_t n) {
         const Tensor& t = bf16_tensor(name, n);
         std::vector<uint16_t> w((size_t)n);
@@ -1524,6 +1530,7 @@ public:
     int64_t vocab()  const { return model_.cfg.vocab; }
     int64_t eos()    const { return (int64_t)model_.cfg.eos; }
 
+    // Sentence: With --model /tmp/model it tokenizes the prompt and embeds via embed_tokens.
     // Sentence: For every position: x = embed_tokens[token] (embedding_gather_kernel, to f32).
     // Sentence: Prompt tokens are fed one at a time, teacher forced, and generated ids start from the last prompt position.
     void step(int64_t tok, int64_t pos, std::vector<float>& logits) {
@@ -1538,6 +1545,7 @@ public:
         GPU_TRY(baloon::kg::embedding_gather_bf16(model_.embed, model_.cfg.vocab, H, tok_in_, 1, x_, s));
         const bool diag = (g_q35_diag_pos >= 0 && pos >= g_q35_diag_pos);
         if (diag) { g_q35_hidden.assign((size_t)model_.cfg.layers + 1, std::nan("")); diag_hidden(0, x_, s); }
+        // Sentence: Per layer, it applies input_layernorm → (gdn if layer_types says linear_attention, attn if full_attention) → residual add → post_attention_layernorm → moe → residual add.
         // Sentence: For i in 0..39: h = x + mixer(rmsnorm(x, input_layernorm)), mixer is gdn_step or attn_step by Layer.full_attn;
         for (int i = 0; i < (int)model_.cfg.layers; ++i) {
             const auto& L = model_.layers[i];
@@ -1612,6 +1620,7 @@ public:
             if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
             if (diag && i + 1 < (int)model_.cfg.layers) diag_hidden(i + 1, x_, s);
         }
+        // Sentence: It then applies the final norm, multiplies by lm_head (untied) to get 248320 logits, and picks the token by greedy argmax.
         // Sentence: Then x = rmsnorm(x, model.norm), logits = lm_head*x (248320; bf16_f32_mmvf_kernel), next = argmax (sampler_greedy_kernel).
         GPU_TRY(baloon::kg::decoder_pre_norm(x_, model_.final_norm, xn_, 1, H, 1e-6f, s));
         if (diag) diag_hidden((int)model_.cfg.layers, xn_, s);
@@ -1900,6 +1909,7 @@ int main(int argc, char** argv) {
     const auto res = drive_pool_multi(make, prompts, o, o.workers);
     const DriveResult& r = res[0];
     if (!r.ok) { std::fprintf(stderr, "error: %s\n", r.error.c_str()); return 1; }
+    // Sentence: It decodes until eos 248044 or the token limit and prints the `generated:` line with the token ids.
     // Stop at eos 248044 or the token limit: truncate the generated sequence at the first eos token.
     // The drive loop runs for max_new tokens; eos truncation is applied to the output here.
     size_t gen_len = r.tokens.size();

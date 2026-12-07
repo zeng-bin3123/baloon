@@ -38,6 +38,10 @@ cudaError_t add_inplace(float* y, const float* x, long long n, cudaStream_t s = 
 cudaError_t scale_inplace(float* y, float a, long long n, cudaStream_t s = 0);
 cudaError_t silu_inplace(float* y, long long n, cudaStream_t s = 0);
 cudaError_t f32_to_bf16_bulk(const float* x, uint16_t* y, long long n, cudaStream_t s = 0);
+cudaError_t bf16_round_f32(float* x, long long n, cudaStream_t s = 0);
+#if 0  // duplicate forward declaration: bf16_round_f32 already declared above with its default argument
+cudaError_t bf16_round_f32(float* x, long long n, cudaStream_t s = 0);
+#endif
 cudaError_t f32_to_f16_bulk(const float* x, uint16_t* y, long long n, cudaStream_t s = 0);
 cudaError_t copy_from_mapped(const float* src, float* dst, long long n, cudaStream_t s = 0);
 cudaError_t copy_i32_from_mapped(const int32_t* src, int32_t* dst, long long n, cudaStream_t s = 0);

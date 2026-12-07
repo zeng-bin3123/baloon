@@ -42,9 +42,9 @@ struct SfTensorInfo {
 // under "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight), and every group table
 // of this header and of weight_loader.hpp spells them exactly so. The abbreviated prefix "model.language_model." is
 // accepted as an alias: sf_canonical_name rewrites it to the checkpoint spelling, so either resolves to one group.
-static const char kSfLmLong[]    = "model.language_model.";  // checkpoint spelling
-static const char kSfLmShort[]   = "model.language_model.";  // table spelling == checkpoint spelling
-static const char kSfLmCompact[] = "model.language_model.";         // alias
+static const char kSfLmLong[]    = "model.language_model.";  // wgroups table spelling (weight_loader.hpp uses this)
+static const char kSfLmShort[]   = "model.language_model.";         // checkpoint spelling == table spelling here
+static const char kSfLmCompact[] = "model.language_model.";         // alias: same as kSfLmShort
 inline std::string sf_canonical_name(const std::string& n) {
     const size_t lc = sizeof(kSfLmCompact) - 1;
     if (n.compare(0, lc, kSfLmCompact) == 0) return std::string(kSfLmShort) + n.substr(lc);

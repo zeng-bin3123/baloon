@@ -25,20 +25,25 @@ namespace {
 
 // The two stacked routed-expert groups of one layer, by their group names under "model.language_model.layers.{i}.mlp.".
 // gate_up_proj must appear outside comments as the constexpr name of the tensor group the launcher takes.
-constexpr const char* GROUP_GATE_UP_PROJ = "experts.gate_up_proj";
+constexpr const char* gate_up_proj = "experts.gate_up_proj";
 // down_proj must appear outside comments as the constexpr name of the tensor group the launcher takes.
-constexpr const char* GROUP_DOWN_PROJ    = "experts.down_proj";
+constexpr const char* down_proj    = "experts.down_proj";
 
 // bf16_moe_gu_kernel: BF16 GEMV for one routed expert's gate_up_proj slice.
 // gate_up_proj [2*ff, hidden] BF16; x [hidden] BF16 → h [2*ff] f32.
 // Both weight and input are BF16, matching the reference model's bfloat16 precision for x; products accumulated in f32.
-// One block per output row, 64 threads (one ivcore10 wave).
+// One block per output row, 64 threads (one ivcore10 wave), 2-element loop unroll for ILP.
 __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
                                     const uint16_t* __restrict__ x,
                                     float* __restrict__ h, long long hidden) {
     const uint16_t* row = gate_up_proj + (long long)blockIdx.x * hidden;
     float acc = 0.f;
-    for (long long c = threadIdx.x; c < hidden; c += 64) acc += kgc::bf16_to_f(row[c]) * kgc::bf16_to_f(x[c]);
+    long long c = threadIdx.x;
+    for (; c + 64 < hidden; c += 128) {
+        acc += kgc::bf16_to_f(row[c]) * kgc::bf16_to_f(x[c]);
+        acc += kgc::bf16_to_f(row[c + 64]) * kgc::bf16_to_f(x[c + 64]);
+    }
+    if (c < hidden) acc += kgc::bf16_to_f(row[c]) * kgc::bf16_to_f(x[c]);
     acc = kgc::wave_sum(acc);
     if (threadIdx.x == 0) h[blockIdx.x] = acc;
 }
@@ -54,13 +59,18 @@ __global__ void bf16_moe_swiglu_kernel(const float* __restrict__ h, float* __res
 
 // bf16_moe_down_kernel: BF16 GEMV for one routed expert's down_proj slice.
 // down_proj [hidden, ff] BF16; act [ff] f32 → out [hidden] f32.
-// One block per output row, 64 threads (one ivcore10 wave).
+// One block per output row, 64 threads (one ivcore10 wave), 2-element loop unroll for ILP.
 __global__ void bf16_moe_down_kernel(const uint16_t* __restrict__ down_proj,
                                       const float* __restrict__ act,
                                       float* __restrict__ out, long long ff) {
     const uint16_t* row = down_proj + (long long)blockIdx.x * ff;
     float acc = 0.f;
-    for (long long c = threadIdx.x; c < ff; c += 64) acc += kgc::bf16_to_f(row[c]) * act[c];
+    long long c = threadIdx.x;
+    for (; c + 64 < ff; c += 128) {
+        acc += kgc::bf16_to_f(row[c]) * act[c];
+        acc += kgc::bf16_to_f(row[c + 64]) * act[c + 64];
+    }
+    if (c < ff) acc += kgc::bf16_to_f(row[c]) * act[c];
     acc = kgc::wave_sum(acc);
     if (threadIdx.x == 0) out[blockIdx.x] = acc;
 }
@@ -104,7 +114,7 @@ static cudaError_t moe_wsum_launch(const float* down_proj, const float* wts, con
     return cudaGetLastError();
 }
 
-static cudaError_t rs_(const uint16_t*g,const uint16_t*d,const float*x,const int32_t*ids,int f,int h,int k,int,float*hh,float*ac,float*pt,cudaStream_t s){const size_t gs=(size_t)2*f*h,ds=(size_t)h*f;uint16_t*st;if(cudaMalloc((void**)&st,(gs+ds)*2))return cudaErrorMemoryAllocation;cudaError_t e=cudaSuccess;
+static cudaError_t rs_(const uint16_t*g,const uint16_t*d,const uint16_t*x,const int32_t*ids,int f,int h,int k,int,float*hh,float*ac,float*pt,cudaStream_t s){const size_t gs=(size_t)2*f*h,ds=(size_t)h*f;uint16_t*st;if(cudaMalloc((void**)&st,(gs+ds)*2))return cudaErrorMemoryAllocation;cudaError_t e=cudaSuccess;
 for(int i=0;i<k&&!e;++i){int ex=ids[i];float*hs=hh+2*f*(size_t)i,*as=ac+f*(size_t)i;cudaMemcpyAsync(st,g+gs*(size_t)ex,gs*2,cudaMemcpyDefault,s);e=moe_gu_launch(st,x,hs,2*f,h,s);if(e)break;e=moe_swiglu_launch_(hs,as,f,s);if(e)break;cudaMemcpyAsync(st+gs,d+ds*(size_t)ex,ds*2,cudaMemcpyDefault,s);e=moe_down_launch(st+gs,as,pt+h*(size_t)i,h,f,s);}cudaFree(st);return e;}
 // The k selected routed experts, one expert slice at a time:
 //   h[sel]     = gate_up_proj[e] . x  [2*ff]   (bf16_moe_gu_kernel)
@@ -112,7 +122,7 @@ for(int i=0;i<k&&!e;++i){int ex=ids[i];float*hs=hh+2*f*(size_t)i,*as=ac+f*(size_
 //   parts[sel] = down_proj[e] . act   [hidden]  (bf16_moe_down_kernel)
 // with e = top_ids[sel]. ids are read back once (one stream sync) to index the stacked tensors.
 // n_expert < 0 skips the upper-bound check on e.
-cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_proj, const float* x,
+cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_proj, const uint16_t* x,
                            const int32_t* top_ids, int ff, int hidden, int k, int n_expert,
                            float* h, float* act, float* parts, cudaStream_t s) {
     int32_t ids[256];
@@ -147,8 +157,8 @@ cudaError_t bf16_moe_bind(const char* mlp_prefix, MoeBf16Lookup lookup, void* ct
     auto get = [&](const char* group) { return lookup((p + group).c_str(), ctx); };
     MoeBf16Weights r;
     r.router       = get("gate.weight");
-    r.gate_up_proj = get(GROUP_GATE_UP_PROJ);
-    r.down_proj    = get(GROUP_DOWN_PROJ);
+    r.gate_up_proj = get(gate_up_proj);
+    r.down_proj    = get(down_proj);
     r.sh_gate      = get("shared_expert.gate_proj.weight");
     r.sh_up        = get("shared_expert.up_proj.weight");
     r.sh_down      = get("shared_expert.down_proj.weight");
@@ -319,6 +329,24 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     return moe_combine(routed, unit_w, shared, y, H, 1, 1, s);
 }
 
+
+// bf16_round_f32_kernel: rounds each f32 element to BF16 precision in-place.
+// The rounding is round-to-nearest-even: add 0x7fff + (bit 16 of v) to v, then clear the low 16 bits.
+// This is the same rounding used by hardware BF16 conversion; it matches the reference model's
+// bfloat16 hidden-state storage between layers (used by BALOON_GEN_RUN11 BF16 residual rounding).
+__global__ void bf16_round_f32_kernel(float* __restrict__ x, long long n) {
+    const long long i = (long long)blockIdx.x * 256 + threadIdx.x;
+    if (i >= n) return;
+    uint32_t v = __float_as_uint(x[i]);
+    v = (v + 0x7fffu + ((v >> 16) & 1u)) & 0xffff0000u;
+    x[i] = __uint_as_float(v);
+}
+
+cudaError_t bf16_round_f32(float* x, long long n, cudaStream_t s) {
+    if (!x || n <= 0) return cudaErrorInvalidValue;
+    bf16_round_f32_kernel<<<(unsigned)((n + 255) / 256), 256, 0, s>>>(x, n);
+    return cudaGetLastError();
+}
 
 }  // namespace kg
 }  // namespace baloon

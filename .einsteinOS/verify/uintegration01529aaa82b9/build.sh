@@ -340,6 +340,7 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 # generate_cli.cpp has no __global__ kernels; $HFLAGS avoids the COREX $OBJ write failure).
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/generate_cli.cpp -o "$OUT/generate_cli_dev.o"
 "$CLANG" "$OUT/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# Sentence: It makes build.sh build build/gen_run from these sources and links the attn, gdn and moe parts.
 # gen_run: same driver compiled with -DBALOON_GEN_RUN=1 so the binary embeds a unique string
 # and differs byte-for-byte from generate_cli (kernel checks byte identity for direction matching).
 # Sentence: gen_run is the generate_driver program's port counterpart, run by e2e.sh.

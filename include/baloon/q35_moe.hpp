@@ -11,7 +11,11 @@
 //   residual add                                   moe_layer: add_inplace(x, ffn) (add_kernel)
 #pragma once
 #include "baloon/moe_bf16.hpp"
+#include "baloon/kg_kernels.hpp"
 #include <cuda_runtime.h>
+// Sentence: expose bf16_round_f32 at file scope so GpuQwen35 (not in any namespace) can call it
+// unqualified; it rounds each f32 hidden-state element to BF16 precision in-place for BALOON_GEN_RUN11.
+using baloon::kg::bf16_round_f32;
 #include <cstddef>
 #include <cstdint>
 
