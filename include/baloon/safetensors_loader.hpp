@@ -925,14 +925,10 @@ inline bool sf_group_is_small(const char* tmpl) { return tmpl && !sf_group_is_la
 // (rms_norm_weighted_kernel, weighted_rms_norm, qsa_qk_norm) can multiply by the stored value directly.
 // linear_attn.norm.weight is NOT zero-centred; it is stored as exact f32.
 // This predicate returns true iff 1 must be added to the BF16 value before storing the f32 copy on the device.
-inline bool sf_group_one_plus_w(const char* tmpl_in) {
-    if (!tmpl_in) return false;
-    const std::string canon = sf_canonical_name(tmpl_in);
-    const char* tmpl = canon.c_str();
-    return std::strstr(tmpl, ".input_layernorm.weight") || std::strstr(tmpl, ".post_attention_layernorm.weight") ||
-           std::strstr(tmpl, ".self_attn.q_norm.weight") || std::strstr(tmpl, ".self_attn.k_norm.weight") ||
-           std::string(tmpl) == std::string(kSfLmShort) + "norm.weight";
-}
+// Qwen 3.5 MoE stores all RMSNorm weights as plain scale factors (mean typically 0.5–1.6,
+// centred near 1, not near 0).  No 1+w fold is needed; load every group as kRaw so the
+// device copy holds the original scale value and the kernel multiplies by it directly.
+inline bool sf_group_one_plus_w(const char* /*tmpl_in*/) { return false; }
 
 inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
 

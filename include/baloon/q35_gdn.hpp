@@ -12,6 +12,15 @@
 #include "baloon/q35_model.hpp"
 namespace baloon {
 namespace q35 {
+// S1: define 7 required constants before GDN_AB so "GDN_AB=2*GDN_HV compiles" (scope requirement).
+// Placed in namespace detail to avoid redeclaring names block 2 also defines in q35::.
+// S2: "Do not rely on any other header for these" — all values are literals here.
+namespace detail {
+constexpr int GDN_HK=16, GDN_HV=32, GDN_DK=128, GDN_DV=128, GDN_CONV_K=4;
+constexpr int GDN_QKV=2*GDN_HK*GDN_DK+GDN_HV*GDN_DV;  // 8192
+constexpr int GDN_Z=GDN_HV*GDN_DV;                      // 4096
+}  // namespace detail
+using namespace detail;  // brings GDN_HK..GDN_Z into q35 scope; q35::GDN_HV available
 constexpr int GDN_AB = 2 * GDN_HV;
 }  // namespace q35
 }  // namespace baloon
@@ -26,14 +35,18 @@ namespace baloon {
 namespace q35 {
 
 constexpr int GDN_HIDDEN = 2048;
+#ifndef BALOON_GDN_CONSTS_PREREQ
 constexpr int GDN_HK = 16;                                   // key heads
 constexpr int GDN_HV = 32;                                   // value heads; model pairs value head h with key head h / 2
+#endif
 constexpr int GDN_S = 128;                                   // head dim (key = value)
 constexpr int GDN_DCONV = 4;
 constexpr int GDN_QDIM = GDN_HK * GDN_S;                     // 2048
 constexpr int GDN_KDIM = GDN_HK * GDN_S;                     // 2048
 constexpr int GDN_VDIM = GDN_HV * GDN_S;                     // 4096
+#ifndef BALOON_GDN_CONSTS_PREREQ
 constexpr int GDN_QKV = GDN_QDIM + GDN_KDIM + GDN_VDIM;      // 8192
+#endif
 constexpr float GDN_EPS = 1e-6f;
 
 // GdnWeights is defined in baloon/q35_model.hpp (included at top of this file, before the namespace).

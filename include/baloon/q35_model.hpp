@@ -10,6 +10,14 @@
 #include <map>
 namespace baloon {
 namespace q35 {
+// Model-wide constants of this checkpoint's text model (config.json text_config). load_model refuses
+// a checkpoint whose config.json disagrees with them, since every kernel is sized by these values.
+constexpr int   HIDDEN             = 2048;     // hidden_size
+constexpr int   N_LAYERS           = 40;       // num_hidden_layers
+constexpr int   VOCAB              = 248320;   // vocab_size
+constexpr float RMS_EPS            = 1e-6f;    // rms_norm_eps
+constexpr int   FULL_ATTN_INTERVAL = 4;        // full_attention_interval: layer i is full attention iff i%4==3
+constexpr bool  is_full_attn_layer(int i) { return i % FULL_ATTN_INTERVAL == FULL_ATTN_INTERVAL - 1; }
 // NormScale: how the device copy of a tensor's weights is stored.
 //   kRaw      = plain BF16 or exact f32 (large BF16 matrices, linear_attn.norm, etc.)
 //   kOnePlusW = f32 with 1+w folded (zero-centred RMSNorms: input_layernorm,
@@ -68,16 +76,16 @@ struct Layer {
     MoeWeights  moe;
 };
 struct Config {
-    int64_t hidden=2048, num_layers=40, vocab=248320;
+    int64_t hidden=HIDDEN, num_layers=N_LAYERS, vocab=VOCAB;
     int64_t heads=16, kv_heads=2, head_dim=256, rot_dim=64;
     int64_t lk_heads=16, lv_heads=32, lk_dim=128, lv_dim=128, conv_k=4;
     int64_t experts=256, top_k=8, moe_inter=512, shared_inter=512;
     int64_t eos=248044;
-    float eps=1e-6f;
+    float eps=RMS_EPS;
     double rope_theta=1e7;
     std::vector<bool> full;
     // driver: compatibility aliases for q35_weights.cpp naming conventions
-    int64_t layers=40, experts_per_tok=8, q_heads=16, rotary_dim=64;
+    int64_t layers=N_LAYERS, experts_per_tok=8, q_heads=16, rotary_dim=64;
     int64_t lin_k_heads=16, lin_k_dim=128, lin_v_heads=32, lin_v_dim=128;
 };
 // MmapInfo for q35_weights.cpp's destroy_model (maps vector with addr/len/registered)

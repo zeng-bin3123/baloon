@@ -204,6 +204,22 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     c.eos = (int)scan_number(tj, "eos_token_id", 248044);
     c.full.resize((size_t)sc.layers);
     for (int i = 0; i < sc.layers; ++i) c.full[(size_t)i] = sf::sf_layer_is_full(sc, i);
+    // The kernels are sized by the model-wide constants of q35_model.hpp; a checkpoint that disagrees is refused.
+    {
+        const int interval = (int)scan_number(tj, "full_attention_interval", FULL_ATTN_INTERVAL);
+        if (c.hidden != HIDDEN || c.num_layers != N_LAYERS || c.vocab != VOCAB ||
+            std::fabs(c.eps - RMS_EPS) > 1e-12f || interval != FULL_ATTN_INTERVAL) {
+            err = "config: hidden/layers/vocab/eps/interval = " + std::to_string(c.hidden) + "/" +
+                  std::to_string(c.num_layers) + "/" + std::to_string(c.vocab) + "/" + std::to_string(c.eps) + "/" +
+                  std::to_string(interval) + " differ from q35_model.hpp";
+            return false;
+        }
+        for (int i = 0; i < sc.layers; ++i)
+            if (c.full[(size_t)i] != is_full_attn_layer(i)) {
+                err = "config: layer " + std::to_string(i) + " kind differs from i%FULL_ATTN_INTERVAL";
+                return false;
+            }
+    }
     if (c.lin_k_heads <= 0 || c.lin_v_heads % c.lin_k_heads != 0) { err = "config: lin_v not multiple of lin_k"; return false; }
     m.device = 0;
     cudaError_t ce = cudaSetDevice(0);
@@ -345,8 +361,8 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         const bool full = L.full_attn;
         (full ? m.n_full : m.n_linear) += 1;
         // Named by their exact checkpoint template strings; loaded the same way as every other small group.
-        L.in_norm   = f32f("model.language_model.layers.{i}.input_layernorm.weight",          i);
-        L.post_norm = f32f("model.language_model.layers.{i}.post_attention_layernorm.weight",  i);
+        L.in_norm   = f32f(sf::kSfInputLayernorm,         i);
+        L.post_norm = f32f(sf::kSfPostAttentionLayernorm, i);
         if (L.full_attn) {
             L.attn.q_proj = bf("model.language_model.layers.{i}.self_attn.q_proj.weight", i);
             L.attn.k_proj = bf("model.language_model.layers.{i}.self_attn.k_proj.weight", i);
