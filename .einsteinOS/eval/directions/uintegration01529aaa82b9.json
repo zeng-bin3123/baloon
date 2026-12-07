@@ -337,14 +337,19 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-07T15:24:59.841474563Z",
-      "last_at": "2026-12-07T18:26:06.778506376Z",
-      "verifications": 0,
-      "last_gate": "integration_reference_impl_missing",
+      "last_at": "2026-12-07T19:10:06.88847706Z",
+      "verifications": 1,
+      "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
       "best_groups": 27,
+      "best_rank": 12515,
+      "best_port_rank": 3,
+      "best_port_gap": 1.9144999999999985,
+      "best_hidden": 1,
+      "hidden_seen": true,
       "closed_at": "0001-01-01T00:00:00Z"
     }
   }
