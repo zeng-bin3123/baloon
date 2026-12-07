@@ -1,10 +1,11 @@
 // ew_ops_bf16w_detail.cuh — included from ew_ops.cu inside namespace baloon::kg, after rms_norm_weighted.
 // Defines no kernel. Every decoder RMSNorm launches pcd027bc02f's rms_norm_weighted_kernel
-// (const float*, const float*, float*, int, float) through rms_norm_weighted, with f32 weights that already hold
-// 1 + w (folded once by the weights loader for the zero-centred norms), eps 1e-6, into a separate output buffer.
+// (const float*, const float*, float*, int, float) through rms_norm_weighted, with f32 weights that are the
+// direct scale factors loaded kRaw (Qwen3.5-MoE stores them as direct scales, not zero-centred offsets),
+// eps 1e-6, into a separate output buffer.  rms_norm_weighted_kernel computes y = x * rms_inv * w directly.
 
 // ---- decoder RMSNorm over hidden 2048, eps 1e-6 ----------------------------------------------------------------------------
-// input_layernorm, post_attention_layernorm and model.language_model.norm: norm_w is the f32 1+w vector; xn must not alias x.
+// input_layernorm, post_attention_layernorm and model.language_model.norm: norm_w is the f32 direct scale; xn must not alias x.
 constexpr int kNormEmbedHidden = 2048;
 constexpr float kNormEmbedEps = 1e-6f;
 cudaError_t decoder_rms_norm(const float* x, const float* norm_w, float* xn, int rows, cudaStream_t s) {

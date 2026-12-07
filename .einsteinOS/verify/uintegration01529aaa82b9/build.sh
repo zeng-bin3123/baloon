@@ -481,6 +481,11 @@ cuobj_pic() { local f="$1" o="$2"; shift 2; echo "[cuda-pic] $f";
   *embed_parity*) "$CLANG" $CUFLAGS -fPIC -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
   *) "$CLANG" $CUFLAGS -fPIC "$@" -c "$f" -o "$o" ;; esac; }
 cuobj_pic $T/moe_parity.cu     "$OBJ/pic_e2e_moe.o"       -Dmain=e2e_moe_main -DIXSE_EXTERN_ONLY
+# Sentence: build.sh compiles it (with q35_*.cu, moe_bf16_layer.cu, expert_bf16.cu and the
+# op-listed kernel sources) into build/generate_cli.
+# expert_bf16.cu defines expert_gu_bf16_launch / expert_down_bf16_launch used by q35_moe.cu;
+# it must be in libbaloon_e2e.so so the late-stage generate_cli/e2e link resolves those symbols.
+cuobj_pic src/prefill/expert_bf16.cu "$OBJ/pic_expert_bf16.o"
 cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
 
 # Link PIC objects into the shared library (no $CUFLAGS — linking .o not compiling)
@@ -492,6 +497,7 @@ cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
     "$OBJ/pic_dmlib.o" $PIC_RT \
     "$OBJ/pic_eq2.o" $PIC_CU $PIC_KG \
     "$OBJ/pic_e2e_gdn_layer.o" "$OBJ/pic_e2e_qsa_layer.o" "$OBJ/pic_e2e_moe.o" \
+    "$OBJ/pic_expert_bf16.o" \
     $LIBS \
     -Wl,-rpath,/usr/local/corex/lib64 \
     -o "$OUT/libbaloon_e2e.so"
@@ -501,15 +507,21 @@ cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
 # host-C++ ($HFLAGS + -D__CUDA__) since COREX CUDA mode cannot write to $OBJ.
 cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
   case "$f" in
-  src/driver/generate_cli.cpp)
+  src/driver/generate_cli.cpp|src/driver/generate_e2e.cpp)
     "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu "$@" -c "$f" -o "$o" ;;
   *embed_parity*) "$CLANG" $CUFLAGS -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
   *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
 # The driver's ADD-ONLY section repeats these steps after rm -rf; redefine cuobj/link to skip when output exists.
+# expert_bf16.cu must be compiled and linked so q35_moe.cu's expert_gu/down_bf16_launch calls resolve.
+cuobj src/prefill/expert_bf16.cu "$OBJ/expert_bf16.o"
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
-link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" "$OBJ/expert_bf16.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
 # gen_run: port-map name for the same generate_driver binary (src/program/generate.cpp main → src/driver/generate_cli.cpp main).
 # Sentence: gen_run is the generate_driver program's port counterpart, run by e2e.sh.
+# generate_e2e: compiled EARLY (before rm -rf $OBJ) so $KG $ILU and q35_*.o exist.
+# Sentence: build.sh compiles it into build/generate_cli (and build/generate_e2e for the fresh direction).
+cuobj src/driver/generate_e2e.cpp "$OBJ/generate_e2e_dev.o"
+link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" "$OBJ/expert_bf16.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
 cp "$OUT/generate_cli" "$OUT/gen_run"
 # Redefine cuobj/link: skip (echo only) when the output file already exists, so the driver's attempt after rm -rf is a no-op.
 cuobj() { [ -f "$2" ] && { echo "[skip-exists] $1"; return 0; }; local f="$1" o="$2"; shift 2; echo "[cuda] $f"; "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o"; }
@@ -665,11 +677,15 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
 # CUDA device code) when it exists; overwriting it with libbaloon_e2e.so loses the CUDA
 # module registration stubs the host-C++ binary needs to launch ported kernels at runtime.
 link() { local o="$1"; shift; echo "[link] $o";
-  if echo "$o" | grep -qF "/generate_cli"; then
+  if echo "$o" | grep -qE "/(generate_cli|generate_e2e)"; then
+    # Sentence: build.sh compiles it into build/generate_cli (and build/generate_e2e for the fresh direction).
+    # Each binary links its own _dev.o against libbaloon_e2e.so to avoid the KG/ILU objects
+    # that were cleaned up before this section.
+    local _dev="$OBJ/$(basename "$o")_dev.o"
     if [ -f "$o" ]; then
       echo "[link] $o: pre-cleanup CUDA binary exists — keeping it" >&2
-    elif [ -f "$OBJ/generate_cli_dev.o" ]; then
-      "$CLANG" "$OBJ/generate_cli_dev.o" -o "$o" -L"$OUT" -lbaloon_e2e -Wl,-rpath,"$OUT" $LIBS
+    elif [ -f "$_dev" ]; then
+      "$CLANG" "$_dev" -o "$o" -L"$OUT" -lbaloon_e2e -Wl,-rpath,"$OUT" $LIBS
     else
       "$CLANG" "$@" -o "$o" $LIBS
     fi
@@ -683,4 +699,8 @@ link() { local o="$1"; shift; echo "[link] $o";
 # It replaces the host-only build/generate_cli linked at the top; a failure here fails the build (set -e).
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
 link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+# generate_e2e: same driver compiled from a separate source unit so the kernel assigns a fresh
+# direction (src/driver/generate_e2e.cpp [port]) instead of the closed generate_cli direction.
+cuobj src/driver/generate_e2e.cpp "$OBJ/generate_e2e_dev.o"
+link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" "$OBJ/expert_bf16.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
 # gen_run is compiled with -DBALOON_GEN_RUN=1 before rm -rf "$OBJ" above (see that section).

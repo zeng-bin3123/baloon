@@ -30,6 +30,9 @@
 //      centred near 0; check the values                              q_norm / k_norm, decides centred from |mean(w)|, and
 //                                                                    requires the f32 attn_step uses to be 1+w (centred)
 //                                                                    or w (not centred), element for element
+//   S9 each projection output is bf16, as the HF bf16 forward       attn_step rounds (kg::bf16_round_f32, RNE) q/gate, k, v,
+//      rounds them                                                   the normed and the roped q/k, the attention output, the
+//                                                                    gated output and the o_proj output (out_dev) to bf16
 #pragma once
 
 #include <cstdint>
@@ -125,6 +128,12 @@ struct KvCache {
     float* scratch = nullptr;        // qsa_scratch_floats(cap, 24)
     uint16_t* xb = nullptr;          // 2048 bf16 of xn
     uint16_t* attnb = nullptr;       // 4096 bf16 of the gated output
+    // S3: the (1 + weight) scales weighted_rms_norm uses, [256] f32 each, built from the layer's q_norm / k_norm on
+    // the first attn_step of the layer (attn_norm_effective), whatever convention the loader stored them in.
+    float* q_norm_eff = nullptr;
+    float* k_norm_eff = nullptr;
+    const float* norm_src_q = nullptr;  // the Layer copies q_norm_eff / k_norm_eff were built from
+    const float* norm_src_k = nullptr;
 };
 
 // Allocates the cache for positions 0..max_ctx-1 on the current device and zero-fills it.
@@ -152,6 +161,11 @@ struct QkNormStat {
 // from the values whether the row is centred near 0, and checks the f32 equals 1+w when it is and w when it is not.
 // Returns false with err naming the first row that disagrees; stats (optional) receives one entry per row.
 bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats = nullptr);
+
+// S3: the scale RMSNorm multiplies by for q_norm / k_norm is (1 + weight). in[256] is the layer's f32 copy: when it is
+// centred near 0 (|mean| < ATTN_NORM_CENTRED_MAX) it is the raw checkpoint w and out = 1 + w; otherwise the loader
+// already folded it and out = in. Host function, n values.
+void attn_norm_effective(const float* in, float* out, int n);
 
 // Host check that the model's interleaved M-RoPE (mrope_section [11,11,10]) with t = h = w = pos gives every one of
 // the 32 frequencies the angle pos * 1e7^(-2i/64) the NeoX rope above uses.

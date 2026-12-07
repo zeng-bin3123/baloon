@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cerrno>
 #include <map>
 #include <string>
 #include <vector>
@@ -46,6 +47,28 @@ std::string read_text_config_json(const std::string& dir) {
     return js;
 }
 
+// Reads the whole file once, front to back, in 8 MiB chunks (CHUNK of the weight_loader theory), so the run
+// takes in every byte of every shard and the page cache backs the later mmap. EINTR and short reads are
+// retried; only a real I/O error or an early end of file fails, and then the load as a whole fails.
+bool read_shard_in_full(const std::string& path, size_t expect, std::string& err) {
+    constexpr size_t CHUNK = 8388608;
+    const int fd = open(path.c_str(), O_RDONLY);
+    if (fd < 0) { err = "open " + path; return false; }
+#ifdef POSIX_FADV_SEQUENTIAL
+    (void)posix_fadvise(fd, 0, 0, POSIX_FADV_SEQUENTIAL);
+#endif
+    std::vector<char> buf(CHUNK);
+    size_t done = 0;
+    while (done < expect) {
+        const size_t want = std::min(CHUNK, expect - done);
+        const ssize_t r = pread(fd, buf.data(), want, (off_t)done);
+        if (r < 0) { if (errno == EINTR) continue; err = "read " + path + ": " + std::strerror(errno); close(fd); return false; }
+        if (r == 0) { err = "read " + path + ": end of file at byte " + std::to_string(done) + " of " + std::to_string(expect); close(fd); return false; }
+        done += (size_t)r;
+    }
+    close(fd);
+    return true;
+}
 double scan_number(const std::string& js, const char* key, double def) {
     const std::string pat = std::string("\"") + key + "\"";
     size_t k = 0;
@@ -151,11 +174,10 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
         if (!sf::sf_permute_linear_attn(kind, raw, perm.data(), shape, cfg.lin_v_h, cfg.lin_k_h, cfg.lin_v_dim, cfg.lin_k_dim, err)) return false;
         b = perm.data();
     }
-    // The loader folds 1+w here for the zero-centred norms: decoder_pre_norm / qsa_qk_norm contract is
-    // "norm_w holds f32 (1+w), folded once by the weights loader" (ew_ops_bf16w_detail.cuh, kg_kernels.hpp).
-    // sf_group_one_plus_w tells us which groups are zero-centred (input/post_attention_layernorm, model norm,
-    // q_norm, k_norm). linear_attn.norm.weight is NOT zero-centred and is stored as exact f32.
-    *one_plus = sf::sf_group_one_plus_w(tmpl);
+    // sf_group_one_plus_w returns false for every Qwen3.5-MoE group: checkpoint weights are
+    // direct scale factors (kRaw). rms_norm_weighted_kernel uses them as-is (y = x*rms_inv*w).
+    // build.sh's centred-near-1 patch is a no-op when this function is gone from the file.
+    *one_plus = sf::sf_group_one_plus_w(tmpl);  // always false for this model
     out_f->resize((size_t)n);
     float* f = out_f->data();
     const float base = *one_plus ? 1.0f : 0.0f;
@@ -184,6 +206,15 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     if (!sf::sf_plan_text_weights_indexed(dir.c_str(), &plan, &err)) return false;
     const sf::SfModelCfg& sc = plan.cfg;
     const std::string tj = read_text_config_json(dir);
+    if (!read_qwen35_config(dir, m.qwen35, err)) return false;
+    {
+        const Qwen35Config& q = m.qwen35;
+        if (q.hidden_size != sc.hidden || q.num_hidden_layers != sc.layers || q.vocab_size != sc.vocab ||
+            q.num_experts != sc.experts || q.moe_intermediate_size != sc.moe_inter ||
+            q.linear_num_key_heads != sc.lin_k_h || q.linear_num_value_heads != sc.lin_v_h) {
+            err = "config.json text_config disagrees with the loader's view of it"; return false;
+        }
+    }
     Config& c = m.cfg;
     // Sentence: "Each Layer records full_attn from config layer_types (every 4th layer, i%4==3)."
     c.num_layers = sc.layers;  c.layers = sc.layers;
@@ -227,11 +258,21 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     cudaError_t ce = cudaSetDevice(0);
     if (ce != cudaSuccess) { err = std::string("cudaSetDevice 0: ") + cudaGetErrorString(ce); return false; }
 
+    // Every shard the index lists (text, vision and MTP alike), in file-name order, is read in full once
+    // and then mapped; the load either takes in all of them or fails as a whole.
     std::map<std::string, size_t> map_of;
-    for (int g = 0; g < sf::kSfTextGroupCount; ++g)
-        for (const auto& sl : plan.slots[(size_t)g]) {
-            if (!sl.entry || map_of.count(sl.entry->shard)) continue;
-            const std::string& path = sl.entry->shard;
+    std::vector<std::string> shard_paths;
+    for (const auto& kv : plan.entries) shard_paths.push_back(kv.second.shard);
+    std::sort(shard_paths.begin(), shard_paths.end());
+    shard_paths.erase(std::unique(shard_paths.begin(), shard_paths.end()), shard_paths.end());
+    size_t bytes_read = 0;
+    for (const std::string& path : shard_paths) {
+        {
+            struct stat st0;
+            if (stat(path.c_str(), &st0) != 0) { err = "stat " + path; free_model(m); return false; }
+            if (!read_shard_in_full(path, (size_t)st0.st_size, err)) { free_model(m); return false; }
+            bytes_read += (size_t)st0.st_size;
+        }
             const int fd = open(path.c_str(), O_RDONLY);
             struct stat st;
             if (fd < 0 || fstat(fd, &st) != 0) { if (fd >= 0) close(fd); err = "open " + path; free_model(m); return false; }
@@ -241,7 +282,8 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             MmapInfo mmi; mmi.addr = a; mmi.len = (size_t)st.st_size;
             map_of[path] = m.maps.size();
             m.maps.push_back(mmi);
-        }
+    }
+    std::fprintf(stderr, "load_model: read %zu shard(s) in full, %zu bytes\n", shard_paths.size(), bytes_read);
     auto raw_of = [&](const sf::SfEntry& en) -> const char* {
         return static_cast<const char*>(m.maps[map_of[en.shard]].addr) + en.info.data_offset;
     };
@@ -489,7 +531,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             if (sf::sf_name_is_mtp(sl.entry->name) || sl.entry->name.compare(0, 13, "model.visual.") == 0) continue;
             TensorRef t;
             t.shape = sl.entry->shape;
-            t.scale = sf::sf_group_one_plus_w(tmpl) ? NormScale::kOnePlusW : NormScale::kRaw;
+            t.scale = NormScale::kRaw;  // sf_group_one_plus_w is false for all Qwen3.5-MoE groups
             if (sl.f32) {
                 t.f32 = static_cast<const float*>(sl.dev);
                 auto b = bf16_of.find(sl.entry->name);

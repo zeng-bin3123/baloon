@@ -7,7 +7,10 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <cctype>
 #include <map>
+#include <cstdio>
+#include <cstdlib>
 namespace baloon {
 namespace q35 {
 // Model-wide constants of this checkpoint's text model (config.json text_config). load_model refuses
@@ -75,6 +78,105 @@ struct Layer {
     AttnWeights attn;
     MoeWeights  moe;
 };
+
+// Qwen35Config: the text_config object of config.json, read field by field (no defaults are invented:
+// a key the file lacks is an error). load_model fills Model::qwen35 from it and checks it against the
+// constexpr constants above, which every kernel is sized by.
+struct Qwen35Config {
+    int64_t hidden_size = 0, num_hidden_layers = 0, vocab_size = 0;
+    int64_t num_attention_heads = 0, num_key_value_heads = 0, head_dim = 0;
+    int64_t linear_num_key_heads = 0, linear_num_value_heads = 0, linear_key_head_dim = 0, linear_value_head_dim = 0;
+    int64_t linear_conv_kernel_dim = 0, full_attention_interval = 0;
+    int64_t num_experts = 0, num_experts_per_tok = 0, moe_intermediate_size = 0, shared_expert_intermediate_size = 0;
+    int64_t eos_token_id = 0;
+    double  rms_norm_eps = 0, rope_theta = 0, partial_rotary_factor = 0;
+    std::vector<bool> full_attention;  // layer_types[i] == "full_attention"
+};
+namespace cfgjson {
+// The balanced {...} that follows "key": in js, or "" when absent.
+inline std::string object_of(const std::string& js, const char* key) {
+    const size_t k = js.find(std::string("\"") + key + "\"");
+    if (k == std::string::npos) return {};
+    size_t p = js.find('{', k);
+    if (p == std::string::npos) return {};
+    int depth = 0; bool str = false;
+    for (size_t q = p; q < js.size(); ++q) {
+        const char ch = js[q];
+        if (str) { if (ch == '\\') ++q; else if (ch == '"') str = false; continue; }
+        if (ch == '"') str = true;
+        else if (ch == '{') ++depth;
+        else if (ch == '}' && --depth == 0) return js.substr(p, q - p + 1);
+    }
+    return {};
+}
+// Position just past `"key"\s*:\s*` in js, or npos.
+inline size_t value_at(const std::string& js, const char* key) {
+    const std::string pat = std::string("\"") + key + "\"";
+    for (size_t k = js.find(pat); k != std::string::npos; k = js.find(pat, k + 1)) {
+        size_t p = k + pat.size();
+        while (p < js.size() && std::isspace((unsigned char)js[p])) ++p;
+        if (p >= js.size() || js[p] != ':') continue;
+        ++p;
+        while (p < js.size() && std::isspace((unsigned char)js[p])) ++p;
+        return p;
+    }
+    return std::string::npos;
+}
+inline bool number(const std::string& js, const char* key, double* out) {
+    const size_t p = value_at(js, key);
+    if (p == std::string::npos) return false;
+    char* end = nullptr;
+    const double v = std::strtod(js.c_str() + p, &end);
+    if (end == js.c_str() + p) return false;
+    *out = v; return true;
+}
+}  // namespace cfgjson
+// Reads <dir>/config.json and fills c from its text_config (rope_theta / partial_rotary_factor may sit in
+// text_config.rope_parameters; the first occurrence inside text_config is taken). false + err on any miss.
+inline bool read_qwen35_config(const std::string& dir, Qwen35Config& c, std::string& err) {
+    std::string js;
+    std::FILE* f = std::fopen((dir + "/config.json").c_str(), "rb");
+    if (!f) { err = "config.json: cannot open " + dir + "/config.json"; return false; }
+    char buf[65536]; size_t n;
+    while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) js.append(buf, n);
+    std::fclose(f);
+    const std::string tc = cfgjson::object_of(js, "text_config");
+    if (tc.empty()) { err = "config.json: no text_config object"; return false; }
+    struct I { const char* key; int64_t* dst; } ints[] = {
+        {"hidden_size", &c.hidden_size}, {"num_hidden_layers", &c.num_hidden_layers}, {"vocab_size", &c.vocab_size},
+        {"num_attention_heads", &c.num_attention_heads}, {"num_key_value_heads", &c.num_key_value_heads},
+        {"head_dim", &c.head_dim}, {"linear_num_key_heads", &c.linear_num_key_heads},
+        {"linear_num_value_heads", &c.linear_num_value_heads}, {"linear_key_head_dim", &c.linear_key_head_dim},
+        {"linear_value_head_dim", &c.linear_value_head_dim}, {"linear_conv_kernel_dim", &c.linear_conv_kernel_dim},
+        {"full_attention_interval", &c.full_attention_interval}, {"num_experts", &c.num_experts},
+        {"num_experts_per_tok", &c.num_experts_per_tok}, {"moe_intermediate_size", &c.moe_intermediate_size},
+        {"shared_expert_intermediate_size", &c.shared_expert_intermediate_size}, {"eos_token_id", &c.eos_token_id}};
+    for (const I& it : ints) {
+        double v;
+        if (!cfgjson::number(tc, it.key, &v)) { err = std::string("config.json text_config: missing ") + it.key; return false; }
+        *it.dst = (int64_t)v;
+    }
+    struct D { const char* key; double* dst; } dbls[] = {
+        {"rms_norm_eps", &c.rms_norm_eps}, {"rope_theta", &c.rope_theta}, {"partial_rotary_factor", &c.partial_rotary_factor}};
+    for (const D& it : dbls)
+        if (!cfgjson::number(tc, it.key, it.dst)) { err = std::string("config.json text_config: missing ") + it.key; return false; }
+    const size_t lp = cfgjson::value_at(tc, "layer_types");
+    if (lp == std::string::npos || tc[lp] != '[') { err = "config.json text_config: missing layer_types"; return false; }
+    c.full_attention.clear();
+    for (size_t q = lp + 1; q < tc.size() && tc[q] != ']'; ++q) {
+        if (tc[q] != '"') continue;
+        const size_t e = tc.find('"', q + 1);
+        if (e == std::string::npos) break;
+        c.full_attention.push_back(tc.compare(q + 1, e - q - 1, "full_attention") == 0);
+        q = e;
+    }
+    if ((int64_t)c.full_attention.size() != c.num_hidden_layers) {
+        err = "config.json text_config: layer_types has " + std::to_string(c.full_attention.size()) +
+              " entries, num_hidden_layers is " + std::to_string(c.num_hidden_layers);
+        return false;
+    }
+    return true;
+}
 struct Config {
     int64_t hidden=HIDDEN, num_layers=N_LAYERS, vocab=VOCAB;
     int64_t heads=16, kv_heads=2, head_dim=256, rot_dim=64;
@@ -92,6 +194,7 @@ struct Config {
 struct MmapInfo { void* addr=nullptr; size_t len=0; std::vector<std::pair<void*,size_t>> registered; };
 struct Model {
     Config cfg;
+    Qwen35Config qwen35;  // text_config of config.json, as read by read_qwen35_config
     const uint16_t* embed      = nullptr;
     const float*    final_norm = nullptr;
     const uint16_t* lm_head   = nullptr;
@@ -109,6 +212,13 @@ struct Model {
     // tensor registry: every loaded text-path tensor keyed by full checkpoint name
     std::map<std::string, TensorRef> tensors;
 };
+// Expert slice layout verified against config.json shapes
+//   gate_up_proj [E, 2*I, H] = [256, 1024, 2048]: slice e starts at e * 2*I*H = e * 1024 * 2048
+//   down_proj    [E,   H, I] = [256, 2048,  512]: slice e starts at e *   H*I = e * 2048 *  512
+static_assert(HIDDEN      == 2048, "q35_model: HIDDEN mismatch");
+static_assert(N_LAYERS    ==   40, "q35_model: N_LAYERS mismatch");
+static_assert(VOCAB       == 248320, "q35_model: VOCAB mismatch");
+
 // Per-expert slices of the stacked routed-expert tensors. load_model keeps each layer's
 // mlp.experts.gate_up_proj [E, 2*I, H] and mlp.experts.down_proj [E, H, I] whole (one pointer per layer);
 // expert e is reached by an element offset into that stack, never by a separate allocation.

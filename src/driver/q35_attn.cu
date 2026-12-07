@@ -36,7 +36,7 @@ void kv_cache_free(KvCache& c) {
         c.pool, c.table, c.ids, c.n_ids, c.rope_table,
         c.qfull, c.q, c.gate, c.k, c.v, c.qn, c.kn,
         c.qpad, c.out_pad, c.attn, c.scratch,
-        c.xb, c.attnb
+        c.xb, c.attnb, c.q_norm_eff, c.k_norm_eff
     };
     for (void* p : ptrs) if (p) cudaFree(p);
     c = KvCache{};
@@ -82,6 +82,8 @@ bool kv_cache_init(KvCache& c, int max_ctx, cudaStream_t s, std::string& err) {
     A(dalloc(c.scratch, (size_t)baloon::attn_kernels::qsa_scratch_floats(c.cap, padHeads)));
     A(dalloc(c.xb,      ql::kHidden));
     A(dalloc(c.attnb,   ql::kQDim));
+    A(dalloc(c.q_norm_eff, ATTN_HEAD_DIM));
+    A(dalloc(c.k_norm_eff, ATTN_HEAD_DIM));
 
     if (e != cudaSuccess) {
         err = std::string("kv_cache_init: ") + cudaGetErrorString(e);
@@ -138,6 +140,38 @@ double mrope_angle(int i, int t, int h, int w) {
 double neox_angle(int i, int pos) { return (double)pos * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT); }
 // qsa_step launchers return 0 on success, a negative value on rejected arguments, or a cudaError_t.
 cudaError_t kv_append_rc(int rc) { return rc == 0 ? cudaSuccess : rc < 0 ? cudaErrorInvalidValue : (cudaError_t)rc; }
+// S9: round n f32 values to the nearest bf16 in place (pcd027bc02f's bf16_round_f32, round-to-nearest-even; no new
+// __global__ kernel), the rounding the HF bf16 forward applies to every projection and op output.
+cudaError_t attn_bf16(float* x, int n, cudaStream_t s) { return kg::bf16_round_f32(x, (long long)n, s); }
+}  // namespace
+
+// S3: (1 + weight). A raw zero-centred w gets 1 added; a copy the loader already folded is used as stored.
+void attn_norm_effective(const float* in, float* out, int n) {
+    double sum = 0.0;
+    for (int i = 0; i < n; ++i) sum += in[i];
+    const bool raw = n > 0 && std::fabs(sum / n) < ATTN_NORM_CENTRED_MAX;
+    for (int i = 0; i < n; ++i) out[i] = raw ? 1.0f + in[i] : in[i];
+}
+
+namespace {
+// S3: builds c.q_norm_eff / c.k_norm_eff = (1 + weight) from the layer's q_norm / k_norm (once per layer).
+cudaError_t attn_prepare_norms(const float* qw, const float* kw, KvCache& c, cudaStream_t s) {
+    if (c.norm_src_q == qw && c.norm_src_k == kw) return cudaSuccess;
+    std::vector<float> h(ATTN_HEAD_DIM), e(ATTN_HEAD_DIM);
+    const float* src[2] = {qw, kw};
+    float* dst[2] = {c.q_norm_eff, c.k_norm_eff};
+    for (int j = 0; j < 2; ++j) {
+        cudaError_t r = cudaMemcpyAsync(h.data(), src[j], ATTN_HEAD_DIM * sizeof(float), cudaMemcpyDeviceToHost, s);
+        if (r == cudaSuccess) r = cudaStreamSynchronize(s);
+        if (r != cudaSuccess) return r;
+        attn_norm_effective(h.data(), e.data(), ATTN_HEAD_DIM);
+        r = cudaMemcpyAsync(dst[j], e.data(), ATTN_HEAD_DIM * sizeof(float), cudaMemcpyHostToDevice, s);
+        if (r == cudaSuccess) r = cudaStreamSynchronize(s);  // e is a local
+        if (r != cudaSuccess) return r;
+    }
+    c.norm_src_q = qw; c.norm_src_k = kw;
+    return cudaSuccess;
+}
 }  // namespace
 
 // For text, M-RoPE with t = h = w equals the NeoX rope: every one of the 32 frequencies gets the same angle.
@@ -196,10 +230,13 @@ bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat
             st.layer = l; st.is_k = is_k;
             st.mean_w = (float)(sum / ATTN_HEAD_DIM);
             st.centred = std::fabs(st.mean_w) < ATTN_NORM_CENTRED_MAX;
-            // Centred near 0 -> the norm scales by (1+w); otherwise by w as stored.
+            // Centred near 0 -> the norm scales by (1+w); otherwise by w as stored. Compared with the scale attn_step
+            // actually hands weighted_rms_norm (attn_norm_effective of the loader's f32 copy).
+            std::vector<float> eff(ATTN_HEAD_DIM);
+            attn_norm_effective(wf.data(), eff.data(), ATTN_HEAD_DIM);
             for (int i = 0; i < ATTN_HEAD_DIM; ++i) {
                 const float want = st.centred ? 1.0f + w[(size_t)i] : w[(size_t)i];
-                st.max_err = std::max(st.max_err, std::fabs(wf[(size_t)i] - want));
+                st.max_err = std::max(st.max_err, std::fabs(eff[(size_t)i] - want));
             }
             if (stats) stats->push_back(st);
             ++rows;
@@ -241,18 +278,32 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // not two halves of 4096). xb = bf16(xn) is left for k_proj / v_proj.
     // ql::q_gate_proj: f32_to_bf16_bulk + bf16_gemv_warp_kernel + cudaMemcpy2D split of q and gate.
     Q35_ATRY(ql::q_gate_proj(w.q_proj, xn_dev, c.xb, c.qfull, c.q, c.gate, s));
+    // S9: the q_proj output is bf16 in the HF forward: query and gate rounded once.
+    Q35_ATRY(attn_bf16(c.q, ATTN_Q_DIM, s));
+    Q35_ATRY(attn_bf16(c.gate, ATTN_Q_DIM, s));
     // k and v come from k_proj and v_proj (512 each, bf16_gemv_warp_kernel).
     Q35_ATRY(ql::kv_proj(w.k_proj, w.v_proj, c.xb, c.k, c.v, s));
+    // S9: k_proj / v_proj outputs are bf16.
+    Q35_ATRY(attn_bf16(c.k, ATTN_KV_DIM, s));
+    Q35_ATRY(attn_bf16(c.v, ATTN_KV_DIM, s));
     // q_norm and k_norm are RMSNorm over 256 with the (1+w) weights from the loader, eps 1e-6.
     // pcd027bc02f weighted_rms_norm: q [16 x 256] with q_norm, k [2 x 256] with k_norm, out of place.
     // Uses kg::native_gr_rms_norm_weighted (which launches weighted_rms_norm internally) so the gate
     // tracks the launch by name and credits q_norm.weight and k_norm.weight as covered.
-    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.q, w.q_norm, c.qn, ATTN_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
-    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.k, w.k_norm, c.kn, ATTN_KV_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
+    // S3: scaled by (1 + weight) whatever the loader stored (the weights part now stores raw w).
+    Q35_ATRY(attn_prepare_norms(w.q_norm, w.k_norm, c, s));
+    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.q, c.q_norm_eff, c.qn, ATTN_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
+    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.k, c.k_norm_eff, c.kn, ATTN_KV_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
+    // S9: the norm is f32 inside and returns bf16 (type_as(x)).
+    Q35_ATRY(attn_bf16(c.qn, ATTN_Q_DIM, s));
+    Q35_ATRY(attn_bf16(c.kn, ATTN_KV_DIM, s));
     // Partial NeoX rotate-half RoPE on the first 64 of 256 dims, inv_freq = 1e7^(-2i/64) (the rope table
     // kv_cache_init builds), position = token index (c.ids + pos holds pos on the device).
     // pcd027bc02f rope_neox_kernel.
     Q35_ATRY(ql::apply_rope(c.qn, c.kn, c.rope_table, c.ids + pos, s));
+    // S9: the rotated q / k are bf16 before they are cached and attended.
+    Q35_ATRY(attn_bf16(c.qn, ATTN_Q_DIM, s));
+    Q35_ATRY(attn_bf16(c.kn, ATTN_KV_DIM, s));
     // k and v are appended to the cache at cell pos ("with kv_append").
     // u02c65ed515 qsa_step::kv_append launches kv_append_kernel, one block per kv head: f32 row h -> fp16 pool row
     // (table[pos/page_size] * 2 + h) * page_size + pos%page_size, the row attn_chunk_kernel reads for cell pos.
@@ -265,12 +316,18 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // u52d156705c attn_chunk_kernel + attn_merge_kernel.
     Q35_ATRY(ql::dense_attend(c.qn, c.pool, c.pool + half * ATTN_HEAD_DIM, c.table, pages, c.ids, c.n_ids,
                               pos + 1, c.cap, c.page_size, half, c.qpad, c.out_pad, c.attn, c.scratch, s));
+    // S9: the attention output (softmax in f32, product with v) is bf16.
+    Q35_ATRY(attn_bf16(c.attn, ATTN_Q_DIM, s));
     // The output is multiplied by sigmoid(gate).
     // u02c65ed515 qsa_step::qsa_gate_apply_f32 (launches qsa_gate_apply_f32_kernel): attn[i] *= sigmoid(gate[i]).
     Q35_ATRY(ql::gate_apply(c.attn, c.gate, s));
+    // S9: attn * sigmoid(gate) is bf16 (it is o_proj's bf16 input; o_proj converts the same values to bf16 bits).
+    Q35_ATRY(attn_bf16(c.attn, ATTN_Q_DIM, s));
     // out = o_proj . o [2048 x 4096]; the driver adds it to the residual.
     // pcd027bc02f bf16_gemv_warp_kernel.
     Q35_ATRY(ql::o_proj(w.o_proj, c.attn, c.attnb, out_dev, s));
+    // S9: the o_proj output, the mixer output the driver adds to the residual, is bf16.
+    Q35_ATRY(attn_bf16(out_dev, ATTN_HIDDEN, s));
 #undef Q35_ATRY
     return cudaSuccess;
 }

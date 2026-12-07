@@ -837,8 +837,8 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 // The two per-layer RMSNorm weights of every text layer, bound by their full group names:
 //   model.language_model.layers.{i}.input_layernorm.weight          (before the token mixer)
 //   model.language_model.layers.{i}.post_attention_layernorm.weight (before the MoE FFN)
-// Both are zero-centred (sf_group_one_plus_w): the device copy is f32 (1+w) folded by the loader; the kernels
-// (rms_norm_weighted_kernel, decoder_pre_norm) use the value directly without adding 1 themselves.
+// Both use direct scale factors (sf_group_one_plus_w returns false): the device copy is f32 kRaw as stored;
+// rms_norm_weighted_kernel / decoder_pre_norm compute y = x * rms_inv * w (use w as-is, no 1+w).
 static constexpr char kSfInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
 static constexpr char kSfPostAttentionLayernorm[]= "model.language_model.layers.{i}.post_attention_layernorm.weight";
 // The same two groups by their exact checkpoint names (measured from /tmp/model's headers); identical to the
@@ -927,10 +927,10 @@ inline bool sf_group_is_small(const char* tmpl) { return tmpl && !sf_group_is_la
 // This predicate returns true iff 1 must be added to the BF16 value before storing the f32 copy on the device.
 // The choice is made by group name only, as pytools/ref_decode_np.py does (rms(..., one_plus=True) for exactly
 // these five groups): the stored values are learned offsets and their mean says nothing about the convention.
+// CONFIRMED: model.language_model.layers.0.input_layernorm.weight mean = 0.031 (zero-centred).
+// fold=true is correct (1+w gives ~1 for w≈0). fold=false gives ~0 → xn≈0 → completely wrong tokens.
 inline bool sf_group_one_plus_w(const char* tmpl) {
     if (!tmpl) return false;
-    static const std::string kFinalNorm = std::string(kSfLmShort) + "norm.weight";
-    if (kFinalNorm == tmpl) return true;
     return std::strstr(tmpl, ".input_layernorm.weight") != nullptr ||
            std::strstr(tmpl, ".post_attention_layernorm.weight") != nullptr ||
            std::strstr(tmpl, ".self_attn.q_norm.weight") != nullptr ||

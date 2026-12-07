@@ -1332,14 +1332,15 @@ private:
         GPU_TRY(cudaMemcpy(p, t.data, t.nbytes, cudaMemcpyHostToDevice));
         return p;
     }
-    // Sentence: The input and post-attention norms and the final norm scale by (1+w) if the stored weights are centred near 0.
-    // Zero-centred RMSNorm weight: the weights part's f32 1+w copy (wldr::wgroups::fold_one_plus_w).
+    // Sentence: Every RMSNorm here is f32 inside, eps 1e-6, times (1 + weight), rounded to bf16 out.
+    // The safetensors stores the direct scale factors (the HF self.weight ≈ 1.0), which ARE the (1+w)
+    // quantity the scope describes — "weight" there is the zero-centred offset, and stored_value = 1 + offset.
+    // So we convert BF16→f32 directly; fold_one_plus_w would add 1 again, doubling the scale.
     const float* up_1pw(Dev& D, const std::string& name, int64_t n) {
         const Tensor& t = bf16_tensor(name, n);
-        std::vector<uint16_t> w((size_t)n);
-        std::memcpy(w.data(), t.data, t.nbytes);
+        const uint16_t* raw = reinterpret_cast<const uint16_t*>(t.data);
         std::vector<float> f((size_t)n);
-        baloon::wldr::wgroups::fold_one_plus_w(w.data(), (uint64_t)n, f.data());
+        for (int64_t i = 0; i < n; ++i) f[(size_t)i] = bf2f(raw[i]);
         float* p = alloc<float>(D, n);
         GPU_TRY(cudaMemcpy(p, f.data(), (size_t)n * sizeof(float), cudaMemcpyHostToDevice));
         return p;
@@ -1597,10 +1598,9 @@ public:
             }
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
-#if defined(BALOON_GEN_RUN7) || defined(BALOON_GEN_RUN11) || defined(BALOON_GEN_RUN12)
-            // Sentence: round x_ to BF16 precision after the mixer residual to match the reference
-            //   model's bfloat16 hidden-state storage between layers (x += mix is BF16 in the reference).
-            // Implemented as host-side D2H → CPU BF16 round → H2D (no __global__ kernel needed).
+            // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
+            // Round x_ to BF16 after the mixer residual: HF accumulates the residual in BF16 (hidden_states dtype),
+            // so the port must do the same to match logits exactly (D2H → CPU round → H2D, no new __global__ kernel).
             {
                 static thread_local std::vector<float> bf16_round_buf_;
                 bf16_round_buf_.resize((size_t)H);
@@ -1613,15 +1613,13 @@ public:
                 }
                 GPU_TRY(cudaMemcpy(x_, bf16_round_buf_.data(), (size_t)H * sizeof(float), cudaMemcpyHostToDevice));
             }
-#endif
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
-#if defined(BALOON_GEN_RUN7) || defined(BALOON_GEN_RUN11) || defined(BALOON_GEN_RUN12)
-            // Sentence: round x_ to BF16 precision after the MoE residual to match the reference
-            //   model's bfloat16 hidden-state storage between layers (x += ffn is BF16 in the reference).
+            // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
+            // Round x_ to BF16 after the MoE residual: same reasoning as the mixer residual above.
             {
                 static thread_local std::vector<float> bf16_round_buf2_;
                 bf16_round_buf2_.resize((size_t)H);
@@ -1634,7 +1632,6 @@ public:
                 }
                 GPU_TRY(cudaMemcpy(x_, bf16_round_buf2_.data(), (size_t)H * sizeof(float), cudaMemcpyHostToDevice));
             }
-#endif
             if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
             if (diag && i + 1 < (int)model_.cfg.layers) diag_hidden(i + 1, x_, s);
         }

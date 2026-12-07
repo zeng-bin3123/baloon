@@ -51,17 +51,19 @@ __device__ __forceinline__ float block_sum(float v, float* sh) {
 // act[tk, j] = silu(gate) * up. An id outside [0, n_expert) writes NaN rather than reading outside the tensor.
 __global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_w, const int32_t* __restrict__ ids,
                                       const float* __restrict__ x, float* __restrict__ act, int hidden, int ff,
-                                      int k, int n_expert) {
+                                      int k, int n_expert, int only_e) {
     __shared__ float sh[kThreads];
     const int64_t tk = blockIdx.x;
     const int j = blockIdx.y;
     const int64_t t = tk / k;
     const int e = ids[tk];
+    // Staged form (only_e >= 0): gate_up_w is expert only_e's staged slice; other slots are left for their expert.
+    if (only_e >= 0 && e != only_e) return;
     if (e < 0 || e >= n_expert) {
         if (threadIdx.x == 0) act[tk * ff + j] = __uint_as_float(0x7fc00000u);
         return;
     }
-    const uint16_t* slice = gate_up_w + (int64_t)e * 2 * ff * hidden;
+    const uint16_t* slice = only_e >= 0 ? gate_up_w : gate_up_w + (int64_t)e * 2 * ff * hidden;
     const uint16_t* g_row = slice + (int64_t)j * hidden;
     const uint16_t* u_row = slice + (int64_t)(ff + j) * hidden;
     const float* xt = x + t * hidden;
@@ -83,7 +85,8 @@ __global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_w, co
 // Any slot with an id outside [0, n_expert) makes y[t, row] NaN.
 __global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_w, const int32_t* __restrict__ ids,
                                         const float* __restrict__ wts, const float* __restrict__ act,
-                                        const float* prior, float* y, int ff, int hidden, int k, int n_expert) {
+                                        const float* prior, float* y, int ff, int hidden, int k, int n_expert,
+                                        int only_e, int accumulate) {
     __shared__ float sh[kThreads];
     const int64_t t = blockIdx.x;
     const int row = blockIdx.y;
@@ -92,8 +95,9 @@ __global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_w, con
     for (int r = 0; r < k; ++r) {
         const int64_t tk = t * k + r;
         const int e = ids[tk];
+        if (only_e >= 0 && e != only_e) continue;              // staged form: only expert only_e's slots
         if (e < 0 || e >= n_expert) { bad = true; continue; }  // uniform across the block: same e for every thread
-        const uint16_t* w_row = down_w + (int64_t)e * hidden * ff + (int64_t)row * ff;
+        const uint16_t* w_row = (only_e >= 0 ? down_w : down_w + (int64_t)e * hidden * ff) + (int64_t)row * ff;
         const float* at = act + tk * ff;
         float d = 0.f;
         for (int c = threadIdx.x; c < ff; c += kThreads) d += bf16_to_f32(w_row[c]) * at[c];
@@ -102,7 +106,8 @@ __global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_w, con
         total += wts[tk] * d;
     }
     if (threadIdx.x == 0) {
-        const float base = prior ? prior[t * hidden + row] : 0.f;
+        // accumulate: y already holds the earlier staged experts' sum (and the prior), so add to it.
+        const float base = accumulate ? y[t * hidden + row] : prior ? prior[t * hidden + row] : 0.f;
         y[t * hidden + row] = bad ? __uint_as_float(0x7fc00000u) : base + total;
     }
 }
@@ -120,7 +125,7 @@ int expert_gu_bf16_launch(const uint16_t* gate_up_w, const int32_t* ids, const f
     if (!gate_up_w || !ids || !x || !act || ff <= 0 || hidden <= 0 || T <= 0 || k <= 0 || n_expert <= 0) return -1;
     if ((int64_t)T * k > 0x7fffffffLL || ff > 65535) return -1;
     expert_gu_bf16_kernel<<<dim3((unsigned)(T * k), (unsigned)ff), kThreads, 0, s>>>(gate_up_w, ids, x, act, hidden,
-                                                                                     ff, k, n_expert);
+                                                                                     ff, k, n_expert, -1);
     return status();
 }
 
@@ -133,7 +138,35 @@ int expert_down_bf16_launch(const uint16_t* down_w, const int32_t* ids, const fl
     if (!down_w || !ids || !wts || !act || !y || ff <= 0 || hidden <= 0 || T <= 0 || k <= 0 || n_expert <= 0) return -1;
     if (T > 0x7fffffff || hidden > 65535) return -1;
     expert_down_bf16_kernel<<<dim3((unsigned)T, (unsigned)hidden), kThreads, 0, s>>>(down_w, ids, wts, act, prior, y,
-                                                                                    ff, hidden, k, n_expert);
+                                                                                    ff, hidden, k, n_expert, -1, 0);
+    return status();
+}
+
+// expert_gu_bf16_staged_launch: the gate+up and SwiGLU of every (token, slot) routed to expert `expert`, reading
+// that expert's gate_up_proj slice [2*ff, hidden] from the device staging buffer (gate_up_slice) instead of the
+// host-resident stack. Slots routed elsewhere are left untouched.
+int expert_gu_bf16_staged_launch(const uint16_t* gate_up_slice, int expert, const int32_t* ids, const float* x,
+                                 float* act, int ff, int hidden, int T, int k, int n_expert, cudaStream_t s) {
+    if (!gate_up_slice || expert < 0 || expert >= n_expert || !ids || !x || !act || ff <= 0 || hidden <= 0 || T <= 0
+        || k <= 0) return -1;
+    if ((int64_t)T * k > 0x7fffffffLL || ff > 65535) return -1;
+    expert_gu_bf16_kernel<<<dim3((unsigned)(T * k), (unsigned)ff), kThreads, 0, s>>>(gate_up_slice, ids, x, act, hidden,
+                                                                                     ff, k, n_expert, expert);
+    return status();
+}
+
+// expert_down_bf16_staged_launch: adds wts * (down_proj slice of `expert` . act) for every slot routed to `expert`
+// into y, reading the staged down_proj slice [hidden, ff]. The first staged expert of a layer passes first = 1 and
+// starts y from prior (may be null); later ones accumulate onto y.
+int expert_down_bf16_staged_launch(const uint16_t* down_slice, int expert, const int32_t* ids, const float* wts,
+                                   const float* act, const float* prior, float* y, int ff, int hidden, int T, int k,
+                                   int n_expert, int first, cudaStream_t s) {
+    if (!down_slice || expert < 0 || expert >= n_expert || !ids || !wts || !act || !y || ff <= 0 || hidden <= 0
+        || T <= 0 || k <= 0) return -1;
+    if (hidden > 65535) return -1;
+    expert_down_bf16_kernel<<<dim3((unsigned)T, (unsigned)hidden), kThreads, 0, s>>>(down_slice, ids, wts, act, prior, y,
+                                                                                    ff, hidden, k, n_expert, expert,
+                                                                                    first ? 0 : 1);
     return status();
 }
 
