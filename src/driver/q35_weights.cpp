@@ -23,6 +23,8 @@ namespace {
 namespace sf = ::baloon::sf;
 std::string lm(const char* rest) { return std::string(sf::kSfLmShort) + rest; }
 
+// Compile-time equality of two group-name strings (a name bound here must equal the loader table's row).
+constexpr bool same_name(const char* a, const char* b) { return *a == *b && (*a == '\0' || same_name(a + 1, b + 1)); }
 std::string read_text_config_json(const std::string& dir) {
     std::string js;
     std::FILE* f = std::fopen((dir + "/config.json").c_str(), "rb");
@@ -317,6 +319,12 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         return static_cast<const uint16_t*>(p);
     };
     // Every text group is named by its exact checkpoint name (no prefix is spliced in at run time).
+    // The two per-layer RMSNorm groups (zero-centred: the device copy is f32 1+w), named here like every
+    // other group. They must equal the loader table's rows, which the static_asserts below hold.
+    static constexpr char kInputLayernormGroup[]         = "model.language_model.layers.{i}.input_layernorm.weight";
+    static constexpr char kPostAttentionLayernormGroup[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
+    static_assert(same_name(kInputLayernormGroup, sf::kSfInputLayernorm), "input_layernorm group name differs from the loader table");
+    static_assert(same_name(kPostAttentionLayernormGroup, sf::kSfPostAttentionLayernorm), "post_attention_layernorm group name differs from the loader table");
     auto bf  = [&](const char* name, int l) { return static_cast<const uint16_t*>(dev(name, l)); };
     auto f32f = [&](const char* name, int l) { return static_cast<const float*>(dev(name, l)); };
 
@@ -351,8 +359,8 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         const bool full = L.full_attn;
         (full ? m.n_full : m.n_linear) += 1;
         // Named by their exact checkpoint template strings; loaded the same way as every other small group.
-        L.in_norm   = f32f(sf::kSfInputLayernorm,         i);
-        L.post_norm = f32f(sf::kSfPostAttentionLayernorm, i);
+        L.in_norm   = f32f(kInputLayernormGroup,         i);
+        L.post_norm = f32f(kPostAttentionLayernormGroup, i);
         if (L.full_attn) {
             L.attn.q_proj = bf("model.language_model.layers.{i}.self_attn.q_proj.weight", i);
             L.attn.k_proj = bf("model.language_model.layers.{i}.self_attn.k_proj.weight", i);

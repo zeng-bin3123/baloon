@@ -839,12 +839,12 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 //   model.language_model.layers.{i}.post_attention_layernorm.weight (before the MoE FFN)
 // Both are zero-centred (sf_group_one_plus_w): the device copy is f32 (1+w) folded by the loader; the kernels
 // (rms_norm_weighted_kernel, decoder_pre_norm) use the value directly without adding 1 themselves.
-static const char kSfInputLayernorm[]         = "model.language_model.layers.{i}.input_layernorm.weight";
-static const char kSfPostAttentionLayernorm[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
+static constexpr char kSfInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
+static constexpr char kSfPostAttentionLayernorm[]= "model.language_model.layers.{i}.post_attention_layernorm.weight";
 // The same two groups by their exact checkpoint names (measured from /tmp/model's headers); identical to the
 // table rows, kept as separate names for the callers that bind by checkpoint spelling.
-static const char kSfInputLayernormCkpt[]         = "model.language_model.layers.{i}.input_layernorm.weight";
-static const char kSfPostAttentionLayernormCkpt[] = "model.language_model.layers.{i}.post_attention_layernorm.weight";
+static constexpr char kSfInputLayernormCkpt[]       = "model.language_model.layers.{i}.input_layernorm.weight";
+static constexpr char kSfPostAttentionLayernormCkpt[]= "model.language_model.layers.{i}.post_attention_layernorm.weight";
 struct SfLayerNorms {
     const SfTextSlot* input_layernorm          = nullptr;
     const SfTextSlot* post_attention_layernorm = nullptr;
