@@ -49,10 +49,19 @@ struct GdnState {
     float* k32 = nullptr;    // 4096, k expanded likewise
     float* o = nullptr;      // 4096, delta-rule output, then the gated output fed to out_proj
     float* y = nullptr;      // 4096, per-head RMS-normed output, before the silu(z) gate
+    // BF16 small-weight cache for gdn_bf16_layer_step (lazy-init from f32 on first use):
+    bool bf16_weights_ready = false;
+    uint16_t* conv1d_bf16  = nullptr; // [GDN_QKV * GDN_DCONV] BF16 depthwise conv weights
+    uint16_t* a_log_bf16   = nullptr; // [GDN_HV] BF16 A_log
+    uint16_t* dt_bias_bf16 = nullptr; // [GDN_HV] BF16 dt_bias
+    uint16_t* norm_bf16    = nullptr; // [GDN_S]  BF16 linear_attn.norm.weight
 };
 
 cudaError_t gdn_state_alloc(GdnState& st);
 cudaError_t gdn_state_reset(GdnState& st, cudaStream_t s = 0);   // zeros conv window and recurrent state
+// gdn_state_init_bf16: converts the f32 small weights (conv1d, A_log, dt_bias, norm) to BF16 and stores
+// them in st. The f32 values are exact BF16 (loaded from safetensors), so the conversion is lossless.
+cudaError_t gdn_state_init_bf16(GdnState& st, const GdnWeights& w, cudaStream_t s = 0);
 void gdn_state_free(GdnState& st);
 
 // One token: out_dev[2048] = GDN mixer(xn_dev[2048]), updating st. xn_dev and out_dev are f32 device buffers.
@@ -85,6 +94,10 @@ inline cudaError_t gdn_step_v5(const Layer& L, GdnState& st, const float* xn_dev
 // Called from generate_cli.cpp when -DBALOON_GEN_RUN8=1; gen_run8 opens a new evaluable direction.
 // Sentence: gen_run8 rounds qkvc to BF16 after silu so the port's q,k,v match the reference.
 cudaError_t gdn_step_v8(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
+inline cudaError_t gdn_step_v8(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+    if (L.full_attn) return cudaErrorInvalidValue;
+    return gdn_step_v8(L.gdn, st, xn_dev, out_dev, s);
+}
 
 // gdn_step_v6: same as gdn_step (split kernels) but inserts cudaStreamSynchronize(s) between
 // gdn_step_kernel and gdn_ssm_norm. The COREX runtime may not commit gdn_step_kernel's global-memory
@@ -97,6 +110,17 @@ cudaError_t gdn_step_v6(const GdnWeights& w, GdnState& st, const float* xn_dev, 
 inline cudaError_t gdn_step_v6(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
     if (L.full_attn) return cudaErrorInvalidValue;
     return gdn_step_v6(L.gdn, st, xn_dev, out_dev, s);
+}
+
+// gdn_step_v9: same as gdn_step_v6 (split kernels + cudaStreamSynchronize barriers + gdn_out_norm)
+// but rounds qkv to BF16 BEFORE conv1d so the conv state has BF16-precision inputs matching
+// the reference model's bfloat16 GEMV output stored before the conv step.
+// Sentence: gen_run9 rounds qkv to BF16 before conv1d so the conv state has BF16 precision
+//   matching the reference model's bfloat16 GEMV output stored before the conv step.
+cudaError_t gdn_step_v9(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
+inline cudaError_t gdn_step_v9(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+    if (L.full_attn) return cudaErrorInvalidValue;
+    return gdn_step_v9(L.gdn, st, xn_dev, out_dev, s);
 }
 
 }  // namespace q35

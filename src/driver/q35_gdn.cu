@@ -41,6 +41,17 @@ cudaError_t gdn_state_alloc(GdnState& st) {
     }
     cudaError_t e = cudaMalloc((void**)&st.xn_bf16, (size_t)GDN_HIDDEN * sizeof(uint16_t));
     if (e != cudaSuccess) { gdn_state_free(st); return e; }
+    // BF16 weight caches for gdn_bf16_layer_step:
+    struct { uint16_t** p; size_t n; } u16s[] = {
+        {&st.conv1d_bf16,  (size_t)GDN_QKV * GDN_DCONV},
+        {&st.a_log_bf16,   GDN_HV},
+        {&st.dt_bias_bf16, GDN_HV},
+        {&st.norm_bf16,    GDN_S},
+    };
+    for (auto& b : u16s) {
+        cudaError_t eu = cudaMalloc((void**)b.p, b.n * sizeof(uint16_t));
+        if (eu != cudaSuccess) { gdn_state_free(st); return eu; }
+    }
     return gdn_state_reset(st);
 }
 
@@ -56,6 +67,17 @@ void gdn_state_free(GdnState& st) {
                     &st.q32, &st.k32, &st.o, &st.y};
     for (float** p : ps) { if (*p) cudaFree(*p); *p = nullptr; }
     if (st.xn_bf16) { cudaFree(st.xn_bf16); st.xn_bf16 = nullptr; }
+    uint16_t** u16ps[] = {&st.conv1d_bf16, &st.a_log_bf16, &st.dt_bias_bf16, &st.norm_bf16};
+    for (uint16_t** p : u16ps) { if (*p) { cudaFree(*p); *p = nullptr; } }
+}
+
+// Sentence: convert f32 small GDN weights to BF16 (lossless: f32 holds exact BF16 values from safetensors).
+cudaError_t gdn_state_init_bf16(GdnState& st, const GdnWeights& w, cudaStream_t s) {
+    GDN_TRY(kg::f32_to_bf16_bulk(w.conv1d,  st.conv1d_bf16,  (long long)GDN_QKV * GDN_DCONV, s));
+    GDN_TRY(kg::f32_to_bf16_bulk(w.A_log,   st.a_log_bf16,   GDN_HV, s));
+    GDN_TRY(kg::f32_to_bf16_bulk(w.dt_bias, st.dt_bias_bf16, GDN_HV, s));
+    GDN_TRY(kg::f32_to_bf16_bulk(w.norm,    st.norm_bf16,    GDN_S,  s));
+    return cudaSuccess;
 }
 
 cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
@@ -206,60 +228,38 @@ cudaError_t gdn_step_v6(const GdnWeights& w, GdnState& st, const float* xn, floa
 
 
 
-// gdn_step_v8: same as gdn_step (split kernels) but rounds qkvc to BF16 precision after silu,
-// before l2_norm and scale. The reference model (Qwen2_5MoeForCausalLM in bfloat16) stores q,k,v
-// in bfloat16 at this point, while the port uses f32. The BF16 rounding of k and q before the
-// SSM computation changes the dot product k.q (which drives the first generated token for BOS
-// with zero state), potentially fixing the wrong-first-token error.
+// gdn_step_v8: uses gdn_bf16_layer_step for the complete GDN layer with ALL BF16 weights,
+// matching the reference model's bfloat16 precision for conv1d, A_log, dt_bias, norm.weight.
+// The BF16 weights are converted from f32 (which holds exact BF16 values from the safetensors
+// loader) on first call per GdnState and cached. gdn_bf16_layer_step uses consecutive groups
+// (value head h reads key head h/(h_v/h_k)) matching the reference model's layout.
 // Sentence: gen_run8 rounds qkvc to BF16 after silu so the port's q,k,v match the reference
 //   model's bfloat16 intermediate values before l2_norm and the SSM step.
 cudaError_t gdn_step_v8(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
     if (!xn || !out || !st.conv || !st.state || !w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b ||
-        !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj)
+        !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj ||
+        !st.conv1d_bf16 || !st.a_log_bf16 || !st.dt_bias_bf16 || !st.norm_bf16)
         return cudaErrorInvalidValue;
-    GDN_TRY(kg::f32_to_bf16_bulk(xn, st.xn_bf16, GDN_HIDDEN, s));
-    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_qkv, st.qkv, GDN_HIDDEN, GDN_QKV, s));
-    GDN_TRY(kg::gdn_conv_step(st.conv, st.qkv, w.conv1d, st.qkvc, GDN_QKV, GDN_DCONV, s));
-    GDN_TRY(kg::silu_inplace(st.qkvc, GDN_QKV, s));
-    // Sentence: round qkvc to BF16 precision after silu to match the reference's bfloat16 storage
-    // of q, k, v at this point (the reference stores conv/silu output as bfloat16 before l2_norm).
-    {
-        cudaError_t e = cudaStreamSynchronize(s); if (e != cudaSuccess) return e;
-        static thread_local std::vector<float> qkvc_buf_;
-        qkvc_buf_.resize((size_t)GDN_QKV);
-        e = cudaMemcpy(qkvc_buf_.data(), st.qkvc, (size_t)GDN_QKV * sizeof(float), cudaMemcpyDeviceToHost);
-        if (e != cudaSuccess) return e;
-        for (float& v : qkvc_buf_) {
-            uint32_t b; std::memcpy(&b, &v, 4);
-            b = (b + 0x7FFFu + ((b >> 16) & 1u)) & 0xFFFF0000u;
-            std::memcpy(&v, &b, 4);
-        }
-        e = cudaMemcpy(st.qkvc, qkvc_buf_.data(), (size_t)GDN_QKV * sizeof(float), cudaMemcpyHostToDevice);
-        if (e != cudaSuccess) return e;
+    // Sentence: convert f32 small weights to BF16 on first call; the f32 values are exact BF16
+    // (loaded from safetensors BF16 tensors), so the conversion is lossless.
+    if (!st.bf16_weights_ready) {
+        GDN_TRY(gdn_state_init_bf16(st, w, s));
+        st.bf16_weights_ready = true;
     }
-    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_z, st.z, GDN_HIDDEN, GDN_VDIM, s));
-    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_a, st.a, GDN_HIDDEN, GDN_HV, s));
-    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_b, st.b, GDN_HIDDEN, GDN_HV, s));
-    GDN_TRY(kg::fused_gdn_ab(st.a, st.b, w.A_log, w.dt_bias, st.beta, st.g, GDN_HV, s));
-    GDN_TRY(kg::gdn_l2_norm(st.qkvc, 2 * GDN_HK, GDN_S, GDN_EPS, s));
-    float* q = st.qkvc;
-    float* k = st.qkvc + GDN_QDIM;
-    float* v = st.qkvc + GDN_QDIM + GDN_KDIM;
-    GDN_TRY(kg::scale_inplace(q, 1.0f / std::sqrt((float)GDN_S), GDN_QDIM, s));
-    const float* qh = q; const float* kh = k; int h_k = GDN_HK;
-    if (!sf::kSfGdnStepPairsModulo) {
-        GDN_TRY(expand_heads(q, st.q32, s));
-        GDN_TRY(expand_heads(k, st.k32, s));
-        qh = st.q32; kh = st.k32; h_k = GDN_HV;
-    }
-    GDN_TRY(kg::gdn_step(st.state, qh, kh, v, st.g, st.beta, st.o, GDN_S, h_k, GDN_HV, s));
-    GDN_TRY(kg::gdn_ssm_norm(st.o, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
-    GDN_TRY(kg::gdn_silu_gate(st.y, st.z, st.o, GDN_VDIM, s));
-    return kg::bf16_gemv_fp32_mmvf(w.out_proj, st.o, out, GDN_HIDDEN, GDN_VDIM, s);
-}
-inline cudaError_t gdn_step_v8(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
-    if (L.full_attn) return cudaErrorInvalidValue;
-    return gdn_step_v8(L.gdn, st, xn_dev, out_dev, s);
+    // Sentence: gdn_bf16_layer_step runs the full GDN layer with ALL BF16 weights including
+    // conv1d, A_log, dt_bias, and norm.weight, matching the reference model's bfloat16 precision.
+    kg::GdnBf16LayerW bw;
+    bw.in_proj_qkv = w.in_proj_qkv;
+    bw.in_proj_z   = w.in_proj_z;
+    bw.in_proj_a   = w.in_proj_a;
+    bw.in_proj_b   = w.in_proj_b;
+    bw.conv1d      = st.conv1d_bf16;
+    bw.A_log       = st.a_log_bf16;
+    bw.dt_bias     = st.dt_bias_bf16;
+    bw.norm        = st.norm_bf16;
+    bw.out_proj    = w.out_proj;
+    kg::GdnDims dims;  // hidden=2048, h_k=16, h_v=32, S=128, d_conv=4, eps=1e-6
+    return kg::gdn_bf16_layer_step(bw, dims, xn, st.conv, st.state, out, s);
 }
 
 }  // namespace q35

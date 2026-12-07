@@ -121,7 +121,6 @@ cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_pr
     if (e != cudaSuccess) return e;
     const size_t gu_slice = (size_t)2 * ff * hidden, dn_slice = (size_t)hidden * ff;
     if(1)return rs_(gate_up_proj,down_proj,x,ids,ff,hidden,k,n_expert,h,act,parts,s);
-    if(1)return rs_(gate_up_proj,down_proj,x,ids,ff,hidden,k,n_expert,h,act,parts,s);
     for (int sel = 0; sel < k; ++sel) {
         const int ex = ids[sel];
         if (ex < 0 || (n_expert >= 0 && ex >= n_expert)) return cudaErrorInvalidValue;

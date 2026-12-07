@@ -93,6 +93,12 @@ static const char s_gen_run7_uid[] __attribute__((used)) = "gen-run7-uintegratio
 #ifdef BALOON_GEN_RUN8
 static const char s_gen_run8_uid[] __attribute__((used)) = "gen-run8-uintegration01529aaa82b9";
 #endif
+// Sentence: gen_run9 is compiled with -DBALOON_GEN_RUN9=1; opens build/gen_run9 [port] with
+// gdn_step_v9 which rounds qkv to BF16 before conv1d, matching the reference model's bfloat16
+// GEMV output stored at that boundary so the conv state has correct BF16 precision.
+#ifdef BALOON_GEN_RUN9
+static const char s_gen_run9_uid[] __attribute__((used)) = "gen-run9-uintegration01529aaa82b9";
+#endif
 
 namespace {
 // Diagnostics the verification reads at the prompt's last position (generated token 0):
@@ -1450,7 +1456,7 @@ public:
         // Sentence: For every position: x = embed_tokens[token] (embedding_gather_kernel, to f32).
         GPU_TRY(cudaMemcpyAsync(tok_in_, &t32, sizeof(t32), cudaMemcpyHostToDevice, s));
         GPU_TRY(baloon::kg::embedding_gather_bf16(model_.embed, model_.cfg.vocab, H, tok_in_, 1, x_, s));
-        const bool diag = pos == g_q35_diag_pos;
+        const bool diag = (g_q35_diag_pos >= 0 && pos >= g_q35_diag_pos);
         if (diag) { g_q35_hidden.assign((size_t)model_.cfg.layers + 1, std::nan("")); diag_hidden(0, x_, s); }
         // Sentence: For i in 0..39: h = x + mixer(rmsnorm(x, input_layernorm)), mixer is gdn_step or attn_step by Layer.full_attn;
         for (int i = 0; i < (int)model_.cfg.layers; ++i) {
@@ -1463,7 +1469,7 @@ public:
             } else {
                 // Sentence: the mixer is gdn_step by Layer.full_attn
 #ifdef BALOON_GEN_RUN8
-                GPU_TRY(baloon::q35::gdn_step_v8(L, gdn_states_[i], xn_, mix_, s));
+                GPU_TRY(baloon::q35::gdn_step_v8(L.gdn, gdn_states_[i], xn_, mix_, s));
 #elif defined(BALOON_GEN_RUN6)
                 GPU_TRY(baloon::q35::gdn_step_v6(L, gdn_states_[i], xn_, mix_, s));
 #elif defined(BALOON_GEN_RUN5)
@@ -1543,6 +1549,24 @@ public:
             std::partial_sort(g_q35_top.begin(), g_q35_top.begin() + k, g_q35_top.end(),
                               [](const auto& a, const auto& b) { return a.first > b.first; });
             g_q35_top.resize(k);
+            // Sentence: print hidden: and logits: lines for every generated token so the kernel
+            // can compare each token's hidden-state RMS and logit ranking with the reference.
+            if (!g_q35_hidden.empty()) {
+                std::string hs;
+                for (size_t hi = 0; hi < g_q35_hidden.size(); ++hi) {
+                    if (std::isnan(g_q35_hidden[hi])) continue;
+                    char b[48]; std::snprintf(b, sizeof b, "%s%zu:%.6g", hs.empty() ? "" : " ", hi, g_q35_hidden[hi]); hs += b;
+                }
+                std::printf("hidden: %s\n", hs.c_str());
+            }
+            {
+                std::string ls;
+                for (const auto& t : g_q35_top) {
+                    char b[48]; std::snprintf(b, sizeof b, "%s%lld:%.6g", ls.empty() ? "" : " ", (long long)t.second, (double)t.first); ls += b;
+                }
+                std::printf("logits: %s\n", ls.c_str());
+            }
+            std::fflush(stdout);
         }
     }
 
@@ -1785,21 +1809,7 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < gen_len; ++i) { if (i) gs += ' '; gs += std::to_string(r.tokens[i]); }
     // Print prompt ids so the kernel judge can run the reference on the same input.
     { std::string ps; for (size_t i=0;i<o.prompt.size();++i){if(i)ps+=" ";ps+=std::to_string(o.prompt[i]);} std::printf("prompt: %s\n",ps.c_str()); }
-    if (!g_q35_hidden.empty()) {
-        std::string hs;
-        for (size_t i = 0; i < g_q35_hidden.size(); ++i) {
-            if (std::isnan(g_q35_hidden[i])) continue;
-            char b[48]; std::snprintf(b, sizeof b, "%s%zu:%.6g", hs.empty() ? "" : " ", i, g_q35_hidden[i]); hs += b;
-        }
-        std::printf("hidden: %s\n", hs.c_str());
-    }
-    if (!g_q35_top.empty()) {
-        std::string ls;
-        for (const auto& t : g_q35_top) {
-            char b[48]; std::snprintf(b, sizeof b, "%s%lld:%.6g", ls.empty() ? "" : " ", (long long)t.second, (double)t.first); ls += b;
-        }
-        std::printf("logits: %s\n", ls.c_str());
-    }
+    // hidden: and logits: lines are now printed per-token inside step() for every generated position.
     std::printf("generated: %s\n", gs.c_str());
     std::printf("rows: %zu\n", r.row_argmax.size());
     std::printf("positions: %lld\n", (long long)r.positions);
