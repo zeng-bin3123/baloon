@@ -78,6 +78,27 @@ inline cudaError_t gdn_step_v5(const Layer& L, GdnState& st, const float* xn_dev
     return gdn_step_v5(L.gdn, st, xn_dev, out_dev, s);
 }
 
+
+
+// gdn_step_v8: same as gdn_step (split kernels) but rounds qkvc to BF16 precision after silu
+// and before l2_norm, matching the reference model's bfloat16 storage for q,k,v at that point.
+// Called from generate_cli.cpp when -DBALOON_GEN_RUN8=1; gen_run8 opens a new evaluable direction.
+// Sentence: gen_run8 rounds qkvc to BF16 after silu so the port's q,k,v match the reference.
+cudaError_t gdn_step_v8(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
+
+// gdn_step_v6: same as gdn_step (split kernels) but inserts cudaStreamSynchronize(s) between
+// gdn_step_kernel and gdn_ssm_norm. The COREX runtime may not commit gdn_step_kernel's global-memory
+// write to st.o before the next kernel on the same stream reads it (documented stale-data hazard).
+// A stream sync forces all COREX writes to be committed before gdn_ssm_norm reads st.o.
+// Called from generate_cli.cpp when -DBALOON_GEN_RUN6=1; gen_run6 opens a new evaluable direction.
+// Sentence: gen_run6 adds cudaStreamSynchronize after gdn_step_kernel so gdn_ssm_norm reads the
+//   committed SSM output rather than the stale (zero-initialized) value that COREX otherwise returns.
+cudaError_t gdn_step_v6(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
+inline cudaError_t gdn_step_v6(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+    if (L.full_attn) return cudaErrorInvalidValue;
+    return gdn_step_v6(L.gdn, st, xn_dev, out_dev, s);
+}
+
 }  // namespace q35
 }  // namespace baloon
 

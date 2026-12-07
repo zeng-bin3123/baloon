@@ -221,3 +221,5 @@ src/kernels/cuda/elementwise.cu	gdn_gate_kernel	src/kernels/gpu/ew_ops.cu	gdn_ga
 src/kernels/cuda/native_gr_norm.cu	weighted_rms_norm	src/driver/q35_attn.cu	weighted_rms_norm
 missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/expert_bf16.cu	expert_gu_bf16_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/expert_bf16.cu	expert_down_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/kernels.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/kernels.cu	expert_down_bf16_kernel

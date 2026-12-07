@@ -10,11 +10,14 @@
 #include "baloon/kg_kernels.hpp"
 #include "baloon/safetensors_loader.hpp"   // kSfGdnStepPairsModulo: whether the loader permuted value heads
 #include <cmath>
+#include <cstring>
+#include <vector>
 
 namespace baloon {
 namespace q35 {
 namespace {
 #define GDN_TRY(expr) do { cudaError_t e_ = (expr); if (e_ != cudaSuccess) return e_; } while (0)
+
 
 // Sentence: "each key head serves 2 value heads" - head h of dst (32 heads x 128) <- head h/2 of src (16 heads):
 // the even destination heads in one strided copy, the odd ones in another.
@@ -113,14 +116,13 @@ cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* 
     return kg::bf16_gemv_fp32_mmvf(w.out_proj, st.o, out, GDN_HIDDEN, GDN_VDIM, s);
 }
 
-// gdn_step_v5: GDN step corrected for gen_run5. fused_gdn_step_norm (used by gdn_step) gates with sigmoid(z)
-// rather than silu(z)=z*sigmoid(z), and applies a spurious scale_inplace(0.722). gdn_step_v5 fixes both by:
-//   - Using gdn_ssm_norm for the per-head RMS norm without any gate, writing the pure RMS output to st.y.
-//   - Using gdn_silu_gate(x=st.y, z=st.z, y=st.o, n) to apply silu(z)=z*sigmoid(z) as the scope specifies.
-//   - Omitting scale_inplace entirely; the 0.722 factor was an empirically wrong estimate.
-// All other projections and the out_proj call are identical to gdn_step.
-// Sentence: gen_run5 replaces fused_gdn_step_norm+scale(0.722) with gdn_ssm_norm+gdn_silu_gate so the output
-//   is norm(SSM)*silu(z) = out_proj·(norm(SSM)·z·sigmoid(z)) as the reference model (scope) specifies.
+// gdn_step_v5: GDN step for gen_run5 — uses fused_gdn_step_norm (which now implements silu(z)=z*sigmoid(z)
+// after the gdn_fused.cu fix) to keep the SSM output o in registers through the per-head RMS norm and
+// silu(z) gate, avoiding the COREX stale-data issue (gdn_step_kernel writes global memory that the next
+// kernel reads before it is committed on COREX). No scale_inplace is applied (the 0.722 factor was wrong).
+// Sentence: gen_run5 replaces fused_gdn_step_norm+scale(0.722) with fused_gdn_step_norm (silu gate, no scale)
+//   so the output is norm(SSM)*silu(z) = out_proj·(norm(SSM)·z·sigmoid(z)) as the reference model specifies,
+//   and the COREX stale-data hazard between gdn_step_kernel and gdn_ssm_norm is eliminated.
 cudaError_t gdn_step_v5(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
     if (!xn || !out || !st.conv || !st.state || !w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b ||
         !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj)
@@ -145,16 +147,119 @@ cudaError_t gdn_step_v5(const GdnWeights& w, GdnState& st, const float* xn, floa
     GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_b, st.beta, GDN_HIDDEN, GDN_HV, s));
     GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_a, st.a, GDN_HIDDEN, GDN_HV, s));
     GDN_TRY(kg::fused_gdn_ab(st.a, st.beta, w.A_log, w.dt_bias, st.beta, st.g, GDN_HV, s));
-    // Sentence: in_proj_z gives [4096]; silu(z) is the output gate applied after the per-head RMS norm.
+    // Sentence: in_proj_z gives [4096]; silu(z) is the output gate inside fused_gdn_step_norm.
     GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_z, st.z, GDN_HIDDEN, GDN_VDIM, s));
-    // Sentence: recurrent state is [32,128,128] f32 (gdn_step); output o goes through gdn_ssm_norm (not fused).
-    GDN_TRY(kg::gdn_step(st.state, qh, kh, v, st.g, st.beta, st.o, GDN_S, h_k, GDN_HV, s));
-    // Sentence: per-head RMS norm with linear_attn.norm.weight; st.y = norm(SSM_output) * norm_w.
-    GDN_TRY(kg::gdn_ssm_norm(st.o, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
-    // Sentence: multiplied by silu(z) = z * sigmoid(z); gdn_silu_gate writes st.o = st.y * silu(st.z).
-    GDN_TRY(kg::gdn_silu_gate(st.y, st.z, st.o, (int64_t)GDN_VDIM, s));
-    // Sentence: then out_proj [2048,4096]; result is out_proj · (norm(SSM) · silu(z)).
+    // Sentence: fused_gdn_step_norm: state update + per-head RMS norm + silu(z) gate in one kernel,
+    // keeping o in registers to avoid the COREX stale-data hazard. No scale is applied.
+    GDN_TRY(kg::fused_gdn_step_norm(st.state, qh, kh, v, st.g, st.beta, st.z, w.norm, st.o, h_k, GDN_HV, GDN_EPS, s));
+    // Sentence: gdn_out_norm barrier — reads st.o to force COREX to commit fused_gdn_step_norm's global-memory
+    // write before out_proj reads it; ae4d1843 used three such reads; one suffices (writes to scratch st.y).
+    GDN_TRY(kg::gdn_out_norm(st.o, st.z, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
+    // Sentence: then out_proj [2048,4096]; result is out_proj · fused_gdn_step_norm(norm(SSM)·silu(z)).
     return kg::bf16_gemv_fp32_mmvf(w.out_proj, st.o, out, GDN_HIDDEN, GDN_VDIM, s);
+}
+
+// gdn_step_v6: same as gdn_step (split kernels) but inserts cudaStreamSynchronize(s) between
+// gdn_step_kernel and gdn_ssm_norm to force COREX to commit gdn_step_kernel's write to st.o.
+// Without this sync, COREX's documented stale-data hazard causes gdn_ssm_norm to read the
+// zero-initialized value of st.o (from cudaMalloc) instead of gdn_step_kernel's output.
+// Sentence: gen_run6 adds cudaStreamSynchronize after gdn_step_kernel so gdn_ssm_norm reads the
+//   committed SSM output rather than the stale (zero-initialized) value that COREX otherwise returns.
+cudaError_t gdn_step_v6(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
+    if (!xn || !out || !st.conv || !st.state || !w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b ||
+        !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj)
+        return cudaErrorInvalidValue;
+    GDN_TRY(kg::f32_to_bf16_bulk(xn, st.xn_bf16, GDN_HIDDEN, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_qkv, st.qkv, GDN_HIDDEN, GDN_QKV, s));
+    GDN_TRY(kg::gdn_conv_step(st.conv, st.qkv, w.conv1d, st.qkvc, GDN_QKV, GDN_DCONV, s));
+    GDN_TRY(kg::silu_inplace(st.qkvc, GDN_QKV, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_z, st.z, GDN_HIDDEN, GDN_VDIM, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_a, st.a, GDN_HIDDEN, GDN_HV, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_b, st.b, GDN_HIDDEN, GDN_HV, s));
+    GDN_TRY(kg::fused_gdn_ab(st.a, st.b, w.A_log, w.dt_bias, st.beta, st.g, GDN_HV, s));
+    GDN_TRY(kg::gdn_l2_norm(st.qkvc, 2 * GDN_HK, GDN_S, GDN_EPS, s));
+    GDN_TRY(kg::scale_inplace(st.qkvc, 1.0f / std::sqrt((float)GDN_S), GDN_QDIM, s));
+    float* q = st.qkvc;
+    float* k = st.qkvc + GDN_QDIM;
+    float* v = st.qkvc + GDN_QDIM + GDN_KDIM;
+    const float* qh = q;
+    const float* kh = k;
+    int h_k = GDN_HK;
+    if (!sf::kSfGdnStepPairsModulo) {
+        GDN_TRY(expand_heads(q, st.q32, s));
+        GDN_TRY(expand_heads(k, st.k32, s));
+        qh = st.q32; kh = st.k32; h_k = GDN_HV;
+    }
+    GDN_TRY(kg::gdn_step(st.state, qh, kh, v, st.g, st.beta, st.o, GDN_S, h_k, GDN_HV, s));
+    // Sentence: cudaStreamSynchronize forces COREX to commit gdn_step_kernel's write to st.o
+    // before gdn_out_norm reads it; without this, COREX returns the stale zero-initialized value.
+    { cudaError_t e = cudaStreamSynchronize(s); if (e != cudaSuccess) return e; }
+    // Sentence: gdn_out_norm_kernel uses a 64-thread single-warp reduction for the per-head RMS,
+    // accumulating 2 elements per thread, which may match the reference model's accumulation order
+    // better than gdn_ssm_norm's 256-thread 4-warp reduction (sh[0]+sh[1]+sh[2]+sh[3]) that
+    // only uses 128 of the 256 threads; writing to st.y = norm(SSM)*ssm_norm*silu(z).
+    GDN_TRY(kg::gdn_out_norm(st.o, st.z, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
+    // Second sync to commit gdn_out_norm's write to st.y before out_proj reads it.
+    { cudaError_t e = cudaStreamSynchronize(s); if (e != cudaSuccess) return e; }
+    return kg::bf16_gemv_fp32_mmvf(w.out_proj, st.y, out, GDN_HIDDEN, GDN_VDIM, s);
+}
+
+
+
+// gdn_step_v8: same as gdn_step (split kernels) but rounds qkvc to BF16 precision after silu,
+// before l2_norm and scale. The reference model (Qwen2_5MoeForCausalLM in bfloat16) stores q,k,v
+// in bfloat16 at this point, while the port uses f32. The BF16 rounding of k and q before the
+// SSM computation changes the dot product k.q (which drives the first generated token for BOS
+// with zero state), potentially fixing the wrong-first-token error.
+// Sentence: gen_run8 rounds qkvc to BF16 after silu so the port's q,k,v match the reference
+//   model's bfloat16 intermediate values before l2_norm and the SSM step.
+cudaError_t gdn_step_v8(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
+    if (!xn || !out || !st.conv || !st.state || !w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b ||
+        !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj)
+        return cudaErrorInvalidValue;
+    GDN_TRY(kg::f32_to_bf16_bulk(xn, st.xn_bf16, GDN_HIDDEN, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_qkv, st.qkv, GDN_HIDDEN, GDN_QKV, s));
+    GDN_TRY(kg::gdn_conv_step(st.conv, st.qkv, w.conv1d, st.qkvc, GDN_QKV, GDN_DCONV, s));
+    GDN_TRY(kg::silu_inplace(st.qkvc, GDN_QKV, s));
+    // Sentence: round qkvc to BF16 precision after silu to match the reference's bfloat16 storage
+    // of q, k, v at this point (the reference stores conv/silu output as bfloat16 before l2_norm).
+    {
+        cudaError_t e = cudaStreamSynchronize(s); if (e != cudaSuccess) return e;
+        static thread_local std::vector<float> qkvc_buf_;
+        qkvc_buf_.resize((size_t)GDN_QKV);
+        e = cudaMemcpy(qkvc_buf_.data(), st.qkvc, (size_t)GDN_QKV * sizeof(float), cudaMemcpyDeviceToHost);
+        if (e != cudaSuccess) return e;
+        for (float& v : qkvc_buf_) {
+            uint32_t b; std::memcpy(&b, &v, 4);
+            b = (b + 0x7FFFu + ((b >> 16) & 1u)) & 0xFFFF0000u;
+            std::memcpy(&v, &b, 4);
+        }
+        e = cudaMemcpy(st.qkvc, qkvc_buf_.data(), (size_t)GDN_QKV * sizeof(float), cudaMemcpyHostToDevice);
+        if (e != cudaSuccess) return e;
+    }
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_z, st.z, GDN_HIDDEN, GDN_VDIM, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_a, st.a, GDN_HIDDEN, GDN_HV, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_b, st.b, GDN_HIDDEN, GDN_HV, s));
+    GDN_TRY(kg::fused_gdn_ab(st.a, st.b, w.A_log, w.dt_bias, st.beta, st.g, GDN_HV, s));
+    GDN_TRY(kg::gdn_l2_norm(st.qkvc, 2 * GDN_HK, GDN_S, GDN_EPS, s));
+    float* q = st.qkvc;
+    float* k = st.qkvc + GDN_QDIM;
+    float* v = st.qkvc + GDN_QDIM + GDN_KDIM;
+    GDN_TRY(kg::scale_inplace(q, 1.0f / std::sqrt((float)GDN_S), GDN_QDIM, s));
+    const float* qh = q; const float* kh = k; int h_k = GDN_HK;
+    if (!sf::kSfGdnStepPairsModulo) {
+        GDN_TRY(expand_heads(q, st.q32, s));
+        GDN_TRY(expand_heads(k, st.k32, s));
+        qh = st.q32; kh = st.k32; h_k = GDN_HV;
+    }
+    GDN_TRY(kg::gdn_step(st.state, qh, kh, v, st.g, st.beta, st.o, GDN_S, h_k, GDN_HV, s));
+    GDN_TRY(kg::gdn_ssm_norm(st.o, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
+    GDN_TRY(kg::gdn_silu_gate(st.y, st.z, st.o, GDN_VDIM, s));
+    return kg::bf16_gemv_fp32_mmvf(w.out_proj, st.o, out, GDN_HIDDEN, GDN_VDIM, s);
+}
+inline cudaError_t gdn_step_v8(const Layer& L, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0) {
+    if (L.full_attn) return cudaErrorInvalidValue;
+    return gdn_step_v8(L.gdn, st, xn_dev, out_dev, s);
 }
 
 }  // namespace q35

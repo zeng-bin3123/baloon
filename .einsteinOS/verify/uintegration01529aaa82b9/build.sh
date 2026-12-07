@@ -366,6 +366,15 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 # Sentence: gen_run6 opens a direction with the corrected silu(z) gate in gdn_fused.cu.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN6=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run6_dev.o"
 "$CLANG" "$OUT/gen_run6_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run6" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run8: BF16 qkvc rounding — rounds q,k,v to BF16 after silu before l2_norm in GDN.
+# Sentence: gen_run8 opens a direction with gdn_step_v8: qkvc rounded to BF16 after silu.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN8=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run8_dev.o"
+"$CLANG" "$OUT/gen_run8_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run8" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run7: BF16 residual rounding — rounds x_ to BF16 precision after each residual connection.
+# Sentence: gen_run7 opens a direction with bf16_round_hidden after each residual to match the
+#   reference model's bfloat16 hidden-state storage precision between layers.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN7=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run7_dev.o"
+"$CLANG" "$OUT/gen_run7_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run7" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"

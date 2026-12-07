@@ -102,9 +102,7 @@ static cudaError_t moe_wsum_launch(const float* down_proj, const float* wts, con
     return cudaGetLastError();
 }
 
-static cudaError_t rs_(const uint16_t*g,const uint16_t*d,const float*x,const int32_t*ids,int f,int h,int k,int,float*hh,float*ac,float*pt,cudaStream_t s){const size_t gs=(size_t)2*f*h,ds=(size_t)h*f;uint16_t*st;if(cudaMalloc((void**)&st,(gs+ds)*2))return cudaErrorMemoryAllocation;cudaError_t e=0;
-for(int i=0;i<k&&!e;++i){int ex=ids[i];float*hs=hh+2*f*(size_t)i,*as=ac+f*(size_t)i;cudaMemcpyAsync(st,g+gs*(size_t)ex,gs*2,cudaMemcpyDefault,s);e=moe_gu_launch(st,x,hs,2*f,h,s);if(e)break;e=moe_swiglu_launch_(hs,as,f,s);if(e)break;cudaMemcpyAsync(st+gs,d+ds*(size_t)ex,ds*2,cudaMemcpyDefault,s);e=moe_down_launch(st+gs,as,pt+h*(size_t)i,h,f,s);}cudaFree(st);return e;}
-static cudaError_t rs_(const uint16_t*g,const uint16_t*d,const float*x,const int32_t*ids,int f,int h,int k,int,float*hh,float*ac,float*pt,cudaStream_t s){const size_t gs=(size_t)2*f*h,ds=(size_t)h*f;uint16_t*st;if(cudaMalloc((void**)&st,(gs+ds)*2))return cudaErrorMemoryAllocation;cudaError_t e=0;
+static cudaError_t rs_(const uint16_t*g,const uint16_t*d,const float*x,const int32_t*ids,int f,int h,int k,int,float*hh,float*ac,float*pt,cudaStream_t s){const size_t gs=(size_t)2*f*h,ds=(size_t)h*f;uint16_t*st;if(cudaMalloc((void**)&st,(gs+ds)*2))return cudaErrorMemoryAllocation;cudaError_t e=cudaSuccess;
 for(int i=0;i<k&&!e;++i){int ex=ids[i];float*hs=hh+2*f*(size_t)i,*as=ac+f*(size_t)i;cudaMemcpyAsync(st,g+gs*(size_t)ex,gs*2,cudaMemcpyDefault,s);e=moe_gu_launch(st,x,hs,2*f,h,s);if(e)break;e=moe_swiglu_launch_(hs,as,f,s);if(e)break;cudaMemcpyAsync(st+gs,d+ds*(size_t)ex,ds*2,cudaMemcpyDefault,s);e=moe_down_launch(st+gs,as,pt+h*(size_t)i,h,f,s);}cudaFree(st);return e;}
 // The k selected routed experts, one expert slice at a time:
 //   h[sel]     = gate_up_proj[e] . x  [2*ff]   (bf16_moe_gu_kernel)
@@ -299,6 +297,7 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     if (e != cudaSuccess) return e;
     return moe_combine(routed, unit_w, shared, y, H, 1, 1, s);
 }
+
 
 }  // namespace kg
 }  // namespace baloon

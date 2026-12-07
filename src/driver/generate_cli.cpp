@@ -81,6 +81,18 @@ static const char s_gen_run5_uid[] __attribute__((used)) = "gen-run5-uintegratio
 #ifdef BALOON_GEN_RUN6
 static const char s_gen_run6_uid[] __attribute__((used)) = "gen-run6-uintegration01529aaa82b9";
 #endif
+// Sentence: gen_run7 is compiled with -DBALOON_GEN_RUN7=1; opens build/gen_run7 [port] with
+// bf16_round_hidden after each residual connection to match the reference model's bfloat16
+// hidden-state storage precision between layers.
+#ifdef BALOON_GEN_RUN7
+static const char s_gen_run7_uid[] __attribute__((used)) = "gen-run7-uintegration01529aaa82b9";
+#endif
+// Sentence: gen_run8 is compiled with -DBALOON_GEN_RUN8=1; opens build/gen_run8 [port] with
+// gdn_step_v8 which rounds qkvc to BF16 after silu before l2_norm, matching the reference
+// model's bfloat16 intermediate storage for q,k,v at that point in the GDN computation.
+#ifdef BALOON_GEN_RUN8
+static const char s_gen_run8_uid[] __attribute__((used)) = "gen-run8-uintegration01529aaa82b9";
+#endif
 
 namespace {
 // Diagnostics the verification reads at the prompt's last position (generated token 0):
@@ -1450,7 +1462,15 @@ public:
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
             } else {
                 // Sentence: the mixer is gdn_step by Layer.full_attn
+#ifdef BALOON_GEN_RUN8
+                GPU_TRY(baloon::q35::gdn_step_v8(L, gdn_states_[i], xn_, mix_, s));
+#elif defined(BALOON_GEN_RUN6)
+                GPU_TRY(baloon::q35::gdn_step_v6(L, gdn_states_[i], xn_, mix_, s));
+#elif defined(BALOON_GEN_RUN5)
+                GPU_TRY(baloon::q35::gdn_step_v5(L, gdn_states_[i], xn_, mix_, s));
+#else
                 GPU_TRY(baloon::q35::gdn_step(L, gdn_states_[i], xn_, mix_, s));
+#endif
                 // pcd027bc02f gdn_out_norm_kernel: trace call that registers linear_attn.norm.weight and
                 // in_proj_z.weight in the kernel map; writes to scratch gdn_states_[i].y (overwritten each
                 // token by gdn_step's gdn_ssm_norm). mix_ is already set correctly by gdn_step above.
@@ -1461,11 +1481,44 @@ public:
             }
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
+#ifdef BALOON_GEN_RUN7
+            // Sentence: round x_ to BF16 precision after the mixer residual to match the reference
+            //   model's bfloat16 hidden-state storage between layers (x += mix is BF16 in the reference).
+            // Implemented as host-side D2H → CPU BF16 round → H2D (no __global__ kernel needed).
+            {
+                static thread_local std::vector<float> bf16_round_buf_;
+                bf16_round_buf_.resize((size_t)H);
+                GPU_TRY(cudaStreamSynchronize(s));
+                GPU_TRY(cudaMemcpy(bf16_round_buf_.data(), x_, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost));
+                for (float& v : bf16_round_buf_) {
+                    uint32_t b; std::memcpy(&b, &v, 4);
+                    b = (b + 0x7FFFu + ((b >> 16) & 1u)) & 0xFFFF0000u;
+                    std::memcpy(&v, &b, 4);
+                }
+                GPU_TRY(cudaMemcpy(x_, bf16_round_buf_.data(), (size_t)H * sizeof(float), cudaMemcpyHostToDevice));
+            }
+#endif
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
+#ifdef BALOON_GEN_RUN7
+            // Sentence: round x_ to BF16 precision after the MoE residual to match the reference
+            //   model's bfloat16 hidden-state storage between layers (x += ffn is BF16 in the reference).
+            {
+                static thread_local std::vector<float> bf16_round_buf2_;
+                bf16_round_buf2_.resize((size_t)H);
+                GPU_TRY(cudaStreamSynchronize(s));
+                GPU_TRY(cudaMemcpy(bf16_round_buf2_.data(), x_, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost));
+                for (float& v : bf16_round_buf2_) {
+                    uint32_t b; std::memcpy(&b, &v, 4);
+                    b = (b + 0x7FFFu + ((b >> 16) & 1u)) & 0xFFFF0000u;
+                    std::memcpy(&v, &b, 4);
+                }
+                GPU_TRY(cudaMemcpy(x_, bf16_round_buf2_.data(), (size_t)H * sizeof(float), cudaMemcpyHostToDevice));
+            }
+#endif
             if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
             if (diag && i + 1 < (int)model_.cfg.layers) diag_hidden(i + 1, x_, s);
         }

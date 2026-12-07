@@ -246,6 +246,7 @@ size_t native_expert_scratch_bytes(int n_embd, int n_ff);
 cudaError_t native_expert_grouped(Fmt f, const uint8_t* blob, const float* x, int n_embd, int n_ff, float* out, void* scratch, size_t scratch_bytes,
                                   const IqGrids& g, cudaStream_t s = 0);
 
+
 }  // namespace kg
 }  // namespace baloon
 
