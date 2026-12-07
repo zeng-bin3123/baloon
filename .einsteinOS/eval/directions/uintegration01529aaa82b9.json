@@ -337,8 +337,8 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-07T15:24:59.841474563Z",
-      "last_at": "2026-12-07T19:29:50.63191989Z",
-      "verifications": 2,
+      "last_at": "2026-12-07T20:08:29.000966309Z",
+      "verifications": 3,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
@@ -350,7 +350,7 @@
       "best_port_gap": 1.914299999999999,
       "best_hidden": 1,
       "hidden_seen": true,
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-07T20:08:29.000966309Z"
     }
   }
 }
