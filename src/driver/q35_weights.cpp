@@ -174,10 +174,9 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
         if (!sf::sf_permute_linear_attn(kind, raw, perm.data(), shape, cfg.lin_v_h, cfg.lin_k_h, cfg.lin_v_dim, cfg.lin_k_dim, err)) return false;
         b = perm.data();
     }
-    // sf_group_one_plus_w returns false for every Qwen3.5-MoE group: checkpoint weights are
-    // direct scale factors (kRaw). rms_norm_weighted_kernel uses them as-is (y = x*rms_inv*w).
-    // build.sh's centred-near-1 patch is a no-op when this function is gone from the file.
-    *one_plus = sf::sf_group_one_plus_w(tmpl);  // always false for this model
+    // sf_group_one_plus_w is true for the five zero-centred norms (input_layernorm, post_attention_layernorm,
+    // model.language_model.norm, self_attn.q_norm, self_attn.k_norm): their f32 copy holds 1 + w.
+    *one_plus = sf::sf_group_one_plus_w(tmpl);
     out_f->resize((size_t)n);
     float* f = out_f->data();
     const float base = *one_plus ? 1.0f : 0.0f;
@@ -531,7 +530,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             if (sf::sf_name_is_mtp(sl.entry->name) || sl.entry->name.compare(0, 13, "model.visual.") == 0) continue;
             TensorRef t;
             t.shape = sl.entry->shape;
-            t.scale = NormScale::kRaw;  // sf_group_one_plus_w is false for all Qwen3.5-MoE groups
+            t.scale = sf::sf_group_one_plus_w(tmpl) ? NormScale::kOnePlusW : NormScale::kRaw;
             if (sl.f32) {
                 t.f32 = static_cast<const float*>(sl.dev);
                 auto b = bf16_of.find(sl.entry->name);

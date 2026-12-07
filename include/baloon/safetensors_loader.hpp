@@ -837,8 +837,8 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 // The two per-layer RMSNorm weights of every text layer, bound by their full group names:
 //   model.language_model.layers.{i}.input_layernorm.weight          (before the token mixer)
 //   model.language_model.layers.{i}.post_attention_layernorm.weight (before the MoE FFN)
-// Both use direct scale factors (sf_group_one_plus_w returns false): the device copy is f32 kRaw as stored;
-// rms_norm_weighted_kernel / decoder_pre_norm compute y = x * rms_inv * w (use w as-is, no 1+w).
+// Both are zero-centred (sf_group_one_plus_w returns true): the device copy is f32 (1+w), folded once by the loader;
+// rms_norm_weighted_kernel / decoder_pre_norm compute y = x * rms_inv * w_dev with w_dev = 1 + stored value.
 static constexpr char kSfInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
 static constexpr char kSfPostAttentionLayernorm[]= "model.language_model.layers.{i}.post_attention_layernorm.weight";
 // The same two groups by their exact checkpoint names (measured from /tmp/model's headers); identical to the
@@ -934,7 +934,8 @@ inline bool sf_group_one_plus_w(const char* tmpl) {
     return std::strstr(tmpl, ".input_layernorm.weight") != nullptr ||
            std::strstr(tmpl, ".post_attention_layernorm.weight") != nullptr ||
            std::strstr(tmpl, ".self_attn.q_norm.weight") != nullptr ||
-           std::strstr(tmpl, ".self_attn.k_norm.weight") != nullptr;
+           std::strstr(tmpl, ".self_attn.k_norm.weight") != nullptr ||
+           std::strcmp(tmpl, "model.language_model.norm.weight") == 0;   // the final norm: Qwen3_5MoeRMSNorm, 1+w
 }
 
 inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }

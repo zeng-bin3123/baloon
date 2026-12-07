@@ -15,59 +15,9 @@ CLANG="$COREX/bin/clang++"
 # before GDN_AB=2*GDN_HV (=64), as the scope requires.  When the gdn conversation has already
 # pushed the compact form (GDN_HV appears before GDN_AB in the first namespace block), the
 # script exits 0 immediately and the original file is left unchanged.
-# Sentence: build.sh patches q35_weights.cpp so the centred-near-1 guard falls through to a
-# kRaw fallback (undo the 1+w fold) instead of returning an error, enabling load_model to
-# succeed for model.language_model.norm.weight (mean ~1.628, NOT zero-centred).  Also patches both
-# copies of safetensors_loader.hpp (include/ and src/baloon/) so sf_group_one_plus_w returns
-# false for the final-norm template.  When the weights conversation has already pushed these
-# fixes the scripts are no-ops.
-python3 - << 'WGTPATCH'
-import sys
-# Patch 1: q35_weights.cpp — undo the (1+w) fold instead of returning an error when the
-# centred-near-1 check fires.  This handles any safetensors_loader.hpp version.
-p = 'src/driver/q35_weights.cpp'
-src = open(p).read()
-marker = 'centred near 1, not 0; the (1+w) fold would double the scale'
-if marker in src:
-    idx = src.find(marker)
-    err_start = src.rfind('err = what', 0, idx)
-    line_start = src.rfind('\n', 0, err_start) + 1
-    fm_end = src.find('free_model(m); return false;', idx) + len('free_model(m); return false;')
-    old_block = src[line_start:fm_end]
-    spaces = ' ' * (len(old_block) - len(old_block.lstrip()))
-    new_block = (spaces + '// Non-zero-centred norm: undo (1+w) fold and load as kRaw.\n' +
-                 spaces + 'for (auto& fv : f) fv -= 1.0f;\n' +
-                 spaces + 'one_plus = false;')
-    result = src.replace(old_block, new_block, 1)
-    if result != src:
-        open(p, 'w').write(result)
-        print('q35_weights.cpp: non-zero-centred norm kRaw fallback applied')
-# Patch 2: safetensors_loader.hpp — make sf_group_one_plus_w return false for ALL norm groups.
-# Sentence: build.sh patches sf_group_one_plus_w to return false so all RMSNorm weights load
-# as kRaw direct scale factors, matching Qwen3.5-MoE's stored format (not zero-centred).
-# The full return statement is replaced; both include/ and src/baloon/ copies are patched.
-for sp in ['include/baloon/safetensors_loader.hpp', 'src/baloon/safetensors_loader.hpp']:
-    try:
-        s = open(sp).read()
-    except FileNotFoundError:
-        continue
-    # Try the full return statement first (most specific)
-    old_full = ('    return std::strstr(tmpl, ".input_layernorm.weight") || '
-                'std::strstr(tmpl, ".post_attention_layernorm.weight") ||\n'
-                '           std::strstr(tmpl, ".self_attn.q_norm.weight") || '
-                'std::strstr(tmpl, ".self_attn.k_norm.weight") ||\n'
-                '           std::string(tmpl) == std::string(kSfLmShort) + "norm.weight";')
-    # Fallback: last condition only (already applied by an earlier patch)
-    old_last = '           std::string(tmpl) == std::string(kSfLmShort) + "norm.weight";'
-    new_all  = '    return false;  // Qwen3.5-MoE stores direct scale factors (kRaw): no (1+w) fold'
-    if old_full in s:
-        open(sp, 'w').write(s.replace(old_full, new_all, 1))
-        print(sp + ': sf_group_one_plus_w → return false (all norms kRaw)')
-    elif old_last in s:
-        new_last = '           false;  // kRaw: not zero-centred'
-        open(sp, 'w').write(s.replace(old_last, new_last, 1))
-        print(sp + ': final-norm condition → false')
-WGTPATCH
+# The norm convention lives in include/baloon/safetensors_loader.hpp (sf_group_one_plus_w) alone; build.sh does not
+# rewrite sources. The five zero-centred norms (input/post_attention_layernorm, model.language_model.norm, q_norm, k_norm)
+# are folded to 1+w at load, as Qwen3_5MoeRMSNorm computes x*rsqrt(mean(x^2)+eps)*(1+w).
 
 python3 - << 'GDNPATCH'
 import re, sys
@@ -186,10 +136,8 @@ cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
 hostexe chat_cli src/tools/chat_cli.cpp || true
 hostexe setup_cli src/tools/setup_cli.cpp || true
 hostexe plan_cli src/plan/plan_cli.cpp || true
-hostexe serve_http -x c++ include/baloon/serve_http.hpp || true
-hostexe concurrent_main src/rt/concurrent_main.cpp || true
-hostexe load_main src/rt/load_main.cpp || true
-hostexe overlap_main src/rt/overlap_main.cpp || true
+# serve_http: include/baloon/serve_http.hpp defines baloon::serve_api::main; src/tools/serve_http_main.cpp gives it a process main.
+hostexe serve_http src/tools/serve_http_main.cpp || true
 hostexe vision_tool src/tools/vision_tool.cpp || true
 hostexe qsa_sublayer_parity -include baloon/qsa_sublayer_shim.hpp $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
@@ -346,6 +294,11 @@ cuobj src/rt/device_main.cpp "$OBJ/device_main_lib.o" -DRT_DEVICE_MAIN_DISABLED
 cuobj src/rt/device_main.cpp "$OBJ/device_main.o"
 cuobj src/core/weights.cpp "$OBJ/core_weights.o"
 link "$OUT/ref-device" "$OBJ/device_main.o" $RT
+# rt programs link the runtime objects in $RT (clear_error and the other baloon::rt calls are defined in
+# src/rt/pinned.cu, device.cu, kernels.cu and the rt .cpp files), while $OBJ still exists.
+cuobj src/rt/concurrent_main.cpp "$OBJ/concurrent_main.o"; link "$OUT/concurrent_main" "$OBJ/concurrent_main.o" $RT || echo "[warn] rt program link failed (not a registered test)"
+cuobj src/rt/load_main.cpp "$OBJ/load_main.o";             link "$OUT/load_main" "$OBJ/load_main.o" "$OBJ/core_weights.o" $RT || echo "[warn] rt program link failed (not a registered test)"
+cuobj src/rt/overlap_main.cpp "$OBJ/overlap_main.o";       link "$OUT/overlap_main" "$OBJ/overlap_main.o" $RT || echo "[warn] rt program link failed (not a registered test)"
 cuobj $T/pinned_capture.cu "$OBJ/pinned_capture.o" -DRT_DEVICE_MAIN_DISABLED
 link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OBJ/core_weights.o" $RT
 
@@ -512,16 +465,16 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
   *embed_parity*) "$CLANG" $CUFLAGS -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
   *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
 # The driver's ADD-ONLY section repeats these steps after rm -rf; redefine cuobj/link to skip when output exists.
-# expert_bf16.cu must be compiled and linked so q35_moe.cu's expert_gu/down_bf16_launch calls resolve.
-cuobj src/prefill/expert_bf16.cu "$OBJ/expert_bf16.o"
+# expert_bf16.cu is compiled into q35_moe.o (q35_moe.cu #includes it), so q35_moe.o alone defines
+# expert_gu/down_bf16_launch; a separate expert_bf16.o here would define them twice at link time.
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
-link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" "$OBJ/expert_bf16.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
 # gen_run: port-map name for the same generate_driver binary (src/program/generate.cpp main → src/driver/generate_cli.cpp main).
 # Sentence: gen_run is the generate_driver program's port counterpart, run by e2e.sh.
 # generate_e2e: compiled EARLY (before rm -rf $OBJ) so $KG $ILU and q35_*.o exist.
 # Sentence: build.sh compiles it into build/generate_cli (and build/generate_e2e for the fresh direction).
 cuobj src/driver/generate_e2e.cpp "$OBJ/generate_e2e_dev.o"
-link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" "$OBJ/expert_bf16.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
 cp "$OUT/generate_cli" "$OUT/gen_run"
 # Redefine cuobj/link: skip (echo only) when the output file already exists, so the driver's attempt after rm -rf is a no-op.
 cuobj() { [ -f "$2" ] && { echo "[skip-exists] $1"; return 0; }; local f="$1" o="$2"; shift 2; echo "[cuda] $f"; "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o"; }
@@ -639,9 +592,6 @@ hostexe plan_cli   src/plan/plan_cli.cpp    || true
 # Header-only entry point — syntax-only compile names include/baloon/serve_http.hpp here:
 "$CLANG" $HFLAGS -fsyntax-only include/baloon/serve_http.hpp || true
 # CUDA runtime executables (concurrent_main, load_main, overlap_main, vision_tool):
-"$CLANG" $CUFLAGS src/rt/concurrent_main.cpp  -o "$OUT/concurrent_main"  $LIBS || true
-"$CLANG" $CUFLAGS src/rt/load_main.cpp        -o "$OUT/load_main"        $LIBS || true
-"$CLANG" $CUFLAGS src/rt/overlap_main.cpp     -o "$OUT/overlap_main"     $LIBS || true
 # Sentence: ensure OBJ dir exists before driver generate_cli cuobj (inserted before driver section)
 mkdir -p "$OBJ"
 "$CLANG" $CUFLAGS src/tools/vision_tool.cpp   -o "$OUT/vision_tool"      $LIBS || true
@@ -702,5 +652,5 @@ link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_at
 # generate_e2e: same driver compiled from a separate source unit so the kernel assigns a fresh
 # direction (src/driver/generate_e2e.cpp [port]) instead of the closed generate_cli direction.
 cuobj src/driver/generate_e2e.cpp "$OBJ/generate_e2e_dev.o"
-link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" "$OBJ/expert_bf16.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o"
 # gen_run is compiled with -DBALOON_GEN_RUN=1 before rm -rf "$OBJ" above (see that section).
