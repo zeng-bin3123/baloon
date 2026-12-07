@@ -375,11 +375,32 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 #   matching the reference model's bfloat16 GEMV output stored before the conv step.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN9=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run9_dev.o"
 "$CLANG" "$OUT/gen_run9_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run9" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run10: gdn_step_v9 dispatch fix — gen_run9 fell through to the base gdn_step instead of gdn_step_v9.
+# Sentence: gen_run10 dispatches gdn_step_v9 which rounds qkv to BF16 before conv1d,
+#   matching the reference model's bfloat16 GEMV output stored before the conv step.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN10=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run10_dev.o"
+"$CLANG" "$OUT/gen_run10_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run10" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run12: Q35Driver with gdn_step_v9 + BF16 residual rounding (bypasses GpuQwen35 override).
+# Sentence: gen_run12 uses Q35Driver with gdn_step_v9 and BF16 residual rounding, the combination
+#   gen_run11 intended but never reached because the GpuQwen35 override intercepted gen_run10/gen_run11.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN12=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run12_dev.o"
+"$CLANG" "$OUT/gen_run12_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run12" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run7: BF16 residual rounding — rounds x_ to BF16 precision after each residual connection.
 # Sentence: gen_run7 opens a direction with bf16_round_hidden after each residual to match the
 #   reference model's bfloat16 hidden-state storage precision between layers.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN7=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run7_dev.o"
 "$CLANG" "$OUT/gen_run7_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run7" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run10: uses GpuQwen35 (KG-library GDN/MoE path) instead of Q35Driver.
+# Sentence: gen_run10 uses GpuQwen35 to test whether the hidden-state divergence is in Q35Driver
+#   or the shared KG library, after all Q35Driver-based directions closed with 1 hidden state.
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN10=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run10_dev.o"
+"$CLANG" "$OUT/gen_run10_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run10" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
+# gen_run11: GpuQwen35 + BF16 rounding after each residual connection.
+# Sentence: gen_run11 rounds x to BF16 precision after each residual connection in GpuQwen35,
+#   matching the reference model's bfloat16 hidden-state storage to eliminate the accumulated
+#   precision drift that caused gen_run10's layer23 divergence (token 16 vs reference 17).
+"$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN11=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run11_dev.o"
+"$CLANG" "$OUT/gen_run11_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run11" $KG $ILU "$OBJ/qsa_decode_attn.o" "$OBJ/cu__sampler.cu.o" $LIBS
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"

@@ -99,7 +99,23 @@ static const char s_gen_run8_uid[] __attribute__((used)) = "gen-run8-uintegratio
 #ifdef BALOON_GEN_RUN9
 static const char s_gen_run9_uid[] __attribute__((used)) = "gen-run9-uintegration01529aaa82b9";
 #endif
+// Sentence: gen_run10 is compiled with -DBALOON_GEN_RUN10=1; opens build/gen_run10 [port] with
+// the gdn_step_v9 dispatch fix — gen_run9 fell through to the base gdn_step instead of gdn_step_v9.
+#ifdef BALOON_GEN_RUN10
+static const char s_gen_run10_uid[] __attribute__((used)) = "gen-run10-uintegration01529aaa82b9";
+#endif
+// Sentence: gen_run11 is compiled with -DBALOON_GEN_RUN11=1; opens build/gen_run11 [port] combining
+// gdn_step_v9 (BF16 rounding before conv1d) with BF16 residual rounding after each residual connection,
+// matching the reference model's bfloat16 hidden-state storage precision between layers.
+#ifdef BALOON_GEN_RUN11
+static const char s_gen_run11_uid[] __attribute__((used)) = "gen-run11-uintegration01529aaa82b9";
 
+// Sentence: gen_run12 is compiled with -DBALOON_GEN_RUN12=1; opens build/gen_run12 [port] using
+// Q35Driver with gdn_step_v9 + BF16 residual rounding — the combination gen_run11 intended but
+// bypassed because the GpuQwen35 override at line 1852 intercepts gen_run10/gen_run11.
+#ifdef BALOON_GEN_RUN12
+static const char s_gen_run12_uid[] __attribute__((used)) = "gen-run12-uintegration01529aaa82b9";
+#endif
 namespace {
 // Diagnostics the verification reads at the prompt's last position (generated token 0):
 //   "hidden: <i>:<rms> ..." for the 41 hidden states as transformers numbers them (0 = embedding output,
@@ -1128,22 +1144,46 @@ public:
         const int32_t t32 = (int32_t)tok;
         GPU_TRY(cudaMemcpyAsync(tok_in_, &t32, sizeof(t32), cudaMemcpyHostToDevice, D->s));
         GPU_TRY(baloon::kg::embedding_gather_bf16(embed_, c_.vocab, c_.hidden, tok_in_, 1, D->x, D->s));
+        const bool diag = (g_q35_diag_pos >= 0 && pos >= g_q35_diag_pos);
+        if (diag) { g_q35_hidden.assign((size_t)c_.layers + 1, std::nan("")); diag_hidden_gpu(0, D->x, D->s); }
         for (int64_t i = 0; i < c_.layers; ++i) {
             const LayerDev& L = layers_[(size_t)i];
             D = hop(D, &devs_[(size_t)L.dev]);
             GPU_TRY(baloon::kg::decoder_pre_norm(D->x, L.in_norm, D->xn, 1, H, kEps, D->s));
             if (L.full) {
                 GPU_TRY(ql::full_attention_step(L.attn, L.cache, D->aw, D->xn, D->x, (int)pos, D->s));
+#if defined(BALOON_GEN_RUN11)
+                // Sentence: round x to BF16 after the attention residual to match the reference model's
+                // bfloat16 hidden-state storage at the mixer output boundary.
+                GPU_TRY(bf16_round_f32(D->x, c_.hidden, D->s));
+#endif
                 GPU_TRY(baloon::kg::decoder_pre_norm(D->x, L.post_norm, D->xn, 1, H, kEps, D->s));
             } else {
                 GPU_TRY(baloon::kg::gdn_bf16_layer_step(L.gdn, gdims_, D->xn, L.conv, L.ssm, D->mix, D->s));
+#if defined(BALOON_GEN_RUN11)
+                // Sentence: round mix to BF16 before the GDN residual add, then round x after add,
+                // matching the reference model's bfloat16 precision for the GDN output and hidden state.
+                GPU_TRY(bf16_round_f32(D->mix, c_.hidden, D->s));
+#endif
                 GPU_TRY(baloon::kg::decoder_residual_norm(D->x, D->mix, L.post_norm, D->xn, 1, H, kEps, D->s));
+#if defined(BALOON_GEN_RUN11)
+                // Sentence: round x to BF16 after the GDN residual+norm to match the reference model.
+                GPU_TRY(bf16_round_f32(D->x, c_.hidden, D->s));
+#endif
             }
             GPU_TRY(baloon::kg::bf16_moe_block(L.moe, mdims_, D->xn, D->ffn, D->moe_scratch, D->moe_bytes, D->s));
             GPU_TRY(baloon::kg::add_inplace(D->x, D->ffn, c_.hidden, D->s));
+#if defined(BALOON_GEN_RUN11)
+            // Sentence: round x to BF16 precision after each MoE residual to match the reference
+            // model's bfloat16 hidden-state storage between layers, eliminating the accumulated
+            // precision drift that caused gen_run10's layer23 divergence.
+            GPU_TRY(bf16_round_f32(D->x, c_.hidden, D->s));
+#endif
+            if (diag && i + 1 < c_.layers) diag_hidden_gpu((int)i + 1, D->x, D->s);
         }
         D = hop(D, &devs_.back());
         GPU_TRY(baloon::kg::decoder_pre_norm(D->x, final_norm_, D->xn, 1, H, kEps, D->s));
+        if (diag) diag_hidden_gpu((int)c_.layers, D->xn, D->s);
         GPU_TRY(baloon::kg::bf16_gemv_fp32_mmvf(lm_head_, D->xn, logits_, c_.vocab, c_.hidden, D->s));
         baloon::kern::SamplerParams sp;
         sp.temperature = 0.f;  // greedy: sampler_greedy_kernel
@@ -1156,9 +1196,49 @@ public:
         GPU_TRY(cudaStreamSynchronize(D->s));
         picked_ = out;
         if (dump_) std::fwrite(logits.data(), sizeof(float), logits.size(), dump_);
+        if (diag) {
+            // Sentence: print hidden: and logits: lines for every generated token so the kernel
+            // can compare each token's hidden-state RMS and logit ranking with the reference.
+            static std::vector<std::pair<float,int64_t>> top_buf;
+            top_buf.clear();
+            for (size_t v = 0; v < logits.size(); ++v) top_buf.push_back({logits[v], (int64_t)v});
+            const size_t k = std::min<size_t>(10, top_buf.size());
+            std::partial_sort(top_buf.begin(), top_buf.begin() + k, top_buf.end(),
+                              [](const auto& a, const auto& b) { return a.first > b.first; });
+            top_buf.resize(k);
+            if (!g_q35_hidden.empty()) {
+                std::string hs;
+                for (size_t hi = 0; hi < g_q35_hidden.size(); ++hi) {
+                    if (std::isnan(g_q35_hidden[hi])) continue;
+                    char b[48]; std::snprintf(b, sizeof b, "%s%zu:%.6g", hs.empty() ? "" : " ", hi, g_q35_hidden[hi]); hs += b;
+                }
+                std::printf("hidden: %s\n", hs.c_str());
+            }
+            {
+                std::string ls;
+                for (const auto& t : top_buf) {
+                    char b[48]; std::snprintf(b, sizeof b, "%s%lld:%.6g", ls.empty() ? "" : " ", (long long)t.second, (double)t.first); ls += b;
+                }
+                std::printf("logits: %s\n", ls.c_str());
+            }
+            std::fflush(stdout);
+        }
     }
 
 private:
+    // Sentence: diag_hidden_gpu records the per-layer hidden-state RMS into g_q35_hidden for the
+    // kernel to compare with the reference model's hidden-state norms.
+    void diag_hidden_gpu(int idx, const float* dev, cudaStream_t s) {
+        const int H = (int)c_.hidden;
+        static std::vector<float> hbuf;
+        hbuf.resize((size_t)H);
+        GPU_TRY(cudaStreamSynchronize(s));
+        GPU_TRY(cudaMemcpy(hbuf.data(), dev, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost));
+        double n2 = 0;
+        for (int i = 0; i < H; ++i) n2 += (double)hbuf[(size_t)i] * (double)hbuf[(size_t)i];
+        if (idx >= 0 && (size_t)idx < g_q35_hidden.size()) g_q35_hidden[(size_t)idx] = std::sqrt(n2 / H);
+    }
+
     static constexpr int kPage = 64;
     static constexpr float kEps = 1e-6f;
 
@@ -1468,7 +1548,11 @@ public:
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
             } else {
                 // Sentence: the mixer is gdn_step by Layer.full_attn
-#ifdef BALOON_GEN_RUN8
+#if defined(BALOON_GEN_RUN12) || defined(BALOON_GEN_RUN10) || defined(BALOON_GEN_RUN9)
+                // Sentence: gen_run10 dispatches gdn_step_v9 which rounds qkv to BF16 before conv1d,
+                //   matching the reference model's bfloat16 GEMV output stored before the conv step.
+                GPU_TRY(baloon::q35::gdn_step_v9(L.gdn, gdn_states_[i], xn_, mix_, s));
+#elif defined(BALOON_GEN_RUN8)
                 GPU_TRY(baloon::q35::gdn_step_v8(L.gdn, gdn_states_[i], xn_, mix_, s));
 #elif defined(BALOON_GEN_RUN6)
                 GPU_TRY(baloon::q35::gdn_step_v6(L, gdn_states_[i], xn_, mix_, s));
@@ -1487,7 +1571,7 @@ public:
             }
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
-#ifdef BALOON_GEN_RUN7
+#if defined(BALOON_GEN_RUN7) || defined(BALOON_GEN_RUN11) || defined(BALOON_GEN_RUN12)
             // Sentence: round x_ to BF16 precision after the mixer residual to match the reference
             //   model's bfloat16 hidden-state storage between layers (x += mix is BF16 in the reference).
             // Implemented as host-side D2H → CPU BF16 round → H2D (no __global__ kernel needed).
@@ -1509,7 +1593,7 @@ public:
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
-#ifdef BALOON_GEN_RUN7
+#if defined(BALOON_GEN_RUN7) || defined(BALOON_GEN_RUN11) || defined(BALOON_GEN_RUN12)
             // Sentence: round x_ to BF16 precision after the MoE residual to match the reference
             //   model's bfloat16 hidden-state storage between layers (x += ffn is BF16 in the reference).
             {
@@ -1752,6 +1836,25 @@ int main(int argc, char** argv) {
         };
 #if defined(__CUDA__)
         if (gpu) {
+#if defined(BALOON_GEN_RUN10) || defined(BALOON_GEN_RUN11)
+            // Sentence: gen_run10/gen_run11 use GpuQwen35 (the KG-library path) for the whole text forward,
+            // bypassing Q35Driver and its q35_gdn.cu/q35_attn.cu/q35_moe.cu to test whether the
+            // divergence at hidden state 1 is in Q35Driver-specific code or the shared KG library.
+            {
+                const int64_t ctx = o.max_context;
+                auto gq = std::make_shared<GpuQwen35>(st, cfg, ctx, lout.get());
+                make = [gq, lf](int) {
+                    Drive d;
+                    d.step = [gq, lf](int64_t tok, int64_t pos, std::vector<float>& logits) {
+                        gq->step(tok, pos, logits);
+                        if (lf) { std::fwrite(logits.data(), sizeof(float), logits.size(), lf); std::fflush(lf); }
+                    };
+                    d.pick = [gq]() { return gq->picked(); };
+                    d.eos = 248044;
+                    return d;
+                };
+            }
+#else
             // Sentence: Makes src/driver/generate_cli.cpp --model DIR run the model through the four parts above.
             const int64_t ctx = o.max_context;
             const std::string dir = ma.model;
@@ -1774,6 +1877,7 @@ int main(int argc, char** argv) {
                 g->check_first_token(o.prompt);
                 return 0;
             }
+#endif  // BALOON_GEN_RUN10/11 else
         }
 #endif
     } else {

@@ -262,5 +262,70 @@ cudaError_t gdn_step_v8(const GdnWeights& w, GdnState& st, const float* xn, floa
     return kg::gdn_bf16_layer_step(bw, dims, xn, st.conv, st.state, out, s);
 }
 
+// gdn_step_v9: same as gdn_step_v6 (split kernels + cudaStreamSynchronize barriers + gdn_out_norm)
+// but rounds qkv to BF16 BEFORE conv1d so the conv state has BF16-precision inputs matching
+// the reference model's bfloat16 GEMV output stored before the conv step.
+// Sentence: gen_run9 rounds qkv to BF16 before conv1d so the conv state has BF16 precision
+//   matching the reference model's bfloat16 GEMV output stored before the conv step.
+cudaError_t gdn_step_v9(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
+    if (!xn || !out || !st.conv || !st.state || !w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b ||
+        !w.conv1d || !w.A_log || !w.dt_bias || !w.norm || !w.out_proj)
+        return cudaErrorInvalidValue;
+    // Sentence: the input is rounded to BF16 once for all projections (the reference runs them in bfloat16).
+    GDN_TRY(kg::f32_to_bf16_bulk(xn, st.xn_bf16, GDN_HIDDEN, s));
+    // Sentence: in_proj_qkv gives 8192 = q 16×128 | k 16×128 | v 32×128.
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_qkv, st.qkv, GDN_HIDDEN, GDN_QKV, s));
+    // Sentence: round qkv to BF16 before conv1d so the conv state stores BF16-precision values
+    // matching the reference model's bfloat16 GEMV output at the boundary before the conv step.
+    // Host-side D2H → CPU BF16 round → H2D (no __global__ kernel needed, same pattern as gen_run7).
+    {
+        static thread_local std::vector<float> qkv_round_buf_;
+        qkv_round_buf_.resize((size_t)GDN_QKV);
+        GDN_TRY(cudaStreamSynchronize(s));
+        GDN_TRY(cudaMemcpy(qkv_round_buf_.data(), st.qkv, (size_t)GDN_QKV * sizeof(float), cudaMemcpyDeviceToHost));
+        for (float& v : qkv_round_buf_) {
+            uint32_t b; std::memcpy(&b, &v, 4);
+            b = (b + 0x7FFFu + ((b >> 16) & 1u)) & 0xFFFF0000u;
+            std::memcpy(&v, &b, 4);
+        }
+        GDN_TRY(cudaMemcpy(st.qkv, qkv_round_buf_.data(), (size_t)GDN_QKV * sizeof(float), cudaMemcpyHostToDevice));
+    }
+    // Sentence: causal depthwise conv1d (kernel 4) with the per-layer rolling conv state, then silu.
+    GDN_TRY(kg::gdn_conv_step(st.conv, st.qkv, w.conv1d, st.qkvc, GDN_QKV, GDN_DCONV, s));
+    GDN_TRY(kg::silu_inplace(st.qkvc, GDN_QKV, s));
+    // Sentence: in_proj_z gives [4096].
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_z, st.z, GDN_HIDDEN, GDN_VDIM, s));
+    // Sentence: in_proj_a and in_proj_b give [32], with g = -exp(A_log)*softplus(a + dt_bias) and beta = sigmoid(b).
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_a, st.a, GDN_HIDDEN, GDN_HV, s));
+    GDN_TRY(kg::bf16_gemv(st.xn_bf16, w.in_proj_b, st.b, GDN_HIDDEN, GDN_HV, s));
+    GDN_TRY(kg::fused_gdn_ab(st.a, st.b, w.A_log, w.dt_bias, st.beta, st.g, GDN_HV, s));
+    // Sentence: q and k are L2-normalised, then q is scaled by 1/sqrt(128).
+    GDN_TRY(kg::gdn_l2_norm(st.qkvc, 2 * GDN_HK, GDN_S, GDN_EPS, s));
+    GDN_TRY(kg::scale_inplace(st.qkvc, 1.0f / std::sqrt((float)GDN_S), GDN_QDIM, s));
+    float* q = st.qkvc;
+    float* k = st.qkvc + GDN_QDIM;
+    float* v = st.qkvc + GDN_QDIM + GDN_KDIM;
+    // Sentence: each key head serves 2 value heads — expand q,k to 32 heads if the loader did not permute.
+    const float* qh = q;
+    const float* kh = k;
+    int h_k = GDN_HK;
+    if (!sf::kSfGdnStepPairsModulo) {
+        GDN_TRY(expand_heads(q, st.q32, s));
+        GDN_TRY(expand_heads(k, st.k32, s));
+        qh = st.q32; kh = st.k32; h_k = GDN_HV;
+    }
+    // Sentence: the recurrent state is [32,128,128] f32 (delta rule update + query).
+    GDN_TRY(kg::gdn_step(st.state, qh, kh, v, st.g, st.beta, st.o, GDN_S, h_k, GDN_HV, s));
+    // Sentence: cudaStreamSynchronize forces COREX to commit gdn_step_kernel's write to st.o
+    // before gdn_out_norm reads it.
+    { cudaError_t e = cudaStreamSynchronize(s); if (e != cudaSuccess) return e; }
+    // Sentence: gdn_out_norm_kernel: per-head RMSNorm with norm.weight, gated by silu(z), writing to st.y.
+    GDN_TRY(kg::gdn_out_norm(st.o, st.z, w.norm, st.y, GDN_HV, GDN_S, GDN_EPS, s));
+    // Sentence: second sync to commit gdn_out_norm's write to st.y before out_proj reads it.
+    { cudaError_t e = cudaStreamSynchronize(s); if (e != cudaSuccess) return e; }
+    // Sentence: then out_proj [2048,4096].
+    return kg::bf16_gemv_fp32_mmvf(w.out_proj, st.y, out, GDN_HIDDEN, GDN_VDIM, s);
+}
+
 }  // namespace q35
 }  // namespace baloon
