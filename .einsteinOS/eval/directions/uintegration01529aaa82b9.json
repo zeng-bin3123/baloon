@@ -337,7 +337,7 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-07T15:24:59.841474563Z",
-      "last_at": "2026-12-07T15:24:59.841474563Z",
+      "last_at": "2026-12-07T17:38:19.342769647Z",
       "verifications": 0,
       "last_gate": "integration_reference_impl_missing",
       "budget": 3,
