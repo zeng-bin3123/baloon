@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 45034,
     "started": "2026-12-07T12:45:28.391860697Z",
-    "renewed": "2026-12-07T14:23:10.274757319Z"
+    "renewed": "2026-12-07T14:34:31.085679705Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1075,9 +1075,9 @@
   "in_progress": {
     "uintegration01529aaa82b9": {
       "kind": "weak_definition",
-      "text": "weak_definition: 2 function(s) the integration unit's files define weak — the definition the link takes when no other definition of the name is linked:\n  tests/k39_integration/moe_parity.cu:699 expert_gu_bf16_launch\n  tests/k39_integration/moe_parity.cu:700 expert_down_bf16_launch",
+      "text": "weak_definition: 4 function(s) the integration unit's files define weak — the definition the link takes when no other definition of the name is linked:\n  tests/k39_integration/moe_parity.cu:704 expert_gu_bf16_launch\n  tests/k39_integration/moe_parity.cu:705 expert_down_bf16_launch\n  tests/k39_integration/moe_parity.cu:749 expert_gu_bf16_launch\n  tests/k39_integration/moe_parity.cu:750 expert_down_bf16_launch\n[THE END-TO-END RUN, MEASURED WHILE weak_definition FAIL — the unit does not pass on it]\n.einsteinOS/verify/uintegration01529aaa82b9/e2e.sh ran 16s; the most of the model a process of it took in: 66.97 GiB of 66.97 GiB\n1.6565608750281877 tok/s, measured by the kernel; prompt 1 token(s), generated 8, over the 4.23 s between the runner's first and last \"logits:\" line (8 lines, 7 token(s) generated after the first); its process was seen running 14.7 s\nthe generated tokens, as the evaluation will judge them — integration_reference_impl_missing: integration_reference_impl_missing: Qwen3_5MoeForCausalLM, the implementation /tmp/model/config.json names, could not be run on it here, so what the port generated could not be checked: the judge environment: directly: https://files.pythonhosted.org/packages/0d/9d/1c607ee4f504075604ab7a474f447252659081842402284d3b443b5187ca/transformers-5.26.0-py3-none-any.whl: HTTP 200 context deadline exceeded; through socks5h://127.0.0.1:1080: Get \"https://files.pythonhosted.org/packages/0d/9d/1c607ee4f504075604ab7a474f447252659081842402284d3b443b5187ca/transformers-5.26.0-py3-none-any.whl\": EOF — the file put at /root/.einsteinOS/judge/wheels/transformers-5.26.0-py3-none-any.whl is read instead (the attempt at 14:03:11, 7m8s, failed so; not tried again before 15:03:11)\nsrc/driver/generate_cli.cpp, in the port the counterpart of the program of the theory's module generate_driver, ran as gen_run12, which build.sh compiled from it\nsrc/driver/generate_cli.cpp, the rate program's counterpart, was compiled by build.sh into /tmp/einsteinos_verify_uintegration01529aaa82b9/build/generate_cli — there after build.sh ended\nsrc/driver/generate_cli.cpp, the rate program's counterpart, was compiled by build.sh into /tmp/tmp.6l8FlipzNI/generate_cli — not there after build.sh ended, outside the workspace e2e.sh runs in",
       "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9",
-      "base_sha": "dd2b8865990d1bb9552c1520535677cdee0cb5ff"
+      "base_sha": "df4c3958b1a5e93a9d55643a8f7c1a844b20e69b"
     }
   },
   "infra_fails": 0,
