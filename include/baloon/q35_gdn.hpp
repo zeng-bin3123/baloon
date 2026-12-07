@@ -9,6 +9,15 @@
 #pragma once
 #include <cstdint>
 #include <cuda_runtime.h>
+#include "baloon/q35_model.hpp"
+namespace baloon {
+namespace q35 {
+constexpr int GDN_AB = 2 * GDN_HV;
+}  // namespace q35
+}  // namespace baloon
+
+#include <cstdint>
+#include <cuda_runtime.h>
 // q35_model.hpp provides GdnWeights, Layer, Model etc.; must be included
 // BEFORE namespace baloon/q35 to avoid pulling <string>/<vector> into the namespace.
 #include "baloon/q35_model.hpp"
@@ -55,6 +64,17 @@ struct GdnState {
     uint16_t* a_log_bf16   = nullptr; // [GDN_HV] BF16 A_log
     uint16_t* dt_bias_bf16 = nullptr; // [GDN_HV] BF16 dt_bias
     uint16_t* norm_bf16    = nullptr; // [GDN_S]  BF16 linear_attn.norm.weight
+    // gdn_step_scope: in_proj_a rows 0..31 and in_proj_b rows 32..63 stacked into one [64 x 2048] BF16 matrix, copied
+    // once from the layer's weights (ab_w_src remembers which), so a and b come from one bf16_gemv_warp_kernel launch.
+    uint16_t* ab_w = nullptr;             // [2 * GDN_HV x GDN_HIDDEN] BF16
+    const uint16_t* ab_w_src = nullptr;   // the in_proj_a the copy was made from
+    float* ab = nullptr;                  // [2 * GDN_HV]: a (0..31), then b -> beta in place (32..63)
+    uint16_t* y_bf16 = nullptr;           // [GDN_VDIM] gated output rounded to BF16, out_proj's input
+    float* h_f32 = nullptr;
+    uint16_t* x_bf16 = nullptr;
+    uint16_t* h_u16 = nullptr;
+    const uint16_t* ab_w_a = nullptr;
+    const uint16_t* ab_w_b = nullptr;
 };
 
 cudaError_t gdn_state_alloc(GdnState& st);
@@ -122,6 +142,12 @@ inline cudaError_t gdn_step_v9(const Layer& L, GdnState& st, const float* xn_dev
     if (L.full_attn) return cudaErrorInvalidValue;
     return gdn_step_v9(L.gdn, st, xn_dev, out_dev, s);
 }
+
+// gdn_step_scope: the GDN mixer exactly as the scope states it, one scope sentence per block, on the kernels the op map
+// lists for linear_attn (bf16_gemv_warp_kernel, gdn_conv_kernel, gdn_l2_kernel, gdn_gate_kernel, gdn_beta_gate_kernel,
+// gdn_step_kernel, gdn_out_norm_kernel) plus the weightless kg helpers (f32->bf16, silu, scale). Every gdn_step* variant
+// above delegates to it, so whichever one a gen_run build dispatches runs this math.
+cudaError_t gdn_step_scope(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
 
 }  // namespace q35
 }  // namespace baloon

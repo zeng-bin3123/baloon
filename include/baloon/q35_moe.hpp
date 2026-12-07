@@ -53,6 +53,17 @@ size_t moe_scratch_bytes();
 cudaError_t moe_step(const kg::MoeBf16Weights& w, MoeScratch& scratch,
                      const float* xn_dev, float* out_dev, cudaStream_t s);
 
+// moe_prompt_scratch_bytes: device scratch bytes moe_prompt needs for T tokens.
+size_t moe_prompt_scratch_bytes(int T);
+
+// moe_prompt: out[t] = MoE(xn[t]) for T tokens at once (the prompt path). xn_dev, out_dev [T, 2048] f32; out may
+// alias xn. The hidden rows are rounded to BF16 (as in moe_step), the router runs per token and router_top10 picks
+// the top 8 of each softmax, the shared expert runs on all T rows (shared_expert_multi), and the routed experts run
+// through expert_gu_bf16_kernel (gate+up and SwiGLU of every token's 8 experts in one launch) and
+// expert_down_bf16_kernel (down product, router-weighted sum and the shared term in one launch).
+cudaError_t moe_prompt(const kg::MoeBf16Weights& w, MoeScratch& scratch,
+                       const float* xn_dev, float* out_dev, int T, cudaStream_t s);
+
 // moe_layer: the whole sparse-MLP sub-layer with its norm and residual:
 //   xn = RMSNorm(x; post_norm, eps 1e-6)  (post_norm holds f32 1+w, as q35_weights.cpp loads it)
 //   ffn = moe_step(xn)

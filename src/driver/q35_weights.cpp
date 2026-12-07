@@ -246,6 +246,19 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             if (sf::sf_group_is_small(tmpl)) {
                 std::vector<float> f; bool one_plus = false;
                 if (!local_stage_small(sc, g, raw, en.shape, &f, &one_plus, &err)) { free_model(m); return false; }
+                // Sentence: "scale by (1+w) if the stored weights are centred near 0; check the values."
+                // The fold above is chosen by name; the stored values must agree. A group whose mean lies nearer 1 than 0
+                // already holds the full scale, and folding 1+w into it would scale every row by about 2.
+                if (one_plus && !f.empty()) {
+                    double mean = 0.0;
+                    for (float v : f) mean += (double)v - 1.0;  // f holds 1+w: subtract the fold to average w
+                    mean /= (double)f.size();
+                    if (std::fabs(mean - 1.0) < std::fabs(mean)) {
+                        err = what + ": stored values have mean " + std::to_string(mean) +
+                              ", centred near 1, not 0; the (1+w) fold would double the scale";
+                        free_model(m); return false;
+                    }
+                }
                 if (!upload(m, f.data(), f.size() * sizeof(float), &sl.dev, err, what.c_str())) { free_model(m); return false; }
                 sl.f32 = true; sl.nbytes = f.size() * sizeof(float);
                 // The BF16 copy of the same group, as the checkpoint stores it (centred on 0 for the (1+w) norms),

@@ -9,7 +9,9 @@
 #define QSA_NO_GLOBAL_CONSTS 1
 #include "qsa_bf16_layer_detail.cuh"
 #include "baloon/qsa_step_kernels.hpp"
+#include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <vector>
 
 // S7: weighted_rms_norm is not defined in this file; it is replaced by a call to pcd027bc02f's port.
@@ -143,6 +145,78 @@ bool mrope_text_equals_neox(int pos) {
     for (int i = 0; i < ATTN_ROT / 2; ++i)
         if (mrope_angle(i, pos, pos, pos) != neox_angle(i, pos)) return false;
     return true;
+}
+
+// S8: q_norm / k_norm scale by (1+w) if the stored weights are centred near 0 -- decided here from the values.
+bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats) {
+    if (stats) stats->clear();
+    int prev = 0;
+    if (cudaGetDevice(&prev) != cudaSuccess) prev = m.device;
+    if (cudaSetDevice(m.device) != cudaSuccess) { err = "attn_check_qk_norm: cudaSetDevice failed"; return false; }
+    bool ok = true;
+    std::vector<uint16_t> wb(ATTN_HEAD_DIM);
+    std::vector<float> wf(ATTN_HEAD_DIM);
+    int rows = 0;
+    for (int l = 0; ok && l < (int)m.layers.size(); ++l) {
+        if (!is_attn_layer(l)) continue;
+        const Layer& L = m.layers[(size_t)l];
+        if (!L.full_attn) { err = "attn_check_qk_norm: layer " + std::to_string(l) + " is not full_attn"; ok = false; break; }
+        for (int which = 0; ok && which < 2; ++which) {
+            const bool is_k = which == 1;
+            // The checkpoint's own prefix (whatever precedes ".layers.") is not assumed: match the name's tail.
+            const std::string tail = ".layers." + std::to_string(l) +
+                                     (is_k ? ".self_attn.k_norm.weight" : ".self_attn.q_norm.weight");
+            auto it = m.tensors.end();
+            for (auto j = m.tensors.begin(); j != m.tensors.end(); ++j)
+                if (j->first.size() > tail.size() &&
+                    j->first.compare(j->first.size() - tail.size(), tail.size(), tail) == 0 &&
+                    j->first.find("mtp.") != 0) { it = j; break; }
+            const std::string name = it == m.tensors.end() ? tail.substr(1) : it->first;
+            const float* used = is_k ? L.attn.k_norm : L.attn.q_norm;  // what attn_step hands weighted_rms_norm
+            if (it == m.tensors.end() || !it->second.bf16 || !used) {
+                err = "attn_check_qk_norm: " + name + " has no stored BF16 copy or no f32 copy";
+                ok = false; break;
+            }
+            int64_t n = 1;
+            for (int64_t d : it->second.shape) n *= d;
+            if (n != ATTN_HEAD_DIM) { err = "attn_check_qk_norm: " + name + " is not [256]"; ok = false; break; }
+            if (cudaMemcpy(wb.data(), it->second.bf16, ATTN_HEAD_DIM * sizeof(uint16_t), cudaMemcpyDeviceToHost) != cudaSuccess ||
+                cudaMemcpy(wf.data(), used, ATTN_HEAD_DIM * sizeof(float), cudaMemcpyDeviceToHost) != cudaSuccess) {
+                err = "attn_check_qk_norm: copy of " + name + " failed"; ok = false; break;
+            }
+            // The stored values: bf16 -> f32 is exact (the bits shifted into the top half).
+            double sum = 0.0;
+            std::vector<float> w(ATTN_HEAD_DIM);
+            for (int i = 0; i < ATTN_HEAD_DIM; ++i) {
+                uint32_t bits = (uint32_t)wb[(size_t)i] << 16;
+                std::memcpy(&w[(size_t)i], &bits, sizeof(float));
+                sum += w[(size_t)i];
+            }
+            QkNormStat st;
+            st.layer = l; st.is_k = is_k;
+            st.mean_w = (float)(sum / ATTN_HEAD_DIM);
+            st.centred = std::fabs(st.mean_w) < ATTN_NORM_CENTRED_MAX;
+            // Centred near 0 -> the norm scales by (1+w); otherwise by w as stored.
+            for (int i = 0; i < ATTN_HEAD_DIM; ++i) {
+                const float want = st.centred ? 1.0f + w[(size_t)i] : w[(size_t)i];
+                st.max_err = std::max(st.max_err, std::fabs(wf[(size_t)i] - want));
+            }
+            if (stats) stats->push_back(st);
+            ++rows;
+            if (!(st.max_err <= 1e-6f)) {
+                err = "attn_check_qk_norm: " + name + " stored mean " + std::to_string(st.mean_w) +
+                      (st.centred ? " (centred near 0: needs 1+w)" : " (not centred: needs w)") +
+                      " but the f32 weighted_rms_norm uses differs by " + std::to_string(st.max_err);
+                ok = false;
+            }
+        }
+    }
+    if (ok && rows != 2 * ATTN_LAYERS) {
+        err = "attn_check_qk_norm: checked " + std::to_string(rows) + " rows, expected 20 (q_norm + k_norm x 10 layers)";
+        ok = false;
+    }
+    cudaSetDevice(prev);
+    return ok;
 }
 
 // Forgets every cached position (a new sequence) without reallocating.

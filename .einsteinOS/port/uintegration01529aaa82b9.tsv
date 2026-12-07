@@ -219,4 +219,13 @@ missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	bf16_moe_gu_ker
 missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	bf16_moe_swiglu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_swiglu_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	bf16_moe_down_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	bf16_moe_weighted_sum_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
-missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	bf16_round_f32_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_round_f32_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_launch	src/prefill/expert_bf16.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_launch	src/prefill/expert_bf16.cu	expert_down_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/expert_bf16.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/expert_bf16.cu	expert_down_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/kernels.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/kernels.cu	expert_down_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/kernels.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/kernels.cu	expert_down_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/expert_bf16.cu	expert_gu_bf16_kernel
+missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/expert_bf16.cu	expert_down_bf16_kernel
