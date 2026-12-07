@@ -226,6 +226,24 @@
       "hidden_seen": true,
       "closed_at": "2026-12-06T09:01:34.99843917Z"
     },
+    "build/generate_e2e [port]": {
+      "key": "build/generate_e2e [port]",
+      "first_at": "2026-12-07T22:08:41.30013674Z",
+      "last_at": "2026-12-07T22:08:41.30013674Z",
+      "verifications": 1,
+      "last_gate": "integration_wrong_tokens",
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 5,
+      "best_tokens": 0,
+      "best_groups": 27,
+      "best_rank": 12515,
+      "best_port_rank": 2,
+      "best_port_gap": 0.77041,
+      "best_hidden": 1,
+      "hidden_seen": true,
+      "closed_at": "0001-01-01T00:00:00Z"
+    },
     "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
       "key": "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]",
       "first_at": "2026-11-22T10:04:02.666127569Z",
