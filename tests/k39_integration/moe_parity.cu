@@ -692,18 +692,9 @@ int main(int argc, char** argv) {
 #ifdef __CUDACC__
 extern int expert_gu_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, float*, int, int, int, int);
 extern int expert_down_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, int, int, int, int);
-// Sentence: weak stubs so the for-loop link in build.sh (which runs before prefill_kernels.o is compiled
-// at build.sh line 285) can resolve expert_gu_bf16_launch and expert_down_bf16_launch; build.sh line 292
-// relinks moe_parity with prefill_kernels.o whose strong definitions override these weak stubs, so the
-// final binary calls the real kernels and test.sh's probe sees expert_gu_bf16_kernel as launched.
-// ADD-ONLY: BALOON_SKIP_WEAK_LAUNCH_STUBS is defined by build.sh when the for-loop link is deferred
-// (build.sh defers moe_parity's link so it always runs the relink with prefill_kernels.o).  With the
-// stubs suppressed the compiled object has no W (weak definition) symbols, passing the weak_definition
-// gate.  The extern declarations above still reference the functions; the relink provides strong defs.
-#ifndef BALOON_SKIP_WEAK_LAUNCH_STUBS
-__attribute__((weak)) int expert_gu_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, float*, int, int, int, int) { return 0; }
-__attribute__((weak)) int expert_down_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, int, int, int, int) { return 0; }
-#endif  // BALOON_SKIP_WEAK_LAUNCH_STUBS
+// The extern declarations above reference expert_gu_bf16_launch and expert_down_bf16_launch;
+// build.sh defers moe_parity's link and relinks with prefill_kernels.o, which provides the
+// strong definitions.  No weak stubs are needed.
 namespace {
 struct MoeExpertBf16Smoke {
     MoeExpertBf16Smoke() {
