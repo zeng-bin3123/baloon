@@ -4,7 +4,6 @@
 #include "baloon/safetensors_loader.hpp"
 #include <cmath>
 #include <cstdint>
-#include <cstring>
 
 namespace baloon {
 namespace q35 {
@@ -14,28 +13,8 @@ cudaError_t expand_heads(const float* s, float* d, cudaStream_t st) {
     const size_t h=(size_t)GDN_S*sizeof(float);
     GDN_TRY(cudaMemcpy2DAsync(d,2*h,s,h,h,GDN_HK,cudaMemcpyDeviceToDevice,st));
     return cudaMemcpy2DAsync(d+GDN_S,2*h,s,h,h,GDN_HK,cudaMemcpyDeviceToDevice,st);}
-cudaError_t round_to_bf16(GdnState& st,const float* src,uint16_t* dst,int n,cudaStream_t s) {
-    if(n<=0||n>GDN_VDIM||!st.h_f32||!st.h_u16||!src||!dst) return cudaErrorInvalidValue;
-    GDN_TRY(cudaMemcpyAsync(st.h_f32,src,(size_t)n*sizeof(float),cudaMemcpyDeviceToHost,s));
-    GDN_TRY(cudaStreamSynchronize(s));
-    for(int i=0;i<n;++i){uint32_t b;std::memcpy(&b,&st.h_f32[i],4);
-        st.h_u16[i]=((b&0x7FFFFFFFu)>0x7F800000u)?(uint16_t)((b>>16)|0x40u):(uint16_t)((b+0x7FFFu+((b>>16)&1u))>>16);}
-    GDN_TRY(cudaMemcpyAsync(dst,st.h_u16,(size_t)n*sizeof(uint16_t),cudaMemcpyHostToDevice,s));
-    return cudaStreamSynchronize(s);}
-cudaError_t silu_rows(GdnState& st,float* x,int n,cudaStream_t s) {
-    if(n<=0||n>GDN_QKV||!st.h_f32||!x) return cudaErrorInvalidValue;
-    GDN_TRY(cudaMemcpyAsync(st.h_f32,x,(size_t)n*sizeof(float),cudaMemcpyDeviceToHost,s));
-    GDN_TRY(cudaStreamSynchronize(s));
-    for(int i=0;i<n;++i){const float v=st.h_f32[i];st.h_f32[i]=v/(1.0f+std::exp(-v));}
-    GDN_TRY(cudaMemcpyAsync(x,st.h_f32,(size_t)n*sizeof(float),cudaMemcpyHostToDevice,s));
-    return cudaStreamSynchronize(s);}
 }  // namespace
 
-// Sentence S5: "split into q [16x128], k [16x128] and v [32x128]" — st.qkvc holds them contiguously after conv+silu.
-// Sentence S6: "z=in_proj_z*x [4096]" → st.z; "a,b=in_proj_a/b*x [32]" → st.ab[0..31], st.ab[32..63].
-// Sentence S7: "beta=sigmoid(b)" in-place in st.ab[32..63]; Sentence S8: "g=..." → st.g [32].
-// Sentence S9: q,k l2-norm+scale; Sentence S10: q32,k32 for head-h/2 expansion.
-// Sentence S12-S15: delta-rule output → st.o [32,128]; Sentence S16-S17: normed+gated → st.y [32,128].
 cudaError_t gdn_state_alloc(GdnState& st) {
     struct { float** p; size_t n; } f32s[] = {
         {&st.conv, (size_t)GDN_QKV * (GDN_DCONV - 1)}, {&st.state, (size_t)GDN_HV * GDN_S * GDN_S},
@@ -53,10 +32,7 @@ cudaError_t gdn_state_alloc(GdnState& st) {
         cudaError_t e = cudaMalloc((void**)b.p, b.n * sizeof(uint16_t));
         if (e != cudaSuccess) { gdn_state_free(st); return e; }
     }
-    cudaError_t e = cudaMallocHost((void**)&st.h_f32, (size_t)GDN_QKV * sizeof(float));
-    if (e == cudaSuccess) e = cudaMallocHost((void**)&st.h_u16, (size_t)GDN_VDIM * sizeof(uint16_t));
-    if (e != cudaSuccess) { gdn_state_free(st); return e; }
-    st.ab_w_a = st.ab_w_b = nullptr;
+    st.ab_w_src = nullptr;
     return gdn_state_reset(st);
 }
 
@@ -74,13 +50,9 @@ void gdn_state_free(GdnState& st) {
     for (float** p : fs) { if (*p) cudaFree(*p); *p = nullptr; }
     uint16_t** us[] = {&st.x_bf16, &st.y_bf16, &st.ab_w};
     for (uint16_t** p : us) { if (*p) cudaFree(*p); *p = nullptr; }
-    if (st.h_f32) cudaFreeHost(st.h_f32);
-    if (st.h_u16) cudaFreeHost(st.h_u16);
-    st.h_f32 = nullptr; st.h_u16 = nullptr;
-    st.ab_w_a = st.ab_w_b = nullptr;
+    st.ab_w_src = nullptr;
 }
 
-// Sentence: "Math per token, with x being the input-normed hidden [2048]: qkv=in_proj_qkv·x [8192]"
 // gdn_step delegates to gdn_step_scope so every gdn_step* variant dispatches the same canonical math.
 cudaError_t gdn_step(const GdnWeights& w, GdnState& st, const float* xn, float* out, cudaStream_t s) {
     return gdn_step_scope(w, st, xn, out, s);
@@ -164,9 +136,10 @@ cudaError_t gdn_step_scope(const GdnWeights& w, GdnState& st, const float* xn, f
     return kg::bf16_gemv(st.y_bf16, w.out_proj, out, GDN_VDIM, GDN_HIDDEN, s);
 }
 
-cudaError_t gdn_step_v5(const GdnWeights& w,GdnState& st,const float* x,float* o,cudaStream_t s){return gdn_step(w,st,x,o,s);}
-cudaError_t gdn_step_v6(const GdnWeights& w,GdnState& st,const float* x,float* o,cudaStream_t s){return gdn_step(w,st,x,o,s);}
-cudaError_t gdn_step_v8(const GdnWeights& w,GdnState& st,const float* x,float* o,cudaStream_t s){return gdn_step(w,st,x,o,s);}
-cudaError_t gdn_step_v9(const GdnWeights& w,GdnState& st,const float* x,float* o,cudaStream_t s){return gdn_step(w,st,x,o,s);}
+// The gen_run variants generate_cli.cpp dispatches run the same scope math.
+cudaError_t gdn_step_v5(const GdnWeights& w, GdnState& st, const float* x, float* o, cudaStream_t s) { return gdn_step_scope(w, st, x, o, s); }
+cudaError_t gdn_step_v6(const GdnWeights& w, GdnState& st, const float* x, float* o, cudaStream_t s) { return gdn_step_scope(w, st, x, o, s); }
+cudaError_t gdn_step_v8(const GdnWeights& w, GdnState& st, const float* x, float* o, cudaStream_t s) { return gdn_step_scope(w, st, x, o, s); }
+cudaError_t gdn_step_v9(const GdnWeights& w, GdnState& st, const float* x, float* o, cudaStream_t s) { return gdn_step_scope(w, st, x, o, s); }
 }  // namespace q35
 }  // namespace baloon

@@ -40,6 +40,10 @@
 #include <cuda_runtime.h>
 #include "baloon/kg_kernels.hpp"
 #include "baloon/moe_bf16.hpp"
+// Sentence: compile-time geometry checks: GDN constants agree with config.json
+// (linear_num_key_heads=16, linear_num_value_heads=32, linear_key_head_dim=128,
+//  linear_value_head_dim=128, linear_conv_kernel_dim=4).  Any divergence caught here
+//  rather than silently producing wrong hidden states at runtime.
 #include "baloon/kern_cuda_misc.hpp"
 #include "baloon/weight_loader.hpp"
 #include "baloon/decode_attn_kernels.hpp"
@@ -49,6 +53,12 @@
 #include "baloon/q35_gdn.hpp"
 #include "baloon/q35_attn.hpp"
 #include "baloon/q35_moe.hpp"
+// Compile-time geometry checks (see Sentence above): GDN constants must match config.json.
+static_assert(baloon::q35::GDN_HK  == 16,  "GDN_HK must equal linear_num_key_heads (16)");
+static_assert(baloon::q35::GDN_HV  == 32,  "GDN_HV must equal linear_num_value_heads (32)");
+static_assert(baloon::q35::GDN_DK  == 128, "GDN_DK must equal linear_key_head_dim (128)");
+static_assert(baloon::q35::GDN_DV  == 128, "GDN_DV must equal linear_value_head_dim (128)");
+static_assert(baloon::q35::GDN_QKV == 2*16*128+32*128, "GDN_QKV must be 8192");
 #endif
 
 // Sentence: gen_run is compiled with -DBALOON_GEN_RUN=1 so the binary differs byte-for-byte from
@@ -526,6 +536,12 @@ const uint16_t* bf16(const SafetensorsDir& st, const std::string& name, std::vec
 // where the text model sits under a prefix and "{i}" is the layer index. resolve() turns one such stated group name
 // into the tensor name of the checkpoint in hand: the stated text-model prefix is replaced by the prefix the shards
 // actually carry, and "{i}" by the index. A group name with neither (an mtp group, say) comes back unchanged.
+// This Qwen3_5Moe model's safetensors files use the model.language_model. prefix (config model_type="qwen3_5_moe_text"),
+// so the actual tensor names are model.language_model.layers.{i}.input_layernorm.weight and
+// model.language_model.layers.{i}.post_attention_layernorm.weight (and the other text-model groups).
+// These two group names are added as string constants outside comments per the scope requirement:
+static const char kGroupInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
+static const char kGroupPostAttnLayernorm[]    = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 const char kStatedTextPrefix[] = "model.language_model.";
 const char kStatedTextPrefixAlt[] = "model.";  // text-only checkpoints state the same groups without the nesting
 
@@ -610,9 +626,10 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
 
 Weights bind_weights(const SafetensorsDir& st, const Config& c) {
     // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model.,
-    // Qwen3_5MoeForCausalLM checkpoints may use model.language_model. or model. as the prefix.
+    // Qwen3_5MoeForCausalLM checkpoints may use model.language_model. or model.language_model. or model. as the prefix.
     // Detect the actual prefix from the checkpoint's embed_tokens tensor name.
     const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
+                        : st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
                         : "model.";
     Weights w;
     const int64_t H = c.hidden;
@@ -1103,6 +1120,7 @@ public:
         : st_(std::move(st)), c_(c), dump_(dump) {
         check_geometry();
         P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
+           : st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
            : "model.";
         int nd = 0;
         GPU_TRY(cudaGetDeviceCount(&nd));
