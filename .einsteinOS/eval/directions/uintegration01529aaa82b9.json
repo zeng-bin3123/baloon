@@ -229,8 +229,8 @@
     "build/generate_e2e [port]": {
       "key": "build/generate_e2e [port]",
       "first_at": "2026-12-07T22:08:41.30013674Z",
-      "last_at": "2026-12-07T22:08:41.30013674Z",
-      "verifications": 1,
+      "last_at": "2026-12-07T22:27:23.373524861Z",
+      "verifications": 2,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
