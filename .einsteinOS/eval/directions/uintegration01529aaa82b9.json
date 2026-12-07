@@ -166,8 +166,8 @@
     "build/gen_run8 [port]": {
       "key": "build/gen_run8 [port]",
       "first_at": "2026-12-07T01:46:33.841483584Z",
-      "last_at": "2026-12-07T01:46:33.841483584Z",
-      "verifications": 1,
+      "last_at": "2026-12-07T01:57:18.167842921Z",
+      "verifications": 2,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
