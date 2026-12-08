@@ -46,4 +46,43 @@ cudaError_t bf16_moe_shared(const MoeBf16Weights& w, const MoeBf16Dims& d, const
 cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const float* x, float* y,
                            void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
 }  // namespace kg
+
+// pfexp: the multi-token routed-expert BF16 products of the MoE block. Every name below is defined only in
+// src/prefill/expert_bf16.cu; this header declares them and src/driver/q35_moe.cu includes it to call them.
+namespace pfexp {
+#ifdef __CUDACC__
+// act[t*k+r, j] = silu(gate_up_proj[e] row j . x[t]) * (row ff+j . x[t]), e = ids[t*k+r]; only_e >= 0: staged slice.
+__global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_w, const int32_t* __restrict__ ids,
+                                      const float* __restrict__ x, float* __restrict__ act, int hidden, int ff,
+                                      int k, int n_expert, int only_e);
+// y[t, row] = (prior or y) + sum_r wts[t*k+r] * (down_proj[e] row `row` . act[t*k+r]); only_e >= 0: staged slice.
+__global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_w, const int32_t* __restrict__ ids,
+                                        const float* __restrict__ wts, const float* __restrict__ act,
+                                        const float* prior, float* y, int ff, int hidden, int k, int n_expert,
+                                        int only_e, int accumulate);
+#endif
+// Launchers: 0, a CUDA error code, or -1 on invalid arguments (nothing launched).
+int expert_gu_bf16_launch(const uint16_t* gate_up_w, const int32_t* ids, const float* x, float* act, int ff,
+                          int hidden, int T, int k, int n_expert, cudaStream_t s);
+int expert_down_bf16_launch(const uint16_t* down_w, const int32_t* ids, const float* wts, const float* act,
+                            const float* prior, float* y, int ff, int hidden, int T, int k, int n_expert,
+                            cudaStream_t s);
+int expert_gu_bf16_staged_launch(const uint16_t* gate_up_slice, int expert, const int32_t* ids, const float* x,
+                                 float* act, int ff, int hidden, int T, int k, int n_expert, cudaStream_t s);
+int expert_down_bf16_staged_launch(const uint16_t* down_slice, int expert, const int32_t* ids, const float* wts,
+                                   const float* act, const float* prior, float* y, int ff, int hidden, int T, int k,
+                                   int n_expert, int first, cudaStream_t s);
+// RoutedExpertsBf16: one layer's two stacked groups, mlp.experts.gate_up_proj and mlp.experts.down_proj.
+using TensorLookup = const uint16_t* (*)(const char* name, void* ctx);
+struct RoutedExpertsBf16 {
+    const uint16_t* gate_up = nullptr;
+    const uint16_t* down = nullptr;
+};
+// bind_routed_experts: looks up mlp_prefix + "mlp.experts.gate_up_proj" / "mlp.experts.down_proj"; -1 if missing.
+int bind_routed_experts(const char* mlp_prefix, TensorLookup lookup, void* ctx, RoutedExpertsBf16* out);
+// routed_experts_bf16: the routed half of the MoE block over T tokens (model geometry, top 8):
+// y[t] = prior[t] + sum_r wts[t*8+r] * down(e_r, swiglu(gate_up(e_r, x[t]))). act_scratch [T*8, 512] f32.
+int routed_experts_bf16(const RoutedExpertsBf16& w, const int32_t* ids, const float* wts, const float* x,
+                        float* act_scratch, const float* prior, float* y, int T, cudaStream_t s);
+}  // namespace pfexp
 }  // namespace baloon

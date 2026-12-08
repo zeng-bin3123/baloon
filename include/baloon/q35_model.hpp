@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
+#include <cstring>
 namespace baloon {
 namespace q35 {
 // NormScale: how the device copy of a tensor's weights is stored.
@@ -265,6 +266,8 @@ struct Model {
     int n_linear = 0;
     // tensor registry: every loaded text-path tensor keyed by full checkpoint name
     std::map<std::string, TensorRef> tensors;
+    // norm-form check against the weights (check_norm_forms): 0 not yet run, 1 passed, -1 failed.
+    mutable int norm_check = 0;
 };
 // Expert slice layout verified against config.json shapes
 //   gate_up_proj [E, 2*I, H] = [256, 1024, 2048]: slice e starts at e * 2*I*H = e * 1024 * 2048
@@ -296,5 +299,426 @@ struct LoadOptions {};
 bool load_model(const std::string& dir, Model& m, std::string& err);
 bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOptions& opt);
 void destroy_model(Model& m);
+namespace compose {
+inline float bf16_to_f32(uint16_t b){const uint32_t u=(uint32_t)b<<16;float f;std::memcpy(&f,&u,4);return f;}
+inline uint16_t f32_to_bf16(float f){
+    uint32_t u;std::memcpy(&u,&f,4);
+    if((u&0x7F800000u)==0x7F800000u&&(u&0x007FFFFFu))return(uint16_t)((u>>16)|0x40u);
+    return(uint16_t)((u+0x7FFFu+((u>>16)&1u))>>16);
+}
+inline std::string group_name(const char*t,int64_t i){
+    std::string s(t);const size_t p=s.find("{i}");
+    if(p!=std::string::npos)s.replace(p,3,std::to_string(i));return s;
+}
+inline bool embed_token(const uint16_t*tbl,int64_t vocab,int64_t hidden,int64_t tok,float*x){
+    if(!tbl||!x||tok<0||tok>=vocab||hidden<=0)return false;
+    for(int64_t j=0;j<hidden;++j)x[j]=bf16_to_f32(tbl[tok*hidden+j]);return true;
+}
+constexpr char kGroupInputLayernorm[]="model.language_model.layers.{i}.input_layernorm.weight";
+enum class Mixer:int{kGdn=0,kAttn=1};
+struct LayerBuffers{float*x=nullptr;float*xn=nullptr;float*mix=nullptr;float*ffn=nullptr;};
+inline bool mixer_of(const Model&m,int64_t i,Mixer*out,std::string*err){
+    if(i<0||i>=(int64_t)m.layers.size()){if(err)*err="layer "+std::to_string(i)+" out of range";return false;}
+    const bool fa=(int64_t)m.cfg.full.size()>i?(bool)m.cfg.full[(size_t)i]:Qwen35Config::is_full_attn_layer(i);
+    if(m.layers[(size_t)i].full_attn!=fa){if(err)*err="layer "+std::to_string(i)+": layer_types mismatch";return false;}
+    *out=fa?Mixer::kAttn:Mixer::kGdn;return true;
+}
+template<class Ops>
+inline bool mixer_residual(const Model&m,int64_t i,int64_t pos,const LayerBuffers&b,Ops&ops,std::string*err){
+    Mixer mx;if(!mixer_of(m,i,&mx,err))return false;
+    const Layer&L=m.layers[(size_t)i];
+    if(!ops.norm(b.x,L.in_norm,b.xn)){if(err)*err=group_name(kGroupInputLayernorm,i)+": norm failed";return false;}
+    const bool ok=mx==Mixer::kAttn?ops.attn(L,i,pos,b.xn,b.mix):ops.gdn(L,i,b.xn,b.mix);
+    if(!ok){if(err)*err="layer "+std::to_string(i)+(mx==Mixer::kAttn?": attn":": gdn")+" failed";return false;}
+    if(!ops.add(b.x,b.mix)){if(err)*err="layer "+std::to_string(i)+": mixer add failed";return false;}
+    return true;
+}
+constexpr char kGroupPostAttentionLayernorm[]="model.language_model.layers.{i}.post_attention_layernorm.weight";
+template<class Ops>
+inline bool moe_residual(const Model&m,int64_t i,const LayerBuffers&b,Ops&ops,std::string*err){
+    if(i<0||i>=(int64_t)m.layers.size()){if(err)*err="layer "+std::to_string(i)+" out of range";return false;}
+    const Layer&L=m.layers[(size_t)i];
+    if(!ops.norm(b.x,L.post_norm,b.xn)){if(err)*err=group_name(kGroupPostAttentionLayernorm,i)+": norm failed";return false;}
+    if(!ops.moe(L,i,b.xn,b.ffn)){if(err)*err="layer "+std::to_string(i)+": moe failed";return false;}
+    if(!ops.add(b.x,b.ffn)){if(err)*err="layer "+std::to_string(i)+": moe add failed";return false;}
+    return true;
+}
+template<class Ops>
+inline bool decoder_layer(const Model&m,int64_t i,int64_t pos,const LayerBuffers&b,Ops&ops,std::string*err){
+    return mixer_residual(m,i,pos,b,ops,err)&&moe_residual(m,i,b,ops,err);
+}
+constexpr char kGroupFinalNorm[]="model.language_model.norm.weight";
+constexpr char kGroupLmHead[]="lm_head.weight";
+inline bool check_lm_head_untied(const Model&m,std::string*err){
+    if(!m.lm_head){if(err)*err="lm_head.weight not loaded";return false;}
+    if(m.lm_head==m.embed){if(err)*err="lm_head==embed_tokens: model is not tied";return false;}
+    return true;
+}
+inline void host_lm_head(const uint16_t*lm,const float*xn,float*lg,int64_t vocab,int64_t hidden){
+    for(int64_t r=0;r<vocab;++r){const uint16_t*row=lm+r*hidden;float s=0.f;
+        for(int64_t j=0;j<hidden;++j)s+=bf16_to_f32(row[j])*xn[j];lg[r]=s;}
+}
+template<class Ops>
+inline bool forward_token(const Model&m,int64_t tok,int64_t pos,const LayerBuffers&b,float*logits,Ops&ops,std::string*err){
+    if(!check_lm_head_untied(m,err))return false;
+    if(!m.final_norm){if(err)*err="model.norm not loaded";return false;}
+    if(tok<0||tok>=m.cfg.vocab){if(err)*err="token out of vocab";return false;}
+    if(!ops.embed(tok,b.x)){if(err)*err="embed failed";return false;}
+    for(int64_t i=0;i<(int64_t)m.layers.size();++i)
+        if(!decoder_layer(m,i,pos,b,ops,err))return false;
+    if(!ops.norm(b.x,m.final_norm,b.xn)){if(err)*err="final norm failed";return false;}
+    if(!ops.head(m.lm_head,b.xn,logits)){if(err)*err="lm_head failed";return false;}
+    return true;
+}
+constexpr char kGroupQNorm[]="model.language_model.layers.{i}.self_attn.q_norm.weight";
+constexpr char kGroupKNorm[]="model.language_model.layers.{i}.self_attn.k_norm.weight";
+constexpr char kGroupLinearAttnNorm[]="model.language_model.layers.{i}.linear_attn.norm.weight";
+inline bool name_ends_with(const std::string&name,const char*suf){
+    const size_t n=std::strlen(suf);return name.size()>=n&&name.compare(name.size()-n,n,suf)==0;
+}
+inline NormScale norm_scale_of_group(const std::string&name){
+    if(name_ends_with(name,".linear_attn.norm.weight"))return kNormScalePlain;
+    if(name_ends_with(name,".input_layernorm.weight")||name_ends_with(name,".post_attention_layernorm.weight")||
+       name_ends_with(name,".self_attn.q_norm.weight")||name_ends_with(name,".self_attn.k_norm.weight")||
+       name==kGroupFinalNorm)return NormScale::kOnePlusW;
+    return NormScale::kRaw;
+}
+inline bool fold_norm_weight(const uint16_t*w,int64_t n,NormScale sc,float*out){
+    if(!w||!out||n<=0||sc==NormScale::kRaw)return false;
+    const float base=sc==NormScale::kOnePlusW?1.f:0.f;
+    for(int64_t j=0;j<n;++j)out[j]=base+bf16_to_f32(w[j]);return true;
+}
+inline void host_rms_norm(const float*x,const float*w,float*y,int64_t n,float eps=1e-6f){
+    float ss=0.f;for(int64_t j=0;j<n;++j)ss+=x[j]*x[j];
+    const float inv=1.f/std::sqrt(ss/(float)n+eps);
+    for(int64_t j=0;j<n;++j)y[j]=x[j]*inv*w[j];
+}
+inline void host_rms_norm_zero_centred(const float*x,const uint16_t*w,float*y,int64_t n,float eps=1e-6f){
+    std::vector<float>wf(n);fold_norm_weight(w,n,NormScale::kOnePlusW,wf.data());host_rms_norm(x,wf.data(),y,n,eps);
+}
+inline void host_rms_norm_plain(const float*x,const uint16_t*w,float*y,int64_t n,float eps=1e-6f){
+    std::vector<float>wf(n);fold_norm_weight(w,n,kNormScalePlain,wf.data());host_rms_norm(x,wf.data(),y,n,eps);
+}
+enum class NormStored:int{kOffset=0,kGain=1};
+struct NormCheck{std::string kind;int64_t tensors=0,values=0;double mean=0;NormStored stored=NormStored::kOffset;float max_fold_err=0.f;bool ok=true;};
+inline NormStored classify_norm_values(double m){return std::fabs(m)<std::fabs(m-1.0)?NormStored::kOffset:NormStored::kGain;}
+inline double bf16_mean(const uint16_t*w,int64_t n){double s=0;for(int64_t j=0;j<n;++j){uint32_t u=(uint32_t)w[j]<<16;float f;std::memcpy(&f,&u,4);s+=f;}return n>0?s/(double)n:0;}
+template<class Fetch>
+inline bool check_norm_conventions(const Model&m,Fetch&&fetch,std::string*err,std::vector<NormCheck>*stats=nullptr){
+    static const struct{const char*suf;bool want_offset;}kK[]={
+        {"input_layernorm.weight",true},{"post_attention_layernorm.weight",true},
+        {"self_attn.q_norm.weight",true},{"self_attn.k_norm.weight",true},
+        {"linear_attn.norm.weight",false},{"model.language_model.norm.weight",true}};
+    std::vector<NormCheck>out;bool ok=true;std::vector<uint16_t>wb;
+    for(const auto&k:kK){
+        NormCheck c;c.kind=k.suf;double sum=0;
+        for(const auto&kv:m.tensors){
+            const std::string&name=kv.first;
+            const std::string sfx=std::string(".")+k.suf;
+            if(name!=k.suf&&(name.size()<sfx.size()||name.compare(name.size()-sfx.size(),sfx.size(),sfx)!=0))continue;
+            const TensorRef&t=kv.second;int64_t n=1;for(int64_t d:t.shape)n*=d;
+            if(n<=0||!t.bf16)continue;
+            wb.resize((size_t)n);
+            if(!fetch(static_cast<const void*>(t.bf16),static_cast<void*>(wb.data()),(size_t)n*2))continue;
+            for(int64_t j=0;j<n;++j){uint32_t u=(uint32_t)wb[(size_t)j]<<16;float f;std::memcpy(&f,&u,4);sum+=f;}
+            c.tensors++;c.values+=n;
+        }
+        if(c.tensors>0){
+            c.mean=sum/(double)c.values;c.stored=classify_norm_values(c.mean);
+            c.ok=(c.stored==NormStored::kOffset)==k.want_offset;
+            if(ok&&!c.ok){if(err)*err=std::string(k.suf)+": mean "+std::to_string(c.mean)+(k.want_offset?" expected near 0":" expected near 1");ok=false;}
+        }
+        out.push_back(c);
+    }
+    if(stats)*stats=std::move(out);return ok;
+}
+inline bool check_model_ready(const Model&m,std::string*err){
+    if(!m.embed){if(err)*err="embed_tokens not loaded";return false;}
+    if(!m.final_norm){if(err)*err="model.norm not loaded";return false;}
+    if(!check_lm_head_untied(m,err))return false;
+    if((int64_t)m.layers.size()!=m.cfg.layers){if(err)*err="layer count mismatch";return false;}
+    for(int64_t i=0;i<(int64_t)m.layers.size();++i){
+        const Layer&L=m.layers[(size_t)i];
+        if(!L.in_norm){if(err)*err="layer "+std::to_string(i)+": input_layernorm not loaded";return false;}
+        if(!L.post_norm){if(err)*err="layer "+std::to_string(i)+": post_attention_layernorm not loaded";return false;}
+        const bool fa=(int64_t)m.cfg.full.size()>i?(bool)m.cfg.full[(size_t)i]:Qwen35Config::is_full_attn_layer(i);
+        if(fa!=L.full_attn){if(err)*err="layer "+std::to_string(i)+": full_attn/layer_types mismatch";return false;}
+        if(fa){
+            if(!L.attn.q_proj||!L.attn.k_proj||!L.attn.v_proj||!L.attn.o_proj||!L.attn.q_norm||!L.attn.k_norm){
+                if(err)*err="layer "+std::to_string(i)+": attn weights incomplete";return false;}
+        }else{
+            if(!L.gdn.in_proj_qkv||!L.gdn.in_proj_z||!L.gdn.in_proj_a||!L.gdn.in_proj_b||
+               !L.gdn.out_proj||!L.gdn.conv1d||!L.gdn.A_log||!L.gdn.dt_bias||!L.gdn.norm){
+                if(err)*err="layer "+std::to_string(i)+": gdn weights incomplete";return false;}
+        }
+        if(!L.moe.router||!L.moe.gate_up||!L.moe.down||
+           !L.moe.sh_gate||!L.moe.sh_up||!L.moe.sh_down||!L.moe.sh_scalar){
+            if(err)*err="layer "+std::to_string(i)+": moe weights incomplete";return false;}
+    }
+    return true;
+}
+}  // namespace compose
+
+// ---- layer composition (part "model" of uintegration01529aaa82b9) ------------------------------------------------------------
+// One decode token through the text model, every buffer f32 device memory:
+//   x = embed_tokens[token]
+//   for each layer i: h = x + mixer_i(RMSNorm(x; input_layernorm)); x = h + moe_i(RMSNorm(h; post_attention_layernorm))
+//   logits = lm_head · RMSNorm(x; model.norm)
+// The steps are templates on the caller's context Ctx so the mixer calls (gdn_step / attn_step / moe_step, declared by
+// q35_gdn.hpp, q35_attn.hpp and q35_moe.hpp, which include this header) resolve by argument-dependent lookup where the
+// driver instantiates them. Ctx members used:
+//   float* x, *xn, *mix          [2048] each, distinct  (residual stream, normed input of the next sub-layer, sub-layer out)
+//   int32_t* tok                 [1]                   (device copy of the token for embedding_gather)
+//   float* logits                [vocab]
+//   gdn[j]  GdnState, j = the layer's index among the linear_attention layers (0..29)
+//   kv[j]   KvCache,  j = the layer's index among the full_attention layers   (0..9)
+//   moe     MoeScratch
+// Hand-off between the steps: on entry to model_layer(i), ctx.xn holds RMSNorm(ctx.x; layers[i].input_layernorm);
+// on exit ctx.xn holds the norm the next consumer needs (layer i+1's input_layernorm, or model.norm after the last layer).
+// Sentence: input_layernorm, post_attention_layernorm, model.norm, q_norm and k_norm use the zero-centred form
+// x/rms(x)*(1+w) with eps 1e-6. The five groups by their exact checkpoint names (model.language_model prefix):
+static constexpr const char* kZeroCentredNormGroups[5] = {
+    "model.language_model.layers.{i}.input_layernorm.weight",
+    "model.language_model.layers.{i}.post_attention_layernorm.weight",
+    "model.language_model.norm.weight",
+    "model.language_model.layers.{i}.self_attn.q_norm.weight",
+    "model.language_model.layers.{i}.self_attn.k_norm.weight",
+};
+static_assert(Qwen35Config::kRmsNormEps == 1e-6f, "zero-centred RMSNorm eps");
+inline bool is_zero_centred_norm(const std::string& name) {
+    for (const char* g : kZeroCentredNormGroups) {
+        const std::string t(g);
+        const size_t b = t.find("{i}");
+        if (b == std::string::npos) { if (name == t) return true; continue; }
+        const std::string pre = t.substr(0, b), post = t.substr(b + 3);
+        if (name.size() <= pre.size() + post.size()) continue;
+        if (name.compare(0, pre.size(), pre) != 0) continue;
+        if (name.compare(name.size() - post.size(), post.size(), post) != 0) continue;
+        bool ok = true;
+        for (size_t k = pre.size(); k < name.size() - post.size(); ++k) ok = ok && std::isdigit((unsigned char)name[k]);
+        if (ok) return true;
+    }
+    return false;
+}
+inline float q35_bf16_to_f32(uint16_t b) {
+    const uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, sizeof f); return f;
+}
+// Host reference: y = x / sqrt(mean(x^2) + eps) * (1 + w), w the stored BF16 value.
+inline void rms_norm_zero_centred(const float* x, const uint16_t* w, float* y, int n,
+                                  float eps = Qwen35Config::kRmsNormEps) {
+    double ss = 0;
+    for (int k = 0; k < n; ++k) ss += (double)x[k] * x[k];
+    const float inv = (float)(1.0 / std::sqrt(ss / n + (double)eps));
+    for (int k = 0; k < n; ++k) y[k] = x[k] * inv * (1.0f + q35_bf16_to_f32(w[k]));
+}
+
+// Sentence: check this against the weights: if their values sit near 0 rather than near 1, the stored w is an offset.
+// The stored values' mean decides: nearer 0 -> an offset (the scale is 1+w), nearer 1 -> already the scale.
+inline NormScale norm_form_from_values(const uint16_t* w_bf16, size_t n) {
+    double sum = 0;
+    for (size_t k = 0; k < n; ++k) sum += q35_bf16_to_f32(w_bf16[k]);
+    const double mean = n ? sum / (double)n : 0.0;
+    return std::fabs(mean) < std::fabs(mean - 1.0) ? NormScale::kOnePlusW : NormScale::kRaw;
+}
+
+// Sentence: only linear_attn.norm uses the plain w: y = rmsnorm(o) * w, w not folded.
+static constexpr const char kPlainNormGroup[] = "model.language_model.layers.{i}.linear_attn.norm.weight";
+inline bool is_plain_norm(const std::string& name) {
+    static const std::string post = ".linear_attn.norm.weight";
+    return name.size() > post.size() && name.compare(name.size() - post.size(), post.size(), post) == 0 &&
+           name.compare(0, 28, "model.language_model.layers.") == 0;
+}
+
+#if __has_include(<cuda_runtime.h>)
+}  // namespace q35
+}  // namespace baloon
+#include <cuda_runtime.h>
+#include "baloon/kg_kernels.hpp"
+namespace baloon {
+namespace q35 {
+
+// Sentence: x = embed_tokens[token]. embedding_gather_kernel reads row `token` of the BF16 [vocab, 2048] table into
+// ctx.x as f32; the first layer's input norm is then taken (model_layer's entry condition).
+template <class Ctx>
+inline cudaError_t model_embed(const Model& m, Ctx& ctx, int32_t token, cudaStream_t s) {
+    const int64_t H = m.cfg.hidden;
+    if (!m.embed || m.layers.empty() || token < 0 || (int64_t)token >= m.cfg.vocab) return cudaErrorInvalidValue;
+    cudaError_t e = cudaMemcpyAsync(ctx.tok, &token, sizeof(int32_t), cudaMemcpyHostToDevice, s);
+    if (e != cudaSuccess) return e;
+    e = kg::embedding_gather_bf16(m.embed, m.cfg.vocab, H, ctx.tok, 1, ctx.x, s);
+    if (e != cudaSuccess) return e;
+    return kg::decoder_pre_norm(ctx.x, m.layers[0].in_norm, ctx.xn, 1, (int)H, Qwen35Config::kRmsNormEps, s);
+}
+
+// The layer's index among the layers of its own type (layer_types, as load_model put it in Layer::full_attn):
+// the GdnState / KvCache slot the mixer of layer i owns. -1 when i is out of range.
+inline int layer_slot(const Model& m, int i) {
+    if (i < 0 || i >= (int)m.layers.size()) return -1;
+    const bool full = m.layers[(size_t)i].full_attn;
+    int j = 0;
+    for (int k = 0; k < i; ++k) j += m.layers[(size_t)k].full_attn == full ? 1 : 0;
+    return j;
+}
+
+// Sentence: for each layer i, h = x + mixer_i(RMSNorm(x; input_layernorm)), the mixer gdn or attn by layer type.
+// Entry: ctx.xn = RMSNorm(ctx.x; input_layernorm of layer i). The mixer is chosen by the layer's type from
+// config layer_types (full_attention -> attn_step with its KV cache, linear_attention -> gdn_step with its
+// conv + recurrent state), writes ctx.mix, and decoder_residual_norm adds it to the stream: ctx.x = h.
+// Exit: ctx.xn = RMSNorm(h; post_attention_layernorm), the MoE input.
+template <class Ctx>
+inline cudaError_t model_mixer_residual(const Model& m, Ctx& ctx, int i, int pos, cudaStream_t s) {
+    const int j = layer_slot(m, i);
+    if (j < 0 || pos < 0) return cudaErrorInvalidValue;
+    const Layer& L = m.layers[(size_t)i];
+    // The type load_model bound must be the one config layer_types names for layer i.
+    if (i < (int)m.cfg.full.size() && m.cfg.full[(size_t)i] != L.full_attn) return cudaErrorInvalidValue;
+    cudaError_t e = L.full_attn ? attn_step(L, ctx.kv[(size_t)j], pos, ctx.xn, ctx.mix, s)
+                                : gdn_step(L, ctx.gdn[(size_t)j], ctx.xn, ctx.mix, s);
+    if (e != cudaSuccess) return e;
+    return kg::decoder_residual_norm(ctx.x, ctx.mix, L.post_norm, ctx.xn, 1, (int)m.cfg.hidden, Qwen35Config::kRmsNormEps, s);
+}
+
+// Sentence: then x = h + moe_i(RMSNorm(h; post_attention_layernorm)).
+// Entry: ctx.xn = RMSNorm(h; post_attention_layernorm) (model_mixer_residual's exit). moe_step (router softmax,
+// top 8, renormalised routed experts + sigmoid-gated shared expert) writes ctx.mix, and decoder_residual_norm adds it:
+// ctx.x = h + moe. Exit: ctx.xn = the next norm of x: layer i+1's input_layernorm, or model.norm after the last layer.
+template <class Ctx>
+inline cudaError_t model_moe_residual(const Model& m, Ctx& ctx, int i, cudaStream_t s) {
+    if (i < 0 || i >= (int)m.layers.size()) return cudaErrorInvalidValue;
+    const Layer& L = m.layers[(size_t)i];
+    cudaError_t e = moe_step(L, ctx.moe, ctx.xn, ctx.mix, s);
+    if (e != cudaSuccess) return e;
+    const float* next = i + 1 < (int)m.layers.size() ? m.layers[(size_t)i + 1].in_norm : m.final_norm;
+    return kg::decoder_residual_norm(ctx.x, ctx.mix, next, ctx.xn, 1, (int)m.cfg.hidden, Qwen35Config::kRmsNormEps, s);
+}
+
+// One whole decoder layer: the two sentences above in order.
+template <class Ctx>
+inline cudaError_t model_layer(const Model& m, Ctx& ctx, int i, int pos, cudaStream_t s) {
+    cudaError_t e = model_mixer_residual(m, ctx, i, pos, s);
+    return e != cudaSuccess ? e : model_moe_residual(m, ctx, i, s);
+}
+
+// Sentence: the logits are lm_head·RMSNorm(x; model.norm), with lm_head untied from the embedding.
+// Entry: ctx.xn = RMSNorm(x; model.norm) (the last model_moe_residual's exit). lm_head.weight is its own BF16
+// [vocab, 2048] tensor; a pointer equal to embed_tokens would be a tied head, which this model does not have.
+template <class Ctx>
+inline cudaError_t model_logits(const Model& m, Ctx& ctx, cudaStream_t s) {
+    if (!m.lm_head || !m.final_norm || (const void*)m.lm_head == (const void*)m.embed) return cudaErrorInvalidValue;
+    return kg::bf16_gemv_fp32_mmvf(m.lm_head, ctx.xn, ctx.logits, m.cfg.vocab, m.cfg.hidden, s);
+}
+
+
+// The zero-centred form, end to end: decoder_pre_norm run on model.norm weights against rms_norm_zero_centred.
+inline bool check_norm_kernel_form(const Model& m, std::string& err) {
+    const int H = (int)m.cfg.hidden;
+    auto it = m.tensors.find("model.language_model.norm.weight");
+    if (it == m.tensors.end() || !it->second.bf16 || !m.final_norm) {
+        err = "model.language_model.norm.weight: not loaded"; return false;
+    }
+    std::vector<uint16_t> w((size_t)H);
+    std::vector<float> x((size_t)H), want((size_t)H), got((size_t)H);
+    for (int k = 0; k < H; ++k) x[(size_t)k] = (float)((k * 37 % 101) - 50) / 17.0f;
+    float* d = nullptr;
+    if (cudaMemcpy(w.data(), it->second.bf16, (size_t)H * 2, cudaMemcpyDeviceToHost) != cudaSuccess ||
+        cudaMalloc((void**)&d, (size_t)H * 2 * sizeof(float)) != cudaSuccess) {
+        err = "norm form check: device copy failed"; return false;
+    }
+    bool ok = cudaMemcpy(d, x.data(), (size_t)H * sizeof(float), cudaMemcpyHostToDevice) == cudaSuccess &&
+              kg::decoder_pre_norm(d, m.final_norm, d + H, 1, H, Qwen35Config::kRmsNormEps, 0) == cudaSuccess &&
+              cudaMemcpy(got.data(), d + H, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost) == cudaSuccess;
+    cudaFree(d);
+    if (!ok) { err = "norm form check: kernel launch failed"; return false; }
+    rms_norm_zero_centred(x.data(), w.data(), want.data(), H);
+    for (int k = 0; k < H; ++k) {
+        const float tol = std::fabs(want[(size_t)k]) * (1.0f / 128.0f) + 1e-5f;
+        if (std::fabs(got[(size_t)k] - want[(size_t)k]) > tol) {
+            err = "model.norm: kernel gives " + std::to_string(got[(size_t)k]) + " at " + std::to_string(k) +
+                  ", x/rms(x)*(1+w) is " + std::to_string(want[(size_t)k]);
+            return false;
+        }
+    }
+    return true;
+}
+
+// Every zero-centred norm tensor of m.tensors is read back (BF16 as stored, and the f32 copy the kernels use):
+// its values must sit near 0 (an offset), and the f32 copy must then be exactly 1 + w. A tensor whose values sit
+// near 1 is already a scale, so folding 1+w would double it: that is an error naming the tensor and its mean.
+inline bool check_norm_forms(const Model& m, std::string& err) {
+    std::vector<uint16_t> b;
+    std::vector<float> f;
+    int checked = 0;
+    for (const auto& kv : m.tensors) {
+        const std::string& name = kv.first;
+        const TensorRef& t = kv.second;
+        if (!is_zero_centred_norm(name)) continue;
+        size_t n = 1;
+        for (int64_t d : t.shape) n *= (size_t)d;
+        if (!t.bf16 || !t.f32 || n == 0) { err = name + ": no BF16 and f32 device copies to check"; return false; }
+        b.resize(n); f.resize(n);
+        if (cudaMemcpy(b.data(), t.bf16, n * 2, cudaMemcpyDeviceToHost) != cudaSuccess ||
+            cudaMemcpy(f.data(), t.f32, n * sizeof(float), cudaMemcpyDeviceToHost) != cudaSuccess) {
+            err = name + ": device read failed"; return false;
+        }
+        if (norm_form_from_values(b.data(), n) != NormScale::kOnePlusW) {
+            double sum = 0; for (uint16_t v : b) sum += q35_bf16_to_f32(v);
+            err = name + ": stored values sit near 1 (mean " + std::to_string(sum / (double)n) +
+                  "), so w is the scale itself, not the offset the (1+w) fold expects";
+            return false;
+        }
+        if (t.scale != NormScale::kOnePlusW) { err = name + ": stored as an offset but not folded to 1+w"; return false; }
+        for (size_t k = 0; k < n; ++k)
+            if (f[k] != 1.0f + q35_bf16_to_f32(b[k])) {
+                err = name + ": f32 copy is " + std::to_string(f[k]) + " at " + std::to_string(k) + ", 1+w is " +
+                      std::to_string(1.0f + q35_bf16_to_f32(b[k]));
+                return false;
+            }
+        ++checked;
+    }
+    // linear_attn.norm: never folded; the f32 copy the GDN mixer reads (Layer::gdn.norm) equals w exactly.
+    int plain = 0;
+    for (const auto& kv : m.tensors) {
+        if (!is_plain_norm(kv.first)) continue;
+        const TensorRef& t = kv.second;
+        size_t n = 1;
+        for (int64_t d : t.shape) n *= (size_t)d;
+        if (t.scale != NormScale::kRaw || !t.bf16 || !t.f32) { err = kv.first + ": the plain-w norm is folded or not loaded"; return false; }
+        b.resize(n); f.resize(n);
+        if (cudaMemcpy(b.data(), t.bf16, n * 2, cudaMemcpyDeviceToHost) != cudaSuccess ||
+            cudaMemcpy(f.data(), t.f32, n * sizeof(float), cudaMemcpyDeviceToHost) != cudaSuccess) {
+            err = kv.first + ": device read failed"; return false;
+        }
+        for (size_t k = 0; k < n; ++k)
+            if (f[k] != q35_bf16_to_f32(b[k])) { err = kv.first + ": f32 copy differs from the plain w at " + std::to_string(k); return false; }
+        bool bound = false;
+        for (const Layer& L : m.layers) bound = bound || (!L.full_attn && L.gdn.norm == t.f32);
+        if (!bound) { err = kv.first + ": not the norm pointer any linear_attention layer's mixer reads"; return false; }
+        ++plain;
+    }
+    if (plain != m.n_linear) { err = "norm form check: " + std::to_string(plain) + " linear_attn.norm tensors, expected " + std::to_string(m.n_linear); return false; }
+    // 40 input_layernorm + 40 post_attention_layernorm + model.norm + 10 q_norm + 10 k_norm.
+    const int want = 2 * (int)m.layers.size() + 1 + 2 * m.n_full;
+    if (checked != want) { err = "norm form check: " + std::to_string(checked) + " zero-centred norms loaded, expected " + std::to_string(want); return false; }
+    return check_norm_kernel_form(m, err);
+}
+// Runs check_norm_forms once per model; later calls return its result.
+inline bool ensure_norm_forms(const Model& m) {
+    if (m.norm_check == 0) {
+        std::string err;
+        m.norm_check = check_norm_forms(m, err) ? 1 : -1;
+        if (m.norm_check < 0) std::fprintf(stderr, "q35_model: %s\n", err.c_str());
+    }
+    return m.norm_check > 0;
+}
+
+// The whole token: embed, every layer in order (layer i at position pos), logits. ctx.logits holds the vocab logits.
+template <class Ctx>
+inline cudaError_t model_forward_token(const Model& m, Ctx& ctx, int32_t token, int pos, cudaStream_t s) {
+    if (!ensure_norm_forms(m)) return cudaErrorInvalidValue;  // the norms' form, checked against the weights once
+    cudaError_t e = model_embed(m, ctx, token, s);
+    for (int i = 0; e == cudaSuccess && i < (int)m.layers.size(); ++i) e = model_layer(m, ctx, i, pos, s);
+    return e != cudaSuccess ? e : model_logits(m, ctx, s);
+}
+#endif  // __has_include(<cuda_runtime.h>)
 }  // namespace q35
 }  // namespace baloon

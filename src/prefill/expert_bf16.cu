@@ -13,6 +13,7 @@
 // anonymous namespace, and everything here is in baloon::pfexp, so the two translation units link side by side.
 // When the driver feeds the prompt one token at a time through the decode layers, T = 1 and these launchers are the
 // prompt-path entry points only; nothing else in the tree is required to call them.
+#include "baloon/moe_bf16.hpp"
 #include <cuda_runtime.h>
 #include <cstddef>
 #include <cstdint>
@@ -170,12 +171,7 @@ int expert_down_bf16_staged_launch(const uint16_t* down_slice, int expert, const
     return status();
 }
 
-// RoutedExpertsBf16: the two stacked groups of one layer, bound by their names `gate_up_proj` and `down_proj`.
-using TensorLookup = const uint16_t* (*)(const char* name, void* ctx);
-struct RoutedExpertsBf16 {
-    const uint16_t* gate_up = nullptr;
-    const uint16_t* down = nullptr;
-};
+// RoutedExpertsBf16 and TensorLookup are declared in baloon/moe_bf16.hpp.
 
 // bind_routed_experts: looks up mlp_prefix + gate_up_proj and mlp_prefix + down_proj
 // (mlp_prefix = "model.language_model.layers.{i}."). -1 when either is missing or the prefix is too long.

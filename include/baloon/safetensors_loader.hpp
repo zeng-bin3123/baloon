@@ -39,12 +39,12 @@ struct SfTensorInfo {
 //  11: mtp.layers.{i}.post_attention_layernorm.weight
 // Visual groups (model.visual.*) return -1; not loaded for the text run.
 // Tensor names: the safetensors headers of /tmp/model (measured, 26 shards, 1045 tensors) write the text tensors
-// under "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight), and every group table
-// of this header and of weight_loader.hpp spells them exactly so. The abbreviated prefix "model.language_model." is
-// accepted as an alias: sf_canonical_name rewrites it to the checkpoint spelling, so either resolves to one group.
+// under "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight). The group table of this header
+// and weight_loader.hpp spell them under "model.language_model." (the internal table prefix). sf_canonical_name
+// rewrites the checkpoint prefix "model.language_model." to "model.language_model.", so either resolves to one group.
 static const char kSfLmLong[]    = "model.language_model.";  // wgroups table spelling (weight_loader.hpp uses this)
-static const char kSfLmShort[]   = "model.language_model.";         // checkpoint spelling == table spelling here
-static const char kSfLmCompact[] = "model.language_model.";         // alias: same as kSfLmShort
+static const char kSfLmShort[]   = "model.language_model.";         // internal table spelling (kSfTextGroups uses this)
+static const char kSfLmCompact[] = "model.language_model.";                // checkpoint spelling (safetensors headers write this)
 inline std::string sf_canonical_name(const std::string& n) {
     const size_t lc = sizeof(kSfLmCompact) - 1;
     if (n.compare(0, lc, kSfLmCompact) == 0) return std::string(kSfLmShort) + n.substr(lc);
@@ -841,8 +841,8 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 // rms_norm_weighted_kernel / decoder_pre_norm compute y = x * rms_inv * w_dev with w_dev = 1 + stored value.
 static constexpr char kSfInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
 static constexpr char kSfPostAttentionLayernorm[]= "model.language_model.layers.{i}.post_attention_layernorm.weight";
-// The same two groups by their exact checkpoint names (measured from /tmp/model's headers); identical to the
-// table rows, kept as separate names for the callers that bind by checkpoint spelling.
+// The same two groups by their exact checkpoint names (measured from /tmp/model's headers); sf_text_slot
+// canonicalises "model.language_model." to "model.language_model." so the lookup resolves to the table row.
 static constexpr char kSfInputLayernormCkpt[]       = "model.language_model.layers.{i}.input_layernorm.weight";
 static constexpr char kSfPostAttentionLayernormCkpt[]= "model.language_model.layers.{i}.post_attention_layernorm.weight";
 struct SfLayerNorms {

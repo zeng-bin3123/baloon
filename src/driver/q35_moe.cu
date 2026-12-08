@@ -7,9 +7,9 @@
 #include <cuda_runtime.h>
 #include "baloon/q35_moe.hpp"
 #include "baloon/kg_kernels.hpp"
-// The multi-token routed-expert kernels (expert_gu_bf16_kernel, expert_down_bf16_kernel, namespace baloon::pfexp)
-// are compiled into this translation unit, so build.sh links them with q35_moe.o and needs no extra object.
-#include "prefill/expert_bf16.cu"
+// The multi-token routed-expert API (namespace baloon::pfexp) is declared in baloon/moe_bf16.hpp (included by
+// q35_moe.hpp) and defined only in src/prefill/expert_bf16.cu, which build.sh compiles and links once on its own.
+#include "baloon/moe_bf16.hpp"
 
 namespace baloon {
 namespace q35 {

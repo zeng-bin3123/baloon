@@ -71,6 +71,16 @@ constexpr int count_attn_layers() {
 constexpr int ATTN_LAYERS = count_attn_layers();
 static_assert(ATTN_LAYERS == 10, "layers 3, 7, ..., 39");
 static_assert(is_attn_layer(3) && is_attn_layer(39) && !is_attn_layer(0) && !is_attn_layer(38), "layer pattern");
+// The k-th full-attention layer (k = 0..9) is layer 4k+3, and layer l's ordinal is (l-3)/4: the 10 KV caches and the
+// 20 q_norm/k_norm rows are enumerated by ordinal, never by scanning all 40 layers.
+constexpr int attn_layer_of(int k) { return k * ATTN_INTERVAL + ATTN_INTERVAL - 1; }
+constexpr int attn_ordinal(int l) { return is_attn_layer(l) ? (l - (ATTN_INTERVAL - 1)) / ATTN_INTERVAL : -1; }
+constexpr bool attn_ordinals_cover_layers() {
+    for (int k = 0; k < ATTN_LAYERS; ++k)
+        if (!is_attn_layer(attn_layer_of(k)) || attn_ordinal(attn_layer_of(k)) != k) return false;
+    return attn_layer_of(0) == 3 && attn_layer_of(ATTN_LAYERS - 1) == 39 && attn_ordinal(38) == -1;
+}
+static_assert(attn_ordinals_cover_layers(), "S1: ordinals 0..9 are exactly layers 3, 7, ..., 39");
 
 // The scope sentences as compile-time checked code. attn_step launches bf16_gemv_warp_kernel, weighted_rms_norm
 // (through kg::native_gr_rms_norm_weighted), rope_neox_kernel, kv_append_kernel (qsa_step::kv_append),
@@ -104,6 +114,7 @@ static_assert(ATTN_O_IN == 4096 && ATTN_O_OUT == 2048, "S6 o_proj [2048,4096]");
 //         k rows [0, pool_rows/2), v rows [pool_rows/2, pool_rows); cell c of kv head h is row
 //         (c/page_size * 2 + h) * page_size + c%page_size of each half. Only cells 0..pos are attended.
 struct KvCache {
+    int ordinal = -1;         // S1: which of the 10 full-attention layers (layer attn_layer_of(ordinal)) owns the cache
     int max_ctx = 0;          // positions 0..max_ctx-1 may be written
     int cap = 0;              // max_ctx rounded up to page_size
     int page_size = 64;
@@ -150,9 +161,233 @@ struct QkNormStat {
 // err naming the first row that differs; stats (optional) receives one entry per row.
 bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats = nullptr);
 
+// Host reference of the mixer, one statement per scope sentence, in double with the bf16 rounding points of attn_step.
+// Its weights are the layer's own BF16 matrices and f32 1+w norms, copied once from the device; k_hist / v_hist hold
+// the post-norm, post-RoPE k and the v of positions 0..pos-1 ([pos][512] each).
+struct AttnHostRef {
+    std::vector<uint16_t> q_proj, k_proj, v_proj, o_proj;  // [8192,2048] [512,2048] [512,2048] [2048,4096]
+    std::vector<float> q_norm, k_norm;                      // [256] each, 1 + w
+    std::vector<float> k_hist, v_hist;                      // [n_pos][512]
+};
+// One token's reference values at the stages attn_step leaves in KvCache: qn [4096] and kn [512] after norm and
+// RoPE, attn [4096] after the sigmoid gate, out [2048] after o_proj.
+struct AttnRefTrace {
+    std::vector<float> qn, kn, attn, out;
+};
+// Runs the reference for the token at pos from xn [2048] (rmsnorm(x, input_layernorm)) and appends its k / v to the
+// history. Returns false when the history does not hold exactly pos positions.
+bool attn_ref_token(AttnHostRef& r, int pos, const float* xn, AttnRefTrace& t);
+
 // Host check that the model's interleaved M-RoPE (mrope_section [11,11,10]) with t = h = w = pos gives every one of
 // the 32 frequencies the angle pos * 1e7^(-2i/64) the NeoX rope above uses.
 bool mrope_text_equals_neox(int pos);
 
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S1: the 10 full_attention layers (i = 3, 7, ..., 39). The k-th one (k = 0..9) is layer 4k+3; the
+// BALOON_ATTN_CHECK=N host check labels every cache with its layer this way.
+#include <cmath>
+#include <cstring>
+namespace baloon {
+namespace q35 {
+constexpr int attn_host_layer_of(int k) { return k * ATTN_INTERVAL + ATTN_INTERVAL - 1; }
+constexpr int attn_host_ordinal(int l) { return is_attn_layer(l) ? (l - (ATTN_INTERVAL - 1)) / ATTN_INTERVAL : -1; }
+constexpr bool attn_host_layers_ok() {
+    for (int k = 0; k < ATTN_LAYERS; ++k)
+        if (!is_attn_layer(attn_host_layer_of(k)) || attn_host_ordinal(attn_host_layer_of(k)) != k) return false;
+    return attn_host_layer_of(0) == 3 && attn_host_layer_of(ATTN_LAYERS - 1) == 39 && attn_host_ordinal(38) == -1;
+}
+static_assert(attn_host_layers_ok(), "S1: ordinals 0..9 are exactly layers 3, 7, ..., 39");
+// Called by attn_step after its last launch. With BALOON_ATTN_CHECK=N set, positions 0..N-1 of every full-attention
+// layer are recomputed on the host (namespace attn_host) and each device buffer is compared; otherwise it returns at once.
+void attn_check_after_step(const Layer& layer, const KvCache& c, int pos, const float* xn_dev, const float* out_dev,
+                           cudaStream_t s);
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S2: q_proj gives 8192, viewed per head as [q 256 | gate 256] for 16 heads.
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline float bf16(float x) {  // f32 -> nearest bf16 (RNE), as the f32 it stands for
+    uint32_t u;
+    std::memcpy(&u, &x, 4);
+    if ((u & 0x7f800000u) == 0x7f800000u) return x;
+    u = (u + 0x7fffu + ((u >> 16) & 1u)) & 0xffff0000u;
+    float y;
+    std::memcpy(&y, &u, 4);
+    return y;
+}
+inline float bf16_bits(uint16_t b) {
+    const uint32_t u = (uint32_t)b << 16;
+    float y;
+    std::memcpy(&y, &u, 4);
+    return y;
+}
+// y = W x, W row-major BF16 [rows][cols], double accumulation, y rounded to bf16.
+inline void gemv(const uint16_t* W, int rows, int cols, const float* x, float* y) {
+    for (int r = 0; r < rows; ++r) {
+        const uint16_t* w = W + (size_t)r * cols;
+        double a = 0.0;
+        for (int c = 0; c < cols; ++c) a += (double)bf16_bits(w[c]) * x[c];
+        y[r] = bf16((float)a);
+    }
+}
+inline void split_q_gate(const float* qfull, float* q, float* gate) {
+    for (int h = 0; h < ATTN_HEADS; ++h)
+        for (int d = 0; d < ATTN_HEAD_DIM; ++d) {
+            q[h * ATTN_HEAD_DIM + d] = qfull[attn_q_row(h, d)];
+            gate[h * ATTN_HEAD_DIM + d] = qfull[attn_gate_row(h, d)];
+        }
+}
+}  // namespace attn_host
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S3: k_proj and v_proj each give 2 kv heads x 256 (rows h*256.. are kv head h).
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline void kv_proj(const uint16_t* w_k, const uint16_t* w_v, const float* xb, float* k, float* v) {
+    gemv(w_k, ATTN_KV_HEADS * ATTN_HEAD_DIM, ATTN_HIDDEN, xb, k);
+    gemv(w_v, ATTN_KV_HEADS * ATTN_HEAD_DIM, ATTN_HIDDEN, xb, v);
+}
+}  // namespace attn_host
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S4: q_norm and k_norm are RMSNorm per 256-dim head: x / sqrt(mean(x^2) + 1e-6) * scale, f32 inside,
+// bf16 out; scale is the f32 row attn_step passes (1 + w of the zero-centred checkpoint row).
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline void head_rmsnorm(const float* x, int heads, const float* scale, float* y) {
+    for (int h = 0; h < heads; ++h) {
+        const float* xh = x + (size_t)h * ATTN_HEAD_DIM;
+        double ss = 0.0;
+        for (int d = 0; d < ATTN_HEAD_DIM; ++d) ss += (double)xh[d] * xh[d];
+        const double inv = 1.0 / std::sqrt(ss / ATTN_HEAD_DIM + (double)ATTN_EPS);
+        for (int d = 0; d < ATTN_HEAD_DIM; ++d) y[(size_t)h * ATTN_HEAD_DIM + d] = bf16((float)(xh[d] * inv * scale[d]));
+    }
+}
+// dims 64..255 of every head, which RoPE leaves alone
+inline std::vector<float> unrotated(const float* x, int heads) {
+    std::vector<float> y;
+    for (int h = 0; h < heads; ++h)
+        for (int d = ATTN_ROT; d < ATTN_HEAD_DIM; ++d) y.push_back(x[(size_t)h * ATTN_HEAD_DIM + d]);
+    return y;
+}
+}  // namespace attn_host
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S5: RoPE (rotate-half, neox) on the first 64 dims only, theta 1e7: for i < 32 the pair (i, i+32)
+// turns by pos * 1e7^(-2i/64); dims 64..255 pass through; the result is bf16.
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline double rope_angle(int i, int pos) { return (double)pos * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT); }
+inline void rope_with_angles(float* x, int heads, const double* angle) {
+    const int half = ATTN_ROT / 2;
+    for (int h = 0; h < heads; ++h) {
+        float* p = x + (size_t)h * ATTN_HEAD_DIM;
+        for (int i = 0; i < half; ++i) {
+            const double c = std::cos(angle[i]), sn = std::sin(angle[i]);
+            const double a = p[i], b = p[i + half];
+            p[i] = bf16((float)(a * c - b * sn));
+            p[i + half] = bf16((float)(a * sn + b * c));
+        }
+    }
+}
+}  // namespace attn_host
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S6: interleaved M-RoPE (mrope_section [11,11,10]): frequency i takes the h position when i%3==1 and
+// i < 33, the w position when i%3==2 and i < 30, else the t position. Text-only input has t = h = w = token index,
+// so every frequency gets rope_angle(i, pos): plain 1-D RoPE.
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline double mrope_angle(int i, int t, int h, int w) {
+    int p = t;
+    if (i % 3 == 1 && i < 3 * ATTN_MROPE_H) p = h;
+    else if (i % 3 == 2 && i < 3 * ATTN_MROPE_W) p = w;
+    return rope_angle(i, p);
+}
+// the rope table row of a text token at pos: [32] (cos, sin) pairs of the M-RoPE angles
+inline std::vector<float> text_mrope_row(int pos) {
+    std::vector<float> row(ATTN_ROT);
+    for (int i = 0; i < ATTN_ROT / 2; ++i) {
+        const double a = mrope_angle(i, pos, pos, pos);
+        row[(size_t)2 * i] = (float)std::cos(a);
+        row[(size_t)2 * i + 1] = (float)std::sin(a);
+    }
+    return row;
+}
+}  // namespace attn_host
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S7: the KV cache holds post-norm, post-RoPE k and v. Cell c of kv head h is pool row
+// (c/page_size * 2 + h) * page_size + c%page_size of each half (identity page table), stored as fp16.
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline int64_t cache_row(int cell, int kv_head, int page_size) {
+    return ((int64_t)(cell / page_size) * ATTN_KV_HEADS + kv_head) * page_size + cell % page_size;
+}
+inline float fp16_bits(uint16_t b) {
+    const int e = (b >> 10) & 0x1f, m = b & 0x3ff;
+    const float sgn = (b & 0x8000) ? -1.f : 1.f;
+    if (e == 0) return sgn * std::ldexp((float)m, -24);
+    if (e == 31) return m ? NAN : sgn * INFINITY;
+    return sgn * std::ldexp((float)(m | 0x400), e - 25);
+}
+}  // namespace attn_host
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S8: query head h reads kv head h/8 over cells 0..n-1, scores scaled by 1/16, softmax in f32; bf16 out.
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline void attend(const float* q, const float* k_hist, const float* v_hist, int n, float* out) {
+    std::vector<float> p((size_t)n);
+    for (int h = 0; h < ATTN_HEADS; ++h) {
+        const int kvh = attn_kv_head(h);
+        const float* qh = q + (size_t)h * ATTN_HEAD_DIM;
+        float m = -INFINITY;
+        for (int c = 0; c < n; ++c) {
+            const float* kc = k_hist + (size_t)c * ATTN_KV_DIM + (size_t)kvh * ATTN_HEAD_DIM;
+            double dot = 0.0;
+            for (int d = 0; d < ATTN_HEAD_DIM; ++d) dot += (double)qh[d] * kc[d];
+            p[(size_t)c] = (float)dot * ATTN_SCALE;
+            m = p[(size_t)c] > m ? p[(size_t)c] : m;
+        }
+        float l = 0.f;
+        for (int c = 0; c < n; ++c) { p[(size_t)c] = std::exp(p[(size_t)c] - m); l += p[(size_t)c]; }
+        for (int d = 0; d < ATTN_HEAD_DIM; ++d) {
+            float a = 0.f;
+            for (int c = 0; c < n; ++c) a += p[(size_t)c] * v_hist[(size_t)c * ATTN_KV_DIM + (size_t)kvh * ATTN_HEAD_DIM + d];
+            out[(size_t)h * ATTN_HEAD_DIM + d] = bf16(a / l);
+        }
+    }
+}
+inline float sigmoid(float x) { return 1.f / (1.f + std::exp(-x)); }
+}  // namespace attn_host
+}  // namespace q35
+}  // namespace baloon
+
+// ---- attn_host S9: the attention output is multiplied by sigmoid(gate) (bf16), then o_proj maps 4096 -> 2048 (bf16).
+namespace baloon {
+namespace q35 {
+namespace attn_host {
+inline void gate_o_proj(const float* att, const float* gate, const uint16_t* w_o, float* gated, float* out) {
+    for (int i = 0; i < ATTN_O_IN; ++i) gated[i] = bf16(att[i] * sigmoid(gate[i]));
+    gemv(w_o, ATTN_O_OUT, ATTN_O_IN, gated, out);
+}
+}  // namespace attn_host
 }  // namespace q35
 }  // namespace baloon

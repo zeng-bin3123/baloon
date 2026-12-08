@@ -1583,20 +1583,9 @@ public:
                 // Sentence: the mixer is attn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
             } else {
-                // Sentence: the mixer is gdn_step by Layer.full_attn
-#if defined(BALOON_GEN_RUN12) || defined(BALOON_GEN_RUN10) || defined(BALOON_GEN_RUN9)
-                // Sentence: gen_run10 dispatches gdn_step_v9 which rounds qkv to BF16 before conv1d,
+                // Sentence: the mixer is gdn_step_v9 which rounds qkv to BF16 before conv1d,
                 //   matching the reference model's bfloat16 GEMV output stored before the conv step.
                 GPU_TRY(baloon::q35::gdn_step_v9(L.gdn, gdn_states_[i], xn_, mix_, s));
-#elif defined(BALOON_GEN_RUN8)
-                GPU_TRY(baloon::q35::gdn_step_v8(L.gdn, gdn_states_[i], xn_, mix_, s));
-#elif defined(BALOON_GEN_RUN6)
-                GPU_TRY(baloon::q35::gdn_step_v6(L, gdn_states_[i], xn_, mix_, s));
-#elif defined(BALOON_GEN_RUN5)
-                GPU_TRY(baloon::q35::gdn_step_v5(L, gdn_states_[i], xn_, mix_, s));
-#else
-                GPU_TRY(baloon::q35::gdn_step(L, gdn_states_[i], xn_, mix_, s));
-#endif
                 // pcd027bc02f gdn_out_norm_kernel: trace call that registers linear_attn.norm.weight and
                 // in_proj_z.weight in the kernel map; writes to scratch gdn_states_[i].y (mix_ is already
                 // set correctly by gdn_step_scope above). Uses native_gdn_out_norm to avoid the changed
