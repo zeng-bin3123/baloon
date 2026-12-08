@@ -11,6 +11,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/e2e_all_check [port] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_sub.py [port] + python3.10 pytools/e2e_weights.py [port]": {
@@ -23,6 +38,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/e2e_all_check [port] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
@@ -35,6 +65,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/e2e_all_check [port] + python3.10 pytools/e2e_weights.py [port]": {
@@ -47,6 +92,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-11-22T07:55:32.027261673Z"
     },
     "build/gen_run [port]": {
@@ -62,6 +122,21 @@
       "best_groups": 27,
       "best_rank": 12515,
       "rank_reopened": true,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "best_port_rank": 3,
       "best_port_gap": 1.912700000000001,
       "best_hidden": 1,
@@ -78,6 +153,21 @@
       "best_took_permille": 634,
       "best_units": 0,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/gen_run2 [port]": {
@@ -92,6 +182,21 @@
       "best_tokens": 0,
       "best_groups": 27,
       "best_rank": 12515,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "best_port_rank": 3,
       "best_port_gap": 1.9189000000000007,
       "best_hidden": 1,
@@ -110,6 +215,21 @@
       "best_tokens": 0,
       "best_groups": 27,
       "best_rank": 12515,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "best_port_rank": 3,
       "best_port_gap": 1.8995999999999995,
       "best_hidden": 1,
@@ -128,6 +248,21 @@
       "best_tokens": 0,
       "best_groups": 27,
       "best_rank": 10194,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "best_port_rank": 1073741824,
       "best_hidden": 1,
       "hidden_seen": true,
@@ -145,6 +280,21 @@
       "best_tokens": 1,
       "best_groups": 27,
       "best_rank": 2,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/gen_run6 [port]": {
@@ -159,6 +309,21 @@
       "best_tokens": 1,
       "best_groups": 27,
       "best_rank": 2,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/gen_run7 [port]": {
@@ -173,6 +338,21 @@
       "best_tokens": 1,
       "best_groups": 27,
       "best_rank": 2,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/gen_run8 [port]": {
@@ -187,6 +367,21 @@
       "best_tokens": 1,
       "best_groups": 27,
       "best_rank": 3,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-12-07T02:09:34.526136733Z"
     },
     "build/gen_run9 [port]": {
@@ -201,6 +396,21 @@
       "best_tokens": 1,
       "best_groups": 27,
       "best_rank": 2,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "best_port_rank": 2,
       "best_port_gap": 0.34550000000000125,
       "best_hidden": 24,
@@ -220,6 +430,21 @@
       "best_groups": 27,
       "best_rank": 12515,
       "rank_reopened": true,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "best_port_rank": 3,
       "best_port_gap": 1.9181000000000008,
       "best_hidden": 1,
@@ -229,8 +454,8 @@
     "build/generate_e2e [port]": {
       "key": "build/generate_e2e [port]",
       "first_at": "2026-12-07T22:08:41.30013674Z",
-      "last_at": "2026-12-07T22:27:23.373524861Z",
-      "verifications": 2,
+      "last_at": "2026-12-08T03:28:11.931293038Z",
+      "verifications": 3,
       "last_gate": "integration_wrong_tokens",
       "budget": 3,
       "best_took_permille": 1000,
@@ -238,11 +463,27 @@
       "best_tokens": 0,
       "best_groups": 27,
       "best_rank": 12515,
+      "last": {
+        "TookPermille": 1000,
+        "Units": 5,
+        "UnitsOf": 5,
+        "Tokens": 0,
+        "Groups": 27,
+        "GroupsOf": 27,
+        "Rank": 12515,
+        "PortRank": 3,
+        "PortGap": 1.755700000000001,
+        "Hidden": 1,
+        "HiddenMeasured": true,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
+      "last_measured": true,
       "best_port_rank": 2,
       "best_port_gap": 0.77041,
       "best_hidden": 1,
       "hidden_seen": true,
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-08T03:28:11.931293038Z"
     },
     "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
       "key": "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]",
@@ -254,6 +495,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "python3.10 pytools/e2e_gen.py [port]": {
@@ -266,6 +522,21 @@
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-12-04T23:40:37.87828377Z"
     },
     "python3.10 pytools/e2e_infer.py [other] + python3.10 pytools/e2e_weights.py [port]": {
@@ -278,6 +549,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "python3.10 pytools/e2e_infer.py [port]": {
@@ -290,6 +576,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-11-22T18:11:37.749587843Z"
     },
     "python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_port_check.py [port]": {
@@ -302,6 +603,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_sub.py [port] + python3.10 pytools/e2e_weights.py [port]": {
@@ -314,6 +630,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-11-22T10:58:19.098819746Z"
     },
     "python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
@@ -326,6 +657,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-11-22T15:54:51.46782065Z"
     },
     "python3.10 pytools/e2e_port_check.py [port]": {
@@ -338,6 +684,21 @@
       "best_took_permille": 1000,
       "best_units": 6,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-11-28T04:10:39.157512979Z"
     },
     "python3.10 pytools/e2e_weights.py [port]": {
@@ -350,6 +711,21 @@
       "best_took_permille": 1000,
       "best_units": 7,
       "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "closed_at": "2026-11-22T06:37:42.840675582Z"
     },
     "src/driver/generate_cli.cpp [port]": {
@@ -364,6 +740,21 @@
       "best_tokens": 0,
       "best_groups": 27,
       "best_rank": 12515,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false
+      },
       "best_port_rank": 3,
       "best_port_gap": 1.914299999999999,
       "best_hidden": 1,
