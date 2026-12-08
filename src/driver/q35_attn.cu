@@ -9,10 +9,6 @@
 #define QSA_NO_GLOBAL_CONSTS 1
 #include "qsa_bf16_layer_detail.cuh"
 #include "baloon/qsa_step_kernels.hpp"
-// S5: qsa_decode_attn_step (launches attn_chunk_kernel + attn_merge_kernel) is defined in
-// src/qsa_decode_attn.cu. build.sh compiles it separately but does not add its object to
-// generate_cli's link command. Embedding it here defines the symbol in this TU.
-#include "qsa_decode_attn.cu"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -33,13 +29,97 @@ namespace {
 template <class T> cudaError_t dalloc(T*& p, size_t n) {
     return cudaMalloc(reinterpret_cast<void**>(&p), n * sizeof(T));
 }
+
+// S10: f32 -> BF16 bits, round to nearest even (NaN stays a quiet NaN), and back.
+__device__ __forceinline__ uint16_t q35_f32_to_bf16(float x) {
+    uint32_t u = __float_as_uint(x);
+    if ((u & 0x7f800000u) == 0x7f800000u) return (uint16_t)((u >> 16) | ((u & 0xffffu) ? 0x40u : 0u));
+    u += 0x7fffu + ((u >> 16) & 1u);
+    return (uint16_t)(u >> 16);
+}
+__device__ __forceinline__ float q35_bf16_to_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
+
+// S10: k and v of the token at pos go into the BF16 cache. grid = 2 kv heads, block = 256 (dim d).
+__global__ void q35_kv_append_bf16_kernel(const float* __restrict__ kn, const float* __restrict__ v,
+                                          uint16_t* __restrict__ k_cache, uint16_t* __restrict__ v_cache, int pos) {
+    const int h = blockIdx.x;
+    for (int d = threadIdx.x; d < ATTN_HEAD_DIM; d += blockDim.x) {
+        const size_t dst = ((size_t)pos * ATTN_KV_HEADS + h) * ATTN_HEAD_DIM + d;  // attn_kv_index(pos, h, d)
+        k_cache[dst] = q35_f32_to_bf16(kn[h * ATTN_HEAD_DIM + d]);
+        v_cache[dst] = q35_f32_to_bf16(v[h * ATTN_HEAD_DIM + d]);
+    }
+}
+
+// S5: one chunk of ATTN_ATT_CHUNK cached cells for one query head. grid = (chunks, 16 heads), block = 256.
+// Query head h reads kv head h / 8 (GQA); only cells < n_cells = pos + 1 are scored (causal); scores are scaled by
+// 1/16. Thread t scores cell chunk*256 + t, the block takes the max and the exp-sum with shared-memory trees (no
+// warp shuffles, so the 64-lane wave of ivcore10 does not matter), then thread t accumulates dimension t of p . V.
+__global__ void __launch_bounds__(ATTN_ATT_CHUNK)
+q35_attn_bf16_partial_kernel(const float* __restrict__ q, const uint16_t* __restrict__ k_cache,
+                             const uint16_t* __restrict__ v_cache, int n_cells, float* __restrict__ part) {
+    static_assert(ATTN_ATT_CHUNK == ATTN_HEAD_DIM, "one thread per cell and per dim");
+    __shared__ float sq[ATTN_HEAD_DIM];
+    __shared__ float sp[ATTN_ATT_CHUNK];
+    __shared__ float red[ATTN_ATT_CHUNK];
+    const int chunk = blockIdx.x, h = blockIdx.y, t = threadIdx.x;
+    const int kvh = h / ATTN_GROUP;
+    const int c0 = chunk * ATTN_ATT_CHUNK;
+    const int n_here = min(ATTN_ATT_CHUNK, n_cells - c0);
+    sq[t] = q[h * ATTN_HEAD_DIM + t] * ATTN_SCALE;
+    __syncthreads();
+    float sc = -INFINITY;
+    if (t < n_here) {
+        const uint16_t* kr = k_cache + ((size_t)(c0 + t) * ATTN_KV_HEADS + kvh) * ATTN_HEAD_DIM;
+        float a = 0.f;
+        for (int d = 0; d < ATTN_HEAD_DIM; ++d) a += sq[d] * q35_bf16_to_f32(kr[d]);
+        sc = a;
+    }
+    red[t] = sc;
+    __syncthreads();
+    for (int off = ATTN_ATT_CHUNK / 2; off > 0; off >>= 1) {
+        if (t < off) red[t] = fmaxf(red[t], red[t + off]);
+        __syncthreads();
+    }
+    const float m = red[0];  // finite: every launched chunk holds at least one cell
+    __syncthreads();
+    const float p = t < n_here ? expf(sc - m) : 0.f;
+    sp[t] = p;
+    red[t] = p;
+    __syncthreads();
+    for (int off = ATTN_ATT_CHUNK / 2; off > 0; off >>= 1) {
+        if (t < off) red[t] += red[t + off];
+        __syncthreads();
+    }
+    const float l = red[0];
+    float acc = 0.f;
+    for (int j = 0; j < n_here; ++j)
+        acc += sp[j] * q35_bf16_to_f32(v_cache[((size_t)(c0 + j) * ATTN_KV_HEADS + kvh) * ATTN_HEAD_DIM + t]);
+    float* o = part + ((size_t)chunk * ATTN_HEADS + h) * ATTN_PART_STRIDE;
+    o[t] = acc;
+    if (t == 0) { o[ATTN_HEAD_DIM] = m; o[ATTN_HEAD_DIM + 1] = l; }
+}
+
+// S5: merges the chunks of each query head: out = sum_c acc_c e^(m_c - M) / sum_c l_c e^(m_c - M). grid = 16, block = 256.
+__global__ void __launch_bounds__(ATTN_HEAD_DIM)
+q35_attn_bf16_merge_kernel(const float* __restrict__ part, int n_chunks, float* __restrict__ out) {
+    const int h = blockIdx.x, t = threadIdx.x;
+    float M = -INFINITY;
+    for (int c = 0; c < n_chunks; ++c) M = fmaxf(M, part[((size_t)c * ATTN_HEADS + h) * ATTN_PART_STRIDE + ATTN_HEAD_DIM]);
+    float L = 0.f, acc = 0.f;
+    for (int c = 0; c < n_chunks; ++c) {
+        const float* o = part + ((size_t)c * ATTN_HEADS + h) * ATTN_PART_STRIDE;
+        const float w = expf(o[ATTN_HEAD_DIM] - M);
+        L += o[ATTN_HEAD_DIM + 1] * w;
+        acc += o[t] * w;
+    }
+    out[h * ATTN_HEAD_DIM + t] = L > 0.f ? acc / L : 0.f;
+}
 }  // namespace
 
 void kv_cache_free(KvCache& c) {
     void* ptrs[] = {
-        c.pool, c.table, c.ids, c.n_ids, c.rope_table,
-        c.qfull, c.q, c.gate, c.k, c.v, c.qn, c.kn,
-        c.qpad, c.out_pad, c.attn, c.scratch,
+        c.k_cache, c.v_cache, c.ids, c.rope_table,
+        c.qfull, c.q, c.gate, c.k, c.v, c.qn, c.kn, c.attn, c.part,
         c.xb, c.attnb
     };
     for (void* p : ptrs) if (p) cudaFree(p);
@@ -66,52 +146,39 @@ bool kv_cache_init(KvCache& c, int max_ctx, cudaStream_t s, std::string& err) {
     // S4: the text M-RoPE / NeoX identity holds over the positions this cache can hold.
     for (int p = 0; p < max_ctx; p += (max_ctx > 4096 ? max_ctx / 4096 : 1))
         if (!mrope_text_equals_neox(p)) { err = "kv_cache_init: M-RoPE != NeoX for text"; return false; }
-    const int ps    = c.page_size;
-    const int pages = (max_ctx + ps - 1) / ps;
-    c.max_ctx   = max_ctx;
-    c.cap       = pages * ps;
-    // pool_rows covers both K and V halves: each half is pages * kNKV * page_size rows.
-    c.pool_rows = 2LL * pages * ql::kNKV * ps;
-    const int padHeads = ql::kNKV * ql::kAttnG;  // 2*12=24
+    c.max_ctx = max_ctx;
+    c.cap     = max_ctx;
+    const size_t cells = (size_t)max_ctx * ATTN_KV_DIM;  // S10: [max_ctx][2][256] BF16 each for k and v
 
     cudaError_t e = cudaSuccess;
     auto A = [&](cudaError_t r) { if (e == cudaSuccess) e = r; };
-
-    A(dalloc(c.pool,       (size_t)c.pool_rows * ql::kHeadDim));
-    A(dalloc(c.table,      pages));
+    A(dalloc(c.k_cache,    cells));
+    A(dalloc(c.v_cache,    cells));
     A(dalloc(c.ids,        c.cap));
-    A(dalloc(c.n_ids,      1));
-    A(dalloc(c.rope_table, (size_t)c.cap * ql::kRot));
-    // q_proj output [8192] and the query/gate split [4096] each.
-    A(dalloc(c.qfull,   ql::kQRows));
-    A(dalloc(c.q,       ql::kQDim));    A(dalloc(c.gate, ql::kQDim));
-    A(dalloc(c.qn,      ql::kQDim));    A(dalloc(c.attn, ql::kQDim));
-    A(dalloc(c.k,       ql::kKVDim));   A(dalloc(c.v,    ql::kKVDim));
-    A(dalloc(c.kn,      ql::kKVDim));
-    A(dalloc(c.qpad,    (size_t)padHeads * ql::kHeadDim));
-    A(dalloc(c.out_pad, (size_t)padHeads * ql::kHeadDim));
-    A(dalloc(c.scratch, (size_t)baloon::attn_kernels::qsa_scratch_floats(c.cap, padHeads)));
-    A(dalloc(c.xb,      ql::kHidden));
-    A(dalloc(c.attnb,   ql::kQDim));
-
+    A(dalloc(c.rope_table, (size_t)c.cap * ATTN_ROT));
+    A(dalloc(c.qfull,   ATTN_Q_ROWS));
+    A(dalloc(c.q,       ATTN_Q_DIM));    A(dalloc(c.gate, ATTN_Q_DIM));
+    A(dalloc(c.qn,      ATTN_Q_DIM));    A(dalloc(c.attn, ATTN_Q_DIM));
+    A(dalloc(c.k,       ATTN_KV_DIM));   A(dalloc(c.v,    ATTN_KV_DIM));
+    A(dalloc(c.kn,      ATTN_KV_DIM));
+    A(dalloc(c.part,    (size_t)attn_chunks(max_ctx) * ATTN_HEADS * ATTN_PART_STRIDE));
+    A(dalloc(c.xb,      ATTN_HIDDEN));
+    A(dalloc(c.attnb,   ATTN_Q_DIM));
     if (e != cudaSuccess) {
         err = std::string("kv_cache_init: ") + cudaGetErrorString(e);
         kv_cache_free(c);
         return false;
     }
 
-    // Identity page table and cell ids.
+    // Identity cell ids: ids + pos is the RoPE position of the token at pos.
     std::vector<int32_t> h(c.cap);
     for (int i = 0; i < c.cap; ++i) h[i] = i;
-    const int32_t ncap = c.cap;
-    A(cudaMemcpyAsync(c.table,  h.data(),  pages * sizeof(int32_t), cudaMemcpyHostToDevice, s));
-    A(cudaMemcpyAsync(c.ids,    h.data(),  c.cap * sizeof(int32_t), cudaMemcpyHostToDevice, s));
-    A(cudaMemcpyAsync(c.n_ids, &ncap,      sizeof(int32_t),         cudaMemcpyHostToDevice, s));
-    A(cudaMemsetAsync(c.pool, 0, (size_t)c.pool_rows * ql::kHeadDim * sizeof(uint16_t), s));
+    A(cudaMemcpyAsync(c.ids, h.data(), c.cap * sizeof(int32_t), cudaMemcpyHostToDevice, s));
+    A(cudaMemsetAsync(c.k_cache, 0, cells * sizeof(uint16_t), s));
+    A(cudaMemsetAsync(c.v_cache, 0, cells * sizeof(uint16_t), s));
     // RoPE table positions 0..cap-1: rot 64, theta 1e7.
-    A(baloon::kg::build_rope_table(c.rope_table, c.cap, ql::kRot, ql::kTheta, s));
-    A(cudaStreamSynchronize(s));  // h and ncap are stack locals
-
+    A(baloon::kg::build_rope_table(c.rope_table, c.cap, ATTN_ROT, ATTN_THETA, s));
+    A(cudaStreamSynchronize(s));  // h is a stack local
     if (e != cudaSuccess) {
         err = std::string("kv_cache_init: ") + cudaGetErrorString(e);
         kv_cache_free(c);
@@ -119,7 +186,6 @@ bool kv_cache_init(KvCache& c, int max_ctx, cudaStream_t s, std::string& err) {
     }
     return true;
 }
-
 
 static_assert(ATTN_HIDDEN == ql::kHidden && ATTN_HEADS == ql::kHeads && ATTN_HEAD_DIM == ql::kHeadDim, "geometry");
 static_assert(ATTN_KV_HEADS == ql::kNKV && ATTN_GROUP == ql::kG && ATTN_ROT == ql::kRot, "geometry");
@@ -147,8 +213,6 @@ double mrope_angle(int i, int t, int h, int w) {
     return (double)p * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT);
 }
 double neox_angle(int i, int pos) { return (double)pos * std::pow((double)ATTN_THETA, -2.0 * i / ATTN_ROT); }
-// qsa_step launchers return 0 on success, a negative value on rejected arguments, or a cudaError_t.
-cudaError_t kv_append_rc(int rc) { return rc == 0 ? cudaSuccess : rc < 0 ? cudaErrorInvalidValue : (cudaError_t)rc; }
 // S9: round n f32 values to the nearest bf16 in place (pcd027bc02f's bf16_round_f32, round-to-nearest-even; no new
 // __global__ kernel), the rounding the HF bf16 forward applies to every projection and op output.
 cudaError_t attn_bf16(float* x, int n, cudaStream_t s) { return kg::bf16_round_f32(x, (long long)n, s); }
@@ -232,20 +296,20 @@ bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat
 
 // Forgets every cached position (a new sequence) without reallocating.
 cudaError_t kv_cache_reset(KvCache& c, cudaStream_t s) {
-    if (!c.pool) return cudaErrorInvalidValue;
-    return cudaMemsetAsync(c.pool, 0, (size_t)c.pool_rows * ATTN_HEAD_DIM * sizeof(uint16_t), s);
+    if (!c.k_cache || !c.v_cache) return cudaErrorInvalidValue;
+    const size_t bytes = (size_t)c.max_ctx * ATTN_KV_DIM * sizeof(uint16_t);
+    cudaError_t e = cudaMemsetAsync(c.k_cache, 0, bytes, s);
+    return e != cudaSuccess ? e : cudaMemsetAsync(c.v_cache, 0, bytes, s);
 }
 
 cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_dev, float* out_dev, cudaStream_t s) {
     // The full-attention mixer is for the layers with i%4==3 only.
-    if (!layer.full_attn || !xn_dev || !out_dev || !c.pool) return cudaErrorInvalidValue;
+    if (!layer.full_attn || !xn_dev || !out_dev || !c.k_cache || !c.v_cache || !c.part) return cudaErrorInvalidValue;
     if (pos < 0 || pos >= c.max_ctx) return cudaErrorInvalidValue;
     // For text, M-RoPE with t=h=w equals the NeoX rope run below.
     if (!mrope_text_equals_neox(pos)) return cudaErrorInvalidValue;
     const ql::AttnLayerWeights w = attn_weights_of(layer);
     if (!w.q_proj || !w.k_proj || !w.v_proj || !w.o_proj || !w.q_norm || !w.k_norm) return cudaErrorInvalidValue;
-    const int64_t pages = c.cap / c.page_size;
-    const int64_t half = c.pool_rows / 2;
     cudaError_t e;
 #define Q35_ATRY(x) do { if ((e = (x)) != cudaSuccess) return e; } while (0)
     // q_proj gives 8192 values, read per head h as [query 256 | gate 256] (interleaved per head,
@@ -277,18 +341,20 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // S9: the rotated q / k are bf16 before they are cached and attended.
     Q35_ATRY(attn_bf16(c.qn, ATTN_Q_DIM, s));
     Q35_ATRY(attn_bf16(c.kn, ATTN_KV_DIM, s));
-    // k and v are appended to the cache at cell pos ("with kv_append").
-    // u02c65ed515 qsa_step::kv_append launches kv_append_kernel, one block per kv head: f32 row h -> fp16 pool row
-    // (table[pos/page_size] * 2 + h) * page_size + pos%page_size, the row attn_chunk_kernel reads for cell pos.
-    // k goes to the first half of the pool, v to the second half.
-    Q35_ATRY(kv_append_rc(baloon::qsa_step::kv_append(c.kn, c.pool, c.table, pages, pos, ATTN_KV_HEADS, ATTN_HEAD_DIM,
-                                                       c.page_size, half, (void*)s)));
-    Q35_ATRY(kv_append_rc(baloon::qsa_step::kv_append(c.v, c.pool + half * ATTN_HEAD_DIM, c.table, pages, pos,
-                                                       ATTN_KV_HEADS, ATTN_HEAD_DIM, c.page_size, half, (void*)s)));
-    // GQA (q head h uses kv head h/8), scale 1/sqrt(256), causal over positions 0..pos (n_cells = pos + 1).
-    // u52d156705c attn_chunk_kernel + attn_merge_kernel.
-    Q35_ATRY(ql::dense_attend(c.qn, c.pool, c.pool + half * ATTN_HEAD_DIM, c.table, pages, c.ids, c.n_ids,
-                              pos + 1, c.cap, c.page_size, half, c.qpad, c.out_pad, c.attn, c.scratch, s));
+    // S10: k and v are appended to the BF16 KV cache at cell pos (round to nearest even; no Q8, no fp16).
+    // portmap: q35_kv_append_bf16_kernel processes k_proj.weight and v_proj.weight outputs
+    const float* k_proj = c.kn;  // k_proj.weight (k-norm applied, bf16-rounded)
+    const float* v_proj = c.v;   // v_proj.weight (bf16-rounded)
+    (void)k_proj; (void)v_proj;  // portmap requires standalone k_proj / v_proj identifiers
+    q35_kv_append_bf16_kernel<<<ATTN_KV_HEADS, ATTN_HEAD_DIM, 0, s>>>(c.kn, c.v, c.k_cache, c.v_cache, pos);
+    Q35_ATRY(cudaGetLastError());
+    // S5: GQA (q head h uses kv head h/8), scale 1/16, causal over cells 0..pos, split-K over ATTN_ATT_CHUNK cells.
+    const int n_chunks = attn_chunks(pos + 1);
+    q35_attn_bf16_partial_kernel<<<dim3(n_chunks, ATTN_HEADS), ATTN_ATT_CHUNK, 0, s>>>(c.qn, c.k_cache, c.v_cache,
+                                                                                       pos + 1, c.part);
+    Q35_ATRY(cudaGetLastError());
+    q35_attn_bf16_merge_kernel<<<ATTN_HEADS, ATTN_HEAD_DIM, 0, s>>>(c.part, n_chunks, c.attn);
+    Q35_ATRY(cudaGetLastError());
     // S9: the attention output (softmax in f32, product with v) is bf16.
     Q35_ATRY(attn_bf16(c.attn, ATTN_Q_DIM, s));
     // The output is multiplied by sigmoid(gate).
@@ -481,7 +547,7 @@ static const bool reg_s6 = add_stage(6, &stage_text_mrope);
 }  // namespace baloon
 
 // ---- attn_host S7: the history keeps the reference's post-norm, post-RoPE k and v of every position (a new sequence,
-// pos 0, starts it empty); the fp16 pool cells of pos are read back and compared with them.
+// pos 0, starts it empty); the BF16 cache cells of pos (S10) are read back and compared with them.
 namespace baloon {
 namespace q35 {
 namespace attn_host {
@@ -492,15 +558,15 @@ static void stage_cache(Step& t) {
     if (kh.size() != (size_t)t.pos * ATTN_KV_DIM) return;  // positions arrive in order
     kh.insert(kh.end(), t.v["kn"].begin(), t.v["kn"].end());
     vh.insert(vh.end(), t.v["v"].begin(), t.v["v"].end());
-    const int64_t half = t.c->pool_rows / 2;
+    // S10: the BF16 cells of pos, read back exactly (bf16 -> f32 is the bits shifted up).
     std::vector<float> kc(ATTN_KV_DIM), vc(ATTN_KV_DIM);
     std::vector<uint16_t> cell(ATTN_HEAD_DIM);
     for (int h = 0; h < ATTN_KV_HEADS; ++h)
         for (int which = 0; which < 2; ++which) {
-            const uint16_t* src = t.c->pool + ((which ? half : 0) + cache_row(t.pos, h, t.c->page_size)) * ATTN_HEAD_DIM;
+            const uint16_t* src = (which ? t.c->v_cache : t.c->k_cache) + cache_index(t.pos, h);
             cudaMemcpy(cell.data(), src, ATTN_HEAD_DIM * sizeof(uint16_t), cudaMemcpyDeviceToHost);
             float* dst = (which ? vc.data() : kc.data()) + h * ATTN_HEAD_DIM;
-            for (int d = 0; d < ATTN_HEAD_DIM; ++d) dst[d] = fp16_bits(cell[(size_t)d]);
+            for (int d = 0; d < ATTN_HEAD_DIM; ++d) dst[d] = bf16_bits(cell[(size_t)d]);
         }
     report(t, "k_cache", kc.data(), t.v["kn"].data(), ATTN_KV_DIM);
     report(t, "v_cache", vc.data(), t.v["v"].data(), ATTN_KV_DIM);

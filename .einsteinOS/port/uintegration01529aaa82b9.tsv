@@ -223,3 +223,4 @@ missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_launch	src/prefill/expert_bf16.cu	expert_down_bf16_kernel
 missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel_pf	src/prefill/kernels.cu	expert_gu_bf16_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel_pf	src/prefill/kernels.cu	expert_down_bf16_kernel
+src/kernels/cuda/qsa_decode_attn.cu	attn_chunk_kernel	src/qsa_decode_attn.cu	flash_kernel

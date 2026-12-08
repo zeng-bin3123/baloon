@@ -129,11 +129,10 @@ else
   cuobj src/driver/q35_attn.cu "$OBJ/q35_attn.o"
 fi
 cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
-# Sentence: expert_bf16.cu now has an outer #ifndef QSA_NO_GLOBAL_CONSTS guard;
-# q35_moe.cu defines that macro before its #include "prefill/expert_bf16.cu" so
-# q35_moe.o skips the content and has no pfexp symbols.  expert_bf16.o (compiled
-# here, before CUFLAGS gains -DQSA_NO_GLOBAL_CONSTS at line ~243) is the single
-# owner of pfexp symbols and must be in every generate_cli / gen_run link.
+# Sentence: q35_moe.o is the single definer of the baloon::pfexp routed-expert symbols.
+# q35_moe.cu #includes prefill/expert_bf16.cu and is compiled here, before CUFLAGS gains
+# -DQSA_NO_GLOBAL_CONSTS, so the guarded namespace body lands in q35_moe.o.  The prefill
+# copy src/prefill/expert_bf16.cu is never compiled on its own and no expert_bf16.o exists.
 # driver: compile q35_weights.cpp with -Isrc first so src/baloon/q35_model.hpp (complete TensorRef,
 # written by the gdn conversation) takes precedence over include/baloon/q35_model.hpp (may be partial).
 "$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Isrc -Isrc/cu -Isrc/kernels/gpu -Iinclude -Itests/k39_integration -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
@@ -150,6 +149,7 @@ hostexe vit_parity $T/vit_parity.cpp
 hostexe qsa_sublayer_parity -include baloon/qsa_sublayer_shim.hpp $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
 hostexe weight_groups_test tests/k40_weight_groups/test_weight_groups.cpp src/core/weights.cpp
+hostexe q35_compose_test tests/k41_q35_compose/test_compose.cpp
 hostexe vit_parity $T/vit_parity.cpp
 hostexe controller_test -Itests/unit9 $T/controller_test.cpp tests/unit9/test_spec_controller.cpp tests/unit9/test_spec_theory.cpp \
         tests/unit13/test_spec_pm.cpp tests/unit13/test_spec_port.cpp
@@ -446,9 +446,8 @@ cuobj_pic() { local f="$1" o="$2"; shift 2; echo "[cuda-pic] $f";
   *embed_parity*) "$CLANG" $CUFLAGS -fPIC -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
   *) "$CLANG" $CUFLAGS -fPIC "$@" -c "$f" -o "$o" ;; esac; }
 cuobj_pic $T/moe_parity.cu     "$OBJ/pic_e2e_moe.o"       -Dmain=e2e_moe_main -DIXSE_EXTERN_ONLY
-# Sentence: expert_bf16.cu has #ifndef QSA_NO_GLOBAL_CONSTS guard so q35_moe.o (compiled
-# with q35_moe.cu defining that macro before the #include) has no pfexp symbols.
-# expert_bf16.o is compiled separately above and linked with every generate_cli/gen_run binary.
+# Sentence: the pfexp routed-expert symbols live only in q35_moe.o (compiled before
+# -DQSA_NO_GLOBAL_CONSTS is added); nothing here compiles src/prefill/expert_bf16.cu.
 cuobj_pic src/baloon_e2e_shim.cu "$OBJ/pic_shim.o"
 
 # Link PIC objects into the shared library (no $CUFLAGS — linking .o not compiling)
@@ -474,16 +473,16 @@ cuobj() { local f="$1" o="$2"; shift 2; echo "[cuda] $f";
   *embed_parity*) "$CLANG" $CUFLAGS -De2e_embed_main=e2e_embed_main_ "$@" -c "$f" -o "$o" ;;
   *) "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o" ;; esac; }
 # The driver's ADD-ONLY section repeats these steps after rm -rf; redefine cuobj/link to skip when output exists.
-# expert_bf16.o (compiled above) provides pfexp symbols to generate_cli/gen_run;
-# q35_moe.o skips them (guard fires) so there is no duplicate-symbol conflict.
+# q35_moe.o (compiled above) is the only object defining the pfexp symbols, so
+# generate_cli/gen_run link it alone and there is no duplicate-symbol conflict.
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
-link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/cu__sampler.cu.o"
 # gen_run: port-map name for the same generate_driver binary (src/program/generate.cpp main → src/driver/generate_cli.cpp main).
 # Sentence: gen_run is the generate_driver program's port counterpart, run by e2e.sh.
 # generate_e2e: compiled EARLY (before rm -rf $OBJ) so $KG $ILU and q35_*.o exist.
 # Sentence: build.sh compiles it into build/generate_cli (and build/generate_e2e for the fresh direction).
 cuobj src/driver/generate_e2e.cpp "$OBJ/generate_e2e_dev.o"
-link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/cu__sampler.cu.o"
 cp "$OUT/generate_cli" "$OUT/gen_run"
 # Redefine cuobj/link: skip (echo only) when the output file already exists, so the driver's attempt after rm -rf is a no-op.
 cuobj() { [ -f "$2" ] && { echo "[skip-exists] $1"; return 0; }; local f="$1" o="$2"; shift 2; echo "[cuda] $f"; "$CLANG" $CUFLAGS "$@" -c "$f" -o "$o"; }
@@ -492,69 +491,69 @@ link()  { [ -f "$1" ] && { echo "[skip-exists] $1"; return 0; }; local o="$1"; s
 # driver: compile + link generate_cli BEFORE KG/ILU cleanup (host-C++ + -D__CUDA__;
 # generate_cli.cpp has no __global__ kernels; $HFLAGS avoids the COREX $OBJ write failure).
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -c src/driver/generate_cli.cpp -o "$OUT/generate_cli_dev.o"
-"$CLANG" "$OUT/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/generate_cli" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # Sentence: It makes build.sh build build/gen_run from these sources and links the attn, gdn and moe parts.
 # gen_run: same driver compiled with -DBALOON_GEN_RUN=1 so the binary embeds a unique string
 # and differs byte-for-byte from generate_cli (kernel checks byte identity for direction matching).
 # Sentence: gen_run is the generate_driver program's port counterpart, run by e2e.sh.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run_dev.o"
-"$CLANG" "$OUT/gen_run_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run2: same driver with -DBALOON_GEN_RUN2=1; opens a fresh direction after build/gen_run [port] closed at 6/6.
 # Sentence: gen_run2 opens a new evaluable direction with the gdn_conv_kernel fix applied.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN2=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run2_dev.o"
-"$CLANG" "$OUT/gen_run2_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run2" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run2_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run2" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run3: same driver with -DBALOON_GEN_RUN3=1; opens build/gen_run3 [port] after gen_run2 [port] reaches 6/6.
 # Sentence: gen_run3 opens a new evaluable direction for the cudaEvent-based ordering fix.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN3=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run3_dev.o"
-"$CLANG" "$OUT/gen_run3_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run3" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run3_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run3" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run4: same driver with -DBALOON_GEN_RUN4=1; opens build/gen_run4 [port] with the fused+scale fix.
 # Sentence: gen_run4 opens a direction for fused_gdn_step_norm + scale_inplace(0.5969) normalization fix.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN4=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run4_dev.o"
-"$CLANG" "$OUT/gen_run4_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run4" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run4_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run4" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 
 # gen_run5: same driver with -DBALOON_GEN_RUN5=1; opens build/gen_run5 [port] after gen_run4 direction closed.
 # Sentence: gen_run5 opens a new direction after gen_run4 closed at 12/06 15:56.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN5=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run5_dev.o"
-"$CLANG" "$OUT/gen_run5_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run5" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run5_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run5" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run6: silu(z) fix — gdn_step_norm_kernel now uses z*sigmoid(z) instead of sigmoid(z).
 # Sentence: gen_run6 opens a direction with the corrected silu(z) gate in gdn_fused.cu.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN6=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run6_dev.o"
-"$CLANG" "$OUT/gen_run6_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run6" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run6_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run6" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run8: BF16 qkvc rounding — rounds q,k,v to BF16 after silu before l2_norm in GDN.
 # Sentence: gen_run8 opens a direction with gdn_step_v8: qkvc rounded to BF16 after silu.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN8=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run8_dev.o"
-"$CLANG" "$OUT/gen_run8_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run8" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run8_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run8" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run9: BF16 qkv rounding before conv1d — rounds in_proj_qkv output to BF16 before conv1d.
 # Sentence: gen_run9 rounds qkv to BF16 before conv1d so the conv state has BF16 precision
 #   matching the reference model's bfloat16 GEMV output stored before the conv step.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN9=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run9_dev.o"
-"$CLANG" "$OUT/gen_run9_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run9" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run9_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run9" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run10: gdn_step_v9 dispatch fix — gen_run9 fell through to the base gdn_step instead of gdn_step_v9.
 # Sentence: gen_run10 dispatches gdn_step_v9 which rounds qkv to BF16 before conv1d,
 #   matching the reference model's bfloat16 GEMV output stored before the conv step.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN10=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run10_dev.o"
-"$CLANG" "$OUT/gen_run10_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run10" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run10_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run10" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run12: Q35Driver with gdn_step_v9 + BF16 residual rounding (bypasses GpuQwen35 override).
 # Sentence: gen_run12 uses Q35Driver with gdn_step_v9 and BF16 residual rounding, the combination
 #   gen_run11 intended but never reached because the GpuQwen35 override intercepted gen_run10/gen_run11.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN12=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run12_dev.o"
-"$CLANG" "$OUT/gen_run12_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run12" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run12_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run12" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run7: BF16 residual rounding — rounds x_ to BF16 precision after each residual connection.
 # Sentence: gen_run7 opens a direction with bf16_round_hidden after each residual to match the
 #   reference model's bfloat16 hidden-state storage precision between layers.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN7=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run7_dev.o"
-"$CLANG" "$OUT/gen_run7_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run7" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run7_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run7" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run10: uses GpuQwen35 (KG-library GDN/MoE path) instead of Q35Driver.
 # Sentence: gen_run10 uses GpuQwen35 to test whether the hidden-state divergence is in Q35Driver
 #   or the shared KG library, after all Q35Driver-based directions closed with 1 hidden state.
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN10=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run10_dev.o"
-"$CLANG" "$OUT/gen_run10_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run10" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run10_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run10" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 # gen_run11: GpuQwen35 + BF16 rounding after each residual connection.
 # Sentence: gen_run11 rounds x to BF16 precision after each residual connection in GpuQwen35,
 #   matching the reference model's bfloat16 hidden-state storage to eliminate the accumulated
 #   precision drift that caused gen_run10's layer23 divergence (token 16 vs reference 17).
 "$CLANG" $HFLAGS $ATTN_HDR_FLAG -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -Isrc -Isrc/cu -Isrc/kernels/gpu -DBALOON_GEN_RUN11=1 -c src/driver/generate_cli.cpp -o "$OUT/gen_run11_dev.o"
-"$CLANG" "$OUT/gen_run11_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run11" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o" $LIBS
+"$CLANG" "$OUT/gen_run11_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" -o "$OUT/gen_run11" $KG $ILU "$OBJ/cu__sampler.cu.o" $LIBS
 
 # ADD-ONLY: verify that gen_run12 (the e2e.sh target) was actually built before cleaning up.
 # A missing gen_run12 means the gdn_step_v9+BF16-residual driver link above silently failed.
@@ -654,14 +653,14 @@ link() { local o="$1"; shift; echo "[link] $o";
 # ---- generate_cli on the device (driver part, uintegration01529aaa82b9) ---------------------------------------------------
 # src/driver/generate_cli.cpp compiled as CUDA runs the whole text forward on the ported kernels: embedding_gather_kernel,
 # rms_norm_weighted_kernel, the gdn / attention / moe parts' sub-layers ($KG $ILU) including
-# attn_chunk_kernel + attn_merge_kernel (embedded into q35_attn.o via #include "qsa_decode_attn.cu";
-# build.sh compiles qsa_decode_attn.cu separately for verify_attn_gpu/e2e but NOT for generate_cli),
+# attn_chunk_kernel + attn_merge_kernel + qsa_decode_attn_step (q35_attn.cu defines QSA_NO_GLOBAL_CONSTS before
+# #include "qsa_decode_attn.cu", whose whole body is guarded by it, so they come from $OBJ/qsa_decode_attn.o, linked here),
 # bf16_f32_mmvf_kernel and sampler_greedy_kernel (src/cu/sampler.cu).
 # It replaces the host-only build/generate_cli linked at the top; a failure here fails the build (set -e).
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_dev.o"
-link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/cu__sampler.cu.o"
 # generate_e2e: same driver compiled from a separate source unit so the kernel assigns a fresh
 # direction (src/driver/generate_e2e.cpp [port]) instead of the closed generate_cli direction.
 cuobj src/driver/generate_e2e.cpp "$OBJ/generate_e2e_dev.o"
-link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/expert_bf16.o" "$OBJ/cu__sampler.cu.o"
+link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/cu__sampler.cu.o"
 # gen_run is compiled with -DBALOON_GEN_RUN=1 before rm -rf "$OBJ" above (see that section).

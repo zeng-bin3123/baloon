@@ -71,6 +71,7 @@ inline std::string join_i64(const std::vector<int64_t>& v) {
 // ---------------------------------------------------------------------------------------------------------------------
 struct Options {
     std::vector<int64_t> prompt;     // --prompt-ids
+    std::string prompt_text;         // --prompt TEXT (tokenized through the byte-level BPE tokenizer)
     int64_t max_new = 32;            // --max-new
     int64_t max_context = 4096;      // --max-context
     std::string model;               // --model DIR (empty = synthetic)
@@ -96,7 +97,8 @@ inline std::string usage(const char* prog) {
     std::string p = prog && *prog ? prog : "generate";
     std::string s;
     s += "usage: " + p + " [options]\n";
-    s += "  --prompt-ids a,b,c     prompt token ids (required unless --serve)\n";
+    s += "  --prompt-ids a,b,c     prompt token ids (required unless --serve or --prompt)\n";
+    s += "  --prompt TEXT          text prompt (tokenized through the byte-level BPE tokenizer from --model DIR)\n";
     s += "  --max-new N            tokens to generate (default 32, must be > 0)\n";
     s += "  --max-context N        context size (default 4096); needs prompt + max-new <= N\n";
     s += "  --prefill-until N      batched prefill positions (0 = all but the last prompt position)\n";
@@ -137,6 +139,9 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
         else if (a == "--prompt-ids") {
             if (!val(v)) return false;
             if (!parse_i64_list(v, o.prompt)) { err = "bad id list for --prompt-ids: " + v; return false; }
+        } else if (a == "--prompt") {
+            if (!val(v)) return false;
+            o.prompt_text = v;
         } else if (a == "--gpus") {
             if (!val(v)) return false;
             if (!parse_i64_list(v, o.gpus)) { err = "bad list for --gpus: " + v; return false; }
@@ -180,8 +185,8 @@ inline std::string validate(const Options& o) {
     if (o.max_context <= 0) return "--max-context must be > 0";
     if (o.max_new > o.max_context) return "--max-new must not exceed --max-context";
     if (!o.serve) {
-        if (o.prompt.empty()) return "--prompt-ids is required (or use --serve)";
-        if (!generate::size_check((uint64_t)o.prompt.size(), (uint64_t)o.max_new, (uint64_t)o.max_context))
+        if (o.prompt.empty() && o.prompt_text.empty()) return "--prompt-ids or --prompt is required (or use --serve)";
+        if (!o.prompt.empty() && !generate::size_check((uint64_t)o.prompt.size(), (uint64_t)o.max_new, (uint64_t)o.max_context))
             return "prompt does not fit: need prompt <= max-context - max-new";
     }
     if (o.prefill_until < 0) return "--prefill-until must be >= 0";

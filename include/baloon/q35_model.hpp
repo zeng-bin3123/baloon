@@ -583,8 +583,9 @@ inline cudaError_t model_mixer_residual(const Model& m, Ctx& ctx, int i, int pos
     const Layer& L = m.layers[(size_t)i];
     // The type load_model bound must be the one config layer_types names for layer i.
     if (i < (int)m.cfg.full.size() && m.cfg.full[(size_t)i] != L.full_attn) return cudaErrorInvalidValue;
+    // attn_step takes the whole Layer (q35_attn.hpp); gdn_step takes the layer's GdnWeights (q35_gdn.hpp).
     cudaError_t e = L.full_attn ? attn_step(L, ctx.kv[(size_t)j], pos, ctx.xn, ctx.mix, s)
-                                : gdn_step(L, ctx.gdn[(size_t)j], ctx.xn, ctx.mix, s);
+                                : gdn_step(L.gdn, ctx.gdn[(size_t)j], ctx.xn, ctx.mix, s);
     if (e != cudaSuccess) return e;
     return kg::decoder_residual_norm(ctx.x, ctx.mix, L.post_norm, ctx.xn, 1, (int)m.cfg.hidden, Qwen35Config::kRmsNormEps, s);
 }
@@ -736,6 +737,87 @@ inline cudaError_t model_forward_token(const Model& m, Ctx& ctx, int32_t token, 
     cudaError_t e = model_embed(m, ctx, token, s);
     for (int i = 0; e == cudaSuccess && i < (int)m.layers.size(); ++i) e = model_layer(m, ctx, i, pos, s);
     return e != cudaSuccess ? e : model_logits(m, ctx, s);
+}
+
+// Sentence: it owns the per-layer recurrent and KV state for the session.
+// ModelSession is the Ctx of model_forward_token: the residual-stream buffers, one GdnState per linear_attention
+// layer (conv window + f32 recurrent state S), one KvCache per full_attention layer, the shared MoE scratch and the
+// next position. The state types come from q35_gdn.hpp / q35_attn.hpp / q35_moe.hpp (which include this header), so
+// they are template parameters; gdn_state_alloc / kv_cache_init / ... resolve by argument-dependent lookup.
+template <class GdnStateT, class KvCacheT, class MoeScratchT>
+struct ModelSession {
+    float*   x = nullptr;       // [hidden] residual stream
+    float*   xn = nullptr;      // [hidden] normed input of the next sub-layer
+    float*   mix = nullptr;     // [hidden] sub-layer output
+    float*   logits = nullptr;  // [vocab]
+    int32_t* tok = nullptr;     // [1] device copy of the token
+    std::vector<GdnStateT> gdn; // index = layer_slot(m, i) of a linear_attention layer
+    std::vector<KvCacheT>  kv;  // index = layer_slot(m, i) of a full_attention layer
+    MoeScratchT moe;
+    int pos = 0, max_ctx = 0;
+};
+
+template <class G, class K, class M>
+inline void session_close(ModelSession<G, K, M>& ss) {
+    for (auto& g : ss.gdn) gdn_state_free(g);
+    for (auto& c : ss.kv) kv_cache_free(c);
+    ss.gdn.clear(); ss.kv.clear();
+    cudaFree(ss.x); cudaFree(ss.xn); cudaFree(ss.mix); cudaFree(ss.logits); cudaFree(ss.tok); cudaFree(ss.moe.buf);
+    ss.x = ss.xn = ss.mix = ss.logits = nullptr; ss.tok = nullptr; ss.moe.buf = nullptr; ss.moe.bytes = 0;
+    ss.pos = ss.max_ctx = 0;
+}
+
+// Zeroes every layer's recurrent and KV state and rewinds to position 0 (a new conversation on the same buffers).
+template <class G, class K, class M>
+inline cudaError_t session_reset(ModelSession<G, K, M>& ss, cudaStream_t s) {
+    for (auto& g : ss.gdn) { cudaError_t e = gdn_state_reset(g, s); if (e != cudaSuccess) return e; }
+    for (auto& c : ss.kv)  { cudaError_t e = kv_cache_reset(c, s);  if (e != cudaSuccess) return e; }
+    ss.pos = 0;
+    return cudaSuccess;
+}
+
+// Allocates the session for model m: one GdnState per linear_attention layer and one KvCache of max_ctx positions per
+// full_attention layer (counts from layer_types as load_model bound them), moe_bytes of MoE scratch
+// (moe_scratch_bytes()), then zeroes the state. On failure everything allocated is released and err says why.
+template <class G, class K, class M>
+inline bool session_open(const Model& m, ModelSession<G, K, M>& ss, int max_ctx, size_t moe_bytes, cudaStream_t s,
+                         std::string& err) {
+    session_close(ss);
+    int n_lin = 0, n_full = 0;
+    for (const Layer& L : m.layers) (L.full_attn ? n_full : n_lin)++;
+    if (max_ctx <= 0 || n_lin != m.n_linear || n_full != m.n_full) {
+        err = "session_open: max_ctx " + std::to_string(max_ctx) + ", layers " + std::to_string(n_lin) + " linear / " +
+              std::to_string(n_full) + " full vs model " + std::to_string(m.n_linear) + " / " + std::to_string(m.n_full);
+        return false;
+    }
+    const size_t H = (size_t)m.cfg.hidden;
+    bool ok = cudaMalloc((void**)&ss.x, H * sizeof(float)) == cudaSuccess &&
+              cudaMalloc((void**)&ss.xn, H * sizeof(float)) == cudaSuccess &&
+              cudaMalloc((void**)&ss.mix, H * sizeof(float)) == cudaSuccess &&
+              cudaMalloc((void**)&ss.logits, (size_t)m.cfg.vocab * sizeof(float)) == cudaSuccess &&
+              cudaMalloc((void**)&ss.tok, sizeof(int32_t)) == cudaSuccess &&
+              cudaMalloc(&ss.moe.buf, moe_bytes) == cudaSuccess;
+    if (!ok) { session_close(ss); err = "session_open: device buffers"; return false; }
+    ss.moe.bytes = moe_bytes;
+    ss.gdn.resize((size_t)n_lin);
+    for (auto& g : ss.gdn)
+        if (gdn_state_alloc(g) != cudaSuccess) { session_close(ss); err = "session_open: gdn_state_alloc"; return false; }
+    ss.kv.resize((size_t)n_full);
+    for (auto& c : ss.kv)
+        if (!kv_cache_init(c, max_ctx, s, err)) { session_close(ss); err = "session_open: kv_cache_init: " + err; return false; }
+    ss.max_ctx = max_ctx;
+    if (session_reset(ss, s) != cudaSuccess) { session_close(ss); err = "session_open: state reset"; return false; }
+    return true;
+}
+
+// One token of the session at its current position: model_forward_token, then the position advances.
+// ss.logits holds the token's vocab logits.
+template <class G, class K, class M>
+inline cudaError_t session_step(const Model& m, ModelSession<G, K, M>& ss, int32_t token, cudaStream_t s) {
+    if (ss.pos >= ss.max_ctx) return cudaErrorInvalidValue;
+    cudaError_t e = model_forward_token(m, ss, token, ss.pos, s);
+    if (e == cudaSuccess) ++ss.pos;
+    return e;
 }
 #endif  // __has_include(<cuda_runtime.h>)
 }  // namespace q35

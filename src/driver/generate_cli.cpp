@@ -174,7 +174,23 @@ struct JParser {
                 switch (*p) {
                     case 'n': s += '\n'; break; case 't': s += '\t'; break; case 'r': s += '\r'; break;
                     case 'b': s += '\b'; break; case 'f': s += '\f'; break;
-                    case 'u': s += '?'; p += 4; break;  // names here are ASCII; non-ASCII text is not interpreted
+                    case 'u': {
+                        // Sentence: the prompt (token ids or text through the tree's byte-level BPE tokenizer
+                        // and /tmp/model's tokenizer files) — tokenizer.json vocab keys use \uXXXX escapes for
+                        // the GPT-2 byte-mapped code points (U+0100..U+0143), so the JSON parser must decode them
+                        // to their actual UTF-8 representation rather than replacing with '?'.
+                        uint32_t cp = 0;
+                        for (int ui = 0; ui < 4 && p + 1 < e; ++ui) {
+                            ++p; char h = *p; cp <<= 4;
+                            if (h >= '0' && h <= '9') cp |= (uint32_t)(h - '0');
+                            else if (h >= 'a' && h <= 'f') cp |= (uint32_t)(h - 'a' + 10);
+                            else if (h >= 'A' && h <= 'F') cp |= (uint32_t)(h - 'A' + 10);
+                        }
+                        if (cp < 0x80) { s += (char)cp; }
+                        else if (cp < 0x800) { s += (char)(0xC0 | (cp >> 6)); s += (char)(0x80 | (cp & 0x3F)); }
+                        else { s += (char)(0xE0 | (cp >> 12)); s += (char)(0x80 | ((cp >> 6) & 0x3F)); s += (char)(0x80 | (cp & 0x3F)); }
+                        break;
+                    }
                     default: s += *p;
                 }
                 ++p;
@@ -229,6 +245,184 @@ struct JParser {
 };
 
 JVal parse_json(const char* b, size_t n) { JParser jp{b, b + n}; return jp.value(); }
+
+JVal read_json_file(const std::string& path) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) die("cannot open " + path);
+    std::string buf((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return parse_json(buf.data(), buf.size());
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Sentence: the prompt (token ids or text through the tree's byte-level BPE tokenizer and /tmp/model's tokenizer files).
+// Byte-level BPE tokenizer: reads tokenizer.json from the model directory (HF format), builds the GPT-2
+// byte-to-unicode map, the merge rank table, and encodes text into token ids with the same algorithm as
+// pytools/bpe_extract.py (the tree's reference Python tokenizer).
+// ---------------------------------------------------------------------------------------------------------------------
+struct ByteBPE {
+    std::map<std::string, int64_t> vocab;    // token string -> id
+    std::map<std::pair<std::string,std::string>, int> rank; // merge pair -> priority (lower = earlier)
+    char b2u[256][4];  // byte -> UTF-8 encoded GPT-2 code point
+    int  b2u_len[256]; // length of each b2u entry
+    std::map<std::string, int> u2b; // GPT-2 mapped char (UTF-8 string) -> byte value
+
+    // Sentence: the tree's byte-level BPE tokenizer — builds the GPT-2 byte-to-unicode map where bytes
+    // 33..126, 161..172, 174..255 map to themselves and the other 68 bytes map to U+0100..U+0143.
+    void init_byte_map() {
+        int n = 0;
+        auto put = [&](int byte_val, uint32_t cp) {
+            if (cp < 0x80) {
+                b2u[byte_val][0] = (char)cp; b2u_len[byte_val] = 1;
+            } else if (cp < 0x800) {
+                b2u[byte_val][0] = (char)(0xC0 | (cp >> 6));
+                b2u[byte_val][1] = (char)(0x80 | (cp & 0x3F));
+                b2u_len[byte_val] = 2;
+            } else {
+                b2u[byte_val][0] = (char)(0xE0 | (cp >> 12));
+                b2u[byte_val][1] = (char)(0x80 | ((cp >> 6) & 0x3F));
+                b2u[byte_val][2] = (char)(0x80 | (cp & 0x3F));
+                b2u_len[byte_val] = 3;
+            }
+            std::string s(b2u[byte_val], (size_t)b2u_len[byte_val]);
+            u2b[s] = byte_val;
+        };
+        auto keep = [](int b) {
+            return (b >= 33 && b <= 126) || (b >= 161 && b <= 172) || (b >= 174 && b <= 255);
+        };
+        for (int b = 0; b < 256; ++b) {
+            if (keep(b)) put(b, (uint32_t)b);
+            else { put(b, 256 + (uint32_t)n); ++n; }
+        }
+    }
+
+    // Sentence: the tree's byte-level BPE tokenizer — reads /tmp/model's tokenizer.json (HF format) to
+    // build the vocabulary (model.vocab object) and merge table (model.merges array).
+    void load(const std::string& dir) {
+        init_byte_map();
+        const std::string path = dir + "/tokenizer.json";
+        const JVal root = read_json_file(path);
+        const JVal* model = root.get("model");
+        if (!model) die("tokenizer.json: no 'model' key");
+        const JVal* vobj = model->get("vocab");
+        if (!vobj || vobj->kind != JVal::Obj) die("tokenizer.json: no model.vocab");
+        for (const auto& kv : vobj->obj) vocab[kv.first] = (int64_t)kv.second.num;
+        const JVal* marr = model->get("merges");
+        if (!marr || marr->kind != JVal::Arr) die("tokenizer.json: no model.merges");
+        for (size_t i = 0; i < marr->arr.size(); ++i) {
+            const std::string& m = marr->arr[i].str;
+            const size_t sp = m.find(' ');
+            if (sp == std::string::npos) continue;
+            rank[{m.substr(0, sp), m.substr(sp + 1)}] = (int)i;
+        }
+    }
+
+    // Sentence: the tree's byte-level BPE tokenizer — maps each byte of the UTF-8 encoded text to its
+    // GPT-2 code point, then applies BPE merges in priority order (lowest rank first) until no more merges apply.
+    std::vector<std::string> bpe(const std::string& word) const {
+        std::vector<std::string> parts;
+        for (char c : word) {
+            int byte_val = (unsigned char)c;
+            parts.push_back(std::string(b2u[byte_val], (size_t)b2u_len[byte_val]));
+        }
+        while (parts.size() > 1) {
+            int best_rank = 0x7fffffff, best_i = -1;
+            for (size_t i = 0; i + 1 < parts.size(); ++i) {
+                auto it = rank.find({parts[i], parts[i + 1]});
+                if (it != rank.end() && it->second < best_rank) { best_rank = it->second; best_i = (int)i; }
+            }
+            if (best_i < 0) break;
+            parts[(size_t)best_i] = parts[(size_t)best_i] + parts[(size_t)best_i + 1];
+            parts.erase(parts.begin() + best_i + 1);
+        }
+        return parts;
+    }
+
+    // Sentence: the tree's byte-level BPE tokenizer — pre-tokenizes text with the GPT-2 regex pattern
+    // (contractions, words, numbers, punctuation, whitespace) before applying BPE to each piece.
+    std::vector<int64_t> encode(const std::string& text) const {
+        // GPT-2 pre-tokenizer: split on word boundaries. Simplified C++ version of the Python regex.
+        std::vector<std::string> pieces;
+        size_t i = 0;
+        while (i < text.size()) {
+            size_t start = i;
+            unsigned char c = (unsigned char)text[i];
+            if (c == '\'' && i + 1 < text.size()) {
+                // contractions: 's 't 'd 'm 'll 've 're
+                std::string rest = text.substr(i, 4);
+                bool got = false;
+                for (const char* suf : {"'s","'t","'d","'m"}) {
+                    size_t sl = std::strlen(suf);
+                    if (rest.size() >= sl && rest.substr(0, sl) == suf) { pieces.push_back(rest.substr(0, sl)); i += sl; got = true; break; }
+                }
+                if (!got) for (const char* suf : {"'ll","'ve","'re"}) {
+                    size_t sl = std::strlen(suf);
+                    if (rest.size() >= sl && rest.substr(0, sl) == suf) { pieces.push_back(rest.substr(0, sl)); i += sl; got = true; break; }
+                }
+                if (!got) { pieces.push_back(std::string(1, (char)c)); ++i; }
+            } else if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c >= 128) {
+                // word (optional leading space included): [ ]?[a-zA-Z\x80-\xff]+
+                if (i > 0 && text[i-1] == ' ' && start > 0) { /* space already consumed */ }
+                while (i < text.size()) {
+                    unsigned char ci = (unsigned char)text[i];
+                    if ((ci >= 'A' && ci <= 'Z') || (ci >= 'a' && ci <= 'z') || ci >= 128) ++i; else break;
+                }
+                // include leading space if present
+                if (start > 0 && text[start - 1] == ' ' && (pieces.empty() || pieces.back() != " ")) {
+                    // leading space was already a separate piece; merge it
+                    if (!pieces.empty() && pieces.back() == " ") {
+                        pieces.back() += text.substr(start, i - start);
+                    } else {
+                        pieces.push_back(text.substr(start, i - start));
+                    }
+                } else {
+                    pieces.push_back(text.substr(start, i - start));
+                }
+            } else if (c >= '0' && c <= '9') {
+                // digits
+                while (i < text.size() && (unsigned char)text[i] >= '0' && (unsigned char)text[i] <= '9') ++i;
+                pieces.push_back(text.substr(start, i - start));
+            } else if (c == ' ') {
+                // space: attach to next word/number/punct, or standalone
+                ++i;
+                if (i < text.size() && text[i] != ' ') {
+                    // peek: is next an alphanumeric or punct?
+                    unsigned char nx = (unsigned char)text[i];
+                    if ((nx >= 'A' && nx <= 'Z') || (nx >= 'a' && nx <= 'z') || nx >= 128 || (nx >= '0' && nx <= '9')) {
+                        // let the next iteration handle it, but record the space for merging
+                        (void)start;
+                        while (i < text.size()) {
+                            unsigned char ci = (unsigned char)text[i];
+                            if ((ci >= 'A' && ci <= 'Z') || (ci >= 'a' && ci <= 'z') || ci >= 128) ++i;
+                            else if (ci >= '0' && ci <= '9') ++i;
+                            else break;
+                        }
+                        pieces.push_back(text.substr(start, i - start));
+                    } else {
+                        // space + punctuation
+                        pieces.push_back(text.substr(start, i - start + 1)); ++i;
+                    }
+                } else {
+                    pieces.push_back(" ");
+                }
+            } else {
+                // punctuation / other
+                ++i;
+                pieces.push_back(text.substr(start, i - start));
+            }
+        }
+        // Sentence: the tree's byte-level BPE tokenizer — after pre-tokenization and BPE, looks up each
+        // merged piece in the vocabulary and returns the token id sequence.
+        std::vector<int64_t> ids;
+        for (const auto& piece : pieces) {
+            for (const auto& tok : bpe(piece)) {
+                auto it = vocab.find(tok);
+                if (it == vocab.end()) die("BPE token not in vocab: [" + tok + "]");
+                ids.push_back(it->second);
+            }
+        }
+        return ids;
+    }
+};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // safetensors shards, memory-mapped for the life of the process
@@ -1846,6 +2040,18 @@ int main(int argc, char** argv) {
             return 1;
         }
         model_eos = cfg.eos;  // stop at eos 248044 or the token limit
+        // Sentence: the prompt (token ids or text through the tree's byte-level BPE tokenizer and
+        // /tmp/model's tokenizer files) — when --prompt TEXT is given, tokenize it through ByteBPE
+        // reading tokenizer.json from the model directory, and use the resulting ids as the prompt.
+        if (o.prompt.empty() && !o.prompt_text.empty()) {
+            ByteBPE bpe;
+            bpe.load(ma.model);
+            o.prompt = bpe.encode(o.prompt_text);
+            if (o.prompt.empty()) { std::fprintf(stderr, "error: --prompt produced no tokens\n"); return 2; }
+            std::printf("tokenized: %zu tokens from --prompt\n", o.prompt.size());
+            if (!baloon::generate::size_check((uint64_t)o.prompt.size(), (uint64_t)o.max_new, (uint64_t)o.max_context))
+                { std::fprintf(stderr, "error: tokenized prompt does not fit context\n"); return 2; }
+        }
         for (int64_t t : o.prompt)
             if (t < 0 || t >= cfg.vocab) { std::fprintf(stderr, "error: prompt token %lld outside vocab %lld\n", (long long)t, (long long)cfg.vocab); return 2; }
         int64_t nfull = 0;

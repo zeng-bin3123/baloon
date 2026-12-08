@@ -1,4 +1,6 @@
 // q35_gdn.hpp — GDN (Gated DeltaNet) mixer: 30 linear-attention layers of Qwen3.5-MoE.
+// Sentence: "It owns include/baloon/q35_gdn.hpp and src/driver/q35_gdn.cu." This header is the one declaration
+// of the GDN_* constants, GdnState and the gdn_* entry points; src/driver/q35_gdn.cu is their one definition.
 #pragma once
 #include <cstdint>
 #include <cuda_runtime.h>
@@ -12,11 +14,28 @@ constexpr int GDN_AB=2*GDN_HV;                          // 64 = a (32) | b (32)
 constexpr int GDN_S=GDN_DK, GDN_DCONV=GDN_CONV_K, GDN_VDIM=GDN_Z;
 constexpr int GDN_HIDDEN=2048, GDN_QDIM=GDN_HK*GDN_DK, GDN_KDIM=GDN_HK*GDN_DK;
 constexpr float GDN_EPS=1e-6f;
-// Sentence: "q is scaled by 1/sqrt(128)".
+// q is scaled by 1/sqrt(128).
 constexpr float GDN_Q_SCALE=0.08838834764831845f;   // 1/sqrt(128) = 1/sqrt(GDN_DK)
 static_assert(GDN_QKV==8192 && GDN_Z==4096 && GDN_AB==64 && GDN_DK==GDN_DV, "GDN dims of config.json");
-// Sentence: "q35_gdn.hpp alone defines every GDN_* constant it uses (GDN_HV=32, GDN_HK=16, GDN_DK=128, GDN_DV=128, GDN_CONV=4)"
+// q35_gdn.hpp alone defines every GDN_* constant (GDN_HV=32, GDN_HK=16, GDN_DK=128, GDN_DV=128, GDN_CONV=4).
 static_assert(GDN_HV==32 && GDN_HK==16 && GDN_DK==128 && GDN_DV==128 && GDN_CONV==4, "GDN_* as the scope lists them");
+
+// Sentence: "gdn: the gated DeltaNet block (30 layers)."
+// The linear_attention layers are the layers i < num_hidden_layers with i % full_attention_interval != 3;
+// GDN_LAYERS counts them from Qwen35Config, and gdn_slot_of_layer(i) is layer i's GdnState index (0..29).
+constexpr int gdn_count_layers(int64_t n) {
+    int c = 0;
+    for (int64_t i = 0; i < n; ++i) c += Qwen35Config::is_full_attn_layer(i) ? 0 : 1;
+    return c;
+}
+constexpr int GDN_LAYERS = gdn_count_layers(Qwen35Config::kNumHiddenLayers);
+static_assert(GDN_LAYERS == 30, "30 gated DeltaNet layers of the 40");
+constexpr int gdn_slot_of_layer(int i) {
+    return (i < 0 || i >= (int)Qwen35Config::kNumHiddenLayers || Qwen35Config::is_full_attn_layer(i))
+        ? -1 : i - (i + 1) / (int)Qwen35Config::kFullAttentionInterval;
+}
+static_assert(gdn_slot_of_layer(0) == 0 && gdn_slot_of_layer(2) == 2 && gdn_slot_of_layer(3) == -1 &&
+              gdn_slot_of_layer(4) == 3 && gdn_slot_of_layer(38) == GDN_LAYERS - 1, "GdnState slot of each linear_attention layer");
 
 // Layout of the mixer for one decode token (x = input-normed hidden [2048], f32 on the device):
 //   qkv = in_proj_qkv·x [8192] -> causal depthwise conv1d (weight [8192,1,4], last 3 inputs kept) -> silu
@@ -59,7 +78,7 @@ void gdn_state_free(GdnState& st);
 // out_dev[2048] = mixer(xn_dev[2048]), updating st. Both are f32 device buffers.
 cudaError_t gdn_step_scope(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, cudaStream_t s = 0);
 
-// Sentence: "decode and prefill one token at a time with state carried in f32".
+// Prefill runs the mixer one token at a time, the state carried in f32.
 cudaError_t gdn_prefill(const GdnWeights& w, GdnState& st, const float* xn_dev, float* out_dev, int T, cudaStream_t s = 0);
 
 // Every variant dispatches gdn_step_scope.

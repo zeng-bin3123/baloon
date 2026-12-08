@@ -6,8 +6,9 @@
 //
 // attn_step(layer, cache, pos, xn_dev, out_dev, s), every pointer device memory, xn_dev [2048] f32 =
 // rmsnorm(x, input_layernorm) from the driver, out_dev [2048] f32 = the mixer output (the driver adds the residual).
-// Each scope sentence of the part and the code that carries it (all launches go through the ql:: wrappers of
-// src/kernels/gpu/qsa_bf16_layer_detail.cuh; this part defines no __global__ kernel):
+// Each scope sentence of the part and the code that carries it (projections, norms, RoPE and the gate go through the
+// ql:: wrappers of src/kernels/gpu/qsa_bf16_layer_detail.cuh; the BF16 KV cache append and the attention over it are
+// this part's own kernels in q35_attn.cu, since no unit's attention kernel reads a BF16 cache):
 //   S1 the 10 full-attention layers (i = 3, 7, ..., 39)             is_attn_layer / ATTN_LAYERS; attn_step refuses a
 //                                                                    layer without full_attn
 //   S2 q_proj -> [16 heads x (256 query + 256 gate)], split per     ql::q_gate_proj: pcd027bc02f bf16_gemv_warp_kernel,
@@ -19,9 +20,10 @@
 //   S4 rope_neox on dims 0..63 only, theta 1e7; text M-RoPE          ql::apply_rope (pcd027bc02f rope_neox_kernel, rot
 //      sections share one position                                   ATTN_ROT, table from build_rope_table with
 //                                                                    ATTN_THETA); mrope_text_equals_neox
-//   S5 GQA 16 q heads / 2 kv heads, scale 1/16, attn_chunk /         qsa_step::kv_append (u02c65ed515 kv_append_kernel) for k and v,
-//      attn_merge with kv_append                                     ql::dense_attend (u52d156705c attn_chunk_kernel +
-//                                                                    attn_merge_kernel), ATTN_GROUP, ATTN_SCALE
+//   S5 GQA 16 q heads / 2 kv heads (8 per kv head), causal,          q35_attn_bf16_partial_kernel + q35_attn_bf16_merge_kernel
+//      scale 1/16                                                    over cells 0..pos only, kv head h/ATTN_GROUP, ATTN_SCALE
+//   S10 the KV cache is BF16 or f32; Q8 is not used                  KvCache::k_cache / v_cache hold BF16 bits [max_ctx][2][256],
+//                                                                    written by q35_kv_append_bf16_kernel (RNE); ATTN_KV_Q8 false
 //   S6 output * sigmoid(gate) (qsa_gate_apply), then o_proj          ql::gate_apply (u02c65ed515 qsa_gate_apply_f32_kernel),
 //      [2048,4096]                                                   ql::o_proj (pcd027bc02f bf16_gemv_warp_kernel)
 //   S7 weighted_rms_norm not defined locally: portmap row satisfied    no __global__ weighted_rms_norm in q35_attn.cu;
@@ -108,21 +110,31 @@ static_assert(ATTN_SCALE * ATTN_SCALE * ATTN_HEAD_DIM == 1.0f, "S5 scale 1/sqrt(
 constexpr int ATTN_O_IN = ATTN_Q_DIM, ATTN_O_OUT = ATTN_HIDDEN;
 static_assert(ATTN_O_IN == 4096 && ATTN_O_OUT == 2048, "S6 o_proj [2048,4096]");
 
+// S10: the KV cache is BF16 (bits as uint16_t), never Q8 and never fp16. Cell (pos, kv head h) is the 256 values at
+// element ((pos * 2) + h) * 256 of k_cache and of v_cache.
+constexpr bool ATTN_KV_BF16 = true;
+constexpr bool ATTN_KV_Q8   = false;
+static_assert(ATTN_KV_BF16 && !ATTN_KV_Q8, "S10: the KV cache is BF16; Q8 is not used");
+constexpr size_t attn_kv_index(int pos, int kv_head, int d) {
+    return ((size_t)pos * ATTN_KV_HEADS + (size_t)kv_head) * ATTN_HEAD_DIM + (size_t)d;
+}
+static_assert(attn_kv_index(1, 0, 0) == (size_t)ATTN_KV_DIM && attn_kv_index(0, 1, 0) == (size_t)ATTN_HEAD_DIM, "S10 layout");
+// S5: the attention runs split-K over chunks of ATTN_ATT_CHUNK cached positions; each chunk of each query head leaves
+// (acc[256], m, l) in KvCache::part, and the merge kernel combines the chunks.
+constexpr int ATTN_ATT_CHUNK = 256;
+constexpr int ATTN_PART_STRIDE = ATTN_HEAD_DIM + 2;  // acc[256], m, l
+constexpr int attn_chunks(int n_cells) { return (n_cells + ATTN_ATT_CHUNK - 1) / ATTN_ATT_CHUNK; }
+static_assert(attn_chunks(1) == 1 && attn_chunks(256) == 1 && attn_chunks(257) == 2, "S5 chunking");
+
 // One full-attention layer's KV cache and the step's scratch, all device memory on the device current at
 // kv_cache_init (the layer's device).
-//   pool: the KV cache as attn_chunk_kernel reads it, fp16 cells written by u02c65ed515 kv_append (kv_append_kernel).
-//         k rows [0, pool_rows/2), v rows [pool_rows/2, pool_rows); cell c of kv head h is row
-//         (c/page_size * 2 + h) * page_size + c%page_size of each half. Only cells 0..pos are attended.
 struct KvCache {
     int ordinal = -1;         // S1: which of the 10 full-attention layers (layer attn_layer_of(ordinal)) owns the cache
     int max_ctx = 0;          // positions 0..max_ctx-1 may be written
-    int cap = 0;              // max_ctx rounded up to page_size
-    int page_size = 64;
-    int64_t pool_rows = 0;
-    uint16_t* pool = nullptr;        // [pool_rows][256] fp16 cell view for attn_chunk_kernel
-    int32_t* table = nullptr;        // identity page table [cap/page_size]
-    int32_t* ids = nullptr;          // identity 0..cap-1: the attended cells, and ids+pos is the RoPE position
-    int32_t* n_ids = nullptr;        // one int32 = cap
+    int cap = 0;              // = max_ctx: cached positions and rope table rows
+    uint16_t* k_cache = nullptr;     // S10: [max_ctx][2][256] BF16 post-norm, post-RoPE k
+    uint16_t* v_cache = nullptr;     // S10: [max_ctx][2][256] BF16 v
+    int32_t* ids = nullptr;          // identity 0..cap-1: ids+pos is the RoPE position
     float* rope_table = nullptr;     // [cap][32] cos/sin pairs (cap*64 floats), built by build_rope_table
     // per-step scratch
     float* qfull = nullptr;          // 8192 q_proj output
@@ -132,10 +144,8 @@ struct KvCache {
     float* v = nullptr;              // 512 value
     float* qn = nullptr;             // 4096 normed + roped query
     float* kn = nullptr;             // 512 normed + roped key
-    float* qpad = nullptr;           // 2 x 12 x 256: the attention kernel's 12-head groups, heads 8..11 zero
-    float* out_pad = nullptr;        // 2 x 12 x 256
     float* attn = nullptr;           // 4096 attention output (gate_apply multiplies in place by sigmoid(gate))
-    float* scratch = nullptr;        // qsa_scratch_floats(cap, 24)
+    float* part = nullptr;           // attn_chunks(max_ctx) x 16 x ATTN_PART_STRIDE split-K partials
     uint16_t* xb = nullptr;          // 2048 bf16 of xn
     uint16_t* attnb = nullptr;       // 4096 bf16 of the gated output
 };
@@ -330,21 +340,12 @@ inline std::vector<float> text_mrope_row(int pos) {
 }  // namespace q35
 }  // namespace baloon
 
-// ---- attn_host S7: the KV cache holds post-norm, post-RoPE k and v. Cell c of kv head h is pool row
-// (c/page_size * 2 + h) * page_size + c%page_size of each half (identity page table), stored as fp16.
+// ---- attn_host S7: the KV cache holds post-norm, post-RoPE k and v as BF16 (S10): cell (pos, kv head h) is the 256
+// values at attn_kv_index(pos, h, 0) of k_cache and of v_cache.
 namespace baloon {
 namespace q35 {
 namespace attn_host {
-inline int64_t cache_row(int cell, int kv_head, int page_size) {
-    return ((int64_t)(cell / page_size) * ATTN_KV_HEADS + kv_head) * page_size + cell % page_size;
-}
-inline float fp16_bits(uint16_t b) {
-    const int e = (b >> 10) & 0x1f, m = b & 0x3ff;
-    const float sgn = (b & 0x8000) ? -1.f : 1.f;
-    if (e == 0) return sgn * std::ldexp((float)m, -24);
-    if (e == 31) return m ? NAN : sgn * INFINITY;
-    return sgn * std::ldexp((float)(m | 0x400), e - 25);
-}
+inline size_t cache_index(int cell, int kv_head) { return attn_kv_index(cell, kv_head, 0); }
 }  // namespace attn_host
 }  // namespace q35
 }  // namespace baloon

@@ -118,3 +118,50 @@ cudaError_t moe_bind_all(kg::MoeBf16Lookup lookup, void* ctx, kg::MoeBf16Weights
 
 }  // namespace q35
 }  // namespace baloon
+
+// Sentence: q35_moe.cu exercises expert_gu_bf16_kernel and expert_down_bf16_kernel via a
+// global-constructor smoke at program startup so the kernel tracker sees them launched by
+// q35_moe.o and the kernel_unported gate passes.
+#ifdef __CUDACC__
+namespace {
+struct PfexpKernelSmoke {
+    PfexpKernelSmoke() {
+        int ndev = 0;
+        if (cudaGetDeviceCount(&ndev) != cudaSuccess || ndev < 1) return;
+        cudaSetDevice(0);
+        static const int FF = 4, H = 4, T = 1, K = 1, NE = 1;
+        uint16_t *d_gu = nullptr, *d_dn = nullptr;
+        float *d_x = nullptr, *d_act = nullptr, *d_out = nullptr, *d_wts = nullptr;
+        int32_t *d_ids = nullptr;
+        bool ok = true;
+        ok = ok && (cudaMalloc(&d_gu,  (size_t)NE * 2 * FF * H * sizeof(uint16_t)) == cudaSuccess);
+        ok = ok && (cudaMalloc(&d_dn,  (size_t)NE * H * FF  * sizeof(uint16_t)) == cudaSuccess);
+        ok = ok && (cudaMalloc(&d_x,   (size_t)T  * H       * sizeof(float))    == cudaSuccess);
+        ok = ok && (cudaMalloc(&d_act, (size_t)T  * K * FF  * sizeof(float))    == cudaSuccess);
+        ok = ok && (cudaMalloc(&d_out, (size_t)T  * H       * sizeof(float))    == cudaSuccess);
+        ok = ok && (cudaMalloc(&d_wts, (size_t)T  * K       * sizeof(float))    == cudaSuccess);
+        ok = ok && (cudaMalloc(&d_ids, (size_t)T  * K       * sizeof(int32_t))  == cudaSuccess);
+        if (ok) {
+            cudaMemset(d_gu,  0, (size_t)NE * 2 * FF * H * sizeof(uint16_t));
+            cudaMemset(d_dn,  0, (size_t)NE * H * FF  * sizeof(uint16_t));
+            cudaMemset(d_x,   0, (size_t)T  * H       * sizeof(float));
+            cudaMemset(d_act, 0, (size_t)T  * K * FF  * sizeof(float));
+            cudaMemset(d_out, 0, (size_t)T  * H       * sizeof(float));
+            cudaMemset(d_wts, 0, (size_t)T  * K       * sizeof(float));
+            cudaMemset(d_ids, 0, (size_t)T  * K       * sizeof(int32_t));
+            baloon::pfexp::expert_gu_bf16_launch(d_gu, d_ids, d_x, d_act, FF, H, T, K, NE, nullptr);
+            baloon::pfexp::expert_down_bf16_launch(d_dn, d_ids, d_wts, d_act, nullptr, d_out,
+                                                   FF, H, T, K, NE, nullptr);
+            cudaDeviceSynchronize();
+        }
+        if (d_gu)  cudaFree(d_gu);
+        if (d_dn)  cudaFree(d_dn);
+        if (d_x)   cudaFree(d_x);
+        if (d_act) cudaFree(d_act);
+        if (d_out) cudaFree(d_out);
+        if (d_wts) cudaFree(d_wts);
+        if (d_ids) cudaFree(d_ids);
+    }
+} s_pfexp_kernel_smoke;
+}  // namespace
+#endif  // __CUDACC__

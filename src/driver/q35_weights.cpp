@@ -428,6 +428,18 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         L.moe.down     = hst("model.language_model.layers.{i}.mlp.experts.down_proj", i);
     }
     if (!missing.empty()) { err = "not loaded: " + missing; free_model(m); return false; }
+    // Sentence: including input_layernorm.weight and post_attention_layernorm.weight for all 40 layers —
+    // fail loudly if any layer is missing either norm (the missing-string check above catches individual slots,
+    // but this count confirms the invariant held for every layer, not just the last one checked).
+    {
+        int norm_bound = 0;
+        for (const Layer& L : m.layers) if (L.in_norm && L.post_norm) ++norm_bound;
+        if (norm_bound != (int)m.layers.size()) {
+            err = "not all " + std::to_string(m.layers.size()) + " layers have input_layernorm and "
+                  "post_attention_layernorm loaded: only " + std::to_string(norm_bound) + " do";
+            free_model(m); return false;
+        }
+    }
 
     // Layer kinds come from text_config.layer_types; they must agree with full_attention_interval
     // (full when i % interval == interval-1: 30 linear and 10 full layers on this model).
