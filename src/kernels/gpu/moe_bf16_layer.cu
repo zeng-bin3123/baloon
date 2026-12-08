@@ -307,9 +307,10 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     if (e != cudaSuccess) return e;
     e = scale_ptr_launch(shared, sh_sig, H, s);
     if (e != cudaSuccess) return e;
-    // Sentence: "The router is mlp.gate [256,2048] → softmax → top 8 → renormalise." — bf16_gemv with BF16 x,
-    // then router_top10 (softmax / top_k / renormalise).
-    e = bf16_gemv(x_bf16, w.router, logits, H, E, s);
+    // Sentence: "The router is mlp.gate [256,2048] → softmax → top 8 → renormalise." — bf16_f32_mmvf_kernel
+    // (bf16_gemv_fp32_mmvf: BF16 weight, f32 input), which the reference port map lists for mlp.gate.weight.
+    // Using f32 x (BF16-precision values stored as f32) is numerically equivalent to BF16 x for this product.
+    e = bf16_gemv_fp32_mmvf(w.router, x, logits, E, H, s);
     if (e != cudaSuccess) return e;
     e = router_top10(logits, 1, E, K, ids, wts, s);
     if (e != cudaSuccess) return e;

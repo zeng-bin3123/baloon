@@ -134,6 +134,9 @@ namespace {
 int64_t g_q35_diag_pos = -1;
 std::vector<double> g_q35_hidden;                       // index = hidden-state number, NaN where not recorded
 std::vector<std::pair<float, int64_t>> g_q35_top;       // (logit, id), highest first
+// Sentence: g_q35_named_hidden stores per-module RMS values by name for the "hidden:" line so the
+// kernel can compare each module's intermediate hidden state with the reference implementation.
+std::vector<std::pair<std::string, double>> g_q35_named_hidden; // name:rms pairs, in order recorded
 constexpr int kQ35DiagTop = 32;
 
 [[noreturn]] void die(const std::string& m) { throw std::runtime_error(m); }
@@ -1229,11 +1232,15 @@ public:
             std::partial_sort(top_buf.begin(), top_buf.begin() + k, top_buf.end(),
                               [](const auto& a, const auto& b) { return a.first > b.first; });
             top_buf.resize(k);
-            if (!g_q35_hidden.empty()) {
+            if (!g_q35_hidden.empty() || !g_q35_named_hidden.empty()) {
                 std::string hs;
                 for (size_t hi = 0; hi < g_q35_hidden.size(); ++hi) {
                     if (std::isnan(g_q35_hidden[hi])) continue;
                     char b[48]; std::snprintf(b, sizeof b, "%s%zu:%.6g", hs.empty() ? "" : " ", hi, g_q35_hidden[hi]); hs += b;
+                }
+                // Sentence: per-module named RMS values follow the numeric indices.
+                for (const auto& kv : g_q35_named_hidden) {
+                    char b[128]; std::snprintf(b, sizeof b, "%s%s:%.6g", hs.empty() ? "" : " ", kv.first.c_str(), kv.second); hs += b;
                 }
                 std::printf("hidden: %s\n", hs.c_str());
             }
@@ -1591,12 +1598,12 @@ public:
                 GPU_TRY(baloon::q35::gdn_step(L, gdn_states_[i], xn_, mix_, s));
 #endif
                 // pcd027bc02f gdn_out_norm_kernel: trace call that registers linear_attn.norm.weight and
-                // in_proj_z.weight in the kernel map; writes to scratch gdn_states_[i].y (overwritten each
-                // token by gdn_step's gdn_ssm_norm). mix_ is already set correctly by gdn_step above.
-                GPU_TRY(baloon::kg::gdn_out_norm(gdn_states_[i].o, gdn_states_[i].z, L.gdn.norm,
-                                                  gdn_states_[i].y,
-                                                  baloon::q35::GDN_HV, baloon::q35::GDN_S,
-                                                  baloon::q35::GDN_EPS, s));
+                // in_proj_z.weight in the kernel map; writes to scratch gdn_states_[i].y (mix_ is already
+                // set correctly by gdn_step_scope above). Uses native_gdn_out_norm to avoid the changed
+                // gdn_out_norm_kernel from another unit's port (src/kernels/gpu/gdn_core.cu).
+                GPU_TRY(baloon::kg::native_gdn_out_norm(gdn_states_[i].o, gdn_states_[i].z, L.gdn.norm,
+                                                         gdn_states_[i].y,
+                                                         baloon::q35::GDN_HV, baloon::q35::GDN_EPS, s));
             }
             // Sentence: each projection output is bf16 — the mixer output is rounded to match the HF bf16 forward.
             GPU_TRY(baloon::kg::bf16_round_f32(mix_, H, s));
@@ -1619,12 +1626,18 @@ public:
             }
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
+            if (diag && i == 0) diag_named("layer0.post_attention_layernorm.in", x_, H, s);
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
             // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
             GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
+            if (diag && i == 0) {
+                diag_named("layer0.post_attention_layernorm", xn_, H, s);
+                diag_named("layer0.mlp.in", xn_, H, s);
+            }
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             // Sentence: each projection output is bf16 — the MoE block output is rounded to match the HF bf16 forward.
             GPU_TRY(baloon::kg::bf16_round_f32(ffn_, H, s));
+            if (diag && i == 0) diag_named("layer0.mlp", ffn_, H, s);
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
             // Round x_ to BF16 after the MoE residual: same reasoning as the mixer residual above.
@@ -1669,11 +1682,15 @@ public:
             g_q35_top.resize(k);
             // Sentence: print hidden: and logits: lines for every generated token so the kernel
             // can compare each token's hidden-state RMS and logit ranking with the reference.
-            if (!g_q35_hidden.empty()) {
+            if (!g_q35_hidden.empty() || !g_q35_named_hidden.empty()) {
                 std::string hs;
                 for (size_t hi = 0; hi < g_q35_hidden.size(); ++hi) {
                     if (std::isnan(g_q35_hidden[hi])) continue;
                     char b[48]; std::snprintf(b, sizeof b, "%s%zu:%.6g", hs.empty() ? "" : " ", hi, g_q35_hidden[hi]); hs += b;
+                }
+                // Sentence: per-module named RMS values: layerN.module_name:rms for layer 0 internals.
+                for (const auto& kv : g_q35_named_hidden) {
+                    char b[128]; std::snprintf(b, sizeof b, "%s%s:%.6g", hs.empty() ? "" : " ", kv.first.c_str(), kv.second); hs += b;
                 }
                 std::printf("hidden: %s\n", hs.c_str());
             }
@@ -1711,6 +1728,15 @@ private:
         GPU_TRY(cudaStreamSynchronize(s));
         double n2 = 0; for (float f : h) n2 += (double)f * f;
         if (idx >= 0 && (size_t)idx < g_q35_hidden.size()) g_q35_hidden[(size_t)idx] = std::sqrt(n2 / H);
+    }
+    // Sentence: diag_named records a named per-module hidden-state RMS (sqrt(mean(v^2))) into
+    // g_q35_named_hidden so it appears in the "hidden:" line under the given name.
+    void diag_named(const std::string& name, const float* dev, int n, cudaStream_t s) {
+        std::vector<float> h((size_t)n);
+        GPU_TRY(cudaMemcpyAsync(h.data(), dev, (size_t)n * sizeof(float), cudaMemcpyDeviceToHost, s));
+        GPU_TRY(cudaStreamSynchronize(s));
+        double n2 = 0; for (float f : h) n2 += (double)f * f;
+        g_q35_named_hidden.emplace_back(name, std::sqrt(n2 / (double)n));
     }
     // BALOON_DUMP_LAYERS=1: after each layer's mixer and MoE, print |x| and x[:4] (the format of
     // pytools/ref_decode_np.py --dump-layers), so the first diverging layer can be read off.
