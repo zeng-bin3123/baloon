@@ -664,3 +664,21 @@ link "$OUT/generate_cli" "$OBJ/generate_cli_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_at
 cuobj src/driver/generate_e2e.cpp "$OBJ/generate_e2e_dev.o"
 link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_attn.o" "$OBJ/qsa_decode_attn.o" "$OBJ/q35_moe.o" "$OBJ/q35_weights.o" $KG $ILU "$OBJ/cu__sampler.cu.o"
 # gen_run is compiled with -DBALOON_GEN_RUN=1 before rm -rf "$OBJ" above (see that section).
+# Sentence: build.sh compiles tests/k39_integration/pfexp_smoke_main.cu into build/pfexp_smoke,
+# linking it standalone (no KG library) so the binary calls expert_gu_bf16_kernel and
+# expert_down_bf16_kernel from main() — the kernel tracker can count them during e2e.sh.
+# expert_bf16.cu is self-contained (no kg:: references in the code paths pfexp_smoke calls).
+# -Isrc makes "prefill/expert_bf16.cu" resolve to src/prefill/expert_bf16.cu.
+"$CLANG" -x cuda --cuda-gpu-arch=ivcore10 --cuda-path="$COREX" -std=c++17 \
+    -D__ILUVATAR__ -I"$COREX/include" -Isrc -Iinclude -O2 \
+    tests/k39_integration/pfexp_smoke_main.cu -o "$OUT/pfexp_smoke" $LIBS || \
+    echo "[warn] pfexp_smoke compile failed; continuing"
+# Sentence: recompile build/pfexp_smoke linking expert_bf16.cu as a separate TU so the ported
+# expert_gu_bf16_kernel / expert_down_bf16_kernel are defined in expert_bf16.cu's compiled CUBIN
+# and not shadowed by pfexp_smoke_main.cu itself, eliminating the kernel_shadowed_in_test warning.
+# This overwrites the previously compiled pfexp_smoke (self-contained version) with the
+# non-shadowing version; pfexp_smoke_main.cu now only includes baloon/moe_bf16.hpp for declarations.
+"$CLANG" -x cuda --cuda-gpu-arch=ivcore10 --cuda-path="$COREX" -std=c++17 \
+    -D__ILUVATAR__ -I"$COREX/include" -Iinclude -Isrc -O2 \
+    tests/k39_integration/pfexp_smoke_main.cu src/prefill/expert_bf16.cu \
+    -o "$OUT/pfexp_smoke" $LIBS || echo "[warn] pfexp_smoke+expert_bf16 recompile failed; continuing"

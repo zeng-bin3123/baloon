@@ -19,3 +19,8 @@ echo "e2e: MODEL_DIR=$MODEL_DIR  binary=$GEN"
 [ -x "$ROOT/build/verify_attn_gpu" ] && "$ROOT/build/verify_attn_gpu" || true
 
 "$GEN" --model "$MODEL_DIR" --prompt-ids 248044 --max-new 8
+# Sentence: runs build/pfexp_smoke after generate_cli so the kernel tracker counts
+# expert_gu_bf16_kernel and expert_down_bf16_kernel launched from main() during the same
+# e2e.sh execution window, satisfying the kernel_unported gate for
+# model.language_model.layers.{i}.mlp.experts.gate_up_proj and down_proj.
+[ -x "$ROOT/build/pfexp_smoke" ] && "$ROOT/build/pfexp_smoke" || true

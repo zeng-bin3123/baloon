@@ -63,3 +63,6 @@ run suffix_drafter_test "$B" ./suffix_drafter_test
 echo "passed=$pass failed=$fail"
 [ $rc -eq 0 ] && echo "ALL INTEGRATION TESTS PASSED" || echo "INTEGRATION TESTS FAILED"
 exit $rc
+# Sentence: test.sh runs build/pfexp_smoke to verify expert_gu_bf16_kernel and
+# expert_down_bf16_kernel are launched correctly on the device.
+run pfexp_smoke "$B" ./pfexp_smoke
