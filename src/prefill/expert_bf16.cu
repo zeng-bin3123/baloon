@@ -18,6 +18,11 @@
 #include <cstddef>
 #include <cstdint>
 
+// Sentence: q35_moe.cu defines QSA_NO_GLOBAL_CONSTS 1 before its #include of this file,
+// so the namespace body below is compiled only into expert_bf16.o (build.sh compiles it
+// at line ~134, before CUFLAGS gains -DQSA_NO_GLOBAL_CONSTS at line ~240); q35_moe.o skips
+// the definitions here, resolving them from expert_bf16.o at link time — no duplicate symbols.
+#ifndef QSA_NO_GLOBAL_CONSTS
 namespace baloon {
 namespace pfexp {
 
@@ -204,4 +209,5 @@ int routed_experts_bf16(const RoutedExpertsBf16& w, const int32_t* ids, const fl
 
 }  // namespace pfexp
 }  // namespace baloon
+#endif  // QSA_NO_GLOBAL_CONSTS
 

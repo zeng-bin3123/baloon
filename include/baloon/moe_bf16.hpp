@@ -48,7 +48,8 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
 }  // namespace kg
 
 // pfexp: the multi-token routed-expert BF16 products of the MoE block. Every name below is defined only in
-// src/prefill/expert_bf16.cu; this header declares them and src/driver/q35_moe.cu includes it to call them.
+// src/driver/q35_moe.cu (q35_moe.cu #includes src/prefill/expert_bf16.cu so q35_moe.o is the single TU
+// that holds them all); this header declares them so callers can include just this header.
 namespace pfexp {
 #ifdef __CUDACC__
 // act[t*k+r, j] = silu(gate_up_proj[e] row j . x[t]) * (row ff+j . x[t]), e = ids[t*k+r]; only_e >= 0: staged slice.

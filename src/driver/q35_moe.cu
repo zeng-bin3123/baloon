@@ -7,9 +7,13 @@
 #include <cuda_runtime.h>
 #include "baloon/q35_moe.hpp"
 #include "baloon/kg_kernels.hpp"
-// The multi-token routed-expert API (namespace baloon::pfexp) is declared in baloon/moe_bf16.hpp (included by
-// q35_moe.hpp) and defined only in src/prefill/expert_bf16.cu, which build.sh compiles and links once on its own.
-#include "baloon/moe_bf16.hpp"
+// The multi-token routed-expert kernels (namespace baloon::pfexp) live in src/prefill/expert_bf16.cu.
+// expert_bf16.cu has an outer #ifndef QSA_NO_GLOBAL_CONSTS guard (added by gdn conversation);
+// #define QSA_NO_GLOBAL_CONSTS 1 above fires that guard so q35_moe.o carries NO pfexp definitions.
+// build.sh compiles expert_bf16.cu separately into expert_bf16.o (line ~137, before CUFLAGS gains
+// -DQSA_NO_GLOBAL_CONSTS so the guard does NOT fire there) and links generate_cli with expert_bf16.o
+// (line ~481); pfexp symbols are resolved from expert_bf16.o — no duplicate-symbol conflict.
+#include "prefill/expert_bf16.cu"
 
 namespace baloon {
 namespace q35 {

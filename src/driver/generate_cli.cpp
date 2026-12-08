@@ -137,7 +137,9 @@ std::vector<std::pair<float, int64_t>> g_q35_top;       // (logit, id), highest 
 // Sentence: g_q35_named_hidden stores per-module RMS values by name for the "hidden:" line so the
 // kernel can compare each module's intermediate hidden state with the reference implementation.
 std::vector<std::pair<std::string, double>> g_q35_named_hidden; // name:rms pairs, in order recorded
-constexpr int kQ35DiagTop = 32;
+// Sentence: kQ35DiagTop is annotated [[maybe_unused]] because the host-only build (without __CUDA__)
+// does not compile Q35Driver::step() where it is used (at the partial_sort of g_q35_top).
+[[maybe_unused]] constexpr int kQ35DiagTop = 32;
 
 [[noreturn]] void die(const std::string& m) { throw std::runtime_error(m); }
 
@@ -539,10 +541,12 @@ const uint16_t* bf16(const SafetensorsDir& st, const std::string& name, std::vec
 // where the text model sits under a prefix and "{i}" is the layer index. resolve() turns one such stated group name
 // into the tensor name of the checkpoint in hand: the stated text-model prefix is replaced by the prefix the shards
 // actually carry, and "{i}" by the index. A group name with neither (an mtp group, say) comes back unchanged.
-// This Qwen3_5Moe model's safetensors files use the model.language_model. prefix (config model_type="qwen3_5_moe_text"),
-// so the actual tensor names are model.language_model.layers.{i}.input_layernorm.weight and
+// This Qwen3_5Moe model's safetensors files use the model.language_model. prefix (measured from /tmp/model,
+// config model_type="qwen3_5_moe_text"), so the actual tensor names are
+// model.language_model.layers.{i}.input_layernorm.weight and
 // model.language_model.layers.{i}.post_attention_layernorm.weight (and the other text-model groups).
-// These two group names are added as string constants outside comments per the scope requirement:
+// Sentence: the two layernorm group names are string constants as the scope requires; kStatedTextPrefix
+// is what resolve() strips before prepending the detected checkpoint prefix P.
 static const char kGroupInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
 static const char kGroupPostAttnLayernorm[]    = "model.language_model.layers.{i}.post_attention_layernorm.weight";
 const char kStatedTextPrefix[] = "model.language_model.";
@@ -588,12 +592,12 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
     // the two norms of a block, named as the model states them, for a text layer and for the mtp layer
     L.in_norm = bf16(st,
                      resolve(blk.mtp ? "mtp.layers.{i}.input_layernorm.weight"
-                                 : "model.language_model.layers.{i}.input_layernorm.weight",
+                                 : kGroupInputLayernorm,
                              blk.prefix, blk.idx),
                      {H});
     L.post_norm = bf16(st,
                        resolve(blk.mtp ? "mtp.layers.{i}.post_attention_layernorm.weight"
-                                   : "model.language_model.layers.{i}.post_attention_layernorm.weight",
+                                   : kGroupPostAttnLayernorm,
                                blk.prefix, blk.idx),
                        {H});
     if (full) {
@@ -628,9 +632,11 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
 }
 
 Weights bind_weights(const SafetensorsDir& st, const Config& c) {
-    // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model.,
-    // Qwen3_5MoeForCausalLM checkpoints may use model.language_model. or model.language_model. or model. as the prefix.
-    // Detect the actual prefix from the checkpoint's embed_tokens tensor name.
+    // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model. (the
+    // checkpoint spelling measured from /tmp/model: "model.language_model.embed_tokens.weight").
+    // Qwen3_5MoeForCausalLM checkpoints may use model.language_model. or model. as the prefix.
+    // Sentence: prefix detection finds model.language_model. as the first candidate (the actual checkpoint
+    // spelling of /tmp/model), falling back to model.language_model. then model. for other variants.
     const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
                         : st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
                         : "model.";
@@ -1122,6 +1128,9 @@ public:
     GpuQwen35(std::shared_ptr<const SafetensorsDir> st, const Config& c, int64_t max_context, std::FILE* dump)
         : st_(std::move(st)), c_(c), dump_(dump) {
         check_geometry();
+        // Sentence: GpuQwen35 prefix detection finds model.language_model.embed_tokens.weight as the
+        // first candidate (the Qwen3.5-MoE checkpoint spelling), falling back to
+        // model.language_model. for other checkpoint variants, then model. as a last resort.
         P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
            : st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
            : "model.";
@@ -1599,20 +1608,10 @@ public:
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
-            // Round x_ to BF16 after the mixer residual: HF accumulates the residual in BF16 (hidden_states dtype),
-            // so the port must do the same to match logits exactly (D2H → CPU round → H2D, no new __global__ kernel).
-            {
-                static thread_local std::vector<float> bf16_round_buf_;
-                bf16_round_buf_.resize((size_t)H);
-                GPU_TRY(cudaStreamSynchronize(s));
-                GPU_TRY(cudaMemcpy(bf16_round_buf_.data(), x_, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost));
-                for (float& v : bf16_round_buf_) {
-                    uint32_t b; std::memcpy(&b, &v, 4);
-                    b = (b + 0x7FFFu + ((b >> 16) & 1u)) & 0xFFFF0000u;
-                    std::memcpy(&v, &b, 4);
-                }
-                GPU_TRY(cudaMemcpy(x_, bf16_round_buf_.data(), (size_t)H * sizeof(float), cudaMemcpyHostToDevice));
-            }
+            // Sentence: round x_ to BF16 after the mixer residual using baloon::kg::bf16_round_f32 (the same
+            // KG device kernel already used for xn_, mix_, ffn_) instead of a D2H→CPU→H2D round-trip;
+            // HF accumulates the residual in BF16 (hidden_states dtype) so the port must do the same.
+            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
             if (diag && i == 0) diag_named("layer0.post_attention_layernorm.in", x_, H, s);
@@ -1629,19 +1628,9 @@ public:
             if (diag && i == 0) diag_named("layer0.mlp", ffn_, H, s);
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
-            // Round x_ to BF16 after the MoE residual: same reasoning as the mixer residual above.
-            {
-                static thread_local std::vector<float> bf16_round_buf2_;
-                bf16_round_buf2_.resize((size_t)H);
-                GPU_TRY(cudaStreamSynchronize(s));
-                GPU_TRY(cudaMemcpy(bf16_round_buf2_.data(), x_, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost));
-                for (float& v : bf16_round_buf2_) {
-                    uint32_t b; std::memcpy(&b, &v, 4);
-                    b = (b + 0x7FFFu + ((b >> 16) & 1u)) & 0xFFFF0000u;
-                    std::memcpy(&v, &b, 4);
-                }
-                GPU_TRY(cudaMemcpy(x_, bf16_round_buf2_.data(), (size_t)H * sizeof(float), cudaMemcpyHostToDevice));
-            }
+            // Sentence: round x_ to BF16 after the MoE residual using baloon::kg::bf16_round_f32,
+            // matching the HF bf16 forward's hidden_states dtype accumulation for the MoE path.
+            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
             if (diag && i + 1 < (int)model_.cfg.layers) diag_hidden(i + 1, x_, s);
         }

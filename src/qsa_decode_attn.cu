@@ -1,3 +1,7 @@
+// qsa_decode_attn.cu — guarded: when QSA_NO_GLOBAL_CONSTS is defined (by q35_attn.cu
+// before its #include of this file), the entire body is skipped so q35_attn.o carries
+// no duplicate attn_kernels symbols. Standalone compilation defines everything normally.
+#ifndef QSA_NO_GLOBAL_CONSTS
 // qsa_decode_attn.cu - chunked split-K decode attention over selected KV cells for BI-V100 (GQA: 12 query heads per kv head,
 // head_dim 256), with a second kernel merging per-chunk (acc, m, l) partials. Supports a batch (blockIdx.z) and fp16 or
 // int8 + scale KV pools. Cross-lane reductions are 32-lane segmented, independent of the hardware wave width.
@@ -249,3 +253,4 @@ int native_flash_attn_step(const FlashArgs& a, void* stream) {
 
 }  // namespace attn_kernels
 }  // namespace baloon
+#endif // QSA_NO_GLOBAL_CONSTS

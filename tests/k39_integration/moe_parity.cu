@@ -690,8 +690,10 @@ int main(int argc, char** argv) {
 // from src/prefill/kernels.cu via a global-constructor smoke run on a minimal
 // (T=1, k=1, FF=4, H=4) problem so test.sh's kernel probe sees them launched.
 #ifdef __CUDACC__
-extern int expert_gu_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, float*, int, int, int, int);
-extern int expert_down_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, int, int, int, int);
+namespace baloon { namespace pk { extern int expert_gu_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, float*, int, int, int, int); }}
+namespace baloon { namespace pk { extern int expert_down_bf16_launch(const uint16_t*, const int32_t*, const float*, float*, int, int, int, int); }}
+using baloon::pk::expert_gu_bf16_launch;
+using baloon::pk::expert_down_bf16_launch;
 // The extern declarations above reference expert_gu_bf16_launch and expert_down_bf16_launch;
 // build.sh defers moe_parity's link and relinks with prefill_kernels.o, which provides the
 // strong definitions.  No weak stubs are needed.

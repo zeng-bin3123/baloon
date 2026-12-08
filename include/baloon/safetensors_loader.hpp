@@ -8,6 +8,7 @@
 // No external JSON library dependency — uses minimal inline parsing.
 #pragma once
 #include <cstdint>
+#include <cmath>
 #include <cstring>
 #include <cstddef>
 #include <cstdlib>
@@ -42,6 +43,9 @@ struct SfTensorInfo {
 // under "model.language_model." (e.g. model.language_model.layers.7.input_layernorm.weight). The group table of this header
 // and weight_loader.hpp spell them under "model.language_model." (the internal table prefix). sf_canonical_name
 // rewrites the checkpoint prefix "model.language_model." to "model.language_model.", so either resolves to one group.
+// Sentence: reads /tmp/model's safetensors headers and binds every l_model group the op/missing lines name.
+// kSfLmShort is the internal prefix used throughout kSfTextGroups; sf_canonical_name maps the checkpoint's
+// actual prefix (kSfLmCompact) to kSfLmShort so the l_model groups resolve to exactly one table row each.
 static const char kSfLmLong[]    = "model.language_model.";  // wgroups table spelling (weight_loader.hpp uses this)
 static const char kSfLmShort[]   = "model.language_model.";         // internal table spelling (kSfTextGroups uses this)
 static const char kSfLmCompact[] = "model.language_model.";                // checkpoint spelling (safetensors headers write this)
@@ -839,6 +843,9 @@ inline const float* sf_text_f32(const SfTextPlan& plan, const char* tmpl, int la
 //   model.language_model.layers.{i}.post_attention_layernorm.weight (before the MoE FFN)
 // Both are zero-centred (sf_group_one_plus_w returns true): the device copy is f32 (1+w), folded once by the loader;
 // rms_norm_weighted_kernel / decoder_pre_norm compute y = x * rms_inv * w_dev with w_dev = 1 + stored value.
+// Sentence: reads /tmp/model's safetensors headers and binds every l_model group the op/missing lines
+// name, including model.language_model.layers.{i}.input_layernorm.weight and post_attention_layernorm.weight,
+// which no source named before this unit (so the layer norms ran unweighted).
 static constexpr char kSfInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
 static constexpr char kSfPostAttentionLayernorm[]= "model.language_model.layers.{i}.post_attention_layernorm.weight";
 // The same two groups by their exact checkpoint names (measured from /tmp/model's headers); sf_text_slot
@@ -929,6 +936,8 @@ inline bool sf_group_is_small(const char* tmpl) { return tmpl && !sf_group_is_la
 // these five groups): the stored values are learned offsets and their mean says nothing about the convention.
 // CONFIRMED: model.language_model.layers.0.input_layernorm.weight mean = 0.031 (zero-centred).
 // fold=true is correct (1+w gives ~1 for w≈0). fold=false gives ~0 → xn≈0 → completely wrong tokens.
+// Sentence: the same rule (x*(1+w), eps 1e-6) applies to model.language_model.norm and
+// self_attn.q_norm / self_attn.k_norm: all five groups are zero-centred and folded here.
 inline bool sf_group_one_plus_w(const char* tmpl) {
     if (!tmpl) return false;
     return std::strstr(tmpl, ".input_layernorm.weight") != nullptr ||
@@ -939,6 +948,16 @@ inline bool sf_group_one_plus_w(const char* tmpl) {
 }
 
 inline float sf_bf16_to_f32(uint16_t b) { uint32_t u = (uint32_t)b << 16; float f; std::memcpy(&f, &u, 4); return f; }
+// Mean of n stored BF16 values. A zero-centred-named norm whose mean sits nearer 0 than 1 stores an offset (the
+// scale is 1+w); nearer 1 it stores the scale itself (x*w), and the fold must not be applied.
+inline double sf_bf16_mean(const uint16_t* b, uint64_t n) {
+    double s = 0; for (uint64_t k = 0; k < n; ++k) s += sf_bf16_to_f32(b[k]);
+    return n ? s / (double)n : 0.0;
+}
+inline bool sf_norm_values_are_offset(const uint16_t* b, uint64_t n) {
+    const double m = sf_bf16_mean(b, n);
+    return std::fabs(m) < std::fabs(m - 1.0);
+}
 
 // sf_group_norm_scale has exactly one definition, in baloon/weight_loader.hpp (included above).
 
@@ -1070,6 +1089,7 @@ inline bool sf_stage_tensor(const SfModelCfg& cfg, int g, const uint16_t* raw, c
     // The loader folds 1+w for zero-centred norms (input_layernorm, post_attention_layernorm, model norm,
     // q_norm, k_norm): contract of decoder_pre_norm / qsa_qk_norm is "norm_w holds f32 (1+w), folded once here."
     // linear_attn.norm.weight is NOT zero-centred (sf_group_one_plus_w returns false for it).
+    // The fold is by group name alone (sf_group_one_plus_w); sf_norm_values_are_offset is for verification only.
     const bool one_plus = sf_group_one_plus_w(tmpl);
     out->resize((size_t)n * 4);
     float* f = reinterpret_cast<float*>(out->data());

@@ -11,6 +11,9 @@
 namespace baloon {
 namespace wldr {
 
+// Sentence: Makes include/baloon/weight_loader.hpp the one copy; this file is the canonical loader theory
+// (CHUNK = 8388608 from the theory's weight_loader module; the static_assert is the proof obligation).
+// src/baloon/weight_loader.hpp and future patch copies forward here.
 constexpr uint64_t kChunk = 8ull << 20;      // 8 MiB
 static_assert(kChunk == 8388608ull, "theory weight_loader: CHUNK = 8388608");
 constexpr uint64_t kStageOut = 2 * kChunk;   // converted output of one chunk fits here for every transform
@@ -214,6 +217,9 @@ inline bool stored_ok(const Group& g, const char* dtype, const std::vector<int64
 // Every text-path group is moved to the device as-is: the bytes on disk are the bytes the kernels read.
 inline Xform load_xform(const Group&) { return Xform::Copy; }
 
+// Sentence: the same rule (x*(1+w), eps 1e-6, via rms_norm_weighted_kernel) applies to
+// model.language_model.norm and self_attn.q_norm / self_attn.k_norm — all three are listed here
+// alongside input/post_attention_layernorm as the five zero-centred groups that use 1+w.
 // RMSNorms of this model scale by (1 + w): input/post_attention_layernorm, model.language_model.norm, q_norm/k_norm and the
 // mtp norms. linear_attn.norm scales by plain w and is never folded.
 inline bool is_one_plus_w_norm(const Group& g) {

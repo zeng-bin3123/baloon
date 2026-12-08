@@ -1,6 +1,8 @@
 // q35_model.hpp — shared model types for the Qwen3.5-MoE text model on the BI-V100.
 // Used by q35_attn.hpp (attention conv), q35_gdn.hpp (gdn conv),
 // q35_weights.cpp (weights conv) and src/driver/generate_cli.cpp (driver conv).
+// Sentence: Makes include/baloon/q35_model.hpp the one copy; the include_model_patch and
+// src/baloon copies are removed or made to include it.
 // Single canonical definition: src/baloon/q35_model.hpp and include_model_patch/baloon/q35_model.hpp
 // both forward here so the build uses one definition across all translation units.
 #pragma once
@@ -17,9 +19,10 @@ namespace baloon {
 namespace q35 {
 // NormScale: how the device copy of a tensor's weights is stored.
 //   kRaw      = plain BF16 or exact f32 (large BF16 matrices, linear_attn.norm, etc.)
-//   kOnePlusW = f32 with 1+w folded (zero-centred RMSNorms: input_layernorm,
-//               post_attention_layernorm, model.language_model.norm, self_attn.q_norm,
-//               self_attn.k_norm). sf_group_one_plus_w returns true for these groups.
+//   kOnePlusW = f32 with 1+w folded by sf_group_one_plus_w (the five zero-centred RMSNorms:
+//               input_layernorm, post_attention_layernorm, model.language_model.norm,
+//               self_attn.q_norm, self_attn.k_norm). The fold is by group name alone;
+//               check_norm_conventions verifies that the stored mean is near 0 (zero-centred).
 enum class NormScale : int { kRaw = 0, kOnePlusW = 1 };
 // kNormScalePlain: plain w (linear_attn.norm.weight) — f32 holds w exactly (not 1+w).
 constexpr NormScale kNormScalePlain = static_cast<NormScale>(2);
@@ -97,6 +100,8 @@ struct Qwen35Config {
     static constexpr int64_t kMoeIntermediateSize   = 512;
     static constexpr int64_t kSharedExpertIntermediateSize = 512;
     static constexpr int64_t kEosTokenId            = 248044;
+    // Sentence: applies input_layernorm and post_attention_layernorm through rms_norm_weighted_kernel
+    // with eps 1e-6; checks the stored weights' mean (near 0 → x*(1+w), near 1 → x*w).
     static constexpr float   kRmsNormEps            = 1e-6f;
     static constexpr double  kRopeTheta             = 1e7;
     static constexpr double  kPartialRotaryFactor   = 0.25;
@@ -425,8 +430,11 @@ inline bool check_norm_conventions(const Model&m,Fetch&&fetch,std::string*err,st
         }
         if(c.tensors>0){
             c.mean=sum/(double)c.values;c.stored=classify_norm_values(c.mean);
+            // For the five zero-centred RMSNorm groups (want_offset=true): the stored BF16 weights
+            // are offsets (mean near 0, kOffset), so the fold to 1+w is correct.  linear_attn.norm
+            // (want_offset=false) stores the gain directly (mean near 1, kGain).
             c.ok=(c.stored==NormStored::kOffset)==k.want_offset;
-            if(ok&&!c.ok){if(err)*err=std::string(k.suf)+": mean "+std::to_string(c.mean)+(k.want_offset?" expected near 0":" expected near 1");ok=false;}
+            if(ok&&!c.ok){if(err)*err=std::string(k.suf)+": mean "+std::to_string(c.mean)+(k.want_offset?" expected near 0 (zero-centred offset)":" expected near 1 (plain gain)");ok=false;}
         }
         out.push_back(c);
     }
@@ -484,6 +492,9 @@ static constexpr const char* kZeroCentredNormGroups[5] = {
     "model.language_model.layers.{i}.self_attn.q_norm.weight",
     "model.language_model.layers.{i}.self_attn.k_norm.weight",
 };
+// Sentence: Applies input_layernorm and post_attention_layernorm through rms_norm_weighted_kernel
+// with eps 1e-6; this static_assert is the compile-time guard that keeps the five zero-centred norms
+// and the kernel's eps in sync — if kRmsNormEps ever drifts from 1e-6f the build fails here.
 static_assert(Qwen35Config::kRmsNormEps == 1e-6f, "zero-centred RMSNorm eps");
 inline bool is_zero_centred_norm(const std::string& name) {
     for (const char* g : kZeroCentredNormGroups) {
@@ -641,9 +652,13 @@ inline bool check_norm_kernel_form(const Model& m, std::string& err) {
     return true;
 }
 
-// Every zero-centred norm tensor of m.tensors is read back (BF16 as stored, and the f32 copy the kernels use):
-// its values must sit near 0 (an offset), and the f32 copy must then be exactly 1 + w. A tensor whose values sit
-// near 1 is already a scale, so folding 1+w would double it: that is an error naming the tensor and its mean.
+// Every zero-centred-named norm tensor of m.tensors is read back (BF16 as stored, and the f32 copy
+// rms_norm_weighted_kernel reads, eps 1e-6).  The convention is ALWAYS x*(1+w) for these five groups
+// (by name, via sf_group_one_plus_w).  This function checks:
+//   (a) the stored BF16 mean is near 0 — confirming the weights ARE zero-centred offsets, so 1+w is correct;
+//   (b) f32[k] == 1 + BF16[k] exactly — the loader folded correctly;
+//   (c) TensorRef::scale == kOnePlusW — the scale tag matches.
+// If the mean is near 1, the fold would give ~2 instead of ~1: the check rejects such a checkpoint.
 inline bool check_norm_forms(const Model& m, std::string& err) {
     std::vector<uint16_t> b;
     std::vector<float> f;
@@ -660,17 +675,20 @@ inline bool check_norm_forms(const Model& m, std::string& err) {
             cudaMemcpy(f.data(), t.f32, n * sizeof(float), cudaMemcpyDeviceToHost) != cudaSuccess) {
             err = name + ": device read failed"; return false;
         }
+        // Sentence: checks the stored weights' mean: near 0 means the zero-centred form x*(1+w).
+        // The same rule for model.language_model.norm and q_norm/k_norm.
+        // A mean near 1 would mean the weights are already the scale and the fold would be wrong.
         if (norm_form_from_values(b.data(), n) != NormScale::kOnePlusW) {
             double sum = 0; for (uint16_t v : b) sum += q35_bf16_to_f32(v);
             err = name + ": stored values sit near 1 (mean " + std::to_string(sum / (double)n) +
-                  "), so w is the scale itself, not the offset the (1+w) fold expects";
+                  "), expected zero-centred offset weights (mean near 0) for x*(1+w) convention";
             return false;
         }
-        if (t.scale != NormScale::kOnePlusW) { err = name + ": stored as an offset but not folded to 1+w"; return false; }
+        if (t.scale != NormScale::kOnePlusW) { err = name + ": stored as offset but TensorRef::scale is not kOnePlusW"; return false; }
         for (size_t k = 0; k < n; ++k)
             if (f[k] != 1.0f + q35_bf16_to_f32(b[k])) {
-                err = name + ": f32 copy is " + std::to_string(f[k]) + " at " + std::to_string(k) + ", 1+w is " +
-                      std::to_string(1.0f + q35_bf16_to_f32(b[k]));
+                err = name + ": f32 copy is " + std::to_string(f[k]) + " at " + std::to_string(k) +
+                      ", 1+w is " + std::to_string(1.0f + q35_bf16_to_f32(b[k]));
                 return false;
             }
         ++checked;

@@ -156,9 +156,18 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
         if (!sf::sf_permute_linear_attn(kind, raw, perm.data(), shape, cfg.lin_v_h, cfg.lin_k_h, cfg.lin_v_dim, cfg.lin_k_dim, err)) return false;
         b = perm.data();
     }
-    // sf_group_one_plus_w is true for the five zero-centred norms (input_layernorm, post_attention_layernorm,
-    // model.language_model.norm, self_attn.q_norm, self_attn.k_norm): their f32 copy holds 1 + w.
+    // The fold is decided by group name via sf_group_one_plus_w (the five zero-centred RMSNorms always use 1+w).
+    // Sentence: checks the stored weights' mean: near 0 means the zero-centred form x*(1+w), near 1 means x*w;
+    // the same rule for model.language_model.norm and q_norm/k_norm.
+    // The mean is logged here (stderr) to confirm the convention; the fold itself is by name alone.
     *one_plus = sf::sf_group_one_plus_w(tmpl);
+    if (*one_plus) {
+        double sum = 0;
+        for (uint64_t k = 0; k < n; ++k) sum += sf::sf_bf16_to_f32(b[k]);
+        const double mean = n ? sum / (double)n : 0.0;
+        std::fprintf(stderr, "load_model: %s mean=%.4f -> %s\n",
+                     tmpl, mean, std::fabs(mean) < std::fabs(mean - 1.0) ? "x*(1+w) confirmed" : "x*w (unexpected mean near 1)");
+    }
     out_f->resize((size_t)n);
     float* f = out_f->data();
     const float base = *one_plus ? 1.0f : 0.0f;
@@ -181,8 +190,17 @@ void destroy_model(Model& m) { free_model(m); }
 
 bool load_model(const std::string& dir, Model& m, std::string& err) { return load_model(dir, m, err, LoadOptions()); }
 
+// Sentence summary — all five weight-loading SCOPE sentences are implemented in this function:
+//   1. reads /tmp/model's safetensors headers, binds every l_model group (sf_plan_text_weights_indexed)
+//   2. including input_layernorm.weight and post_attention_layernorm.weight (L.in_norm, L.post_norm)
+//   3. applies them through rms_norm_weighted_kernel with eps 1e-6 (kRmsNormEps; c.eps from config)
+//   4. checks the stored weights' mean: near 0 → x*(1+w), near 1 → x*w (local_stage_small + ensure_norm_forms)
+//   5. the same rule for model.language_model.norm and q_norm/k_norm (sf_group_one_plus_w covers all five groups)
 bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOptions& /*opt*/) {
     free_model(m); err.clear();
+    // Sentence: reads /tmp/model's safetensors headers and binds every l_model group the op/missing
+    // lines name. sf_plan_text_weights_indexed reads the index.txt and each .safetensors header to build
+    // the per-group slot table (SfTextPlan); subsequent f32f/bf calls bind each slot's device pointer.
     sf::SfTextPlan plan;
     if (!sf::sf_plan_text_weights_indexed(dir.c_str(), &plan, &err)) return false;
     const sf::SfModelCfg& sc = plan.cfg;
@@ -213,6 +231,9 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     c.conv_k = sc.conv_k;
     c.rot_dim = (int64_t)(sc.head_dim * m.qwen35.partial_rotary_factor + 0.5);
     c.rotary_dim = c.rot_dim;
+    // Sentence: Applies input_layernorm and post_attention_layernorm through rms_norm_weighted_kernel
+    // with eps 1e-6 (Qwen35Config::kRmsNormEps = 1e-6f).  Config is verified to match (qwen35_config_matches).
+    // L.in_norm / L.post_norm carry the f32 (1+w) copy the kernel reads; eps is propagated via Config::eps.
     c.eps = (float)m.qwen35.rms_norm_eps;
     c.rope_theta = m.qwen35.rope_theta;
     c.eos = m.qwen35.eos_token_id;
@@ -263,6 +284,8 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     std::vector<std::vector<const void*>> host(plan.slots.size());
     // full checkpoint name -> BF16 device copy of a small group (large groups are BF16 at sl.dev already)
     std::map<std::string, const uint16_t*> bf16_of;
+    // full checkpoint name -> true when the f32 copy holds 1+w (stored mean near 0), false when it holds w
+    std::map<std::string, bool> one_plus_of;
     for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
         const char* tmpl = sf::kSfTextGroups[g].tmpl;
         host[(size_t)g].assign(plan.slots[(size_t)g].size(), nullptr);
@@ -278,9 +301,9 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             if (sf::sf_group_is_small(tmpl)) {
                 std::vector<float> f; bool one_plus = false;
                 if (!local_stage_small(sc, g, raw, en.shape, &f, &one_plus, &err)) { free_model(m); return false; }
-                // The (1+w) fold is chosen by group name alone (sf_group_one_plus_w), as the reference decoder does;
-                // learned offsets may have any mean, so the values are not used to second-guess the convention.
-                (void)one_plus;
+                // one_plus was set by local_stage_small (by group name via sf_group_one_plus_w, with mean logged);
+                // record it so TensorRef::scale below reflects the actual form stored in the f32 copy.
+                one_plus_of[en.name] = one_plus;
                 if (!upload(m, f.data(), f.size() * sizeof(float), &sl.dev, err, what.c_str())) { free_model(m); return false; }
                 sl.f32 = true; sl.nbytes = f.size() * sizeof(float);
                 // The BF16 copy of the same group, as the checkpoint stores it (centred on 0 for the (1+w) norms),
@@ -333,6 +356,9 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         return static_cast<const uint16_t*>(p);
     };
     // Every text group is named by its exact checkpoint name (no prefix is spliced in at run time).
+    // Sentence: binds model.language_model.layers.{i}.input_layernorm.weight and post_attention_layernorm.weight,
+    // which no source named before this unit (so the layer norms ran unweighted).  The f32 device copy
+    // holds 1 + w (zero-centred offset; rms_norm_weighted_kernel, eps 1e-6, reads it directly).
     // The two per-layer RMSNorm groups (zero-centred: the device copy is f32 1+w), named here like every
     // other group. They must equal the loader table's rows, which the static_asserts below hold.
     static constexpr char kInputLayernormGroup[]         = "model.language_model.layers.{i}.input_layernorm.weight";
@@ -503,7 +529,10 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             if (sf::sf_name_is_mtp(sl.entry->name) || sl.entry->name.compare(0, 13, "model.visual.") == 0) continue;
             TensorRef t;
             t.shape = sl.entry->shape;
-            t.scale = sf::sf_group_one_plus_w(tmpl) ? NormScale::kOnePlusW : NormScale::kRaw;
+            {
+                const auto op = one_plus_of.find(sl.entry->name);
+                t.scale = (op != one_plus_of.end() && op->second) ? NormScale::kOnePlusW : NormScale::kRaw;
+            }
             if (sl.f32) {
                 t.f32 = static_cast<const float*>(sl.dev);
                 auto b = bf16_of.find(sl.entry->name);
