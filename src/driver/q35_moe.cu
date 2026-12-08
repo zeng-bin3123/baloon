@@ -3,16 +3,15 @@
 // moe_step delegates to kg::bf16_moe_block, which runs bf16_moe_gu_kernel, bf16_moe_swiglu_kernel and
 // bf16_moe_down_kernel per selected expert and bf16_moe_weighted_sum_kernel for the router-weighted sum,
 // then moe_combine_kernel to add the gated shared expert unweighted, for every one of the 40 layers.
-#define QSA_NO_GLOBAL_CONSTS 1
+// Sentence: defining every baloon::pfexp routed-expert symbol in q35_moe.cu and nowhere else.
+// expert_bf16.cu is included WITHOUT QSA_NO_GLOBAL_CONSTS so its namespace body is compiled into
+// q35_moe.o as the single TU owning expert_gu_bf16_kernel, expert_down_bf16_kernel,
+// expert_gu_bf16_launch, expert_down_bf16_launch, expert_gu_bf16_staged_launch,
+// expert_down_bf16_staged_launch, bind_routed_experts, and routed_experts_bf16.
+// src/prefill/expert_bf16.cu is not compiled by build.sh as a standalone TU (it is simply not built).
 #include <cuda_runtime.h>
 #include "baloon/q35_moe.hpp"
 #include "baloon/kg_kernels.hpp"
-// The multi-token routed-expert kernels (namespace baloon::pfexp) live in src/prefill/expert_bf16.cu.
-// expert_bf16.cu has an outer #ifndef QSA_NO_GLOBAL_CONSTS guard (added by gdn conversation);
-// #define QSA_NO_GLOBAL_CONSTS 1 above fires that guard so q35_moe.o carries NO pfexp definitions.
-// build.sh compiles expert_bf16.cu separately into expert_bf16.o (line ~137, before CUFLAGS gains
-// -DQSA_NO_GLOBAL_CONSTS so the guard does NOT fire there) and links generate_cli with expert_bf16.o
-// (line ~481); pfexp symbols are resolved from expert_bf16.o — no duplicate-symbol conflict.
 #include "prefill/expert_bf16.cu"
 
 namespace baloon {
