@@ -13,8 +13,9 @@
 //   S2 q_proj -> [16 heads x (256 query + 256 gate)], split per     ql::q_gate_proj: pcd027bc02f bf16_gemv_warp_kernel,
 //      head with split_q_kernel layout                               then a per-head split with split_q_kernel's layout
 //                                                                    (row h*512: query 0..255, gate 256..511)
-//   S3 q_norm / k_norm per-head RMSNorm over 256                     kg::native_gr_rms_norm_weighted, the call into
-//                                                                    pcd027bc02f's port of weighted_rms_norm
+//   S3 q_norm / k_norm per-head RMSNorm over 256, eps 1e-6,           kg::native_gr_rms_norm_weighted (pcd027bc02f's port of
+//      scaled by (1 + weight)                                          weighted_rms_norm) with the loader's f32 copy, which holds
+//                                                                    1 + w (folded once by group name); attn_step adds nothing
 //   S4 rope_neox on dims 0..63 only, theta 1e7; text M-RoPE          ql::apply_rope (pcd027bc02f rope_neox_kernel, rot
 //      sections share one position                                   ATTN_ROT, table from build_rope_table with
 //                                                                    ATTN_THETA); mrope_text_equals_neox
@@ -26,10 +27,8 @@
 //   S7 weighted_rms_norm not defined locally: portmap row satisfied    no __global__ weighted_rms_norm in q35_attn.cu;
 //      by calling kg::native_gr_rms_norm_weighted (pcd027bc02f's        attn_step calls kg::native_gr_rms_norm_weighted
 //      port in gr_native_norm.cu, kernel_copied forbids duplication)    which launches the pcd027bc02f port
-//   S8 q_norm / k_norm scale by (1+w) if the stored weights are      attn_check_qk_norm reads each layer's checkpoint BF16
-//      centred near 0; check the values                              q_norm / k_norm, decides centred from |mean(w)|, and
-//                                                                    requires the f32 attn_step uses to be 1+w (centred)
-//                                                                    or w (not centred), element for element
+//   S8 the (1 + weight) scale is checked against the checkpoint     attn_check_qk_norm: for each of the 20 rows the f32 scale
+//                                                                    attn_step passes equals 1 + bf16(w), element for element
 //   S9 each projection output is bf16, as the HF bf16 forward       attn_step rounds (kg::bf16_round_f32, RNE) q/gate, k, v,
 //      rounds them                                                   the normed and the roped q/k, the attention output, the
 //                                                                    gated output and the o_proj output (out_dev) to bf16
@@ -128,12 +127,6 @@ struct KvCache {
     float* scratch = nullptr;        // qsa_scratch_floats(cap, 24)
     uint16_t* xb = nullptr;          // 2048 bf16 of xn
     uint16_t* attnb = nullptr;       // 4096 bf16 of the gated output
-    // S3: the (1 + weight) scales weighted_rms_norm uses, [256] f32 each, built from the layer's q_norm / k_norm on
-    // the first attn_step of the layer (attn_norm_effective), whatever convention the loader stored them in.
-    float* q_norm_eff = nullptr;
-    float* k_norm_eff = nullptr;
-    const float* norm_src_q = nullptr;  // the Layer copies q_norm_eff / k_norm_eff were built from
-    const float* norm_src_k = nullptr;
 };
 
 // Allocates the cache for positions 0..max_ctx-1 on the current device and zero-fills it.
@@ -145,27 +138,17 @@ cudaError_t kv_cache_reset(KvCache& c, cudaStream_t s);
 // The full-attention mixer for the token at position pos (layer.full_attn must be true, 0 <= pos < c.max_ctx).
 cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_dev, float* out_dev, cudaStream_t s);
 
-// S8: q_norm / k_norm are "centred near 0" when |mean(w)| of the stored BF16 values is below this bound (a (1+w)
-// norm stores w ~ 0, a plain norm stores w ~ 1; the bound sits halfway).
-constexpr float ATTN_NORM_CENTRED_MAX = 0.5f;
-// What the values of one stored q_norm / k_norm row say (filled by attn_check_qk_norm for each of the 20 rows).
+// S8: what one q_norm / k_norm row says (filled by attn_check_qk_norm for each of the 20 rows).
 struct QkNormStat {
     int layer = -1;
     bool is_k = false;
-    float mean_w = 0.f;       // mean of the checkpoint BF16 values
-    bool centred = false;     // |mean_w| < ATTN_NORM_CENTRED_MAX: attn_step must scale by (1+w)
-    float max_err = 0.f;      // max |f32_used - (centred ? 1+w : w)| over the 256 elements
+    float mean_w = 0.f;       // mean of the checkpoint BF16 values w
+    float max_err = 0.f;      // max |f32_used - (1 + w)| over the 256 elements
 };
-// S8: reads, for every full-attention layer of m, the stored BF16 q_norm.weight / k_norm.weight (m.tensors' bf16
-// copy, as the checkpoint holds it) and the f32 copy attn_step passes to weighted_rms_norm (Layer::attn), decides
-// from the values whether the row is centred near 0, and checks the f32 equals 1+w when it is and w when it is not.
-// Returns false with err naming the first row that disagrees; stats (optional) receives one entry per row.
+// S3/S8: for every full-attention layer of m, the f32 q_norm / k_norm attn_step hands weighted_rms_norm (Layer::attn)
+// must equal 1 + w of the stored BF16 checkpoint row (m.tensors' bf16 copy), element for element. Returns false with
+// err naming the first row that differs; stats (optional) receives one entry per row.
 bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats = nullptr);
-
-// S3: the scale RMSNorm multiplies by for q_norm / k_norm is (1 + weight). in[256] is the layer's f32 copy: when it is
-// centred near 0 (|mean| < ATTN_NORM_CENTRED_MAX) it is the raw checkpoint w and out = 1 + w; otherwise the loader
-// already folded it and out = in. Host function, n values.
-void attn_norm_effective(const float* in, float* out, int n);
 
 // Host check that the model's interleaved M-RoPE (mrope_section [11,11,10]) with t = h = w = pos gives every one of
 // the 32 frequencies the angle pos * 1e7^(-2i/64) the NeoX rope above uses.

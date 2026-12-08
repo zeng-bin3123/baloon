@@ -1570,6 +1570,8 @@ public:
             const auto& L = model_.layers[i];
             // rms_norm_weighted_kernel, eps 1e-6
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.in_norm, xn_, 1, H, 1e-6f, s));
+            // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
+            GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
             if (L.full_attn) {
                 // Sentence: the mixer is attn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
@@ -1596,6 +1598,8 @@ public:
                                                   baloon::q35::GDN_HV, baloon::q35::GDN_S,
                                                   baloon::q35::GDN_EPS, s));
             }
+            // Sentence: each projection output is bf16 — the mixer output is rounded to match the HF bf16 forward.
+            GPU_TRY(baloon::kg::bf16_round_f32(mix_, H, s));
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
@@ -1616,7 +1620,11 @@ public:
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
+            // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
+            GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
+            // Sentence: each projection output is bf16 — the MoE block output is rounded to match the HF bf16 forward.
+            GPU_TRY(baloon::kg::bf16_round_f32(ffn_, H, s));
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
             // Round x_ to BF16 after the MoE residual: same reasoning as the mixer residual above.
@@ -1638,6 +1646,8 @@ public:
         // Sentence: It then applies the final norm, multiplies by lm_head (untied) to get 248320 logits, and picks the token by greedy argmax.
         // Sentence: Then x = rmsnorm(x, model.norm), logits = lm_head*x (248320; bf16_f32_mmvf_kernel), next = argmax (sampler_greedy_kernel).
         GPU_TRY(baloon::kg::decoder_pre_norm(x_, model_.final_norm, xn_, 1, H, 1e-6f, s));
+        // Sentence: Every RMSNorm is rounded to bf16 out — the final norm output feeds lm_head at bf16 precision.
+        GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
         if (diag) diag_hidden((int)model_.cfg.layers, xn_, s);
         GPU_TRY(baloon::kg::bf16_gemv_fp32_mmvf(model_.lm_head, xn_, logits_, model_.cfg.vocab, H, s));
         baloon::kern::SamplerParams sp;

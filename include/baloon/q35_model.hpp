@@ -11,16 +11,9 @@
 #include <map>
 #include <cstdio>
 #include <cstdlib>
+#include <cmath>
 namespace baloon {
 namespace q35 {
-// Model-wide constants of this checkpoint's text model (config.json text_config). load_model refuses
-// a checkpoint whose config.json disagrees with them, since every kernel is sized by these values.
-constexpr int   HIDDEN             = 2048;     // hidden_size
-constexpr int   N_LAYERS           = 40;       // num_hidden_layers
-constexpr int   VOCAB              = 248320;   // vocab_size
-constexpr float RMS_EPS            = 1e-6f;    // rms_norm_eps
-constexpr int   FULL_ATTN_INTERVAL = 4;        // full_attention_interval: layer i is full attention iff i%4==3
-constexpr bool  is_full_attn_layer(int i) { return i % FULL_ATTN_INTERVAL == FULL_ATTN_INTERVAL - 1; }
 // NormScale: how the device copy of a tensor's weights is stored.
 //   kRaw      = plain BF16 or exact f32 (large BF16 matrices, linear_attn.norm, etc.)
 //   kOnePlusW = f32 with 1+w folded (zero-centred RMSNorms: input_layernorm,
@@ -83,6 +76,31 @@ struct Layer {
 // a key the file lacks is an error). load_model fills Model::qwen35 from it and checks it against the
 // constexpr constants above, which every kernel is sized by.
 struct Qwen35Config {
+    // The values this checkpoint's text_config holds. Qwen35Config is the one owner of the model constants
+    // (GDN_* excepted, which q35_gdn.hpp alone defines); every other constant of this header derives from these.
+    // load_model refuses a config.json that disagrees with them, since every kernel is sized by them.
+    static constexpr int64_t kHiddenSize            = 2048;
+    static constexpr int64_t kNumHiddenLayers       = 40;
+    static constexpr int64_t kVocabSize             = 248320;
+    static constexpr int64_t kNumAttentionHeads     = 16;
+    static constexpr int64_t kNumKeyValueHeads      = 2;
+    static constexpr int64_t kHeadDim               = 256;
+    static constexpr int64_t kLinearNumKeyHeads     = 16;
+    static constexpr int64_t kLinearNumValueHeads   = 32;
+    static constexpr int64_t kLinearKeyHeadDim      = 128;
+    static constexpr int64_t kLinearValueHeadDim    = 128;
+    static constexpr int64_t kLinearConvKernelDim   = 4;
+    static constexpr int64_t kFullAttentionInterval = 4;   // layer i is full attention iff i%4==3
+    static constexpr int64_t kNumExperts            = 256;
+    static constexpr int64_t kNumExpertsPerTok      = 8;
+    static constexpr int64_t kMoeIntermediateSize   = 512;
+    static constexpr int64_t kSharedExpertIntermediateSize = 512;
+    static constexpr int64_t kEosTokenId            = 248044;
+    static constexpr float   kRmsNormEps            = 1e-6f;
+    static constexpr double  kRopeTheta             = 1e7;
+    static constexpr double  kPartialRotaryFactor   = 0.25;
+    static constexpr int64_t kRotaryDim             = 64;  // head_dim * partial_rotary_factor
+    static constexpr bool is_full_attn_layer(int64_t i) { return i % kFullAttentionInterval == kFullAttentionInterval - 1; }
     int64_t hidden_size = 0, num_hidden_layers = 0, vocab_size = 0;
     int64_t num_attention_heads = 0, num_key_value_heads = 0, head_dim = 0;
     int64_t linear_num_key_heads = 0, linear_num_value_heads = 0, linear_key_head_dim = 0, linear_value_head_dim = 0;
@@ -177,18 +195,54 @@ inline bool read_qwen35_config(const std::string& dir, Qwen35Config& c, std::str
     }
     return true;
 }
+// true when c (as read from config.json) equals the constants Qwen35Config owns; otherwise err names the first field that differs.
+inline bool qwen35_config_matches(const Qwen35Config& c, std::string& err) {
+    using Q = Qwen35Config;
+    struct F { const char* key; int64_t got, want; } fs[] = {
+        {"hidden_size", c.hidden_size, Q::kHiddenSize}, {"num_hidden_layers", c.num_hidden_layers, Q::kNumHiddenLayers},
+        {"vocab_size", c.vocab_size, Q::kVocabSize}, {"num_attention_heads", c.num_attention_heads, Q::kNumAttentionHeads},
+        {"num_key_value_heads", c.num_key_value_heads, Q::kNumKeyValueHeads}, {"head_dim", c.head_dim, Q::kHeadDim},
+        {"linear_num_key_heads", c.linear_num_key_heads, Q::kLinearNumKeyHeads},
+        {"linear_num_value_heads", c.linear_num_value_heads, Q::kLinearNumValueHeads},
+        {"linear_key_head_dim", c.linear_key_head_dim, Q::kLinearKeyHeadDim},
+        {"linear_value_head_dim", c.linear_value_head_dim, Q::kLinearValueHeadDim},
+        {"linear_conv_kernel_dim", c.linear_conv_kernel_dim, Q::kLinearConvKernelDim},
+        {"full_attention_interval", c.full_attention_interval, Q::kFullAttentionInterval},
+        {"num_experts", c.num_experts, Q::kNumExperts}, {"num_experts_per_tok", c.num_experts_per_tok, Q::kNumExpertsPerTok},
+        {"moe_intermediate_size", c.moe_intermediate_size, Q::kMoeIntermediateSize},
+        {"shared_expert_intermediate_size", c.shared_expert_intermediate_size, Q::kSharedExpertIntermediateSize},
+        {"eos_token_id", c.eos_token_id, Q::kEosTokenId}};
+    for (const F& f : fs)
+        if (f.got != f.want) { err = std::string("config.json text_config.") + f.key + " = " + std::to_string(f.got) + ", the kernels are sized for " + std::to_string(f.want); return false; }
+    if (std::fabs(c.rms_norm_eps - (double)Q::kRmsNormEps) > 1e-12 || std::fabs(c.rope_theta - Q::kRopeTheta) > 1e-3 ||
+        std::fabs(c.partial_rotary_factor - Q::kPartialRotaryFactor) > 1e-9) {
+        err = "config.json text_config: rms_norm_eps / rope_theta / partial_rotary_factor differ from Qwen35Config"; return false;
+    }
+    for (size_t i = 0; i < c.full_attention.size(); ++i)
+        if (c.full_attention[i] != Q::is_full_attn_layer((int64_t)i)) { err = "config.json text_config.layer_types[" + std::to_string(i) + "] differs from full_attention_interval"; return false; }
+    return true;
+}
+// The model-wide names the loader and the kernels were written against, each taken from Qwen35Config (their owner).
+constexpr int   HIDDEN             = (int)Qwen35Config::kHiddenSize;             // hidden_size
+constexpr int   N_LAYERS           = (int)Qwen35Config::kNumHiddenLayers;        // num_hidden_layers
+constexpr int   VOCAB              = (int)Qwen35Config::kVocabSize;              // vocab_size
+constexpr float RMS_EPS            = Qwen35Config::kRmsNormEps;                  // rms_norm_eps
+constexpr int   FULL_ATTN_INTERVAL = (int)Qwen35Config::kFullAttentionInterval;  // layer i is full attention iff i%4==3
+constexpr bool  is_full_attn_layer(int i) { return Qwen35Config::is_full_attn_layer(i); }
+// Config: the run's sizes, every default taken from Qwen35Config (load_model fills them from config.json).
 struct Config {
-    int64_t hidden=HIDDEN, num_layers=N_LAYERS, vocab=VOCAB;
-    int64_t heads=16, kv_heads=2, head_dim=256, rot_dim=64;
-    int64_t lk_heads=16, lv_heads=32, lk_dim=128, lv_dim=128, conv_k=4;
-    int64_t experts=256, top_k=8, moe_inter=512, shared_inter=512;
-    int64_t eos=248044;
-    float eps=RMS_EPS;
-    double rope_theta=1e7;
+    using Q = Qwen35Config;
+    int64_t hidden=Q::kHiddenSize, num_layers=Q::kNumHiddenLayers, vocab=Q::kVocabSize;
+    int64_t heads=Q::kNumAttentionHeads, kv_heads=Q::kNumKeyValueHeads, head_dim=Q::kHeadDim, rot_dim=Q::kRotaryDim;
+    int64_t lk_heads=Q::kLinearNumKeyHeads, lv_heads=Q::kLinearNumValueHeads, lk_dim=Q::kLinearKeyHeadDim, lv_dim=Q::kLinearValueHeadDim, conv_k=Q::kLinearConvKernelDim;
+    int64_t experts=Q::kNumExperts, top_k=Q::kNumExpertsPerTok, moe_inter=Q::kMoeIntermediateSize, shared_inter=Q::kSharedExpertIntermediateSize;
+    int64_t eos=Q::kEosTokenId;
+    float eps=Q::kRmsNormEps;
+    double rope_theta=Q::kRopeTheta;
     std::vector<bool> full;
     // driver: compatibility aliases for q35_weights.cpp naming conventions
-    int64_t layers=N_LAYERS, experts_per_tok=8, q_heads=16, rotary_dim=64;
-    int64_t lin_k_heads=16, lin_k_dim=128, lin_v_heads=32, lin_v_dim=128;
+    int64_t layers=Q::kNumHiddenLayers, experts_per_tok=Q::kNumExpertsPerTok, q_heads=Q::kNumAttentionHeads, rotary_dim=Q::kRotaryDim;
+    int64_t lin_k_heads=Q::kLinearNumKeyHeads, lin_k_dim=Q::kLinearKeyHeadDim, lin_v_heads=Q::kLinearNumValueHeads, lin_v_dim=Q::kLinearValueHeadDim;
 };
 // MmapInfo for q35_weights.cpp's destroy_model (maps vector with addr/len/registered)
 struct MmapInfo { void* addr=nullptr; size_t len=0; std::vector<std::pair<void*,size_t>> registered; };
@@ -215,10 +269,8 @@ struct Model {
 // Expert slice layout verified against config.json shapes
 //   gate_up_proj [E, 2*I, H] = [256, 1024, 2048]: slice e starts at e * 2*I*H = e * 1024 * 2048
 //   down_proj    [E,   H, I] = [256, 2048,  512]: slice e starts at e *   H*I = e * 2048 *  512
-static_assert(HIDDEN      == 2048, "q35_model: HIDDEN mismatch");
-static_assert(N_LAYERS    ==   40, "q35_model: N_LAYERS mismatch");
-static_assert(VOCAB       == 248320, "q35_model: VOCAB mismatch");
 
+static_assert(Qwen35Config::kHeadDim * Qwen35Config::kPartialRotaryFactor == Qwen35Config::kRotaryDim, "q35_model: rotary dim");
 // Per-expert slices of the stacked routed-expert tensors. load_model keeps each layer's
 // mlp.experts.gate_up_proj [E, 2*I, H] and mlp.experts.down_proj [E, H, I] whole (one pointer per layer);
 // expert e is reached by an element offset into that stack, never by a separate allocation.

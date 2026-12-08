@@ -324,7 +324,10 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     // one part whose weight unit_w is exactly 1).
     e = cudaMemcpyAsync(unit_w, &kOne, sizeof(float), cudaMemcpyHostToDevice, s);
     if (e != cudaSuccess) return e;
-    return moe_combine(routed, unit_w, shared, y, H, 1, 1, s);
+    e = moe_combine(routed, unit_w, shared, y, H, 1, 1, s);
+    if (e != cudaSuccess) return e;
+    // Everything above accumulates in f32; the block's result is rounded to BF16 once, here (round to nearest even).
+    return bf16_round_f32(y, H, s);
 }
 
 

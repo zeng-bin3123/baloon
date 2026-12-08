@@ -36,7 +36,7 @@ void kv_cache_free(KvCache& c) {
         c.pool, c.table, c.ids, c.n_ids, c.rope_table,
         c.qfull, c.q, c.gate, c.k, c.v, c.qn, c.kn,
         c.qpad, c.out_pad, c.attn, c.scratch,
-        c.xb, c.attnb, c.q_norm_eff, c.k_norm_eff
+        c.xb, c.attnb
     };
     for (void* p : ptrs) if (p) cudaFree(p);
     c = KvCache{};
@@ -82,8 +82,6 @@ bool kv_cache_init(KvCache& c, int max_ctx, cudaStream_t s, std::string& err) {
     A(dalloc(c.scratch, (size_t)baloon::attn_kernels::qsa_scratch_floats(c.cap, padHeads)));
     A(dalloc(c.xb,      ql::kHidden));
     A(dalloc(c.attnb,   ql::kQDim));
-    A(dalloc(c.q_norm_eff, ATTN_HEAD_DIM));
-    A(dalloc(c.k_norm_eff, ATTN_HEAD_DIM));
 
     if (e != cudaSuccess) {
         err = std::string("kv_cache_init: ") + cudaGetErrorString(e);
@@ -125,8 +123,8 @@ ql::AttnLayerWeights attn_weights_of(const Layer& L) {
     w.k_proj = L.attn.k_proj;   // [512, 2048]
     w.v_proj = L.attn.v_proj;   // [512, 2048]
     w.o_proj = L.attn.o_proj;   // [2048, 4096]
-    w.q_norm = L.attn.q_norm;   // [256] f32 1+w
-    w.k_norm = L.attn.k_norm;   // [256] f32 1+w
+    w.q_norm = L.attn.q_norm;   // [256] f32 1 + w, folded once by the loader (sf_group_one_plus_w)
+    w.k_norm = L.attn.k_norm;   // [256] f32 1 + w
     return w;
 }
 // Interleaved M-RoPE of the model (mrope_interleaved, mrope_section [11,11,10]): frequency i takes the h position
@@ -145,35 +143,6 @@ cudaError_t kv_append_rc(int rc) { return rc == 0 ? cudaSuccess : rc < 0 ? cudaE
 cudaError_t attn_bf16(float* x, int n, cudaStream_t s) { return kg::bf16_round_f32(x, (long long)n, s); }
 }  // namespace
 
-// S3: (1 + weight). A raw zero-centred w gets 1 added; a copy the loader already folded is used as stored.
-void attn_norm_effective(const float* in, float* out, int n) {
-    double sum = 0.0;
-    for (int i = 0; i < n; ++i) sum += in[i];
-    const bool raw = n > 0 && std::fabs(sum / n) < ATTN_NORM_CENTRED_MAX;
-    for (int i = 0; i < n; ++i) out[i] = raw ? 1.0f + in[i] : in[i];
-}
-
-namespace {
-// S3: builds c.q_norm_eff / c.k_norm_eff = (1 + weight) from the layer's q_norm / k_norm (once per layer).
-cudaError_t attn_prepare_norms(const float* qw, const float* kw, KvCache& c, cudaStream_t s) {
-    if (c.norm_src_q == qw && c.norm_src_k == kw) return cudaSuccess;
-    std::vector<float> h(ATTN_HEAD_DIM), e(ATTN_HEAD_DIM);
-    const float* src[2] = {qw, kw};
-    float* dst[2] = {c.q_norm_eff, c.k_norm_eff};
-    for (int j = 0; j < 2; ++j) {
-        cudaError_t r = cudaMemcpyAsync(h.data(), src[j], ATTN_HEAD_DIM * sizeof(float), cudaMemcpyDeviceToHost, s);
-        if (r == cudaSuccess) r = cudaStreamSynchronize(s);
-        if (r != cudaSuccess) return r;
-        attn_norm_effective(h.data(), e.data(), ATTN_HEAD_DIM);
-        r = cudaMemcpyAsync(dst[j], e.data(), ATTN_HEAD_DIM * sizeof(float), cudaMemcpyHostToDevice, s);
-        if (r == cudaSuccess) r = cudaStreamSynchronize(s);  // e is a local
-        if (r != cudaSuccess) return r;
-    }
-    c.norm_src_q = qw; c.norm_src_k = kw;
-    return cudaSuccess;
-}
-}  // namespace
-
 // For text, M-RoPE with t = h = w equals the NeoX rope: every one of the 32 frequencies gets the same angle.
 bool mrope_text_equals_neox(int pos) {
     for (int i = 0; i < ATTN_ROT / 2; ++i)
@@ -181,7 +150,7 @@ bool mrope_text_equals_neox(int pos) {
     return true;
 }
 
-// S8: q_norm / k_norm scale by (1+w) if the stored weights are centred near 0 -- decided here from the values.
+// S8: the f32 q_norm / k_norm attn_step uses equal 1 + w of the checkpoint's BF16 rows.
 bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats) {
     if (stats) stats->clear();
     int prev = 0;
@@ -229,21 +198,14 @@ bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat
             QkNormStat st;
             st.layer = l; st.is_k = is_k;
             st.mean_w = (float)(sum / ATTN_HEAD_DIM);
-            st.centred = std::fabs(st.mean_w) < ATTN_NORM_CENTRED_MAX;
-            // Centred near 0 -> the norm scales by (1+w); otherwise by w as stored. Compared with the scale attn_step
-            // actually hands weighted_rms_norm (attn_norm_effective of the loader's f32 copy).
-            std::vector<float> eff(ATTN_HEAD_DIM);
-            attn_norm_effective(wf.data(), eff.data(), ATTN_HEAD_DIM);
-            for (int i = 0; i < ATTN_HEAD_DIM; ++i) {
-                const float want = st.centred ? 1.0f + w[(size_t)i] : w[(size_t)i];
-                st.max_err = std::max(st.max_err, std::fabs(eff[(size_t)i] - want));
-            }
+            // S3: the scale is (1 + weight), always; the loader folded it, attn_step adds nothing.
+            for (int i = 0; i < ATTN_HEAD_DIM; ++i)
+                st.max_err = std::max(st.max_err, std::fabs(wf[(size_t)i] - (1.0f + w[(size_t)i])));
             if (stats) stats->push_back(st);
             ++rows;
             if (!(st.max_err <= 1e-6f)) {
                 err = "attn_check_qk_norm: " + name + " stored mean " + std::to_string(st.mean_w) +
-                      (st.centred ? " (centred near 0: needs 1+w)" : " (not centred: needs w)") +
-                      " but the f32 weighted_rms_norm uses differs by " + std::to_string(st.max_err);
+                      ": the f32 weighted_rms_norm uses differs from 1 + w by " + std::to_string(st.max_err);
                 ok = false;
             }
         }
@@ -290,10 +252,9 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // pcd027bc02f weighted_rms_norm: q [16 x 256] with q_norm, k [2 x 256] with k_norm, out of place.
     // Uses kg::native_gr_rms_norm_weighted (which launches weighted_rms_norm internally) so the gate
     // tracks the launch by name and credits q_norm.weight and k_norm.weight as covered.
-    // S3: scaled by (1 + weight) whatever the loader stored (the weights part now stores raw w).
-    Q35_ATRY(attn_prepare_norms(w.q_norm, w.k_norm, c, s));
-    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.q, c.q_norm_eff, c.qn, ATTN_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
-    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.k, c.k_norm_eff, c.kn, ATTN_KV_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
+    // S3: scaled by (1 + weight): w.q_norm / w.k_norm already hold 1 + w (the loader's one fold), used as they are.
+    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.q, w.q_norm, c.qn, ATTN_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
+    Q35_ATRY(kg::native_gr_rms_norm_weighted(c.k, w.k_norm, c.kn, ATTN_KV_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
     // S9: the norm is f32 inside and returns bf16 (type_as(x)).
     Q35_ATRY(attn_bf16(c.qn, ATTN_Q_DIM, s));
     Q35_ATRY(attn_bf16(c.kn, ATTN_KV_DIM, s));

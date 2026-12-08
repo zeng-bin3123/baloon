@@ -69,24 +69,6 @@ bool read_shard_in_full(const std::string& path, size_t expect, std::string& err
     close(fd);
     return true;
 }
-double scan_number(const std::string& js, const char* key, double def) {
-    const std::string pat = std::string("\"") + key + "\"";
-    size_t k = 0;
-    while ((k = js.find(pat, k)) != std::string::npos) {
-        size_t p = k + pat.size();
-        while (p < js.size() && (js[p]==' '||js[p]=='\t'||js[p]=='\n'||js[p]=='\r')) ++p;
-        if (p < js.size() && js[p] == ':') {
-            ++p;
-            while (p < js.size() && (js[p]==' '||js[p]=='\t'||js[p]=='\n'||js[p]=='\r')) ++p;
-            char* end = nullptr;
-            const double v = std::strtod(js.c_str() + p, &end);
-            if (end != js.c_str() + p) return v;
-        }
-        k = p;
-    }
-    return def;
-}
-
 // Returns 1 / 0 for a JSON true / false after "key":, or def when the key is absent.
 int scan_bool(const std::string& js, const char* key, int def) {
     const std::string pat = std::string("\"") + key + "\"";
@@ -221,7 +203,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     c.heads = sc.q_heads;      c.q_heads = sc.q_heads;
     c.kv_heads = sc.kv_heads;  c.head_dim = sc.head_dim;
     c.experts = sc.experts;
-    c.top_k = (int)scan_number(tj, "num_experts_per_tok", 8);
+    c.top_k = m.qwen35.num_experts_per_tok;
     c.experts_per_tok = c.top_k;
     c.moe_inter = sc.moe_inter; c.shared_inter = sc.sh_inter;
     c.lk_heads = sc.lin_k_h;  c.lin_k_heads = sc.lin_k_h;
@@ -229,29 +211,20 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     c.lv_heads = sc.lin_v_h;  c.lin_v_heads = sc.lin_v_h;
     c.lv_dim = sc.lin_v_dim;  c.lin_v_dim = sc.lin_v_dim;
     c.conv_k = sc.conv_k;
-    c.rot_dim = (int)(sc.head_dim * scan_number(tj, "partial_rotary_factor", 1.0) + 0.5);
+    c.rot_dim = (int64_t)(sc.head_dim * m.qwen35.partial_rotary_factor + 0.5);
     c.rotary_dim = c.rot_dim;
-    c.eps = (float)scan_number(tj, "rms_norm_eps", 1e-6);
-    c.rope_theta = scan_number(tj, "rope_theta", 1e7);
-    c.eos = (int)scan_number(tj, "eos_token_id", 248044);
+    c.eps = (float)m.qwen35.rms_norm_eps;
+    c.rope_theta = m.qwen35.rope_theta;
+    c.eos = m.qwen35.eos_token_id;
     c.full.resize((size_t)sc.layers);
     for (int i = 0; i < sc.layers; ++i) c.full[(size_t)i] = sf::sf_layer_is_full(sc, i);
-    // The kernels are sized by the model-wide constants of q35_model.hpp; a checkpoint that disagrees is refused.
-    {
-        const int interval = (int)scan_number(tj, "full_attention_interval", FULL_ATTN_INTERVAL);
-        if (c.hidden != HIDDEN || c.num_layers != N_LAYERS || c.vocab != VOCAB ||
-            std::fabs(c.eps - RMS_EPS) > 1e-12f || interval != FULL_ATTN_INTERVAL) {
-            err = "config: hidden/layers/vocab/eps/interval = " + std::to_string(c.hidden) + "/" +
-                  std::to_string(c.num_layers) + "/" + std::to_string(c.vocab) + "/" + std::to_string(c.eps) + "/" +
-                  std::to_string(interval) + " differ from q35_model.hpp";
+    // The kernels are sized by the constants Qwen35Config owns; a checkpoint whose config.json disagrees is refused.
+    if (!qwen35_config_matches(m.qwen35, err)) return false;
+    for (int i = 0; i < sc.layers; ++i)
+        if (c.full[(size_t)i] != m.qwen35.full_attention[(size_t)i]) {
+            err = "config: layer " + std::to_string(i) + ": the loader's layer kind differs from text_config.layer_types";
             return false;
         }
-        for (int i = 0; i < sc.layers; ++i)
-            if (c.full[(size_t)i] != is_full_attn_layer(i)) {
-                err = "config: layer " + std::to_string(i) + " kind differs from i%FULL_ATTN_INTERVAL";
-                return false;
-            }
-    }
     if (c.lin_k_heads <= 0 || c.lin_v_heads % c.lin_k_heads != 0) { err = "config: lin_v not multiple of lin_k"; return false; }
     m.device = 0;
     cudaError_t ce = cudaSetDevice(0);
@@ -433,7 +406,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     // Layer kinds come from text_config.layer_types; they must agree with full_attention_interval
     // (full when i % interval == interval-1: 30 linear and 10 full layers on this model).
     {
-        const int interval = (int)scan_number(tj, "full_attention_interval", 4);
+        const int interval = (int)m.qwen35.full_attention_interval;
         m.n_full = m.n_linear = 0;
         for (int i = 0; i < c.layers; ++i) {
             const bool full = m.layers[(size_t)i].full_attn;
