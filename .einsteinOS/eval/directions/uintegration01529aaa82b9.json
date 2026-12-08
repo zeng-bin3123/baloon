@@ -24,7 +24,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -51,7 +52,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -78,7 +80,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -105,7 +108,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-11-22T07:55:32.027261673Z"
     },
@@ -135,7 +139,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "best_port_rank": 3,
       "best_port_gap": 1.912700000000001,
@@ -166,7 +171,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -195,7 +201,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "best_port_rank": 3,
       "best_port_gap": 1.9189000000000007,
@@ -228,7 +235,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "best_port_rank": 3,
       "best_port_gap": 1.8995999999999995,
@@ -242,7 +250,7 @@
       "last_at": "2026-12-06T15:56:53.432266345Z",
       "verifications": 3,
       "last_gate": "integration_wrong_tokens",
-      "budget": 3,
+      "budget": 6,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
@@ -261,12 +269,14 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "best_port_rank": 1073741824,
       "best_hidden": 1,
       "hidden_seen": true,
-      "closed_at": "2026-12-06T15:56:53.432266345Z"
+      "modules_reopened": true,
+      "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/gen_run5 [port]": {
       "key": "build/gen_run5 [port]",
@@ -293,7 +303,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -322,7 +333,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -351,7 +363,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -380,7 +393,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-12-07T02:09:34.526136733Z"
     },
@@ -409,7 +423,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "best_port_rank": 2,
       "best_port_gap": 0.34550000000000125,
@@ -423,7 +438,7 @@
       "last_at": "2026-12-06T09:01:34.99843917Z",
       "verifications": 15,
       "last_gate": "integration_wrong_tokens",
-      "budget": 15,
+      "budget": 18,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
@@ -443,21 +458,23 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "best_port_rank": 3,
       "best_port_gap": 1.9181000000000008,
       "best_hidden": 1,
       "hidden_seen": true,
-      "closed_at": "2026-12-06T09:01:34.99843917Z"
+      "modules_reopened": true,
+      "closed_at": "0001-01-01T00:00:00Z"
     },
     "build/generate_e2e [port]": {
       "key": "build/generate_e2e [port]",
       "first_at": "2026-12-07T22:08:41.30013674Z",
-      "last_at": "2026-12-08T03:28:11.931293038Z",
-      "verifications": 3,
+      "last_at": "2026-12-08T04:41:34.646576392Z",
+      "verifications": 4,
       "last_gate": "integration_wrong_tokens",
-      "budget": 3,
+      "budget": 6,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
@@ -472,18 +489,21 @@
         "GroupsOf": 27,
         "Rank": 12515,
         "PortRank": 3,
-        "PortGap": 1.755700000000001,
+        "PortGap": 1.6626000000000012,
         "Hidden": 1,
         "HiddenMeasured": true,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": true
       },
       "last_measured": true,
       "best_port_rank": 2,
       "best_port_gap": 0.77041,
       "best_hidden": 1,
       "hidden_seen": true,
-      "closed_at": "2026-12-08T03:28:11.931293038Z"
+      "modules_offered": 1,
+      "modules_reopened": true,
+      "closed_at": "0001-01-01T00:00:00Z"
     },
     "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
       "key": "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]",
@@ -508,7 +528,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -535,7 +556,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-12-04T23:40:37.87828377Z"
     },
@@ -562,7 +584,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -589,7 +612,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-11-22T18:11:37.749587843Z"
     },
@@ -616,7 +640,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
@@ -643,7 +668,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-11-22T10:58:19.098819746Z"
     },
@@ -670,7 +696,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-11-22T15:54:51.46782065Z"
     },
@@ -697,7 +724,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-11-28T04:10:39.157512979Z"
     },
@@ -724,7 +752,8 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "closed_at": "2026-11-22T06:37:42.840675582Z"
     },
@@ -734,7 +763,7 @@
       "last_at": "2026-12-07T20:08:29.000966309Z",
       "verifications": 3,
       "last_gate": "integration_wrong_tokens",
-      "budget": 3,
+      "budget": 6,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
@@ -753,13 +782,15 @@
         "Hidden": 0,
         "HiddenMeasured": false,
         "Modules": 0,
-        "ModulesMeasured": false
+        "ModulesMeasured": false,
+        "ModulesOffered": false
       },
       "best_port_rank": 3,
       "best_port_gap": 1.914299999999999,
       "best_hidden": 1,
       "hidden_seen": true,
-      "closed_at": "2026-12-07T20:08:29.000966309Z"
+      "modules_reopened": true,
+      "closed_at": "0001-01-01T00:00:00Z"
     }
   }
 }
