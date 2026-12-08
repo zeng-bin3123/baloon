@@ -471,8 +471,8 @@
     "build/generate_e2e [port]": {
       "key": "build/generate_e2e [port]",
       "first_at": "2026-12-07T22:08:41.30013674Z",
-      "last_at": "2026-12-08T05:45:26.337512476Z",
-      "verifications": 6,
+      "last_at": "2026-12-08T07:34:27.660846297Z",
+      "verifications": 7,
       "last_gate": "integration_wrong_tokens",
       "budget": 6,
       "best_took_permille": 1000,
@@ -492,8 +492,8 @@
         "PortGap": 1.7617999999999991,
         "Hidden": 1,
         "HiddenMeasured": true,
-        "Modules": 0,
-        "ModulesMeasured": false,
+        "Modules": 3,
+        "ModulesMeasured": true,
         "ModulesOffered": true
       },
       "last_measured": true,
@@ -501,9 +501,193 @@
       "best_port_gap": 0.77041,
       "best_hidden": 1,
       "hidden_seen": true,
-      "modules_offered": 3,
+      "best_modules": 3,
+      "modules_seen": true,
+      "modules_offered": 4,
       "modules_reopened": true,
-      "closed_at": "2026-12-08T05:45:26.337512476Z"
+      "port_hidden": [
+        {
+          "k": "0",
+          "v": 0.0114985
+        },
+        {
+          "k": "1",
+          "v": 0.0166876
+        },
+        {
+          "k": "2",
+          "v": 0.021228
+        },
+        {
+          "k": "3",
+          "v": 0.0352964
+        },
+        {
+          "k": "4",
+          "v": 0.0255414
+        },
+        {
+          "k": "5",
+          "v": 0.0271899
+        },
+        {
+          "k": "6",
+          "v": 0.0286984
+        },
+        {
+          "k": "7",
+          "v": 0.215547
+        },
+        {
+          "k": "8",
+          "v": 0.13471
+        },
+        {
+          "k": "9",
+          "v": 0.117695
+        },
+        {
+          "k": "10",
+          "v": 0.115913
+        },
+        {
+          "k": "11",
+          "v": 0.805322
+        },
+        {
+          "k": "12",
+          "v": 0.811627
+        },
+        {
+          "k": "13",
+          "v": 0.818427
+        },
+        {
+          "k": "14",
+          "v": 0.81864
+        },
+        {
+          "k": "15",
+          "v": 0.824302
+        },
+        {
+          "k": "16",
+          "v": 0.82718
+        },
+        {
+          "k": "17",
+          "v": 0.826674
+        },
+        {
+          "k": "18",
+          "v": 0.827127
+        },
+        {
+          "k": "19",
+          "v": 0.828758
+        },
+        {
+          "k": "20",
+          "v": 0.828065
+        },
+        {
+          "k": "21",
+          "v": 0.828072
+        },
+        {
+          "k": "22",
+          "v": 0.827618
+        },
+        {
+          "k": "23",
+          "v": 0.833042
+        },
+        {
+          "k": "24",
+          "v": 0.833626
+        },
+        {
+          "k": "25",
+          "v": 0.830409
+        },
+        {
+          "k": "26",
+          "v": 0.830073
+        },
+        {
+          "k": "27",
+          "v": 0.829854
+        },
+        {
+          "k": "28",
+          "v": 0.823072
+        },
+        {
+          "k": "29",
+          "v": 0.81908
+        },
+        {
+          "k": "30",
+          "v": 0.815842
+        },
+        {
+          "k": "31",
+          "v": 0.813956
+        },
+        {
+          "k": "32",
+          "v": 0.117517
+        },
+        {
+          "k": "33",
+          "v": 0.105289
+        },
+        {
+          "k": "34",
+          "v": 0.105985
+        },
+        {
+          "k": "35",
+          "v": 0.0894519
+        },
+        {
+          "k": "36",
+          "v": 0.102134
+        },
+        {
+          "k": "37",
+          "v": 0.106649
+        },
+        {
+          "k": "38",
+          "v": 0.121855
+        },
+        {
+          "k": "39",
+          "v": 0.200635
+        },
+        {
+          "k": "40",
+          "v": 2.21023
+        },
+        {
+          "k": "layer0.post_attention_layernorm.in",
+          "v": 0.0164904
+        },
+        {
+          "k": "layer0.post_attention_layernorm",
+          "v": 0.891106
+        },
+        {
+          "k": "layer0.mlp.in",
+          "v": 0.891106
+        },
+        {
+          "k": "layer0.mlp",
+          "v": 0.00332479
+        }
+      ],
+      "closed_at": "2026-12-08T07:34:27.660846297Z"
     },
     "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]": {
       "key": "python3.10 /tmp/e2e_sub_62354.py [other] + python3.10 pytools/e2e_infer.py [port] + python3.10 pytools/e2e_weights.py [port]",
