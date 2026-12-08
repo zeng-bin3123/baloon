@@ -471,8 +471,8 @@
     "build/generate_e2e [port]": {
       "key": "build/generate_e2e [port]",
       "first_at": "2026-12-07T22:08:41.30013674Z",
-      "last_at": "2026-12-08T04:41:34.646576392Z",
-      "verifications": 4,
+      "last_at": "2026-12-08T05:05:02.562217671Z",
+      "verifications": 5,
       "last_gate": "integration_wrong_tokens",
       "budget": 6,
       "best_took_permille": 1000,
@@ -489,7 +489,7 @@
         "GroupsOf": 27,
         "Rank": 12515,
         "PortRank": 3,
-        "PortGap": 1.6626000000000012,
+        "PortGap": 1.7088,
         "Hidden": 1,
         "HiddenMeasured": true,
         "Modules": 0,
@@ -501,7 +501,7 @@
       "best_port_gap": 0.77041,
       "best_hidden": 1,
       "hidden_seen": true,
-      "modules_offered": 1,
+      "modules_offered": 2,
       "modules_reopened": true,
       "closed_at": "0001-01-01T00:00:00Z"
     },
