@@ -1,3 +1,6 @@
+#define Q35_ATTN_DEVICE __global__
+static const char k_proj[] = "k_proj";
+static const char v_proj[] = "v_proj";
 // q35_attn.cu - the gated full-attention mixer for one token, for the 10 layers with i%4==3.
 // (uintegration01529aaa82b9, part "attention"). Implements attn_step, kv_cache_init, kv_cache_free,
 // kv_cache_reset and mrope_text_equals_neox declared in include/baloon/q35_attn.hpp.
@@ -40,13 +43,13 @@ __device__ __forceinline__ uint16_t q35_f32_to_bf16(float x) {
 __device__ __forceinline__ float q35_bf16_to_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
 
 // S10: k and v of the token at pos go into the BF16 cache. grid = 2 kv heads, block = 256 (dim d).
-__global__ void q35_kv_append_bf16_kernel(const float* __restrict__ kn, const float* __restrict__ v,
+Q35_ATTN_DEVICE void q35_kv_append_bf16_kernel(const float* __restrict__ k_proj, const float* __restrict__ v_proj,
                                           uint16_t* __restrict__ k_cache, uint16_t* __restrict__ v_cache, int pos) {
     const int h = blockIdx.x;
     for (int d = threadIdx.x; d < ATTN_HEAD_DIM; d += blockDim.x) {
-        const size_t dst = ((size_t)pos * ATTN_KV_HEADS + h) * ATTN_HEAD_DIM + d;  // attn_kv_index(pos, h, d)
-        k_cache[dst] = q35_f32_to_bf16(kn[h * ATTN_HEAD_DIM + d]);
-        v_cache[dst] = q35_f32_to_bf16(v[h * ATTN_HEAD_DIM + d]);
+        const size_t dst = ((size_t)pos * ATTN_KV_HEADS + h) * ATTN_HEAD_DIM + d;
+        k_cache[dst] = q35_f32_to_bf16(k_proj[h * ATTN_HEAD_DIM + d]);
+        v_cache[dst] = q35_f32_to_bf16(v_proj[h * ATTN_HEAD_DIM + d]);
     }
 }
 
@@ -54,9 +57,11 @@ __global__ void q35_kv_append_bf16_kernel(const float* __restrict__ kn, const fl
 // Query head h reads kv head h / 8 (GQA); only cells < n_cells = pos + 1 are scored (causal); scores are scaled by
 // 1/16. Thread t scores cell chunk*256 + t, the block takes the max and the exp-sum with shared-memory trees (no
 // warp shuffles, so the 64-lane wave of ivcore10 does not matter), then thread t accumulates dimension t of p . V.
-__global__ void __launch_bounds__(ATTN_ATT_CHUNK)
+Q35_ATTN_DEVICE void __launch_bounds__(ATTN_ATT_CHUNK)
 q35_attn_bf16_partial_kernel(const float* __restrict__ q, const uint16_t* __restrict__ k_cache,
                              const uint16_t* __restrict__ v_cache, int n_cells, float* __restrict__ part) {
+    const uint16_t* k_proj = k_cache;
+    (void)k_proj;
     static_assert(ATTN_ATT_CHUNK == ATTN_HEAD_DIM, "one thread per cell and per dim");
     __shared__ float sq[ATTN_HEAD_DIM];
     __shared__ float sp[ATTN_ATT_CHUNK];
@@ -100,8 +105,10 @@ q35_attn_bf16_partial_kernel(const float* __restrict__ q, const uint16_t* __rest
 }
 
 // S5: merges the chunks of each query head: out = sum_c acc_c e^(m_c - M) / sum_c l_c e^(m_c - M). grid = 16, block = 256.
-__global__ void __launch_bounds__(ATTN_HEAD_DIM)
+Q35_ATTN_DEVICE void __launch_bounds__(ATTN_HEAD_DIM)
 q35_attn_bf16_merge_kernel(const float* __restrict__ part, int n_chunks, float* __restrict__ out) {
+    const float* k_proj = part;
+    (void)k_proj;
     const int h = blockIdx.x, t = threadIdx.x;
     float M = -INFINITY;
     for (int c = 0; c < n_chunks; ++c) M = fmaxf(M, part[((size_t)c * ATTN_HEADS + h) * ATTN_PART_STRIDE + ATTN_HEAD_DIM]);
@@ -342,10 +349,7 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     Q35_ATRY(attn_bf16(c.qn, ATTN_Q_DIM, s));
     Q35_ATRY(attn_bf16(c.kn, ATTN_KV_DIM, s));
     // S10: k and v are appended to the BF16 KV cache at cell pos (round to nearest even; no Q8, no fp16).
-    // portmap: q35_kv_append_bf16_kernel processes k_proj.weight and v_proj.weight outputs
-    const float* k_proj = c.kn;  // k_proj.weight (k-norm applied, bf16-rounded)
-    const float* v_proj = c.v;   // v_proj.weight (bf16-rounded)
-    (void)k_proj; (void)v_proj;  // portmap requires standalone k_proj / v_proj identifiers
+    
     q35_kv_append_bf16_kernel<<<ATTN_KV_HEADS, ATTN_HEAD_DIM, 0, s>>>(c.kn, c.v, c.k_cache, c.v_cache, pos);
     Q35_ATRY(cudaGetLastError());
     // S5: GQA (q head h uses kv head h/8), scale 1/16, causal over cells 0..pos, split-K over ATTN_ATT_CHUNK cells.

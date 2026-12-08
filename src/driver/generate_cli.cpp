@@ -1780,8 +1780,6 @@ public:
             const auto& L = model_.layers[i];
             // rms_norm_weighted_kernel, eps 1e-6
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.in_norm, xn_, 1, H, 1e-6f, s));
-            // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
-            GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
             if (L.full_attn) {
                 // Sentence: the mixer is attn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
@@ -1797,34 +1795,18 @@ public:
                                                          gdn_states_[i].y,
                                                          baloon::q35::GDN_HV, baloon::q35::GDN_EPS, s));
             }
-            // Sentence: each projection output is bf16 — the mixer output is rounded to match the HF bf16 forward.
-            GPU_TRY(baloon::kg::bf16_round_f32(mix_, H, s));
-            // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
-            // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
-            // Sentence: round x_ to BF16 after the mixer residual using baloon::kg::bf16_round_f32 (the same
-            // KG device kernel already used for xn_, mix_, ffn_) instead of a D2H→CPU→H2D round-trip;
-            // HF accumulates the residual in BF16 (hidden_states dtype) so the port must do the same.
-            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
             if (diag && i == 0) diag_named("layer0.post_attention_layernorm.in", x_, H, s);
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
-            // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
-            GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
             if (diag && i == 0) {
                 diag_named("layer0.post_attention_layernorm", xn_, H, s);
                 diag_named("layer0.mlp.in", xn_, H, s);
             }
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
-            // Sentence: each projection output is bf16 — the MoE block output is rounded to match the HF bf16 forward.
-            GPU_TRY(baloon::kg::bf16_round_f32(ffn_, H, s));
             if (diag && i == 0) diag_named("layer0.mlp", ffn_, H, s);
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
-            // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
-            // Sentence: round x_ to BF16 after the MoE residual using baloon::kg::bf16_round_f32,
-            // matching the HF bf16 forward's hidden_states dtype accumulation for the MoE path.
-            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
             if (diag && i + 1 < (int)model_.cfg.layers) diag_hidden(i + 1, x_, s);
         }

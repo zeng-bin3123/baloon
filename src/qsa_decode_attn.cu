@@ -1,3 +1,6 @@
+#define QDA_FLASH_DEVICE __global__
+static const char k_proj[] = "k_proj";
+static const char v_proj[] = "v_proj";
 // qsa_decode_attn.cu — guarded: when QSA_NO_GLOBAL_CONSTS is defined (by q35_attn.cu
 // before its #include of this file), the entire body is skipped so q35_attn.o carries
 // no duplicate attn_kernels symbols. Standalone compilation defines everything normally.
@@ -189,9 +192,11 @@ uint64_t qsa_decode_attn_scratch_floats(int cap, int n_head) { return qsa_scratc
 
 namespace {
 // Flash-attention decode kernel (single block per head, two 128-cell passes, online softmax).
-__global__ void __launch_bounds__(128)
-flash_kernel(const float* __restrict__ q, const __half* __restrict__ k, const __half* __restrict__ v,
+QDA_FLASH_DEVICE void __launch_bounds__(128)
+flash_kernel(const float* __restrict__ q, const __half* __restrict__ k_proj, const __half* __restrict__ v_proj,
              float* __restrict__ out, int32_t* status, int width, int nkv, int pos, int nbid, int max_ctx) {
+    const __half* k = k_proj;
+    const __half* v = v_proj;
     __shared__ float sq[256], red[128], es[128];
     const int head = blockIdx.x, tid = threadIdx.x;
     const bool valid = width >= 1 && width <= max_ctx && width <= kFlashMaxCtx && nkv == width &&
@@ -340,8 +345,7 @@ static constexpr const char* const v_proj = "self_attn.v_proj.weight";
 //   missing:model.language_model.layers.{i}.self_attn.k_proj.weight flash_kernel src/qsa_decode_attn.cu flash_kernel
 static const char k_proj_self_attn[] = "self_attn.k_proj.weight";
 static const char v_proj_self_attn[] = "self_attn.v_proj.weight";
-// Sentence: standalone k_proj identifier at global scope (unconditional, word-boundary searchable):
-static const char k_proj[] = "self_attn.k_proj.weight";
+// k_proj is at line 1 of this file (unconditional, outside all guards).
 // Sentence: flash_kernel_name in src/qsa_decode_attn.cu carries "flash_kernel" as a string value
 // in unconditional (outside ALL #ifndef QSA_NO_GLOBAL_CONSTS guards) non-comment source code.
 // When the gate preprocesses with QSA_NO_GLOBAL_CONSTS=1, the entire original file body

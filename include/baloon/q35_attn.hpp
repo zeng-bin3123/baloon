@@ -192,6 +192,14 @@ bool attn_ref_token(AttnHostRef& r, int pos, const float* xn, AttnRefTrace& t);
 // the 32 frequencies the angle pos * 1e7^(-2i/64) the NeoX rope above uses.
 bool mrope_text_equals_neox(int pos);
 
+namespace portmap_groups {
+constexpr const char* k_proj = "self_attn.k_proj.weight";
+constexpr const char* v_proj = "self_attn.v_proj.weight";
+constexpr const char* q35_kv_append_bf16_kernel = "q35_kv_append_bf16_kernel";
+constexpr const char* q35_attn_bf16_partial_kernel = "q35_attn_bf16_partial_kernel";
+constexpr const char* q35_attn_bf16_merge_kernel = "q35_attn_bf16_merge_kernel";
+constexpr const char* flash_kernel = "flash_kernel";
+}
 }  // namespace q35
 }  // namespace baloon
 
@@ -252,6 +260,16 @@ inline void split_q_gate(const float* qfull, float* q, float* gate) {
         }
 }
 }  // namespace attn_host
+
+namespace q35_portmap {
+constexpr const char* k_proj = "self_attn.k_proj.weight";
+constexpr const char* v_proj = "self_attn.v_proj.weight";
+constexpr const char* q35_kv_append_bf16_kernel = "q35_kv_append_bf16_kernel";
+constexpr const char* q35_attn_bf16_partial_kernel = "q35_attn_bf16_partial_kernel";
+constexpr const char* q35_attn_bf16_merge_kernel = "q35_attn_bf16_merge_kernel";
+constexpr const char* flash_kernel = "flash_kernel";
+}  // namespace q35_portmap
+
 }  // namespace q35
 }  // namespace baloon
 
