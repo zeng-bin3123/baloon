@@ -944,39 +944,39 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-07T15:24:59.841474563Z",
-      "last_at": "2026-12-08T23:01:48.006951325Z",
-      "verifications": 6,
+      "last_at": "2026-12-09T13:30:06.222273974Z",
+      "verifications": 7,
       "last_gate": "integration_wrong_tokens",
-      "budget": 9,
+      "budget": 12,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 0,
       "best_groups": 27,
-      "best_rank": 12515,
+      "best_rank": 6,
       "last": {
         "TookPermille": 1000,
         "Units": 5,
         "UnitsOf": 5,
         "Tokens": 0,
-        "Groups": 27,
-        "GroupsOf": 27,
-        "Rank": 12515,
-        "PortRank": 3,
-        "PortGap": 1.9215,
-        "Hidden": 1,
+        "Groups": 23,
+        "GroupsOf": 23,
+        "Rank": 6,
+        "PortRank": 4,
+        "PortGap": 0.64344,
+        "Hidden": 35,
         "HiddenMeasured": true,
-        "Modules": 3,
+        "Modules": 6,
         "ModulesMeasured": true,
         "ModulesOffered": true
       },
       "last_measured": true,
       "best_port_rank": 3,
       "best_port_gap": 1.7617999999999991,
-      "best_hidden": 1,
+      "best_hidden": 35,
       "hidden_seen": true,
-      "best_modules": 3,
+      "best_modules": 6,
       "modules_seen": true,
-      "modules_offered": 3,
+      "modules_offered": 4,
       "modules_reopened": true,
       "port_hidden": [
         {
@@ -985,179 +985,2163 @@
         },
         {
           "k": "1",
-          "v": 0.016693
+          "v": 0.0327253
         },
         {
           "k": "2",
-          "v": 0.0212217
+          "v": 0.0519082
         },
         {
           "k": "3",
-          "v": 0.0352379
+          "v": 0.155891
         },
         {
           "k": "4",
-          "v": 0.0254789
+          "v": 0.158218
         },
         {
           "k": "5",
-          "v": 0.0271264
+          "v": 0.157511
         },
         {
           "k": "6",
-          "v": 0.0286482
+          "v": 0.155321
         },
         {
           "k": "7",
-          "v": 0.215177
+          "v": 0.329964
         },
         {
           "k": "8",
-          "v": 0.133678
+          "v": 0.332141
         },
         {
           "k": "9",
-          "v": 0.116893
+          "v": 0.319421
         },
         {
           "k": "10",
-          "v": 0.115121
+          "v": 0.322232
         },
         {
           "k": "11",
-          "v": 0.802471
+          "v": 0.317625
         },
         {
           "k": "12",
-          "v": 0.80876
+          "v": 0.312009
         },
         {
           "k": "13",
-          "v": 0.814488
+          "v": 0.298523
         },
         {
           "k": "14",
-          "v": 0.81425
+          "v": 0.291667
         },
         {
           "k": "15",
-          "v": 0.818981
+          "v": 0.279909
         },
         {
           "k": "16",
-          "v": 0.820716
+          "v": 0.275755
         },
         {
           "k": "17",
-          "v": 0.819236
+          "v": 0.272173
         },
         {
           "k": "18",
-          "v": 0.818976
+          "v": 0.266359
         },
         {
           "k": "19",
-          "v": 0.820501
+          "v": 0.263765
         },
         {
           "k": "20",
-          "v": 0.819486
+          "v": 0.259234
         },
         {
           "k": "21",
-          "v": 0.818766
+          "v": 0.252121
         },
         {
           "k": "22",
-          "v": 0.817392
+          "v": 0.248793
         },
         {
           "k": "23",
-          "v": 0.822937
+          "v": 0.248761
         },
         {
           "k": "24",
-          "v": 0.822813
+          "v": 0.245032
         },
         {
           "k": "25",
-          "v": 0.819844
+          "v": 0.238844
         },
         {
           "k": "26",
-          "v": 0.818364
+          "v": 0.235858
         },
         {
           "k": "27",
-          "v": 0.820072
+          "v": 0.230464
         },
         {
           "k": "28",
-          "v": 0.813604
+          "v": 0.226568
         },
         {
           "k": "29",
-          "v": 0.809685
+          "v": 0.226658
         },
         {
           "k": "30",
-          "v": 0.806604
+          "v": 0.219991
         },
         {
           "k": "31",
-          "v": 0.804964
+          "v": 0.217505
         },
         {
           "k": "32",
-          "v": 0.122862
+          "v": 0.214758
         },
         {
           "k": "33",
-          "v": 0.110551
+          "v": 0.209759
         },
         {
           "k": "34",
-          "v": 0.110097
+          "v": 0.20391
         },
         {
           "k": "35",
-          "v": 0.0920363
+          "v": 0.198691
         },
         {
           "k": "36",
-          "v": 0.10245
+          "v": 0.203101
         },
         {
           "k": "37",
-          "v": 0.106362
+          "v": 0.201392
         },
         {
           "k": "38",
-          "v": 0.121699
+          "v": 0.201574
         },
         {
           "k": "39",
-          "v": 0.199483
+          "v": 0.200245
         },
         {
           "k": "40",
-          "v": 2.21031
+          "v": 1.50145
+        },
+        {
+          "k": "layer0.input_layernorm.in",
+          "v": 0.0114985
+        },
+        {
+          "k": "layer0.input_layernorm",
+          "v": 1.0443
+        },
+        {
+          "k": "layer0.linear_attn.in",
+          "v": 1.0443
+        },
+        {
+          "k": "layer0.linear_attn.in_proj_qkv",
+          "v": 1.42337
+        },
+        {
+          "k": "layer0.linear_attn.in_proj_z",
+          "v": 1.41532
+        },
+        {
+          "k": "layer0.linear_attn.in_proj_a",
+          "v": 1.88251
+        },
+        {
+          "k": "layer0.linear_attn.norm",
+          "v": 0.0313457
+        },
+        {
+          "k": "layer0.linear_attn",
+          "v": 0.0130727
         },
         {
           "k": "layer0.post_attention_layernorm.in",
-          "v": 0.016493
+          "v": 0.0164939
         },
         {
           "k": "layer0.post_attention_layernorm",
-          "v": 0.891116
+          "v": 0.891099
         },
         {
           "k": "layer0.mlp.in",
-          "v": 0.891116
+          "v": 0.891099
+        },
+        {
+          "k": "layer0.mlp.experts",
+          "v": 0.0271932
         },
         {
           "k": "layer0.mlp",
-          "v": 0.00331953
+          "v": 0.0281477
+        },
+        {
+          "k": "layer1.input_layernorm.in",
+          "v": 0.0327253
+        },
+        {
+          "k": "layer1.input_layernorm",
+          "v": 1.10419
+        },
+        {
+          "k": "layer1.linear_attn.in",
+          "v": 1.10419
+        },
+        {
+          "k": "layer1.linear_attn.in_proj_qkv",
+          "v": 1.48209
+        },
+        {
+          "k": "layer1.linear_attn.in_proj_z",
+          "v": 1.39241
+        },
+        {
+          "k": "layer1.linear_attn.in_proj_a",
+          "v": 2.79307
+        },
+        {
+          "k": "layer1.linear_attn.norm",
+          "v": 0.0928724
+        },
+        {
+          "k": "layer1.linear_attn",
+          "v": 0.0116972
+        },
+        {
+          "k": "layer1.post_attention_layernorm.in",
+          "v": 0.0329236
+        },
+        {
+          "k": "layer1.post_attention_layernorm",
+          "v": 0.952742
+        },
+        {
+          "k": "layer1.mlp.in",
+          "v": 0.952742
+        },
+        {
+          "k": "layer1.mlp.experts",
+          "v": 0.0400624
+        },
+        {
+          "k": "layer1.mlp",
+          "v": 0.0400276
+        },
+        {
+          "k": "layer2.input_layernorm.in",
+          "v": 0.0519082
+        },
+        {
+          "k": "layer2.input_layernorm",
+          "v": 1.03456
+        },
+        {
+          "k": "layer2.linear_attn.in",
+          "v": 1.03456
+        },
+        {
+          "k": "layer2.linear_attn.in_proj_qkv",
+          "v": 1.23347
+        },
+        {
+          "k": "layer2.linear_attn.in_proj_z",
+          "v": 1.445
+        },
+        {
+          "k": "layer2.linear_attn.in_proj_a",
+          "v": 1.36893
+        },
+        {
+          "k": "layer2.linear_attn.norm",
+          "v": 0.0649699
+        },
+        {
+          "k": "layer2.linear_attn",
+          "v": 0.0126055
+        },
+        {
+          "k": "layer2.post_attention_layernorm.in",
+          "v": 0.0526519
+        },
+        {
+          "k": "layer2.post_attention_layernorm",
+          "v": 1.03287
+        },
+        {
+          "k": "layer2.mlp.in",
+          "v": 1.03287
+        },
+        {
+          "k": "layer2.mlp.experts",
+          "v": 0.139339
+        },
+        {
+          "k": "layer2.mlp",
+          "v": 0.140256
+        },
+        {
+          "k": "layer3.input_layernorm.in",
+          "v": 0.155891
+        },
+        {
+          "k": "layer3.input_layernorm",
+          "v": 0.98311
+        },
+        {
+          "k": "layer3.self_attn.in",
+          "v": 0.98311
+        },
+        {
+          "k": "layer3.self_attn.k_proj",
+          "v": 0.738069
+        },
+        {
+          "k": "layer3.self_attn.v_proj",
+          "v": 0.517447
+        },
+        {
+          "k": "layer3.self_attn",
+          "v": 0.0464389
+        },
+        {
+          "k": "layer3.post_attention_layernorm.in",
+          "v": 0.153813
+        },
+        {
+          "k": "layer3.post_attention_layernorm",
+          "v": 1.12131
+        },
+        {
+          "k": "layer3.mlp.in",
+          "v": 1.12131
+        },
+        {
+          "k": "layer3.mlp.experts",
+          "v": 0.0353608
+        },
+        {
+          "k": "layer3.mlp",
+          "v": 0.0361611
+        },
+        {
+          "k": "layer4.input_layernorm.in",
+          "v": 0.158218
+        },
+        {
+          "k": "layer4.input_layernorm",
+          "v": 1.04018
+        },
+        {
+          "k": "layer4.linear_attn.in",
+          "v": 1.04018
+        },
+        {
+          "k": "layer4.linear_attn.in_proj_qkv",
+          "v": 1.49477
+        },
+        {
+          "k": "layer4.linear_attn.in_proj_z",
+          "v": 2.00271
+        },
+        {
+          "k": "layer4.linear_attn.in_proj_a",
+          "v": 1.55712
+        },
+        {
+          "k": "layer4.linear_attn.norm",
+          "v": 0.0126882
+        },
+        {
+          "k": "layer4.linear_attn",
+          "v": 0.0124168
+        },
+        {
+          "k": "layer4.post_attention_layernorm.in",
+          "v": 0.155191
+        },
+        {
+          "k": "layer4.post_attention_layernorm",
+          "v": 1.13216
+        },
+        {
+          "k": "layer4.mlp.in",
+          "v": 1.13216
+        },
+        {
+          "k": "layer4.mlp.experts",
+          "v": 0.0335184
+        },
+        {
+          "k": "layer4.mlp",
+          "v": 0.0335969
+        },
+        {
+          "k": "layer5.input_layernorm.in",
+          "v": 0.157511
+        },
+        {
+          "k": "layer5.input_layernorm",
+          "v": 1.04343
+        },
+        {
+          "k": "layer5.linear_attn.in",
+          "v": 1.04343
+        },
+        {
+          "k": "layer5.linear_attn.in_proj_qkv",
+          "v": 1.37046
+        },
+        {
+          "k": "layer5.linear_attn.in_proj_z",
+          "v": 2.09332
+        },
+        {
+          "k": "layer5.linear_attn.in_proj_a",
+          "v": 1.13873
+        },
+        {
+          "k": "layer5.linear_attn.norm",
+          "v": 0.0391809
+        },
+        {
+          "k": "layer5.linear_attn",
+          "v": 0.0115802
+        },
+        {
+          "k": "layer5.post_attention_layernorm.in",
+          "v": 0.153957
+        },
+        {
+          "k": "layer5.post_attention_layernorm",
+          "v": 1.14671
+        },
+        {
+          "k": "layer5.mlp.in",
+          "v": 1.14671
+        },
+        {
+          "k": "layer5.mlp.experts",
+          "v": 0.0272105
+        },
+        {
+          "k": "layer5.mlp",
+          "v": 0.0276295
+        },
+        {
+          "k": "layer6.input_layernorm.in",
+          "v": 0.155321
+        },
+        {
+          "k": "layer6.input_layernorm",
+          "v": 1.02444
+        },
+        {
+          "k": "layer6.linear_attn.in",
+          "v": 1.02444
+        },
+        {
+          "k": "layer6.linear_attn.in_proj_qkv",
+          "v": 1.31517
+        },
+        {
+          "k": "layer6.linear_attn.in_proj_z",
+          "v": 1.98598
+        },
+        {
+          "k": "layer6.linear_attn.in_proj_a",
+          "v": 0.726549
+        },
+        {
+          "k": "layer6.linear_attn.norm",
+          "v": 0.0134029
+        },
+        {
+          "k": "layer6.linear_attn",
+          "v": 0.0145864
+        },
+        {
+          "k": "layer6.post_attention_layernorm.in",
+          "v": 0.150781
+        },
+        {
+          "k": "layer6.post_attention_layernorm",
+          "v": 1.14101
+        },
+        {
+          "k": "layer6.mlp.in",
+          "v": 1.14101
+        },
+        {
+          "k": "layer6.mlp.experts",
+          "v": 0.286763
+        },
+        {
+          "k": "layer6.mlp",
+          "v": 0.287367
+        },
+        {
+          "k": "layer7.input_layernorm.in",
+          "v": 0.329964
+        },
+        {
+          "k": "layer7.input_layernorm",
+          "v": 0.955992
+        },
+        {
+          "k": "layer7.self_attn.in",
+          "v": 0.955992
+        },
+        {
+          "k": "layer7.self_attn.k_proj",
+          "v": 0.697693
+        },
+        {
+          "k": "layer7.self_attn.v_proj",
+          "v": 0.561874
+        },
+        {
+          "k": "layer7.self_attn",
+          "v": 0.0506171
+        },
+        {
+          "k": "layer7.post_attention_layernorm.in",
+          "v": 0.330995
+        },
+        {
+          "k": "layer7.post_attention_layernorm",
+          "v": 1.17363
+        },
+        {
+          "k": "layer7.mlp.in",
+          "v": 1.17363
+        },
+        {
+          "k": "layer7.mlp.experts",
+          "v": 0.0377402
+        },
+        {
+          "k": "layer7.mlp",
+          "v": 0.0380364
+        },
+        {
+          "k": "layer8.input_layernorm.in",
+          "v": 0.332141
+        },
+        {
+          "k": "layer8.input_layernorm",
+          "v": 1.07951
+        },
+        {
+          "k": "layer8.linear_attn.in",
+          "v": 1.07951
+        },
+        {
+          "k": "layer8.linear_attn.in_proj_qkv",
+          "v": 1.54465
+        },
+        {
+          "k": "layer8.linear_attn.in_proj_z",
+          "v": 2.02204
+        },
+        {
+          "k": "layer8.linear_attn.in_proj_a",
+          "v": 2.02893
+        },
+        {
+          "k": "layer8.linear_attn.norm",
+          "v": 0.0294108
+        },
+        {
+          "k": "layer8.linear_attn",
+          "v": 0.0378527
+        },
+        {
+          "k": "layer8.post_attention_layernorm.in",
+          "v": 0.324694
+        },
+        {
+          "k": "layer8.post_attention_layernorm",
+          "v": 1.20952
+        },
+        {
+          "k": "layer8.mlp.in",
+          "v": 1.20952
+        },
+        {
+          "k": "layer8.mlp.experts",
+          "v": 0.0257248
+        },
+        {
+          "k": "layer8.mlp",
+          "v": 0.026182
+        },
+        {
+          "k": "layer9.input_layernorm.in",
+          "v": 0.319421
+        },
+        {
+          "k": "layer9.input_layernorm",
+          "v": 1.05225
+        },
+        {
+          "k": "layer9.linear_attn.in",
+          "v": 1.05225
+        },
+        {
+          "k": "layer9.linear_attn.in_proj_qkv",
+          "v": 1.62544
+        },
+        {
+          "k": "layer9.linear_attn.in_proj_z",
+          "v": 2.46489
+        },
+        {
+          "k": "layer9.linear_attn.in_proj_a",
+          "v": 1.91184
+        },
+        {
+          "k": "layer9.linear_attn.norm",
+          "v": 0.0112737
+        },
+        {
+          "k": "layer9.linear_attn",
+          "v": 0.0104205
+        },
+        {
+          "k": "layer9.post_attention_layernorm.in",
+          "v": 0.315695
+        },
+        {
+          "k": "layer9.post_attention_layernorm",
+          "v": 1.18364
+        },
+        {
+          "k": "layer9.mlp.in",
+          "v": 1.18364
+        },
+        {
+          "k": "layer9.mlp.experts",
+          "v": 0.0480499
+        },
+        {
+          "k": "layer9.mlp",
+          "v": 0.0480873
+        },
+        {
+          "k": "layer10.input_layernorm.in",
+          "v": 0.322232
+        },
+        {
+          "k": "layer10.input_layernorm",
+          "v": 1.00067
+        },
+        {
+          "k": "layer10.linear_attn.in",
+          "v": 1.00067
+        },
+        {
+          "k": "layer10.linear_attn.in_proj_qkv",
+          "v": 1.50327
+        },
+        {
+          "k": "layer10.linear_attn.in_proj_z",
+          "v": 2.46627
+        },
+        {
+          "k": "layer10.linear_attn.in_proj_a",
+          "v": 1.28304
+        },
+        {
+          "k": "layer10.linear_attn.norm",
+          "v": 0.0141411
+        },
+        {
+          "k": "layer10.linear_attn",
+          "v": 0.0105654
+        },
+        {
+          "k": "layer10.post_attention_layernorm.in",
+          "v": 0.318389
+        },
+        {
+          "k": "layer10.post_attention_layernorm",
+          "v": 1.1968
+        },
+        {
+          "k": "layer10.mlp.in",
+          "v": 1.1968
+        },
+        {
+          "k": "layer10.mlp.experts",
+          "v": 0.023229
+        },
+        {
+          "k": "layer10.mlp",
+          "v": 0.0252106
+        },
+        {
+          "k": "layer11.input_layernorm.in",
+          "v": 0.317625
+        },
+        {
+          "k": "layer11.input_layernorm",
+          "v": 0.917691
+        },
+        {
+          "k": "layer11.self_attn.in",
+          "v": 0.917691
+        },
+        {
+          "k": "layer11.self_attn.k_proj",
+          "v": 0.685142
+        },
+        {
+          "k": "layer11.self_attn.v_proj",
+          "v": 0.471087
+        },
+        {
+          "k": "layer11.self_attn",
+          "v": 0.0180901
+        },
+        {
+          "k": "layer11.post_attention_layernorm.in",
+          "v": 0.312863
+        },
+        {
+          "k": "layer11.post_attention_layernorm",
+          "v": 1.20238
+        },
+        {
+          "k": "layer11.mlp.in",
+          "v": 1.20238
+        },
+        {
+          "k": "layer11.mlp.experts",
+          "v": 0.0348014
+        },
+        {
+          "k": "layer11.mlp",
+          "v": 0.0353862
+        },
+        {
+          "k": "layer12.input_layernorm.in",
+          "v": 0.312009
+        },
+        {
+          "k": "layer12.input_layernorm",
+          "v": 1.0037
+        },
+        {
+          "k": "layer12.linear_attn.in",
+          "v": 1.0037
+        },
+        {
+          "k": "layer12.linear_attn.in_proj_qkv",
+          "v": 1.58465
+        },
+        {
+          "k": "layer12.linear_attn.in_proj_z",
+          "v": 2.60281
+        },
+        {
+          "k": "layer12.linear_attn.in_proj_a",
+          "v": 1.67309
+        },
+        {
+          "k": "layer12.linear_attn.norm",
+          "v": 0.0109387
+        },
+        {
+          "k": "layer12.linear_attn",
+          "v": 0.0164074
+        },
+        {
+          "k": "layer12.post_attention_layernorm.in",
+          "v": 0.303654
+        },
+        {
+          "k": "layer12.post_attention_layernorm",
+          "v": 1.23503
+        },
+        {
+          "k": "layer12.mlp.in",
+          "v": 1.23503
+        },
+        {
+          "k": "layer12.mlp.experts",
+          "v": 0.0312577
+        },
+        {
+          "k": "layer12.mlp",
+          "v": 0.0314667
+        },
+        {
+          "k": "layer13.input_layernorm.in",
+          "v": 0.298523
+        },
+        {
+          "k": "layer13.input_layernorm",
+          "v": 1.06237
+        },
+        {
+          "k": "layer13.linear_attn.in",
+          "v": 1.06237
+        },
+        {
+          "k": "layer13.linear_attn.in_proj_qkv",
+          "v": 1.77059
+        },
+        {
+          "k": "layer13.linear_attn.in_proj_z",
+          "v": 3.14642
+        },
+        {
+          "k": "layer13.linear_attn.in_proj_a",
+          "v": 1.77737
+        },
+        {
+          "k": "layer13.linear_attn.norm",
+          "v": 0.00911626
+        },
+        {
+          "k": "layer13.linear_attn",
+          "v": 0.0125568
+        },
+        {
+          "k": "layer13.post_attention_layernorm.in",
+          "v": 0.295876
+        },
+        {
+          "k": "layer13.post_attention_layernorm",
+          "v": 1.24381
+        },
+        {
+          "k": "layer13.mlp.in",
+          "v": 1.24381
+        },
+        {
+          "k": "layer13.mlp.experts",
+          "v": 0.02747
+        },
+        {
+          "k": "layer13.mlp",
+          "v": 0.0278195
+        },
+        {
+          "k": "layer14.input_layernorm.in",
+          "v": 0.291667
+        },
+        {
+          "k": "layer14.input_layernorm",
+          "v": 1.04937
+        },
+        {
+          "k": "layer14.linear_attn.in",
+          "v": 1.04937
+        },
+        {
+          "k": "layer14.linear_attn.in_proj_qkv",
+          "v": 1.82552
+        },
+        {
+          "k": "layer14.linear_attn.in_proj_z",
+          "v": 2.79881
+        },
+        {
+          "k": "layer14.linear_attn.in_proj_a",
+          "v": 1.68555
+        },
+        {
+          "k": "layer14.linear_attn.norm",
+          "v": 0.0502817
+        },
+        {
+          "k": "layer14.linear_attn",
+          "v": 0.0140146
+        },
+        {
+          "k": "layer14.post_attention_layernorm.in",
+          "v": 0.284734
+        },
+        {
+          "k": "layer14.post_attention_layernorm",
+          "v": 1.2413
+        },
+        {
+          "k": "layer14.mlp.in",
+          "v": 1.2413
+        },
+        {
+          "k": "layer14.mlp.experts",
+          "v": 0.0288517
+        },
+        {
+          "k": "layer14.mlp",
+          "v": 0.0331555
+        },
+        {
+          "k": "layer15.input_layernorm.in",
+          "v": 0.279909
+        },
+        {
+          "k": "layer15.input_layernorm",
+          "v": 0.882639
+        },
+        {
+          "k": "layer15.self_attn.in",
+          "v": 0.882639
+        },
+        {
+          "k": "layer15.self_attn.k_proj",
+          "v": 0.597674
+        },
+        {
+          "k": "layer15.self_attn.v_proj",
+          "v": 0.394118
+        },
+        {
+          "k": "layer15.self_attn",
+          "v": 0.0194328
+        },
+        {
+          "k": "layer15.post_attention_layernorm.in",
+          "v": 0.276352
+        },
+        {
+          "k": "layer15.post_attention_layernorm",
+          "v": 1.24009
+        },
+        {
+          "k": "layer15.mlp.in",
+          "v": 1.24009
+        },
+        {
+          "k": "layer15.mlp.experts",
+          "v": 0.0211664
+        },
+        {
+          "k": "layer15.mlp",
+          "v": 0.021375
+        },
+        {
+          "k": "layer16.input_layernorm.in",
+          "v": 0.275755
+        },
+        {
+          "k": "layer16.input_layernorm",
+          "v": 1.02129
+        },
+        {
+          "k": "layer16.linear_attn.in",
+          "v": 1.02129
+        },
+        {
+          "k": "layer16.linear_attn.in_proj_qkv",
+          "v": 1.41659
+        },
+        {
+          "k": "layer16.linear_attn.in_proj_z",
+          "v": 2.79178
+        },
+        {
+          "k": "layer16.linear_attn.in_proj_a",
+          "v": 1.70164
+        },
+        {
+          "k": "layer16.linear_attn.norm",
+          "v": 0.0103619
+        },
+        {
+          "k": "layer16.linear_attn",
+          "v": 0.00974058
+        },
+        {
+          "k": "layer16.post_attention_layernorm.in",
+          "v": 0.271308
+        },
+        {
+          "k": "layer16.post_attention_layernorm",
+          "v": 1.21059
+        },
+        {
+          "k": "layer16.mlp.in",
+          "v": 1.21059
+        },
+        {
+          "k": "layer16.mlp.experts",
+          "v": 0.0366414
+        },
+        {
+          "k": "layer16.mlp",
+          "v": 0.0367555
+        },
+        {
+          "k": "layer17.input_layernorm.in",
+          "v": 0.272173
+        },
+        {
+          "k": "layer17.input_layernorm",
+          "v": 1.04135
+        },
+        {
+          "k": "layer17.linear_attn.in",
+          "v": 1.04135
+        },
+        {
+          "k": "layer17.linear_attn.in_proj_qkv",
+          "v": 1.63709
+        },
+        {
+          "k": "layer17.linear_attn.in_proj_z",
+          "v": 2.72222
+        },
+        {
+          "k": "layer17.linear_attn.in_proj_a",
+          "v": 1.68561
+        },
+        {
+          "k": "layer17.linear_attn.norm",
+          "v": 0.0651347
+        },
+        {
+          "k": "layer17.linear_attn",
+          "v": 0.0151067
+        },
+        {
+          "k": "layer17.post_attention_layernorm.in",
+          "v": 0.267052
+        },
+        {
+          "k": "layer17.post_attention_layernorm",
+          "v": 1.23172
+        },
+        {
+          "k": "layer17.mlp.in",
+          "v": 1.23172
+        },
+        {
+          "k": "layer17.mlp.experts",
+          "v": 0.0271248
+        },
+        {
+          "k": "layer17.mlp",
+          "v": 0.0272775
+        },
+        {
+          "k": "layer18.input_layernorm.in",
+          "v": 0.266359
+        },
+        {
+          "k": "layer18.input_layernorm",
+          "v": 1.07249
+        },
+        {
+          "k": "layer18.linear_attn.in",
+          "v": 1.07249
+        },
+        {
+          "k": "layer18.linear_attn.in_proj_qkv",
+          "v": 1.53043
+        },
+        {
+          "k": "layer18.linear_attn.in_proj_z",
+          "v": 2.6041
+        },
+        {
+          "k": "layer18.linear_attn.in_proj_a",
+          "v": 1.56763
+        },
+        {
+          "k": "layer18.linear_attn.norm",
+          "v": 0.0118499
+        },
+        {
+          "k": "layer18.linear_attn",
+          "v": 0.00724109
+        },
+        {
+          "k": "layer18.post_attention_layernorm.in",
+          "v": 0.263668
+        },
+        {
+          "k": "layer18.post_attention_layernorm",
+          "v": 1.2493
+        },
+        {
+          "k": "layer18.mlp.in",
+          "v": 1.2493
+        },
+        {
+          "k": "layer18.mlp.experts",
+          "v": 0.0222388
+        },
+        {
+          "k": "layer18.mlp",
+          "v": 0.0245633
+        },
+        {
+          "k": "layer19.input_layernorm.in",
+          "v": 0.263765
+        },
+        {
+          "k": "layer19.input_layernorm",
+          "v": 0.892612
+        },
+        {
+          "k": "layer19.self_attn.in",
+          "v": 0.892612
+        },
+        {
+          "k": "layer19.self_attn.k_proj",
+          "v": 0.595628
+        },
+        {
+          "k": "layer19.self_attn.v_proj",
+          "v": 0.390427
+        },
+        {
+          "k": "layer19.self_attn",
+          "v": 0.0152805
+        },
+        {
+          "k": "layer19.post_attention_layernorm.in",
+          "v": 0.260896
+        },
+        {
+          "k": "layer19.post_attention_layernorm",
+          "v": 1.25903
+        },
+        {
+          "k": "layer19.mlp.in",
+          "v": 1.25903
+        },
+        {
+          "k": "layer19.mlp.experts",
+          "v": 0.0220978
+        },
+        {
+          "k": "layer19.mlp",
+          "v": 0.022471
+        },
+        {
+          "k": "layer20.input_layernorm.in",
+          "v": 0.259234
+        },
+        {
+          "k": "layer20.input_layernorm",
+          "v": 1.00555
+        },
+        {
+          "k": "layer20.linear_attn.in",
+          "v": 1.00555
+        },
+        {
+          "k": "layer20.linear_attn.in_proj_qkv",
+          "v": 1.83454
+        },
+        {
+          "k": "layer20.linear_attn.in_proj_z",
+          "v": 2.51109
+        },
+        {
+          "k": "layer20.linear_attn.in_proj_a",
+          "v": 3.47235
+        },
+        {
+          "k": "layer20.linear_attn.norm",
+          "v": 0.0412606
+        },
+        {
+          "k": "layer20.linear_attn",
+          "v": 0.0104107
+        },
+        {
+          "k": "layer20.post_attention_layernorm.in",
+          "v": 0.256314
+        },
+        {
+          "k": "layer20.post_attention_layernorm",
+          "v": 1.30994
+        },
+        {
+          "k": "layer20.mlp.in",
+          "v": 1.30994
+        },
+        {
+          "k": "layer20.mlp.experts",
+          "v": 0.017884
+        },
+        {
+          "k": "layer20.mlp",
+          "v": 0.0181612
+        },
+        {
+          "k": "layer21.input_layernorm.in",
+          "v": 0.252121
+        },
+        {
+          "k": "layer21.input_layernorm",
+          "v": 0.998292
+        },
+        {
+          "k": "layer21.linear_attn.in",
+          "v": 0.998292
+        },
+        {
+          "k": "layer21.linear_attn.in_proj_qkv",
+          "v": 1.77636
+        },
+        {
+          "k": "layer21.linear_attn.in_proj_z",
+          "v": 2.76245
+        },
+        {
+          "k": "layer21.linear_attn.in_proj_a",
+          "v": 3.50817
+        },
+        {
+          "k": "layer21.linear_attn.norm",
+          "v": 0.0287235
+        },
+        {
+          "k": "layer21.linear_attn",
+          "v": 0.010045
+        },
+        {
+          "k": "layer21.post_attention_layernorm.in",
+          "v": 0.249536
+        },
+        {
+          "k": "layer21.post_attention_layernorm",
+          "v": 1.2769
+        },
+        {
+          "k": "layer21.mlp.in",
+          "v": 1.2769
+        },
+        {
+          "k": "layer21.mlp.experts",
+          "v": 0.0219904
+        },
+        {
+          "k": "layer21.mlp",
+          "v": 0.0232432
+        },
+        {
+          "k": "layer22.input_layernorm.in",
+          "v": 0.248793
+        },
+        {
+          "k": "layer22.input_layernorm",
+          "v": 0.95486
+        },
+        {
+          "k": "layer22.linear_attn.in",
+          "v": 0.95486
+        },
+        {
+          "k": "layer22.linear_attn.in_proj_qkv",
+          "v": 1.68603
+        },
+        {
+          "k": "layer22.linear_attn.in_proj_z",
+          "v": 2.7732
+        },
+        {
+          "k": "layer22.linear_attn.in_proj_a",
+          "v": 2.31428
+        },
+        {
+          "k": "layer22.linear_attn.norm",
+          "v": 0.0219665
+        },
+        {
+          "k": "layer22.linear_attn",
+          "v": 0.00794163
+        },
+        {
+          "k": "layer22.post_attention_layernorm.in",
+          "v": 0.246419
+        },
+        {
+          "k": "layer22.post_attention_layernorm",
+          "v": 1.27906
+        },
+        {
+          "k": "layer22.mlp.in",
+          "v": 1.27906
+        },
+        {
+          "k": "layer22.mlp.experts",
+          "v": 0.0364604
+        },
+        {
+          "k": "layer22.mlp",
+          "v": 0.0376137
+        },
+        {
+          "k": "layer23.input_layernorm.in",
+          "v": 0.248761
+        },
+        {
+          "k": "layer23.input_layernorm",
+          "v": 0.86199
+        },
+        {
+          "k": "layer23.self_attn.in",
+          "v": 0.86199
+        },
+        {
+          "k": "layer23.self_attn.k_proj",
+          "v": 0.666807
+        },
+        {
+          "k": "layer23.self_attn.v_proj",
+          "v": 0.408981
+        },
+        {
+          "k": "layer23.self_attn",
+          "v": 0.015921
+        },
+        {
+          "k": "layer23.post_attention_layernorm.in",
+          "v": 0.245519
+        },
+        {
+          "k": "layer23.post_attention_layernorm",
+          "v": 1.27227
+        },
+        {
+          "k": "layer23.mlp.in",
+          "v": 1.27227
+        },
+        {
+          "k": "layer23.mlp.experts",
+          "v": 0.0291788
+        },
+        {
+          "k": "layer23.mlp",
+          "v": 0.0295359
+        },
+        {
+          "k": "layer24.input_layernorm.in",
+          "v": 0.245032
+        },
+        {
+          "k": "layer24.input_layernorm",
+          "v": 0.985253
+        },
+        {
+          "k": "layer24.linear_attn.in",
+          "v": 0.985253
+        },
+        {
+          "k": "layer24.linear_attn.in_proj_qkv",
+          "v": 1.70117
+        },
+        {
+          "k": "layer24.linear_attn.in_proj_z",
+          "v": 2.82278
+        },
+        {
+          "k": "layer24.linear_attn.in_proj_a",
+          "v": 2.54641
+        },
+        {
+          "k": "layer24.linear_attn.norm",
+          "v": 0.00833951
+        },
+        {
+          "k": "layer24.linear_attn",
+          "v": 0.0117874
+        },
+        {
+          "k": "layer24.post_attention_layernorm.in",
+          "v": 0.2407
+        },
+        {
+          "k": "layer24.post_attention_layernorm",
+          "v": 1.30982
+        },
+        {
+          "k": "layer24.mlp.in",
+          "v": 1.30982
+        },
+        {
+          "k": "layer24.mlp.experts",
+          "v": 0.0281606
+        },
+        {
+          "k": "layer24.mlp",
+          "v": 0.0284124
+        },
+        {
+          "k": "layer25.input_layernorm.in",
+          "v": 0.238844
+        },
+        {
+          "k": "layer25.input_layernorm",
+          "v": 1.0444
+        },
+        {
+          "k": "layer25.linear_attn.in",
+          "v": 1.0444
+        },
+        {
+          "k": "layer25.linear_attn.in_proj_qkv",
+          "v": 1.86812
+        },
+        {
+          "k": "layer25.linear_attn.in_proj_z",
+          "v": 3.38491
+        },
+        {
+          "k": "layer25.linear_attn.in_proj_a",
+          "v": 3.41551
+        },
+        {
+          "k": "layer25.linear_attn.norm",
+          "v": 0.00824256
+        },
+        {
+          "k": "layer25.linear_attn",
+          "v": 0.00956158
+        },
+        {
+          "k": "layer25.post_attention_layernorm.in",
+          "v": 0.237597
+        },
+        {
+          "k": "layer25.post_attention_layernorm",
+          "v": 1.31292
+        },
+        {
+          "k": "layer25.mlp.in",
+          "v": 1.31292
+        },
+        {
+          "k": "layer25.mlp.experts",
+          "v": 0.0248832
+        },
+        {
+          "k": "layer25.mlp",
+          "v": 0.0252361
+        },
+        {
+          "k": "layer26.input_layernorm.in",
+          "v": 0.235858
+        },
+        {
+          "k": "layer26.input_layernorm",
+          "v": 1.02855
+        },
+        {
+          "k": "layer26.linear_attn.in",
+          "v": 1.02855
+        },
+        {
+          "k": "layer26.linear_attn.in_proj_qkv",
+          "v": 1.97934
+        },
+        {
+          "k": "layer26.linear_attn.in_proj_z",
+          "v": 2.94845
+        },
+        {
+          "k": "layer26.linear_attn.in_proj_a",
+          "v": 3.03782
+        },
+        {
+          "k": "layer26.linear_attn.norm",
+          "v": 0.0421017
+        },
+        {
+          "k": "layer26.linear_attn",
+          "v": 0.0164711
+        },
+        {
+          "k": "layer26.post_attention_layernorm.in",
+          "v": 0.2294
+        },
+        {
+          "k": "layer26.post_attention_layernorm",
+          "v": 1.31915
+        },
+        {
+          "k": "layer26.mlp.in",
+          "v": 1.31915
+        },
+        {
+          "k": "layer26.mlp.experts",
+          "v": 0.0257873
+        },
+        {
+          "k": "layer26.mlp",
+          "v": 0.0352293
+        },
+        {
+          "k": "layer27.input_layernorm.in",
+          "v": 0.230464
+        },
+        {
+          "k": "layer27.input_layernorm",
+          "v": 0.834634
+        },
+        {
+          "k": "layer27.self_attn.in",
+          "v": 0.834634
+        },
+        {
+          "k": "layer27.self_attn.k_proj",
+          "v": 0.668916
+        },
+        {
+          "k": "layer27.self_attn.v_proj",
+          "v": 0.40595
+        },
+        {
+          "k": "layer27.self_attn",
+          "v": 0.0223555
+        },
+        {
+          "k": "layer27.post_attention_layernorm.in",
+          "v": 0.227047
+        },
+        {
+          "k": "layer27.post_attention_layernorm",
+          "v": 1.33643
+        },
+        {
+          "k": "layer27.mlp.in",
+          "v": 1.33643
+        },
+        {
+          "k": "layer27.mlp.experts",
+          "v": 0.0253892
+        },
+        {
+          "k": "layer27.mlp",
+          "v": 0.0258466
+        },
+        {
+          "k": "layer28.input_layernorm.in",
+          "v": 0.226568
+        },
+        {
+          "k": "layer28.input_layernorm",
+          "v": 0.997678
+        },
+        {
+          "k": "layer28.linear_attn.in",
+          "v": 0.997678
+        },
+        {
+          "k": "layer28.linear_attn.in_proj_qkv",
+          "v": 1.57936
+        },
+        {
+          "k": "layer28.linear_attn.in_proj_z",
+          "v": 2.94326
+        },
+        {
+          "k": "layer28.linear_attn.in_proj_a",
+          "v": 3.24192
+        },
+        {
+          "k": "layer28.linear_attn.norm",
+          "v": 0.00847168
+        },
+        {
+          "k": "layer28.linear_attn",
+          "v": 0.0102448
+        },
+        {
+          "k": "layer28.post_attention_layernorm.in",
+          "v": 0.223388
+        },
+        {
+          "k": "layer28.post_attention_layernorm",
+          "v": 1.32115
+        },
+        {
+          "k": "layer28.mlp.in",
+          "v": 1.32115
+        },
+        {
+          "k": "layer28.mlp.experts",
+          "v": 0.0421673
+        },
+        {
+          "k": "layer28.mlp",
+          "v": 0.0429881
+        },
+        {
+          "k": "layer29.input_layernorm.in",
+          "v": 0.226658
+        },
+        {
+          "k": "layer29.input_layernorm",
+          "v": 1.02064
+        },
+        {
+          "k": "layer29.linear_attn.in",
+          "v": 1.02064
+        },
+        {
+          "k": "layer29.linear_attn.in_proj_qkv",
+          "v": 1.81791
+        },
+        {
+          "k": "layer29.linear_attn.in_proj_z",
+          "v": 2.65
+        },
+        {
+          "k": "layer29.linear_attn.in_proj_a",
+          "v": 2.42876
+        },
+        {
+          "k": "layer29.linear_attn.norm",
+          "v": 0.0706612
+        },
+        {
+          "k": "layer29.linear_attn",
+          "v": 0.0264645
+        },
+        {
+          "k": "layer29.post_attention_layernorm.in",
+          "v": 0.220619
+        },
+        {
+          "k": "layer29.post_attention_layernorm",
+          "v": 1.34116
+        },
+        {
+          "k": "layer29.mlp.in",
+          "v": 1.34116
+        },
+        {
+          "k": "layer29.mlp.experts",
+          "v": 0.0201346
+        },
+        {
+          "k": "layer29.mlp",
+          "v": 0.0233476
+        },
+        {
+          "k": "layer30.input_layernorm.in",
+          "v": 0.219991
+        },
+        {
+          "k": "layer30.input_layernorm",
+          "v": 1.02344
+        },
+        {
+          "k": "layer30.linear_attn.in",
+          "v": 1.02344
+        },
+        {
+          "k": "layer30.linear_attn.in_proj_qkv",
+          "v": 1.66527
+        },
+        {
+          "k": "layer30.linear_attn.in_proj_z",
+          "v": 2.52106
+        },
+        {
+          "k": "layer30.linear_attn.in_proj_a",
+          "v": 2.15304
+        },
+        {
+          "k": "layer30.linear_attn.norm",
+          "v": 0.0562124
+        },
+        {
+          "k": "layer30.linear_attn",
+          "v": 0.0192006
+        },
+        {
+          "k": "layer30.post_attention_layernorm.in",
+          "v": 0.217092
+        },
+        {
+          "k": "layer30.post_attention_layernorm",
+          "v": 1.37137
+        },
+        {
+          "k": "layer30.mlp.in",
+          "v": 1.37137
+        },
+        {
+          "k": "layer30.mlp.experts",
+          "v": 0.0200849
+        },
+        {
+          "k": "layer30.mlp",
+          "v": 0.0322689
+        },
+        {
+          "k": "layer31.input_layernorm.in",
+          "v": 0.217505
+        },
+        {
+          "k": "layer31.input_layernorm",
+          "v": 0.855956
+        },
+        {
+          "k": "layer31.self_attn.in",
+          "v": 0.855956
+        },
+        {
+          "k": "layer31.self_attn.k_proj",
+          "v": 0.66955
+        },
+        {
+          "k": "layer31.self_attn.v_proj",
+          "v": 0.421653
+        },
+        {
+          "k": "layer31.self_attn",
+          "v": 0.0229672
+        },
+        {
+          "k": "layer31.post_attention_layernorm.in",
+          "v": 0.215578
+        },
+        {
+          "k": "layer31.post_attention_layernorm",
+          "v": 1.40183
+        },
+        {
+          "k": "layer31.mlp.in",
+          "v": 1.40183
+        },
+        {
+          "k": "layer31.mlp.experts",
+          "v": 0.0228058
+        },
+        {
+          "k": "layer31.mlp",
+          "v": 0.0253191
+        },
+        {
+          "k": "layer32.input_layernorm.in",
+          "v": 0.214758
+        },
+        {
+          "k": "layer32.input_layernorm",
+          "v": 1.018
+        },
+        {
+          "k": "layer32.linear_attn.in",
+          "v": 1.018
+        },
+        {
+          "k": "layer32.linear_attn.in_proj_qkv",
+          "v": 1.87447
+        },
+        {
+          "k": "layer32.linear_attn.in_proj_z",
+          "v": 2.43431
+        },
+        {
+          "k": "layer32.linear_attn.in_proj_a",
+          "v": 2.83262
+        },
+        {
+          "k": "layer32.linear_attn.norm",
+          "v": 0.0158372
+        },
+        {
+          "k": "layer32.linear_attn",
+          "v": 0.0200513
+        },
+        {
+          "k": "layer32.post_attention_layernorm.in",
+          "v": 0.2082
+        },
+        {
+          "k": "layer32.post_attention_layernorm",
+          "v": 1.41125
+        },
+        {
+          "k": "layer32.mlp.in",
+          "v": 1.41125
+        },
+        {
+          "k": "layer32.mlp.experts",
+          "v": 0.0195347
+        },
+        {
+          "k": "layer32.mlp",
+          "v": 0.0254759
+        },
+        {
+          "k": "layer33.input_layernorm.in",
+          "v": 0.209759
+        },
+        {
+          "k": "layer33.input_layernorm",
+          "v": 1.02475
+        },
+        {
+          "k": "layer33.linear_attn.in",
+          "v": 1.02475
+        },
+        {
+          "k": "layer33.linear_attn.in_proj_qkv",
+          "v": 1.73722
+        },
+        {
+          "k": "layer33.linear_attn.in_proj_z",
+          "v": 2.21864
+        },
+        {
+          "k": "layer33.linear_attn.in_proj_a",
+          "v": 2.25916
+        },
+        {
+          "k": "layer33.linear_attn.norm",
+          "v": 0.0383998
+        },
+        {
+          "k": "layer33.linear_attn",
+          "v": 0.0224823
+        },
+        {
+          "k": "layer33.post_attention_layernorm.in",
+          "v": 0.203458
+        },
+        {
+          "k": "layer33.post_attention_layernorm",
+          "v": 0.483818
+        },
+        {
+          "k": "layer33.mlp.in",
+          "v": 0.483818
+        },
+        {
+          "k": "layer33.mlp.experts",
+          "v": 0.00366688
+        },
+        {
+          "k": "layer33.mlp",
+          "v": 0.0119163
+        },
+        {
+          "k": "layer34.input_layernorm.in",
+          "v": 0.20391
+        },
+        {
+          "k": "layer34.input_layernorm",
+          "v": 1.04459
+        },
+        {
+          "k": "layer34.linear_attn.in",
+          "v": 1.04459
+        },
+        {
+          "k": "layer34.linear_attn.in_proj_qkv",
+          "v": 1.78798
+        },
+        {
+          "k": "layer34.linear_attn.in_proj_z",
+          "v": 2.57259
+        },
+        {
+          "k": "layer34.linear_attn.in_proj_a",
+          "v": 2.26723
+        },
+        {
+          "k": "layer34.linear_attn.norm",
+          "v": 0.04781
+        },
+        {
+          "k": "layer34.linear_attn",
+          "v": 0.0274026
+        },
+        {
+          "k": "layer34.post_attention_layernorm.in",
+          "v": 0.197722
+        },
+        {
+          "k": "layer34.post_attention_layernorm",
+          "v": 0.500552
+        },
+        {
+          "k": "layer34.mlp.in",
+          "v": 0.500552
+        },
+        {
+          "k": "layer34.mlp.experts",
+          "v": 0.00372961
+        },
+        {
+          "k": "layer34.mlp",
+          "v": 0.0168198
+        },
+        {
+          "k": "layer35.input_layernorm.in",
+          "v": 0.198691
+        },
+        {
+          "k": "layer35.input_layernorm",
+          "v": 0.920107
+        },
+        {
+          "k": "layer35.self_attn.in",
+          "v": 0.920107
+        },
+        {
+          "k": "layer35.self_attn.k_proj",
+          "v": 0.798513
+        },
+        {
+          "k": "layer35.self_attn.v_proj",
+          "v": 0.764961
+        },
+        {
+          "k": "layer35.self_attn",
+          "v": 0.0508575
+        },
+        {
+          "k": "layer35.post_attention_layernorm.in",
+          "v": 0.201852
+        },
+        {
+          "k": "layer35.post_attention_layernorm",
+          "v": 0.611627
+        },
+        {
+          "k": "layer35.mlp.in",
+          "v": 0.611627
+        },
+        {
+          "k": "layer35.mlp.experts",
+          "v": 0.00581327
+        },
+        {
+          "k": "layer35.mlp",
+          "v": 0.017821
+        },
+        {
+          "k": "layer36.input_layernorm.in",
+          "v": 0.203101
+        },
+        {
+          "k": "layer36.input_layernorm",
+          "v": 1.17766
+        },
+        {
+          "k": "layer36.linear_attn.in",
+          "v": 1.17766
+        },
+        {
+          "k": "layer36.linear_attn.in_proj_qkv",
+          "v": 2.626
+        },
+        {
+          "k": "layer36.linear_attn.in_proj_z",
+          "v": 2.45068
+        },
+        {
+          "k": "layer36.linear_attn.in_proj_a",
+          "v": 3.25158
+        },
+        {
+          "k": "layer36.linear_attn.norm",
+          "v": 0.0413019
+        },
+        {
+          "k": "layer36.linear_attn",
+          "v": 0.0304019
+        },
+        {
+          "k": "layer36.post_attention_layernorm.in",
+          "v": 0.198507
+        },
+        {
+          "k": "layer36.post_attention_layernorm",
+          "v": 0.646608
+        },
+        {
+          "k": "layer36.mlp.in",
+          "v": 0.646608
+        },
+        {
+          "k": "layer36.mlp.experts",
+          "v": 0.00620408
+        },
+        {
+          "k": "layer36.mlp",
+          "v": 0.01575
+        },
+        {
+          "k": "layer37.input_layernorm.in",
+          "v": 0.201392
+        },
+        {
+          "k": "layer37.input_layernorm",
+          "v": 1.17766
+        },
+        {
+          "k": "layer37.linear_attn.in",
+          "v": 1.17766
+        },
+        {
+          "k": "layer37.linear_attn.in_proj_qkv",
+          "v": 2.86265
+        },
+        {
+          "k": "layer37.linear_attn.in_proj_z",
+          "v": 2.46631
+        },
+        {
+          "k": "layer37.linear_attn.in_proj_a",
+          "v": 3.29859
+        },
+        {
+          "k": "layer37.linear_attn.norm",
+          "v": 0.0487017
+        },
+        {
+          "k": "layer37.linear_attn",
+          "v": 0.0365069
+        },
+        {
+          "k": "layer37.post_attention_layernorm.in",
+          "v": 0.196024
+        },
+        {
+          "k": "layer37.post_attention_layernorm",
+          "v": 0.629035
+        },
+        {
+          "k": "layer37.mlp.in",
+          "v": 0.629035
+        },
+        {
+          "k": "layer37.mlp.experts",
+          "v": 0.00656253
+        },
+        {
+          "k": "layer37.mlp",
+          "v": 0.0200509
+        },
+        {
+          "k": "layer38.input_layernorm.in",
+          "v": 0.201574
+        },
+        {
+          "k": "layer38.input_layernorm",
+          "v": 1.10685
+        },
+        {
+          "k": "layer38.linear_attn.in",
+          "v": 1.10685
+        },
+        {
+          "k": "layer38.linear_attn.in_proj_qkv",
+          "v": 2.68362
+        },
+        {
+          "k": "layer38.linear_attn.in_proj_z",
+          "v": 2.45891
+        },
+        {
+          "k": "layer38.linear_attn.in_proj_a",
+          "v": 3.15766
+        },
+        {
+          "k": "layer38.linear_attn.norm",
+          "v": 0.0348345
+        },
+        {
+          "k": "layer38.linear_attn",
+          "v": 0.0394844
+        },
+        {
+          "k": "layer38.post_attention_layernorm.in",
+          "v": 0.194182
+        },
+        {
+          "k": "layer38.post_attention_layernorm",
+          "v": 0.563014
+        },
+        {
+          "k": "layer38.mlp.in",
+          "v": 0.563014
+        },
+        {
+          "k": "layer38.mlp.experts",
+          "v": 0.00605032
+        },
+        {
+          "k": "layer38.mlp",
+          "v": 0.0207079
+        },
+        {
+          "k": "layer39.input_layernorm.in",
+          "v": 0.200245
+        },
+        {
+          "k": "layer39.input_layernorm",
+          "v": 0.999444
+        },
+        {
+          "k": "layer39.self_attn.in",
+          "v": 0.999444
+        },
+        {
+          "k": "layer39.self_attn.k_proj",
+          "v": 0.723222
+        },
+        {
+          "k": "layer39.self_attn.v_proj",
+          "v": 1.26236
+        },
+        {
+          "k": "layer39.self_attn",
+          "v": 0.145303
+        },
+        {
+          "k": "layer39.post_attention_layernorm.in",
+          "v": 0.203915
+        },
+        {
+          "k": "layer39.post_attention_layernorm",
+          "v": 1.33467
+        },
+        {
+          "k": "layer39.mlp.in",
+          "v": 1.33467
+        },
+        {
+          "k": "layer39.mlp.experts",
+          "v": 0.074183
+        },
+        {
+          "k": "layer39.mlp",
+          "v": 0.192126
         }
       ],
       "closed_at": "0001-01-01T00:00:00Z"
