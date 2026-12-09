@@ -172,5 +172,81 @@ cudaError_t gdn_step_v6(const GdnWeights& w, GdnState& st, const float* x, float
 cudaError_t gdn_step_v8(const GdnWeights& w, GdnState& st, const float* x, float* o, cudaStream_t s) { return gdn_step_scope(w, st, x, o, s); }
 cudaError_t gdn_step_v9(const GdnWeights& w, GdnState& st, const float* x, float* o, cudaStream_t s) { return gdn_step_scope(w, st, x, o, s); }
 
+// ---- gdn_selfcheck: gdn_step_scope against gdn_step_ref (q35_gdn.hpp), every scope sentence on both sides ----
+// Sentence: "The recurrent state S [32,128,128] in f32 is updated by the delta rule" — verified here against the
+// double-precision reference; expect *max_rel_err < GDN_SELFCHECK_TOL (2e-2) for seeded random inputs.
+namespace {
+struct GdnLcg {
+    uint64_t s;
+    double next() { s = s * 6364136223846793005ull + 1442695040888963407ull; return (double)(s >> 11) * (1.0 / 9007199254740992.0) * 2.0 - 1.0; }
+};
+uint16_t gdn_to_bf16(float f) {  // round to nearest even
+    uint32_t u; std::memcpy(&u, &f, 4);
+    return (uint16_t)((u + 0x7FFFu + ((u >> 16) & 1u)) >> 16);
+}
+template <class T> cudaError_t gdn_upload(const std::vector<T>& h, T** d) {
+    GDN_TRY(cudaMalloc((void**)d, h.size() * sizeof(T)));
+    return cudaMemcpy(*d, h.data(), h.size() * sizeof(T), cudaMemcpyHostToDevice);
+}
+}  // namespace
+
+cudaError_t gdn_selfcheck(int steps, uint64_t seed, double* max_rel_err) {
+    if (steps <= 0 || !max_rel_err) return cudaErrorInvalidValue;
+    GdnLcg r{seed};
+    auto bf = [&](size_t n, double sc) { std::vector<uint16_t> v(n); for (auto& e : v) e = gdn_to_bf16((float)(r.next() * sc)); return v; };
+    auto f32 = [&](size_t n, double c, double sc) { std::vector<float> v(n); for (auto& e : v) e = (float)(c + r.next() * sc); return v; };
+    const double sh = 1.0 / std::sqrt((double)GDN_HIDDEN), sz = 1.0 / std::sqrt((double)GDN_Z);
+    std::vector<uint16_t> qkv = bf((size_t)GDN_QKV * GDN_HIDDEN, sh), zw = bf((size_t)GDN_Z * GDN_HIDDEN, sh),
+                          aw = bf((size_t)GDN_HV * GDN_HIDDEN, sh), bw = bf((size_t)GDN_HV * GDN_HIDDEN, sh),
+                          ow = bf((size_t)GDN_HIDDEN * GDN_Z, sz);
+    std::vector<float> cw = f32((size_t)GDN_QKV * GDN_CONV, 0.0, 0.5), alog = f32(GDN_HV, 0.0, 1.0),
+                       dtb = f32(GDN_HV, 0.0, 1.0), nw = f32(GDN_DV, 1.0, 0.1);
+    std::vector<float> xs = f32((size_t)steps * GDN_HIDDEN, 0.0, 1.0);
+
+    GdnWeights hw;
+    hw.in_proj_qkv = qkv.data(); hw.in_proj_z = zw.data(); hw.in_proj_a = aw.data(); hw.in_proj_b = bw.data();
+    hw.out_proj = ow.data(); hw.conv1d = cw.data(); hw.A_log = alog.data(); hw.dt_bias = dtb.data(); hw.norm = nw.data();
+
+    uint16_t *d_qkv = nullptr, *d_z = nullptr, *d_a = nullptr, *d_b = nullptr, *d_o = nullptr;
+    float *d_cw = nullptr, *d_alog = nullptr, *d_dtb = nullptr, *d_nw = nullptr, *d_x = nullptr, *d_out = nullptr;
+    GdnState st;
+    cudaError_t e = cudaSuccess;
+    double worst = 0.0;
+    std::vector<float> got(GDN_HIDDEN);
+    std::vector<double> ref(GDN_HIDDEN);
+    GdnRefState rs;
+    GdnWeights dw;
+    do {
+        if ((e = gdn_upload(qkv, &d_qkv)) || (e = gdn_upload(zw, &d_z)) || (e = gdn_upload(aw, &d_a)) ||
+            (e = gdn_upload(bw, &d_b)) || (e = gdn_upload(ow, &d_o)) || (e = gdn_upload(cw, &d_cw)) ||
+            (e = gdn_upload(alog, &d_alog)) || (e = gdn_upload(dtb, &d_dtb)) || (e = gdn_upload(nw, &d_nw)))
+            break;
+        if ((e = cudaMalloc((void**)&d_x, GDN_HIDDEN * sizeof(float))) ||
+            (e = cudaMalloc((void**)&d_out, GDN_HIDDEN * sizeof(float))) || (e = gdn_state_alloc(st)))
+            break;
+        dw.in_proj_qkv = d_qkv; dw.in_proj_z = d_z; dw.in_proj_a = d_a; dw.in_proj_b = d_b; dw.out_proj = d_o;
+        dw.conv1d = d_cw; dw.A_log = d_alog; dw.dt_bias = d_dtb; dw.norm = d_nw;
+        for (int t = 0; t < steps && e == cudaSuccess; ++t) {
+            const float* xt = xs.data() + (size_t)t * GDN_HIDDEN;
+            if ((e = cudaMemcpy(d_x, xt, GDN_HIDDEN * sizeof(float), cudaMemcpyHostToDevice))) break;
+            if ((e = gdn_step_scope(dw, st, d_x, d_out, 0))) break;
+            if ((e = cudaMemcpy(got.data(), d_out, GDN_HIDDEN * sizeof(float), cudaMemcpyDeviceToHost))) break;
+            gdn_step_ref(hw, rs, xt, ref.data());
+            double dmax = 0.0, rmax = 0.0;
+            for (int i = 0; i < GDN_HIDDEN; ++i) {
+                dmax = std::fmax(dmax, std::fabs((double)got[i] - ref[i]));
+                rmax = std::fmax(rmax, std::fabs(ref[i]));
+            }
+            if (!std::isfinite(dmax)) dmax = INFINITY;
+            worst = std::fmax(worst, dmax / std::fmax(rmax, 1e-30));
+        }
+    } while (0);
+    gdn_state_free(st);
+    void* bufs[] = {d_qkv, d_z, d_a, d_b, d_o, d_cw, d_alog, d_dtb, d_nw, d_x, d_out};
+    for (void* p : bufs) if (p) cudaFree(p);
+    *max_rel_err = worst;
+    return e;
+}
+
 }  // namespace q35
 }  // namespace baloon

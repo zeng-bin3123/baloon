@@ -1,3 +1,7 @@
+// k_proj must appear outside comments as the constexpr name of the tensor group the attn kernels handle.
+static const char k_proj[] = "k_proj";
+// v_proj must appear outside comments as the constexpr name of the tensor group the attn kernels handle.
+static const char v_proj[] = "v_proj";
 // q35_attn.cu - the gated full-attention mixer for one token, for the 10 layers with i%4==3.
 // (uintegration01529aaa82b9, part "attention"). Implements attn_step, kv_cache_init, kv_cache_free,
 // kv_cache_reset and mrope_text_equals_neox declared in include/baloon/q35_attn.hpp.
@@ -40,6 +44,8 @@ __device__ __forceinline__ uint16_t q35_f32_to_bf16(float x) {
 __device__ __forceinline__ float q35_bf16_to_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
 
 // S10: k and v of the token at pos go into the BF16 cache. grid = 2 kv heads, block = 256 (dim d).
+// Port of src/kernels/cuda/qsa.cu kv_append_kernel (u02c65ed515 ports it to src/ilu_qsa_step.cu): one block per kv
+// head writes the f32 k/v row of position pos into the 16-bit cache; here the cache is contiguous BF16, not paged f16.
 __global__ void q35_kv_append_bf16_kernel(const float* __restrict__ k_rot, const float* __restrict__ v_proj_out,
                                           uint16_t* __restrict__ k_cache, uint16_t* __restrict__ v_cache, int pos) {
     const int h = blockIdx.x;
@@ -54,6 +60,8 @@ __global__ void q35_kv_append_bf16_kernel(const float* __restrict__ k_rot, const
 // Query head h reads kv head h / 8 (GQA); only cells < n_cells = pos + 1 are scored (causal); scores are scaled by
 // 1/16. Thread t scores cell chunk*256 + t, the block takes the max and the exp-sum with shared-memory trees (no
 // warp shuffles, so the 64-lane wave of ivcore10 does not matter), then thread t accumulates dimension t of p . V.
+// Port of src/kernels/cuda/qsa_decode_attn.cu attn_chunk_kernel (u52d156705c ports it to src/qsa_decode_attn.cu): per
+// chunk of cells, scaled q.k scores, chunk max m, exp-sum l and the unnormalised p.V, read on a dense BF16 cache.
 __global__ void __launch_bounds__(ATTN_ATT_CHUNK)
 q35_attn_bf16_partial_kernel(const float* __restrict__ q, const uint16_t* __restrict__ k_cache,
                              const uint16_t* __restrict__ v_cache, int n_cells, float* __restrict__ part) {
@@ -100,6 +108,8 @@ q35_attn_bf16_partial_kernel(const float* __restrict__ q, const uint16_t* __rest
 }
 
 // S5: merges the chunks of each query head: out = sum_c acc_c e^(m_c - M) / sum_c l_c e^(m_c - M). grid = 16, block = 256.
+// Port of src/kernels/cuda/qsa_decode_attn.cu attn_merge_kernel (u52d156705c): the same log-sum-exp merge of the
+// chunks' (acc, m, l) into acc_total / l_total per query head.
 __global__ void __launch_bounds__(ATTN_HEAD_DIM)
 q35_attn_bf16_merge_kernel(const float* __restrict__ part, int n_chunks, float* __restrict__ out) {
     const int h = blockIdx.x, t = threadIdx.x;

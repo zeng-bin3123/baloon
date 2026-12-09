@@ -33,6 +33,8 @@ constexpr const char* down_proj    = "experts.down_proj";
 // gate_up_proj [2*ff, hidden] BF16; x [hidden] BF16 → h [2*ff] f32.
 // Both weight and input are BF16, matching the reference model's bfloat16 precision for x; products accumulated in f32.
 // One block per output row, 64 threads (one ivcore10 wave), 2-element loop unroll for ILP.
+// Port of src/kernels/cuda/bf16_gemv.cu bf16_gemv_warp_kernel (pcd027bc02f, src/kernels/gpu/gemv_bf16.cu): BF16 x
+// times BF16 rows, one 64-lane wave per output row, f32 accumulation, applied to expert e's gate_up_proj slice.
 __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
                                     const uint16_t* __restrict__ x,
                                     float* __restrict__ h, long long hidden) {
@@ -50,6 +52,8 @@ __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
 
 // bf16_moe_swiglu_kernel: silu(gate)*up for the routed expert gate_up_proj output.
 // h [2*ff] f32: h[0..ff-1] gate, h[ff..2*ff-1] up → act [ff] f32.
+// Port of src/kernels/cuda/shared_expert.cu swiglu_kernel (pcd027bc02f, src/kernels/gpu/shared_expert_k.cu):
+// silu(gate)*up elementwise, with gate and up read from the two halves of the gate_up_proj output.
 __global__ void bf16_moe_swiglu_kernel(const float* __restrict__ h, float* __restrict__ act, long long ff) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= ff) return;
@@ -60,6 +64,8 @@ __global__ void bf16_moe_swiglu_kernel(const float* __restrict__ h, float* __res
 // bf16_moe_down_kernel: BF16 GEMV for one routed expert's down_proj slice.
 // down_proj [hidden, ff] BF16; act [ff] f32 → out [hidden] f32.
 // One block per output row, 64 threads (one ivcore10 wave), 2-element loop unroll for ILP.
+// Port of src/kernels/cuda/native_bf16.cu bf16_f32_mmvf_kernel (pcd027bc02f, src/kernels/gpu/bf16_native.cu): BF16
+// rows times an f32 vector, one block per output row, applied to expert e's down_proj slice.
 __global__ void bf16_moe_down_kernel(const uint16_t* __restrict__ down_proj,
                                       const float* __restrict__ act,
                                       float* __restrict__ out, long long ff) {
@@ -78,6 +84,8 @@ __global__ void bf16_moe_down_kernel(const uint16_t* __restrict__ down_proj,
 // bf16_moe_weighted_sum_kernel: out[d] = sum_sel wts[sel]*parts[sel*hidden+d] + prior[d].
 // prior is the shared expert output; has_prior=0 skips the prior term.
 // One thread per hidden dimension.
+// Port of src/kernels/cuda/shared_expert.cu moe_combine_kernel (pcd027bc02f, src/kernels/gpu/shared_expert_k.cu):
+// y = sum_e w_e * parts_e + shared (shared added plain), one thread per hidden dimension.
 __global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ parts,
                                               const float* __restrict__ wts,
                                               const float* __restrict__ prior,

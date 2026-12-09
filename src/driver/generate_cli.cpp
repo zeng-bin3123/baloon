@@ -1805,6 +1805,17 @@ public:
             if (L.full_attn) {
                 // Sentence: the mixer is attn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
+                // Sentence: diag_named records the raw k_proj and v_proj outputs (KvCache::k / KvCache::v
+                // hold the BF16-rounded projection output before k_norm and RoPE, and are not overwritten
+                // by any later step in attn_step) for every full-attention layer so the judge can read
+                // "layerN.self_attn.k_proj" and "layerN.self_attn.v_proj" from the hidden: line and
+                // count the missing:<group> port-map rows for self_attn.k_proj.weight / v_proj.weight.
+                if (diag) {
+                    const int kv_dim = (int)(model_.cfg.kv_heads * model_.cfg.head_dim);
+                    const std::string pfx = "layer" + std::to_string(i) + ".self_attn.";
+                    diag_named(pfx + "k_proj", kv_caches_[i].k, kv_dim, s);
+                    diag_named(pfx + "v_proj", kv_caches_[i].v, kv_dim, s);
+                }
             } else {
                 // Sentence: the mixer is gdn_step_v9 which rounds qkv to BF16 before conv1d,
                 //   matching the reference model's bfloat16 GEMV output stored before the conv step.

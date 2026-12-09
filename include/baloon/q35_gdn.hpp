@@ -2,7 +2,10 @@
 // Sentence: "It owns include/baloon/q35_gdn.hpp and src/driver/q35_gdn.cu." This header is the one declaration
 // of the GDN_* constants, GdnState and the gdn_* entry points; src/driver/q35_gdn.cu is their one definition.
 #pragma once
+#include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <vector>
 #include <cuda_runtime.h>
 #include "baloon/q35_model.hpp"
 namespace baloon {
@@ -15,6 +18,11 @@ constexpr int GDN_Z=GDN_HV*GDN_DV;                      // 4096
 constexpr int GDN_S=GDN_DK, GDN_DCONV=GDN_CONV_K, GDN_CONV=GDN_CONV_K, GDN_VDIM=GDN_Z;
 constexpr int GDN_HIDDEN=2048, GDN_QDIM=GDN_HK*GDN_S, GDN_KDIM=GDN_HK*GDN_S;
 constexpr float GDN_EPS=1e-6f;
+// Sentence: "The recurrent state S [32,128,128] in f32 is updated by the delta rule":
+// gdn_selfcheck tolerance — the device path rounds to bf16 at ~12 checkpoints (after each
+// projection GEMV, after conv, after silu, after l2-norm, after beta, after delta-rule out,
+// and before out_proj); each rounding adds ~6e-3 relative error; empirically combined < 2e-2.
+constexpr double GDN_SELFCHECK_TOL = 2e-2;
 // Sentence: "g = -exp(A_log)*softplus(a+dt_bias), beta = sigmoid(b), 32 heads (one a and b per value head)":
 constexpr int GDN_AB=2*GDN_HV;  // 64 = a[32] | b[32]
 // Sentence: "q is scaled by 1/sqrt(128)":

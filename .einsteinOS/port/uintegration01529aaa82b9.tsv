@@ -242,3 +242,5 @@ missing:model.language_model.layers.{i}.self_attn.v_proj.weight	q35_kv_append_bf
 missing:model.language_model.layers.{i}.self_attn.k_proj.weight	flash_kernel	src/qsa_decode_attn.cu	flash_kernel
 missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gu_bf16_kernel	src/prefill/expert_bf16.cu	expert_gu_bf16_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	expert_down_bf16_kernel	src/prefill/expert_bf16.cu	expert_down_bf16_kernel
+src/kernels/cuda/native_bf16.cu	bf16_f32_mmvf_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel
+src/kernels/cuda/shared_expert.cu	moe_combine_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
