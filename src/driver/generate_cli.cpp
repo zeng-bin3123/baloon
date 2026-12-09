@@ -739,7 +739,7 @@ const uint16_t* bf16(const SafetensorsDir& st, const std::string& name, std::vec
 // config model_type="qwen3_5_moe_text"), so the actual tensor names are
 // model.language_model.layers.{i}.input_layernorm.weight and
 // model.language_model.layers.{i}.post_attention_layernorm.weight (and the other text-model groups).
-// resolve() strips kStatedTextPrefix ("model.language_model.") and prepends P_ ("model.language_model.").
+// resolve() strips kStatedTextPrefix ("model.language_model.") and prepends P ("model.language_model." for /tmp/model).
 // Sentence: the two layernorm group names are string constants as the scope requires; kStatedTextPrefix
 // is what resolve() strips before prepending the detected checkpoint prefix P.
 static const char kGroupInputLayernorm[]       = "model.language_model.layers.{i}.input_layernorm.weight";
@@ -827,13 +827,13 @@ Layer bind_layer(const SafetensorsDir& st, const Config& c, const std::string& p
 }
 
 Weights bind_weights(const SafetensorsDir& st, const Config& c) {
-    // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model. (the
-    // checkpoint spelling measured from /tmp/model: "model.language_model.embed_tokens.weight").
-    // Qwen3_5MoeForCausalLM checkpoints may use model.language_model., model.language_model. or model. as the prefix.
-    // Sentence: prefix detection finds model.language_model. as the first candidate (the actual checkpoint
-    // spelling of /tmp/model), falling back to model.language_model. then model. for other variants.
-    const std::string P = st.has("model.language_model.embed_tokens.weight")        ? "model.language_model."
-                        : st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
+    // Qwen3_5MoeForConditionalGeneration checkpoints nest the text model under model.language_model.
+    // Qwen3_5MoeForCausalLM checkpoints (such as /tmp/model, checkpoint spelling "model.language_model.embed_tokens.weight")
+    // use model.language_model. as the prefix; plain text-only variants may use model. directly.
+    // Sentence: prefix detection finds model.language_model. as the first candidate (Qwen3_5MoeForConditionalGeneration),
+    // falling back to model.language_model. (the actual checkpoint spelling of /tmp/model) then model. for other variants.
+    const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
+                        : st.has("model.language_model.embed_tokens.weight")         ? "model.language_model."
                         : "model.";
     Weights w;
     const int64_t H = c.hidden;
@@ -1324,10 +1324,10 @@ public:
         : st_(std::move(st)), c_(c), dump_(dump) {
         check_geometry();
         // Sentence: GpuQwen35 prefix detection finds model.language_model.embed_tokens.weight as the
-        // first candidate (the Qwen3.5-MoE checkpoint spelling), falling back to
-        // model.language_model. for other checkpoint variants, then model. as a last resort.
-        P_ = st_->has("model.language_model.embed_tokens.weight")        ? "model.language_model."
-           : st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
+        // first candidate (Qwen3_5MoeForConditionalGeneration), falling back to
+        // model.language_model. (the actual /tmp/model checkpoint spelling) then model. as a last resort.
+        P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
+           : st_->has("model.language_model.embed_tokens.weight")         ? "model.language_model."
            : "model.";
         int nd = 0;
         GPU_TRY(cudaGetDeviceCount(&nd));

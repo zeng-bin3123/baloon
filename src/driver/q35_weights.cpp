@@ -285,6 +285,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     // layers only carry q_norm/k_norm). Near 0 -> the model scales by (1+w); near 1 -> plain w.
     {
         sf::SfNormStats all;
+        std::vector<std::pair<const char*, sf::SfNormStats>> per_group;   // each group's own stats, checked below
         for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
             const char* tmpl = sf::kSfTextGroups[g].tmpl;
             if (!sf::sf_group_one_plus_w(tmpl) || std::strncmp(tmpl, "mtp.", 4) == 0 ||
@@ -298,12 +299,20 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             std::fprintf(stderr, "load_model: %s stored mean=%.4f over %llu values\n",
                          tmpl, sf::sf_norm_stats_mean(one), (unsigned long long)one.n);
             all.sum += one.sum; all.n += one.n;
+            per_group.emplace_back(tmpl, one);
         }
         if (!all.n) { err = "load_model: no RMSNorm weights found to measure the norm scaling from"; free_model(m); return false; }
         m.norm_stored_mean = sf::sf_norm_stats_mean(all);
         m.norm_stored_values = (int64_t)all.n;
         m.norm_one_plus_w = sf::sf_norm_stats_offset(all);
         m.norm_one_plus_w_measured = true;
+        // The five groups are one architecture form (zero-centred, scaled by the same flag), but trained values drift
+        // away from their init: on this checkpoint model.norm sits at 1.63 and q/k_norm near 0.49 while the pooled mean
+        // is ~0.16. The pooled mean decides for all five; a group whose own mean falls on the other side is only reported.
+        for (const auto& pg : per_group)
+            if (sf::sf_norm_stats_offset(pg.second) != m.norm_one_plus_w)
+                std::fprintf(stderr, "load_model: note: %s stored mean=%.4f lies on the other side of 0.5; scaled by the pooled form %s\n",
+                             pg.first, sf::sf_norm_stats_mean(pg.second), m.norm_one_plus_w ? "x*(1+w)" : "x*w");
         std::fprintf(stderr, "load_model: RMSNorm stored mean=%.4f -> %s\n", m.norm_stored_mean,
                      m.norm_one_plus_w ? "x*(1+w) (zero-centred weights)" : "x*w (plain weights)");
     }

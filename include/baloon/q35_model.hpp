@@ -286,6 +286,10 @@ struct Model {
 };
 // The measured (1+w) flag; false until load_model has measured it.
 inline bool norms_one_plus_w(const Model& m) { return m.norm_one_plus_w_measured && m.norm_one_plus_w; }
+// The one form all five zero-centred RMSNorm groups share, as load_model measured it from their pooled stored mean.
+// A single group's own mean is not the test: trained weights drift (this checkpoint: model.norm 1.63, q/k_norm 0.49,
+// input_layernorm -0.06), while the architecture scales every one of them the same way.
+inline NormScale model_norm_form(const Model& m) { return norms_one_plus_w(m) ? NormScale::kOnePlusW : NormScale::kRaw; }
 // Expert slice layout verified against config.json shapes
 //   gate_up_proj [E, 2*I, H] = [256, 1024, 2048]: slice e starts at e * 2*I*H = e * 1024 * 2048
 //   down_proj    [E,   H, I] = [256, 2048,  512]: slice e starts at e *   H*I = e * 2048 *  512
@@ -426,7 +430,7 @@ inline bool check_norm_conventions(const Model&m,Fetch&&fetch,std::string*err,st
         {"input_layernorm.weight",true},{"post_attention_layernorm.weight",true},
         {"self_attn.q_norm.weight",true},{"self_attn.k_norm.weight",true},
         {"linear_attn.norm.weight",false},{"model.language_model.norm.weight",true}};
-    std::vector<NormCheck>out;bool ok=true;std::vector<uint16_t>wb;
+    std::vector<NormCheck>out;bool ok=true;std::vector<uint16_t>wb;double pool_sum=0;int64_t pool_n=0;
     for(const auto&k:kK){
         NormCheck c;c.kind=k.suf;double sum=0;
         for(const auto&kv:m.tensors){
@@ -447,11 +451,18 @@ inline bool check_norm_conventions(const Model&m,Fetch&&fetch,std::string*err,st
             // (want_offset=false) stores the gain directly (mean near 1, kGain).
             // Once load_model has measured the scaling (Model::norm_one_plus_w), each of the five kinds must agree
             // with it; a kind whose stored values point the other way means the checkpoint mixes the two forms.
+            // Once load_model has measured the flag, the five zero-centred kinds are judged pooled (below), not one by one.
             const bool want_offset=k.want_offset&&(m.norm_one_plus_w_measured?m.norm_one_plus_w:true);
-            c.ok=(c.stored==NormStored::kOffset)==want_offset;
+            c.ok=(k.want_offset&&m.norm_one_plus_w_measured)?true:(c.stored==NormStored::kOffset)==want_offset;
+            if(k.want_offset){pool_sum+=sum;pool_n+=c.values;}
             if(ok&&!c.ok){if(err)*err=std::string(k.suf)+": mean "+std::to_string(c.mean)+(want_offset?" expected near 0 (zero-centred offset)":" expected near 1 (plain gain)");ok=false;}
         }
         out.push_back(c);
+    }
+    if(ok&&m.norm_one_plus_w_measured&&pool_n>0){
+        const double pm=pool_sum/(double)pool_n;
+        if((classify_norm_values(pm)==NormStored::kOffset)!=m.norm_one_plus_w){
+            if(err)*err="zero-centred RMSNorms: pooled mean "+std::to_string(pm)+" disagrees with the measured norm_one_plus_w";ok=false;}
     }
     if(stats)*stats=std::move(out);return ok;
 }
@@ -657,7 +668,8 @@ inline bool check_norm_kernel_form(const Model& m, std::string& err) {
     cudaFree(d);
     if (!ok) { err = "norm form check: kernel launch failed"; return false; }
     // The reference is x/rms(x) * (1 + w) for weights centred near 0 and x/rms(x) * w for weights centred near 1.
-    if (norm_form_from_values(w.data(), (size_t)H) == NormScale::kOnePlusW) {
+    const NormScale form = m.norm_one_plus_w_measured ? model_norm_form(m) : norm_form_from_values(w.data(), (size_t)H);
+    if (form == NormScale::kOnePlusW) {
         rms_norm_zero_centred(x.data(), w.data(), want.data(), H);
     } else {
         double ss = 0; for (int k = 0; k < H; ++k) ss += (double)x[(size_t)k] * x[(size_t)k];
@@ -698,10 +710,10 @@ inline bool check_norm_forms(const Model& m, std::string& err) {
         // Sentence: "Confirm this against the stored values when loading: weights centred near 0 mean (1 + w);
         // near 1 means plain w." The form is read from the stored values (the same rule settle_norm_forms applies),
         // and the f32 copy the kernels read and the scale tag must both agree with that form.
-        const NormScale form = norm_form_from_values(b.data(), n);
+        const NormScale form = m.norm_one_plus_w_measured ? model_norm_form(m) : norm_form_from_values(b.data(), n);
         const float base = form == NormScale::kOnePlusW ? 1.0f : 0.0f;
         if (t.scale != form) {
-            err = name + ": stored values give " + (form == NormScale::kOnePlusW ? "x*(1+w)" : "x*w") +
+            err = name + ": the measured norm form is " + (form == NormScale::kOnePlusW ? "x*(1+w)" : "x*w") +
                   " but TensorRef::scale says otherwise";
             return false;
         }

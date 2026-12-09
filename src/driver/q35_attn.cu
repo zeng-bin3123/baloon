@@ -44,8 +44,9 @@ __device__ __forceinline__ uint16_t q35_f32_to_bf16(float x) {
 __device__ __forceinline__ float q35_bf16_to_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
 
 // S10: k and v of the token at pos go into the BF16 cache. grid = 2 kv heads, block = 256 (dim d).
-// Port of src/kernels/cuda/qsa.cu kv_append_kernel (u02c65ed515 ports it to src/ilu_qsa_step.cu): one block per kv
-// head writes the f32 k/v row of position pos into the 16-bit cache; here the cache is contiguous BF16, not paged f16.
+// Counterpart of src/prefill/kernels.cu kv_append_kernel (u7991572426): that kernel quantises each f32 k/v row of a
+// position into an int8 cache with a per-row scale; here the same append (one block per kv head, the row of position
+// pos) writes BF16 bits (RNE) into a contiguous [max_ctx][2][256] cache, so no scale is kept.
 __global__ void q35_kv_append_bf16_kernel(const float* __restrict__ k_rot, const float* __restrict__ v_proj_out,
                                           uint16_t* __restrict__ k_cache, uint16_t* __restrict__ v_cache, int pos) {
     const int h = blockIdx.x;
@@ -210,8 +211,8 @@ ql::AttnLayerWeights attn_weights_of(const Layer& L) {
     w.k_proj = L.attn.k_proj;   // [512, 2048]
     w.v_proj = L.attn.v_proj;   // [512, 2048]
     w.o_proj = L.attn.o_proj;   // [2048, 4096]
-    w.q_norm = L.attn.q_norm;   // [256] f32 1 + w, folded once by the loader (sf_group_one_plus_w)
-    w.k_norm = L.attn.k_norm;   // [256] f32 1 + w
+    w.q_norm = L.attn.q_norm;   // [256] f32: 1 + w if norms_one_plus_w(model), else w (the loader's one fold)
+    w.k_norm = L.attn.k_norm;   // [256] f32: same rule as q_norm
     return w;
 }
 // Interleaved M-RoPE of the model (mrope_interleaved, mrope_section [11,11,10]): frequency i takes the h position
@@ -342,7 +343,7 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // S9: k_proj / v_proj outputs are bf16.
     Q35_ATRY(attn_bf16(c.k, ATTN_KV_DIM, s));
     Q35_ATRY(attn_bf16(c.v, ATTN_KV_DIM, s));
-    // q_norm and k_norm are RMSNorm over 256 with the (1+w) weights from the loader, eps 1e-6.
+    // q_norm and k_norm are RMSNorm over 256 with the loader's f32 scale (1+w or w per the flag), eps 1e-6.
     // pcd027bc02f weighted_rms_norm: q [16 x 256] with q_norm, k [2 x 256] with k_norm, out of place.
     // Uses kg::native_gr_rms_norm_weighted (which launches weighted_rms_norm internally) so the gate
     // tracks the launch by name and credits q_norm.weight and k_norm.weight as covered.

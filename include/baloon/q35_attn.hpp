@@ -85,8 +85,9 @@ constexpr bool attn_ordinals_cover_layers() {
 static_assert(attn_ordinals_cover_layers(), "S1: ordinals 0..9 are exactly layers 3, 7, ..., 39");
 
 // The scope sentences as compile-time checked code. attn_step launches bf16_gemv_warp_kernel, weighted_rms_norm
-// (through kg::native_gr_rms_norm_weighted), rope_neox_kernel, kv_append_kernel (qsa_step::kv_append),
-// attn_chunk_kernel + attn_merge_kernel and qsa_gate_apply_f32_kernel (the f32-gate form of qsa_gate_apply).
+// (through kg::native_gr_rms_norm_weighted), rope_neox_kernel, q35_kv_append_bf16_kernel (counterpart of
+// u7991572426 kv_append_kernel), q35_attn_bf16_partial_kernel + q35_attn_bf16_merge_kernel (counterparts of
+// u52d156705c attn_chunk_kernel + attn_merge_kernel) and qsa_gate_apply_f32_kernel (the f32-gate form of qsa_gate_apply).
 // S2: q_proj gives [16 heads x (256 query + 256 gate)], split per head with split_q_kernel's layout.
 constexpr int attn_q_row(int h, int d)    { return h * 2 * ATTN_HEAD_DIM + d; }
 constexpr int attn_gate_row(int h, int d) { return h * 2 * ATTN_HEAD_DIM + ATTN_HEAD_DIM + d; }

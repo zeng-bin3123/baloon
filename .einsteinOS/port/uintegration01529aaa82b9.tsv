@@ -226,3 +226,9 @@ missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	native_gu_kerne
 missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	native_swiglu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_swiglu_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	native_down_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_down_kernel
 missing:model.language_model.layers.{i}.mlp.experts.down_proj	moe_combine_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
+missing:model.language_model.layers.{i}.self_attn.k_proj.weight	attn_chunk_kernel	src/driver/q35_attn.cu	q35_attn_bf16_partial_kernel
+missing:model.language_model.layers.{i}.self_attn.v_proj.weight	attn_chunk_kernel	src/driver/q35_attn.cu	q35_attn_bf16_partial_kernel
+missing:model.language_model.layers.{i}.self_attn.k_proj.weight	attn_merge_kernel	src/driver/q35_attn.cu	q35_attn_bf16_merge_kernel
+missing:model.language_model.layers.{i}.self_attn.v_proj.weight	attn_merge_kernel	src/driver/q35_attn.cu	q35_attn_bf16_merge_kernel
+missing:model.language_model.layers.{i}.self_attn.k_proj.weight	kv_append_kernel	src/driver/q35_attn.cu	q35_kv_append_bf16_kernel
+missing:model.language_model.layers.{i}.self_attn.v_proj.weight	kv_append_kernel	src/driver/q35_attn.cu	q35_kv_append_bf16_kernel

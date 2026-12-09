@@ -37,9 +37,11 @@ __device__ __forceinline__ float rbf(float v) { return kgc::bf16_to_f(kgc::f_to_
 // One block per output row, 64 threads (one ivcore10 wave), 2-element loop unroll for ILP.
 // Port of src/kernels/cuda/bf16_gemv.cu bf16_gemv_warp_kernel (pcd027bc02f, src/kernels/gpu/gemv_bf16.cu): BF16 x
 // times BF16 rows, one 64-lane wave per output row, f32 accumulation, applied to expert e's gate_up_proj slice.
-__global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
-                                    const uint16_t* __restrict__ x,
-                                    float* __restrict__ h, long long hidden) {
+// Same parameters as bf16_gemv_warp_kernel: (x, w, y, n_in, n_out); w = gate_up_proj[e] [n_out = 2*ff, n_in = hidden].
+__global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ x,
+                                    const uint16_t* __restrict__ gate_up_proj,
+                                    float* __restrict__ h, long long hidden, long long n_out) {
+    if ((long long)blockIdx.x >= n_out) return;  // one wave per row: the whole wave leaves together
     const uint16_t* row = gate_up_proj + (long long)blockIdx.x * hidden;
     float acc = 0.f;
     long long c = threadIdx.x;
@@ -57,12 +59,14 @@ __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
 // h [2*ff] f32: h[0..ff-1] gate, h[ff..2*ff-1] up → act [ff] f32.
 // Port of src/kernels/cuda/shared_expert.cu swiglu_kernel (pcd027bc02f, src/kernels/gpu/shared_expert_k.cu):
 // silu(gate)*up elementwise, with gate and up read from the two halves of the gate_up_proj output.
-__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ h, float* __restrict__ act, long long ff) {
+// Same parameters as native_swiglu_kernel: (gate, up, out, n); gate = h[0..ff), up = h[ff..2ff).
+__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up,
+                                        float* __restrict__ act, long long ff) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= ff) return;
-    const float g = h[i];
+    const float g = gate[i];
     // Sentence: act_fn(gate) * up runs on bf16 tensors: silu(gate) is rounded to BF16, then the product is.
-    act[i] = rbf(rbf(kgc::silu(g)) * h[ff + i]);
+    act[i] = rbf(rbf(kgc::silu(g)) * up[i]);
 }
 
 // bf16_moe_down_kernel: BF16 GEMV for one routed expert's down_proj slice.
@@ -107,12 +111,12 @@ __global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ parts,
 static cudaError_t moe_gu_launch(const uint16_t* gate_up_proj, const uint16_t* x, float* h,
                                   long long rows_2ff, long long hidden, cudaStream_t s) {
     if (!gate_up_proj || !x || !h || rows_2ff <= 0 || hidden <= 0) return cudaErrorInvalidValue;
-    bf16_moe_gu_kernel<<<(unsigned)rows_2ff, 64, 0, s>>>(gate_up_proj, x, h, hidden);
+    bf16_moe_gu_kernel<<<(unsigned)rows_2ff, 64, 0, s>>>(x, gate_up_proj, h, hidden, rows_2ff);
     return cudaGetLastError();
 }
 static cudaError_t moe_swiglu_launch_(const float* gate_up_proj, float* act, long long ff, cudaStream_t s) {
     if (!gate_up_proj || !act || ff <= 0) return cudaErrorInvalidValue;
-    bf16_moe_swiglu_kernel<<<(unsigned)((ff + 63) / 64), 64, 0, s>>>(gate_up_proj, act, ff);
+    bf16_moe_swiglu_kernel<<<(unsigned)((ff + 63) / 64), 64, 0, s>>>(gate_up_proj, gate_up_proj + ff, act, ff);
     return cudaGetLastError();
 }
 static cudaError_t moe_down_launch(const uint16_t* down_proj, const float* act, float* out,
@@ -129,6 +133,9 @@ static cudaError_t moe_wsum_launch(const float* down_proj, const float* wts, con
 }
 
 
+static size_t stage_offset(size_t fb){return(fb+255)&~(size_t)255;}
+static size_t stage_bytes(int ff,int h,int k){return(size_t)k*((size_t)2*ff*h+(size_t)h*ff)*sizeof(uint16_t);}
+
 // The k selected routed experts, one expert slice at a time:
 //   h[sel]     = gate_up_proj[e] . x  [2*ff]   (bf16_moe_gu_kernel)
 //   act[sel]   = silu(gate)*up         [ff]     (bf16_moe_swiglu_kernel)
@@ -137,7 +144,8 @@ static cudaError_t moe_wsum_launch(const float* down_proj, const float* wts, con
 // n_expert < 0 skips the upper-bound check on e.
 cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_proj, const uint16_t* x,
                            const int32_t* top_ids, int ff, int hidden, int k, int n_expert,
-                           float* h, float* act, float* parts, cudaStream_t s) {
+                           float* h, float* act, float* parts, uint16_t* stage_gu, uint16_t* stage_dn, cudaStream_t s) {
+    if(!stage_gu||!stage_dn)return cudaErrorInvalidValue;
     int32_t ids[256];
     if (k <= 0 || k > 256) return cudaErrorInvalidValue;
     cudaError_t e = cudaMemcpyAsync(ids, top_ids, (size_t)k * sizeof(int32_t), cudaMemcpyDeviceToHost, s);
@@ -148,13 +156,19 @@ cudaError_t routed_experts(const uint16_t* gate_up_proj, const uint16_t* down_pr
     for (int sel = 0; sel < k; ++sel) {
         const int ex = ids[sel];
         if (ex < 0 || (n_expert >= 0 && ex >= n_expert)) return cudaErrorInvalidValue;
+        e=cudaMemcpyAsync(stage_gu+(size_t)sel*gu_slice,gate_up_proj+(size_t)ex*gu_slice,gu_slice*sizeof(uint16_t),cudaMemcpyDefault,s);
+        if(e!=cudaSuccess)return e;
+        e=cudaMemcpyAsync(stage_dn+(size_t)sel*dn_slice,down_proj+(size_t)ex*dn_slice,dn_slice*sizeof(uint16_t),cudaMemcpyDefault,s);
+        if(e!=cudaSuccess)return e;
+    }
+    for (int sel = 0; sel < k; ++sel) {
         float* hs = h + (size_t)sel * 2 * ff;
         float* as = act + (size_t)sel * ff;
-        e = moe_gu_launch(gate_up_proj + (size_t)ex * gu_slice, x, hs, 2 * ff, hidden, s);
+        e = moe_gu_launch(stage_gu + (size_t)sel * gu_slice, x, hs, 2 * ff, hidden, s);
         if (e != cudaSuccess) return e;
         e = moe_swiglu_launch_(hs, as, ff, s);
         if (e != cudaSuccess) return e;
-        e = moe_down_launch(down_proj + (size_t)ex * dn_slice, as, parts + (size_t)sel * hidden, hidden, ff, s);
+        e = moe_down_launch(stage_dn + (size_t)sel * dn_slice, as, parts + (size_t)sel * hidden, hidden, ff, s);
         if (e != cudaSuccess) return e;
     }
     return cudaSuccess;
@@ -203,11 +217,12 @@ cudaError_t bf16_moe_route(const uint16_t* router, const MoeBf16Dims& d, const f
     return router_top10(logits, 1, d.n_expert, d.top_k, ids, wts, s);
 }
 
-size_t bf16_moe_scratch_bytes(int ff, int hidden, int k) {
+static size_t bf16_moe_step_float_bytes(int ff, int hidden, int k) {
     // h : [k, 2*ff]; act : [k, ff]; parts : [k, hidden]; routed, prior : [hidden]; unit_w : [1]; x_bf16 : [hidden] uint16
     return ((size_t)k * (3 * (size_t)ff + (size_t)hidden) + 2 * (size_t)hidden + 1
             + ((size_t)hidden + 1) / 2) * sizeof(float);
 }
+size_t bf16_moe_scratch_bytes(int ff,int hidden,int k){return stage_offset(bf16_moe_step_float_bytes(ff,hidden,k))+stage_bytes(ff,hidden,k);}
 
 // out[j] += sum_sel top_w[sel] * y_{top_ids[sel]}[j]   (the caller pre-fills out, e.g. with the gated shared expert).
 cudaError_t bf16_moe_step(const uint16_t* gate_up_proj, const uint16_t* down_proj, const float* x, const int32_t* top_ids,
@@ -225,7 +240,8 @@ cudaError_t bf16_moe_step(const uint16_t* gate_up_proj, const uint16_t* down_pro
     // Round x to BF16 (matching the reference model's bfloat16 precision) before the routed expert GEMVs.
     cudaError_t e = f32_to_bf16_bulk(x, x_bf16, hidden, s);
     if (e != cudaSuccess) return e;
-    e = routed_experts(gate_up_proj, down_proj, x_bf16, top_ids, ff, hidden, k, -1, h, act, parts, s);
+    uint16_t*stage_gu=(uint16_t*)((char*)scratch+stage_offset(bf16_moe_step_float_bytes(ff,hidden,k)));uint16_t*stage_dn=stage_gu+(size_t)k*2*ff*hidden;
+    e = routed_experts(gate_up_proj, down_proj, x_bf16, top_ids, ff, hidden, k, -1, h, act, parts,stage_gu,stage_dn, s);
     if (e != cudaSuccess) return e;
     e = cudaMemcpyAsync(prior, out, (size_t)hidden * sizeof(float), cudaMemcpyDeviceToDevice, s);
     if (e != cudaSuccess) return e;
@@ -249,13 +265,14 @@ cudaError_t bf16_moe_shared(const MoeBf16Weights& w, const MoeBf16Dims& d, const
 // Scratch of bf16_moe_block, in floats: logits [n_expert] | ids [k] (int32) | weights [k] | unit_w [1] | h [k, 2*ff] |
 // act [k, ff] | parts [k, hidden] | routed [hidden] | shared [hidden] | sh_g [shared_ff] | sh_u [shared_ff] |
 // sh_h [shared_ff] | sh_logit [1] | sh_sig [1] | x_bf16 [hidden] (uint16_t, occupies (hidden+1)/2 floats).
-size_t bf16_moe_block_scratch_bytes(const MoeBf16Dims& d) {
+static size_t bf16_moe_block_float_bytes(const MoeBf16Dims& d) {
     const size_t floats = (size_t)d.n_expert + 2 * (size_t)d.top_k + 1
                         + (size_t)d.top_k * (3 * (size_t)d.ff + (size_t)d.hidden)
                         + 2 * (size_t)d.hidden + 3 * (size_t)d.shared_ff + 2
                         + ((size_t)d.hidden + 1) / 2;   // x_bf16: hidden uint16_t values
     return floats * sizeof(float);
 }
+size_t bf16_moe_block_scratch_bytes(const MoeBf16Dims& d){return stage_offset(bf16_moe_block_float_bytes(d))+stage_bytes(d.ff,d.hidden,d.top_k);}
 
 // One MoE block for one token: y = sum_sel w_sel * expert_{id_sel}(x) + sigmoid(shared_expert_gate . x) * shared(x).
 // The reference model (Qwen3_5MoeForCausalLM, transformers bfloat16) rounds x to BF16 before every matmul: its norm
@@ -353,7 +370,8 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     e = bf16_round_f32(wts, K, s);
     if (e != cudaSuccess) return e;
     // Routed experts with BF16 x: bf16_moe_gu_kernel takes BF16 x matching the reference.
-    e = routed_experts(w.gate_up_proj, w.down_proj, x_bf16, ids, I, H, K, E, h, act, parts, s);
+    uint16_t*stage_gu=(uint16_t*)((char*)scratch+stage_offset(bf16_moe_block_float_bytes(d)));uint16_t*stage_dn=stage_gu+(size_t)K*2*I*H;
+    e = routed_experts(w.gate_up_proj, w.down_proj, x_bf16, ids, I, H, K, E, h, act, parts,stage_gu,stage_dn, s);
     if (e != cudaSuccess) return e;
     // routed[d] = sum_sel wts[sel] * parts[sel][d]: the router-weighted sum of the k routed experts
     // (bf16_moe_weighted_sum_kernel, no prior term).
