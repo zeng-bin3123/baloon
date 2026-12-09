@@ -190,6 +190,184 @@ template <class T> cudaError_t gdn_upload(const std::vector<T>& h, T** d) {
 }
 }  // namespace
 
+// GdnRefState: double-precision CPU state for the selfcheck reference.
+// conv_hist [8192 x 3]: the last 3 conv inputs per channel (zero at init).
+// S [32 x 128 x 128]: per-value-head recurrent state (zero at init).
+struct GdnRefState {
+    double conv_hist[GDN_QKV * (GDN_CONV - 1)] = {};
+    double S[GDN_HV * GDN_DK * GDN_DV] = {};
+};
+
+// bf16 -> double helper
+static double gdn_bf16_to_d(uint16_t b) {
+    uint32_t u32 = (uint32_t)b << 16;
+    float f; std::memcpy(&f, &u32, 4);
+    return (double)f;
+}
+// round double to bf16 precision
+static double gdn_round_bf16(double x) {
+    float f = (float)x;
+    uint32_t u; std::memcpy(&u, &f, 4);
+    u = (u + 0x7FFFu + ((u >> 16) & 1u)) & 0xFFFF0000u;
+    std::memcpy(&f, &u, 4);
+    return (double)f;
+}
+// bf16 GEMV in double: out[M] = weight[M x N] bf16 · x[N] double, f32-accumulated then cast
+static void gdn_ref_gemv(const uint16_t* w, const double* x, double* out, int N, int M) {
+    for (int r = 0; r < M; ++r) {
+        double acc = 0.0;
+        for (int c = 0; c < N; ++c)
+            acc += gdn_bf16_to_d(w[(size_t)r * N + c]) * gdn_round_bf16(x[c]);
+        out[r] = acc;
+    }
+}
+// bf16-round an array in place
+static void gdn_ref_bf16_round(double* v, int n) {
+    for (int i = 0; i < n; ++i) v[i] = gdn_round_bf16(v[i]);
+}
+
+// gdn_step_ref: one GDN decode step in double precision, mirroring the GPU path's bf16 checkpoints.
+static void gdn_step_ref(const GdnWeights& hw, GdnRefState& rs, const float* xn_f32, double* out) {
+    // Convert input to double, then bf16-round it (the GPU converts xn to bf16 once for all GEMVs).
+    double xd[GDN_HIDDEN];
+    for (int i = 0; i < GDN_HIDDEN; ++i) xd[i] = (double)xn_f32[i];
+    double xbf[GDN_HIDDEN];
+    for (int i = 0; i < GDN_HIDDEN; ++i) xbf[i] = gdn_round_bf16(xd[i]);
+
+    // qkv = in_proj_qkv·x [8192], bf16-rounded
+    double qkv[GDN_QKV];
+    gdn_ref_gemv(hw.in_proj_qkv, xbf, qkv, GDN_HIDDEN, GDN_QKV);
+    gdn_ref_bf16_round(qkv, GDN_QKV);
+
+    // z = in_proj_z·x [4096], bf16-rounded
+    double z[GDN_Z];
+    gdn_ref_gemv(hw.in_proj_z, xbf, z, GDN_HIDDEN, GDN_Z);
+    gdn_ref_bf16_round(z, GDN_Z);
+
+    // a = in_proj_a·x [32], b = in_proj_b·x [32], bf16-rounded
+    double ab[GDN_AB];
+    gdn_ref_gemv(hw.in_proj_a, xbf, ab, GDN_HIDDEN, GDN_HV);
+    gdn_ref_gemv(hw.in_proj_b, xbf, ab + GDN_HV, GDN_HIDDEN, GDN_HV);
+    gdn_ref_bf16_round(ab, GDN_AB);
+
+    // causal depthwise conv1d, kernel 4: out[c] = sum_{i<3} hist[c][i]*w[c][i] + qkv[c]*w[c][3]
+    double qkvc[GDN_QKV];
+    for (int c = 0; c < GDN_QKV; ++c) {
+        double acc = 0.0;
+        for (int i = 0; i < GDN_CONV - 1; ++i)
+            acc += rs.conv_hist[c * (GDN_CONV - 1) + i] * (double)hw.conv1d[c * GDN_CONV + i];
+        acc += qkv[c] * (double)hw.conv1d[c * GDN_CONV + (GDN_CONV - 1)];
+        qkvc[c] = acc;
+        // shift history: drop oldest, push qkv[c]
+        for (int i = 0; i < GDN_CONV - 2; ++i)
+            rs.conv_hist[c * (GDN_CONV - 1) + i] = rs.conv_hist[c * (GDN_CONV - 1) + i + 1];
+        rs.conv_hist[c * (GDN_CONV - 1) + (GDN_CONV - 2)] = qkv[c];
+    }
+    gdn_ref_bf16_round(qkvc, GDN_QKV);
+
+    // silu, bf16-rounded
+    for (int c = 0; c < GDN_QKV; ++c) {
+        double x_ = qkvc[c];
+        qkvc[c] = x_ / (1.0 + std::exp(-x_));  // silu = x * sigmoid(x)
+    }
+    gdn_ref_bf16_round(qkvc, GDN_QKV);
+
+    // split: q [16x128], k [16x128], v [32x128]
+    double* q = qkvc;
+    double* k = qkvc + GDN_QDIM;
+    const double* v = qkvc + GDN_QDIM + GDN_KDIM;
+
+    // L2-normalise q and k per head (32 rows of 128 jointly = q's 16 heads + k's 16 heads)
+    for (int h = 0; h < 2 * GDN_HK; ++h) {
+        double* row = q + h * GDN_DK;
+        double ss = 0.0;
+        for (int d = 0; d < GDN_DK; ++d) ss += row[d] * row[d];
+        double inv = 1.0 / std::sqrt(ss + (double)GDN_EPS);
+        for (int d = 0; d < GDN_DK; ++d) row[d] *= inv;
+    }
+    // bf16-round the normalised q|k block
+    gdn_ref_bf16_round(q, GDN_QDIM + GDN_KDIM);
+    // scale q by 1/sqrt(128)
+    for (int i = 0; i < GDN_QDIM; ++i) q[i] *= (double)GDN_Q_SCALE;
+
+    // repeat-interleave q and k: key head i -> value-head slots 2i, 2i+1
+    double q32[GDN_HV * GDN_DK], k32[GDN_HV * GDN_DK];
+    for (int h = 0; h < GDN_HK; ++h) {
+        std::memcpy(q32 + (2 * h)     * GDN_DK, q + h * GDN_DK, GDN_DK * sizeof(double));
+        std::memcpy(q32 + (2 * h + 1) * GDN_DK, q + h * GDN_DK, GDN_DK * sizeof(double));
+        std::memcpy(k32 + (2 * h)     * GDN_DK, k + h * GDN_DK, GDN_DK * sizeof(double));
+        std::memcpy(k32 + (2 * h + 1) * GDN_DK, k + h * GDN_DK, GDN_DK * sizeof(double));
+    }
+
+    // beta = sigmoid(b), bf16-rounded
+    double beta[GDN_HV];
+    for (int h = 0; h < GDN_HV; ++h)
+        beta[h] = gdn_round_bf16(1.0 / (1.0 + std::exp(-(double)ab[GDN_HV + h])));
+
+    // g = -exp(A_log) * softplus(a + dt_bias), not rounded
+    double g[GDN_HV];
+    for (int h = 0; h < GDN_HV; ++h) {
+        double a_val = ab[h];
+        double sp = std::log1p(std::exp(a_val + (double)hw.dt_bias[h]));
+        g[h] = -std::exp((double)hw.A_log[h]) * sp;
+    }
+
+    // delta-rule recurrence per value head h: S[h] layout [dk_i * GDN_HV * GDN_DV + h * GDN_DV + dv_j]
+    // = S[dk_i, h, dv_j]
+    double o_buf[GDN_Z];  // 4096 = 32 x 128
+    for (int h = 0; h < GDN_HV; ++h) {
+        double eg = std::exp(g[h]);
+        const double* qh = q32 + h * GDN_DK;
+        const double* kh = k32 + h * GDN_DK;
+        const double* vh = v + h * GDN_DV;
+        // S *= exp(g)
+        for (int i = 0; i < GDN_DK; ++i)
+            for (int j = 0; j < GDN_DV; ++j)
+                rs.S[i * GDN_HV * GDN_DV + h * GDN_DV + j] *= eg;
+        // kv = S^T k: kv[j] = sum_i S[i,h,j] * k[i]
+        double kv[GDN_DV];
+        for (int j = 0; j < GDN_DV; ++j) {
+            double acc = 0.0;
+            for (int i = 0; i < GDN_DK; ++i)
+                acc += rs.S[i * GDN_HV * GDN_DV + h * GDN_DV + j] * kh[i];
+            kv[j] = acc;
+        }
+        // delta = beta * (v - kv); S += k ⊗ delta
+        for (int j = 0; j < GDN_DV; ++j) {
+            double delta = beta[h] * (vh[j] - kv[j]);
+            for (int i = 0; i < GDN_DK; ++i)
+                rs.S[i * GDN_HV * GDN_DV + h * GDN_DV + j] += kh[i] * delta;
+        }
+        // o = S^T q: o[j] = sum_i S[i,h,j] * q[i]
+        for (int j = 0; j < GDN_DV; ++j) {
+            double acc = 0.0;
+            for (int i = 0; i < GDN_DK; ++i)
+                acc += rs.S[i * GDN_HV * GDN_DV + h * GDN_DV + j] * qh[i];
+            o_buf[h * GDN_DV + j] = acc;
+        }
+    }
+    gdn_ref_bf16_round(o_buf, GDN_Z);
+
+    // RMSNorm(o) per head * norm.weight (plain w) * silu(z), then out_proj [2048,4096]
+    double y[GDN_Z];
+    for (int h = 0; h < GDN_HV; ++h) {
+        double ss = 0.0;
+        for (int d = 0; d < GDN_DV; ++d) ss += o_buf[h * GDN_DV + d] * o_buf[h * GDN_DV + d];
+        double inv = 1.0 / std::sqrt(ss / (double)GDN_DV + (double)GDN_EPS);
+        for (int d = 0; d < GDN_DV; ++d) {
+            double normed = o_buf[h * GDN_DV + d] * inv * (double)hw.norm[d];
+            double zi = z[h * GDN_DV + d];
+            double silu_z = zi / (1.0 + std::exp(-zi));  // silu(z)
+            y[h * GDN_DV + d] = normed * silu_z;
+        }
+    }
+
+    // out_proj [2048,4096]: bf16-round y, then GEMV
+    gdn_ref_bf16_round(y, GDN_Z);
+    gdn_ref_gemv(hw.out_proj, y, out, GDN_Z, GDN_HIDDEN);
+    gdn_ref_bf16_round(out, GDN_HIDDEN);
+}
+
 cudaError_t gdn_selfcheck(int steps, uint64_t seed, double* max_rel_err) {
     if (steps <= 0 || !max_rel_err) return cudaErrorInvalidValue;
     GdnLcg r{seed};

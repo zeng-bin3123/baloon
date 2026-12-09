@@ -641,25 +641,29 @@ inline bool check_norm_kernel_form(const Model& m, std::string& err) {
               cudaMemcpy(got.data(), d + H, (size_t)H * sizeof(float), cudaMemcpyDeviceToHost) == cudaSuccess;
     cudaFree(d);
     if (!ok) { err = "norm form check: kernel launch failed"; return false; }
-    rms_norm_zero_centred(x.data(), w.data(), want.data(), H);
+    // The reference is x/rms(x) * (1 + w) for weights centred near 0 and x/rms(x) * w for weights centred near 1.
+    if (norm_form_from_values(w.data(), (size_t)H) == NormScale::kOnePlusW) {
+        rms_norm_zero_centred(x.data(), w.data(), want.data(), H);
+    } else {
+        double ss = 0; for (int k = 0; k < H; ++k) ss += (double)x[(size_t)k] * x[(size_t)k];
+        const float inv = (float)(1.0 / std::sqrt(ss / H + (double)Qwen35Config::kRmsNormEps));
+        for (int k = 0; k < H; ++k) want[(size_t)k] = x[(size_t)k] * inv * q35_bf16_to_f32(w[(size_t)k]);
+    }
     for (int k = 0; k < H; ++k) {
         const float tol = std::fabs(want[(size_t)k]) * (1.0f / 128.0f) + 1e-5f;
         if (std::fabs(got[(size_t)k] - want[(size_t)k]) > tol) {
             err = "model.norm: kernel gives " + std::to_string(got[(size_t)k]) + " at " + std::to_string(k) +
-                  ", x/rms(x)*(1+w) is " + std::to_string(want[(size_t)k]);
+                  ", the stored-form reference is " + std::to_string(want[(size_t)k]);
             return false;
         }
     }
     return true;
 }
 
-// Every zero-centred-named norm tensor of m.tensors is read back (BF16 as stored, and the f32 copy
-// rms_norm_weighted_kernel reads, eps 1e-6).  The convention is ALWAYS x*(1+w) for these five groups
-// (by name, via sf_group_one_plus_w).  This function checks:
-//   (a) the stored BF16 mean is near 0 — confirming the weights ARE zero-centred offsets, so 1+w is correct;
-//   (b) f32[k] == 1 + BF16[k] exactly — the loader folded correctly;
-//   (c) TensorRef::scale == kOnePlusW — the scale tag matches.
-// If the mean is near 1, the fold would give ~2 instead of ~1: the check rejects such a checkpoint.
+// Every decoder norm tensor of m.tensors (input/post_attention_layernorm, model.norm, q_norm, k_norm) is read back
+// (BF16 as stored, and the f32 copy rms_norm_weighted_kernel reads, eps 1e-6). Its form comes from the stored values:
+//   mean near 0 -> x*(1+w): f32[k] == 1 + BF16[k] and TensorRef::scale == kOnePlusW;
+//   mean near 1 -> x*w:     f32[k] ==     BF16[k] and TensorRef::scale == kRaw.
 inline bool check_norm_forms(const Model& m, std::string& err) {
     std::vector<uint16_t> b;
     std::vector<float> f;
@@ -676,20 +680,20 @@ inline bool check_norm_forms(const Model& m, std::string& err) {
             cudaMemcpy(f.data(), t.f32, n * sizeof(float), cudaMemcpyDeviceToHost) != cudaSuccess) {
             err = name + ": device read failed"; return false;
         }
-        // Sentence: checks the stored weights' mean: near 0 means the zero-centred form x*(1+w).
-        // The same rule for model.language_model.norm and q_norm/k_norm.
-        // A mean near 1 would mean the weights are already the scale and the fold would be wrong.
-        if (norm_form_from_values(b.data(), n) != NormScale::kOnePlusW) {
-            double sum = 0; for (uint16_t v : b) sum += q35_bf16_to_f32(v);
-            err = name + ": stored values sit near 1 (mean " + std::to_string(sum / (double)n) +
-                  "), expected zero-centred offset weights (mean near 0) for x*(1+w) convention";
+        // Sentence: "Confirm this against the stored values when loading: weights centred near 0 mean (1 + w);
+        // near 1 means plain w." The form is read from the stored values (the same rule settle_norm_forms applies),
+        // and the f32 copy the kernels read and the scale tag must both agree with that form.
+        const NormScale form = norm_form_from_values(b.data(), n);
+        const float base = form == NormScale::kOnePlusW ? 1.0f : 0.0f;
+        if (t.scale != form) {
+            err = name + ": stored values give " + (form == NormScale::kOnePlusW ? "x*(1+w)" : "x*w") +
+                  " but TensorRef::scale says otherwise";
             return false;
         }
-        if (t.scale != NormScale::kOnePlusW) { err = name + ": stored as offset but TensorRef::scale is not kOnePlusW"; return false; }
         for (size_t k = 0; k < n; ++k)
-            if (f[k] != 1.0f + q35_bf16_to_f32(b[k])) {
+            if (f[k] != base + q35_bf16_to_f32(b[k])) {
                 err = name + ": f32 copy is " + std::to_string(f[k]) + " at " + std::to_string(k) +
-                      ", 1+w is " + std::to_string(1.0f + q35_bf16_to_f32(b[k]));
+                      ", expected " + std::to_string(base + q35_bf16_to_f32(b[k]));
                 return false;
             }
         ++checked;

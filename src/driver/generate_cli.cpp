@@ -1793,15 +1793,28 @@ public:
         GPU_TRY(cudaMemcpyAsync(tok_in_, &t32, sizeof(t32), cudaMemcpyHostToDevice, s));
         GPU_TRY(baloon::kg::embedding_gather_bf16(model_.embed, model_.cfg.vocab, H, tok_in_, 1, x_, s));
         const bool diag = (g_q35_diag_pos >= 0 && pos >= g_q35_diag_pos);
-        if (diag) { g_q35_hidden.assign((size_t)model_.cfg.layers + 1, std::nan("")); diag_hidden(0, x_, s); }
+        if (diag) {
+            g_q35_hidden.assign((size_t)model_.cfg.layers + 1, std::nan(""));
+            // Each diagnosed step prints only its own module values: the list is emptied at the start of the step.
+            g_q35_named_hidden.clear();
+            diag_hidden(0, x_, s);
+        }
         // Sentence: Per layer, it applies input_layernorm → (gdn if layer_types says linear_attention, attn if full_attention) → residual add → post_attention_layernorm → moe → residual add.
         // Sentence: For i in 0..39: h = x + mixer(rmsnorm(x, input_layernorm)), mixer is gdn_step or attn_step by Layer.full_attn;
         for (int i = 0; i < (int)model_.cfg.layers; ++i) {
             const auto& L = model_.layers[i];
+            // Module values of every layer, named as the reference model's modules (layerN.<module>).
+            const std::string lp = "layer" + std::to_string(i) + ".";
+            const std::string mixer = L.full_attn ? "self_attn" : "linear_attn";
+            if (diag) diag_named(lp + "input_layernorm.in", x_, H, s);
             // rms_norm_weighted_kernel, eps 1e-6
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.in_norm, xn_, 1, H, 1e-6f, s));
             // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
             GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
+            if (diag) {
+                diag_named(lp + "input_layernorm", xn_, H, s);
+                diag_named(lp + mixer + ".in", xn_, H, s);
+            }
             if (L.full_attn) {
                 // Sentence: the mixer is attn_step by Layer.full_attn
                 GPU_TRY(baloon::q35::attn_step(L, kv_caches_[i], (int)pos, xn_, mix_, s));
@@ -1812,7 +1825,7 @@ public:
                 // count the missing:<group> port-map rows for self_attn.k_proj.weight / v_proj.weight.
                 if (diag) {
                     const int kv_dim = (int)(model_.cfg.kv_heads * model_.cfg.head_dim);
-                    const std::string pfx = "layer" + std::to_string(i) + ".self_attn.";
+                    const std::string pfx = lp + "self_attn.";
                     diag_named(pfx + "k_proj", kv_caches_[i].k, kv_dim, s);
                     diag_named(pfx + "v_proj", kv_caches_[i].v, kv_dim, s);
                 }
@@ -1827,9 +1840,17 @@ public:
                 GPU_TRY(baloon::kg::native_gdn_out_norm(gdn_states_[i].o, gdn_states_[i].z, L.gdn.norm,
                                                          gdn_states_[i].y,
                                                          baloon::q35::GDN_HV, baloon::q35::GDN_EPS, s));
+                if (diag) {
+                    const auto& G = gdn_states_[i];
+                    diag_named(lp + "linear_attn.in_proj_qkv", G.qkv, baloon::q35::GDN_QKV, s);
+                    diag_named(lp + "linear_attn.in_proj_z", G.z, baloon::q35::GDN_Z, s);
+                    diag_named(lp + "linear_attn.in_proj_a", G.ab, baloon::q35::GDN_HV, s);  // b is turned into beta in place
+                    diag_named(lp + "linear_attn.norm", G.y, baloon::q35::GDN_Z, s);
+                }
             }
             // Sentence: each projection output is bf16 — the mixer output is rounded to match the HF bf16 forward.
             GPU_TRY(baloon::kg::bf16_round_f32(mix_, H, s));
+            if (diag) diag_named(lp + mixer, mix_, H, s);
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
@@ -1839,28 +1860,28 @@ public:
             GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
-            if (diag && i == 0) diag_named("layer0.post_attention_layernorm.in", x_, H, s);
+            if (diag) diag_named(lp + "post_attention_layernorm.in", x_, H, s);
             GPU_TRY(baloon::kg::decoder_pre_norm(x_, L.post_norm, xn_, 1, H, 1e-6f, s));
             // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
             GPU_TRY(baloon::kg::bf16_round_f32(xn_, H, s));
-            if (diag && i == 0) {
-                diag_named("layer0.post_attention_layernorm", xn_, H, s);
-                diag_named("layer0.mlp.in", xn_, H, s);
+            if (diag) {
+                diag_named(lp + "post_attention_layernorm", xn_, H, s);
+                diag_named(lp + "mlp.in", xn_, H, s);
             }
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
             // Sentence: record the routed-expert weighted sum (before the shared expert adds in) as
             // layer0.mlp.experts so the kernel can compare it with the reference model's value.
             // The routed buffer sits at a fixed offset in the MoE scratch: after logits[E], ids[K],
             // wts[K], unit_w[1], h[K*2*I], act[K*I], parts[K*H] — all floats (ids reinterpret int32).
-            if (diag && i == 0) {
+            if (diag) {
                 constexpr size_t roff = baloon::q35::kMoeNExpert + 2*baloon::q35::kMoeTopK + 1
                     + 3*(size_t)baloon::q35::kMoeTopK*baloon::q35::kMoeFF
                     + (size_t)baloon::q35::kMoeTopK*baloon::q35::kMoeHidden;
-                diag_named("layer0.mlp.experts", (float*)moe_scratch_.buf + roff, H, s);
+                diag_named(lp + "mlp.experts", (float*)moe_scratch_.buf + roff, H, s);
             }
             // Sentence: each projection output is bf16 — the MoE block output is rounded to match the HF bf16 forward.
             GPU_TRY(baloon::kg::bf16_round_f32(ffn_, H, s));
-            if (diag && i == 0) diag_named("layer0.mlp", ffn_, H, s);
+            if (diag) diag_named(lp + "mlp", ffn_, H, s);
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
             // Sentence: round x_ to BF16 after the MoE residual using baloon::kg::bf16_round_f32,
@@ -1901,7 +1922,7 @@ public:
                     if (std::isnan(g_q35_hidden[hi])) continue;
                     char b[48]; std::snprintf(b, sizeof b, "%s%zu:%.6g", hs.empty() ? "" : " ", hi, g_q35_hidden[hi]); hs += b;
                 }
-                // Sentence: per-module named RMS values: layerN.module_name:rms for layer 0 internals.
+                // Sentence: per-module named RMS values: layerN.module_name:rms for every layer of the diagnosed step.
                 for (const auto& kv : g_q35_named_hidden) {
                     char b[128]; std::snprintf(b, sizeof b, "%s%s:%.6g", hs.empty() ? "" : " ", kv.first.c_str(), kv.second); hs += b;
                 }
