@@ -944,8 +944,8 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-07T15:24:59.841474563Z",
-      "last_at": "2026-12-09T14:13:01.397026236Z",
-      "verifications": 8,
+      "last_at": "2026-12-09T14:29:25.253574496Z",
+      "verifications": 9,
       "last_gate": "integration_e2e_failed",
       "budget": 12,
       "best_took_permille": 1000,
