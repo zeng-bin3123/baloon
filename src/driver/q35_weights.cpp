@@ -250,11 +250,22 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
     cudaError_t ce = cudaSetDevice(0);
     if (ce != cudaSuccess) { err = std::string("cudaSetDevice 0: ") + cudaGetErrorString(ce); return false; }
 
-    // Every shard the index lists (text, vision and MTP alike), in file-name order, is read in full once
-    // and then mapped; the load either takes in all of them or fails as a whole.
+    // Sentence: "Skip model.visual.* and mtp.*." Only the shards holding a bound text-path tensor (a slot of a
+    // loaded group; sf_resolve_text_plan never binds model.visual.* or mtp.*) are read in full and mapped, in
+    // file-name order; a shard holding only vision-tower or MTP tensors is never opened. The load either takes
+    // in all of the text shards or fails as a whole.
     std::map<std::string, size_t> map_of;
     std::vector<std::string> shard_paths;
-    for (const auto& kv : plan.entries) shard_paths.push_back(kv.second.shard);
+    for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
+        if (!sf::sf_group_loaded(g)) continue;
+        for (const sf::SfTextSlot& sl : plan.slots[(size_t)g]) {
+            if (!sl.entry) continue;
+            if (sf::sf_name_is_mtp(sl.entry->name) || sl.entry->name.compare(0, 13, "model.visual.") == 0) {
+                err = "load_model: " + sl.entry->name + " is bound to a text-path slot"; return false;
+            }
+            shard_paths.push_back(sl.entry->shard);
+        }
+    }
     std::sort(shard_paths.begin(), shard_paths.end());
     shard_paths.erase(std::unique(shard_paths.begin(), shard_paths.end()), shard_paths.end());
     size_t bytes_read = 0;
@@ -275,9 +286,19 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             map_of[path] = m.maps.size();
             m.maps.push_back(mmi);
     }
-    std::fprintf(stderr, "load_model: read %zu shard(s) in full, %zu bytes\n", shard_paths.size(), bytes_read);
+    {
+        std::vector<std::string> all_shards;
+        for (const auto& kv : plan.entries) all_shards.push_back(kv.second.shard);
+        std::sort(all_shards.begin(), all_shards.end());
+        all_shards.erase(std::unique(all_shards.begin(), all_shards.end()), all_shards.end());
+        std::fprintf(stderr, "load_model: read %zu text shard(s) in full, %zu bytes; %zu vision/MTP-only shard(s) left unopened\n",
+                     shard_paths.size(), bytes_read, all_shards.size() - shard_paths.size());
+    }
+    // Only entries of mapped (text) shards are ever read; an entry of an unmapped shard is a loader bug.
     auto raw_of = [&](const sf::SfEntry& en) -> const char* {
-        return static_cast<const char*>(m.maps[map_of[en.shard]].addr) + en.info.data_offset;
+        const auto it = map_of.find(en.shard);
+        if (it == map_of.end()) { std::fprintf(stderr, "load_model: %s lies in an unmapped shard\n", en.name.c_str()); std::abort(); }
+        return static_cast<const char*>(m.maps[it->second].addr) + en.info.data_offset;
     };
 
     // Measure the norm scaling from the stored values before anything is folded: the pooled mean of the

@@ -4,6 +4,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT/build" || { echo "build/ missing: run build.sh first"; exit 2; }
+[ -x "$ROOT/build/generate_cli" ] || { echo "build/generate_cli not built: build.sh must have failed"; exit 2; }
 SRC="$ROOT"
 FIX="${REF_PLE_FIXTURE_DIR:-}"
 rc=0; pass=0; fail=0

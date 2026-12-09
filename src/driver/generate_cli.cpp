@@ -689,7 +689,17 @@ Config read_config(const std::string& dir) {
     }
     if (c.heads % c.kv_heads || c.lv_heads % c.lk_heads) die("head counts do not divide");
     if (c.top_k > c.experts) die("num_experts_per_tok > num_experts");
-    if (const JVal* v = t.get("eos_token_id")) c.eos = (int64_t)v->num;
+    // Sentence: Stop at eos 248044. eos_token_id is read from text_config, else from the top level; it is a
+    // number or a list of numbers (HF writes both forms). A list gives its first id; any other kind is refused
+    // rather than read as 0, which would stop generation at token 0.
+    const JVal* ev = t.get("eos_token_id");
+    if (!ev && tc) ev = root.get("eos_token_id");
+    if (ev) {
+        if (ev->kind == JVal::Num) c.eos = (int64_t)ev->num;
+        else if (ev->kind == JVal::Arr && !ev->arr.empty() && ev->arr[0].kind == JVal::Num) c.eos = (int64_t)ev->arr[0].num;
+        else if (ev->kind != JVal::Null) die("config.json: eos_token_id is neither a number nor a list of numbers");
+        if (c.eos >= c.vocab) die("config.json: eos_token_id outside vocab");
+    }
     return c;
 }
 
@@ -1979,7 +1989,7 @@ private:
             b.resize(n);
             f.resize(n);
             GPU_TRY(cudaMemcpy(b.data(), t.bf16, n * sizeof(uint16_t), cudaMemcpyDeviceToHost));
-            const baloon::q35::NormScale form = baloon::q35::norm_form_from_values(b.data(), n);
+            const baloon::q35::NormScale form = model_.norm_one_plus_w_measured ? baloon::q35::model_norm_form(model_) : baloon::q35::norm_form_from_values(b.data(), n);
             const float base = form == baloon::q35::NormScale::kOnePlusW ? 1.0f : 0.0f;
             for (size_t k = 0; k < n; ++k) f[k] = base + baloon::q35::q35_bf16_to_f32(b[k]);
             GPU_TRY(cudaMemcpy(const_cast<float*>(t.f32), f.data(), n * sizeof(float), cudaMemcpyHostToDevice));

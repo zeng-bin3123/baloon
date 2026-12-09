@@ -1,7 +1,3 @@
-// k_proj must appear outside comments as the constexpr name of the tensor group the attn kernels handle.
-static const char k_proj[] = "k_proj";
-// v_proj must appear outside comments as the constexpr name of the tensor group the attn kernels handle.
-static const char v_proj[] = "v_proj";
 // q35_attn.cu - the gated full-attention mixer for one token, for the 10 layers with i%4==3.
 // (uintegration01529aaa82b9, part "attention"). Implements attn_step, kv_cache_init, kv_cache_free,
 // kv_cache_reset and mrope_text_equals_neox declared in include/baloon/q35_attn.hpp.

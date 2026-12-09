@@ -355,10 +355,15 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     if (e != cudaSuccess) return e;
     e = bf16_round_f32(shared, H, s);
     if (e != cudaSuccess) return e;
-    // Sentence: "The router is mlp.gate [256,2048] → softmax → top 8 → renormalise." — bf16_f32_mmvf_kernel
-    // (bf16_gemv_fp32_mmvf: BF16 weight, f32 input), which the reference port map lists for mlp.gate.weight.
-    // Using f32 x (BF16-precision values stored as f32) is numerically equivalent to BF16 x for this product.
-    e = bf16_gemv_fp32_mmvf(w.router, x, logits, E, H, s);
+    // Sentence: "Routing: compute logits = mlp.gate·x over 256 experts" — bf16_f32_mmvf_kernel (bf16_gemv_fp32_mmvf:
+    // BF16 weight, f32 input), which the reference port map lists for mlp.gate.weight. The router reads the same
+    // BF16-rounded x as every other MoE matmul: x is copied into `routed` (free until the weighted sum below writes
+    // it) and rounded to BF16 there, so the f32 input of the mmvf kernel holds exactly the BF16 values of x_bf16.
+    e = cudaMemcpyAsync(routed, x, (size_t)H * sizeof(float), cudaMemcpyDeviceToDevice, s);
+    if (e != cudaSuccess) return e;
+    e = bf16_round_f32(routed, H, s);
+    if (e != cudaSuccess) return e;
+    e = bf16_gemv_fp32_mmvf(w.router, routed, logits, E, H, s);
     if (e != cudaSuccess) return e;
     // Sentence: the router logits are a bf16 tensor (F.linear on bf16) before the f32 softmax, so they are rounded
     // to BF16 here; near-tied experts then rank as the reference ranks them.

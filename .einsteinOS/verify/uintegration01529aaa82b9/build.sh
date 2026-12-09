@@ -5,7 +5,10 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
-COREX=/usr/local/corex
+COREX=${COREX:-/usr/local/corex}
+if [ ! -x "$COREX/bin/clang++" ]; then
+  for d in /usr/local/corex-*; do [ -x "$d/bin/clang++" ] && COREX="$d" && break; done
+fi
 CLANG="$COREX/bin/clang++"
 [ -x "$CLANG" ] || { echo "corex toolchain missing at $CLANG"; exit 2; }
 
@@ -172,11 +175,8 @@ hostexe vision_tool src/tools/vision_tool.cpp || true
 hostexe qsa_sublayer_parity -include baloon/qsa_sublayer_shim.hpp $T/qsa_sublayer_parity.cpp
 hostexe loader_parity $T/loader_parity.cpp
 hostexe vit_parity $T/vit_parity.cpp
-hostexe qsa_sublayer_parity -include baloon/qsa_sublayer_shim.hpp $T/qsa_sublayer_parity.cpp
-hostexe loader_parity $T/loader_parity.cpp
 hostexe weight_groups_test tests/k40_weight_groups/test_weight_groups.cpp src/core/weights.cpp
 hostexe q35_compose_test tests/k41_q35_compose/test_compose.cpp
-hostexe vit_parity $T/vit_parity.cpp
 hostexe controller_test -Itests/unit9 $T/controller_test.cpp tests/unit9/test_spec_controller.cpp tests/unit9/test_spec_theory.cpp \
         tests/unit13/test_spec_pm.cpp tests/unit13/test_spec_port.cpp
 hostexe suffix_drafter_test -Itests/unit9 $T/suffix_drafter_test.cpp tests/unit9/test_suffix_drafter.cpp tests/unit9/test_spec_theory.cpp \
@@ -267,7 +267,6 @@ link "$OUT/elementwise_parity" "$OBJ/elementwise_parity.o" $KG $ILU
 # Links with KG (for bf16_gemv_fp32_mmvf and qsa_bf16_qk_norm_kernel) and ILU (for kv_append_step resolution).
 # gdn: add compile-time constants for test_full_attention_step and test_mrope_equals_neox_for_text
 CUFLAGS_QSA="$CUFLAGS -DH=16 -DHD=256 -DHALF=32 -DEPS=1.0e-6 -DNKV=2"
-cuobj_qsa() { local f="$1" o="$2"; shift 2; "" $CUFLAGS_QSA "$@" -c "$f" -o "$o"; }; cuobj_qsa $T/qsa_layer_parity.cu "${!2:-$OBJ/qsa_layer_parity.o}" && true # defined above
 CUFLAGS_QSA_ORIG="$CUFLAGS"; CUFLAGS="$CUFLAGS -DQSA_NO_GLOBAL_CONSTS"  # suppress global H/HD/NKV/HALF from qsa_layer_geometry.hpp
 cuobj $T/qsa_layer_parity.cu "$OBJ/qsa_layer_parity.o"
 # Sentence: restore CUFLAGS before compiling qsa_decode_attn.cu: qsa_decode_attn.cu may carry an
@@ -629,11 +628,6 @@ for _f in _tools:
     ast.parse(open(_f).read()); print('syntax ok:', _f)
 ") || true
 
-# ADD-ONLY: build remaining port-map C++ program entries not yet named in this build.sh.
-# Host-side CLI tools (Iinclude is already in HFLAGS):
-hostexe chat_cli   src/tools/chat_cli.cpp   || true
-hostexe setup_cli  src/tools/setup_cli.cpp  || true
-hostexe plan_cli   src/plan/plan_cli.cpp    || true
 # Header-only entry point — syntax-only compile names include/baloon/serve_http.hpp here:
 "$CLANG" $HFLAGS -fsyntax-only include/baloon/serve_http.hpp || true
 # CUDA runtime executables (concurrent_main, load_main, overlap_main, vision_tool):
