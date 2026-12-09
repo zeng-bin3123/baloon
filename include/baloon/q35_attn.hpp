@@ -164,10 +164,11 @@ struct QkNormStat {
     int layer = -1;
     bool is_k = false;
     float mean_w = 0.f;       // mean of the checkpoint BF16 values w
-    float max_err = 0.f;      // max |f32_used - (1 + w)| over the 256 elements
+    float max_err = 0.f;      // max |f32_used - scale| over the 256 elements; scale = 1 + w or w per the weights
+                              // part's flag (norms_one_plus_w; before it is measured, classify_norm_values of mean_w)
 };
 // S3/S8: for every full-attention layer of m, the f32 q_norm / k_norm attn_step hands weighted_rms_norm (Layer::attn)
-// must equal 1 + w of the stored BF16 checkpoint row (m.tensors' bf16 copy), element for element. Returns false with
+// must equal the scale the weights part's flag names (norms_one_plus_w(m): 1 + w, else w) of the stored BF16 row (m.tensors' bf16 copy), element for element. Returns false with
 // err naming the first row that differs; stats (optional) receives one entry per row.
 bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats = nullptr);
 

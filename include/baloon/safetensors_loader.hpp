@@ -964,6 +964,21 @@ inline bool sf_norm_values_are_offset(const uint16_t* b, uint64_t n) {
     return std::fabs(m) < std::fabs(m - 1.0);
 }
 
+// Pooled form of sf_norm_values_are_offset over many tensors: add each tensor's stored BF16 values with
+// sf_norm_stats_add, then sf_norm_stats_offset says whether the pooled mean sits nearer 0 (stored values are
+// offsets, the model scales by 1+w) than 1 (stored values are gains, the model scales by w).
+struct SfNormStats { double sum = 0.0; uint64_t n = 0; };
+inline void sf_norm_stats_add(SfNormStats* s, const uint16_t* b, uint64_t n) {
+    if (!s || !b) return;
+    for (uint64_t k = 0; k < n; ++k) s->sum += (double)sf_bf16_to_f32(b[k]);
+    s->n += n;
+}
+inline double sf_norm_stats_mean(const SfNormStats& s) { return s.n ? s.sum / (double)s.n : 0.0; }
+inline bool sf_norm_stats_offset(const SfNormStats& s) {
+    const double m = sf_norm_stats_mean(s);
+    return std::fabs(m) < std::fabs(m - 1.0);
+}
+
 // sf_group_norm_scale has exactly one definition, in baloon/weight_loader.hpp (included above).
 
 

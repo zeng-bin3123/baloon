@@ -1,1 +1,2 @@
-#include "../../include/baloon/q35_attn.hpp"
+#pragma once
+#include "baloon/q35_attn.hpp"

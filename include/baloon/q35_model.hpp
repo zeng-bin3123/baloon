@@ -273,7 +273,19 @@ struct Model {
     std::map<std::string, TensorRef> tensors;
     // norm-form check against the weights (check_norm_forms): 0 not yet run, 1 passed, -1 failed.
     mutable int norm_check = 0;
+    // Norm scaling measured by load_model from the stored BF16 values of the five RMSNorm groups
+    // (input_layernorm, post_attention_layernorm, model.norm, self_attn.q_norm, self_attn.k_norm), pooled:
+    // a mean nearer 0 than 1 means the model scales by (1+w) (Qwen-Next style), nearer 1 means plain w.
+    // The f32 copies of those groups (Layer::in_norm, post_norm, attn.q_norm, attn.k_norm, final_norm) hold
+    // 1+w when the flag is set and w otherwise; the driver and attn parts read the flag through
+    // norms_one_plus_w(). linear_attn.norm (gdn.norm) is a plain-w gated norm whatever the flag says.
+    bool   norm_one_plus_w          = false;
+    bool   norm_one_plus_w_measured = false;
+    double norm_stored_mean         = 0.0;   // pooled mean of the stored values the flag was decided from
+    int64_t norm_stored_values      = 0;     // how many stored values went into that mean
 };
+// The measured (1+w) flag; false until load_model has measured it.
+inline bool norms_one_plus_w(const Model& m) { return m.norm_one_plus_w_measured && m.norm_one_plus_w; }
 // Expert slice layout verified against config.json shapes
 //   gate_up_proj [E, 2*I, H] = [256, 1024, 2048]: slice e starts at e * 2*I*H = e * 1024 * 2048
 //   down_proj    [E,   H, I] = [256, 2048,  512]: slice e starts at e *   H*I = e * 2048 *  512
@@ -433,8 +445,11 @@ inline bool check_norm_conventions(const Model&m,Fetch&&fetch,std::string*err,st
             // For the five zero-centred RMSNorm groups (want_offset=true): the stored BF16 weights
             // are offsets (mean near 0, kOffset), so the fold to 1+w is correct.  linear_attn.norm
             // (want_offset=false) stores the gain directly (mean near 1, kGain).
-            c.ok=(c.stored==NormStored::kOffset)==k.want_offset;
-            if(ok&&!c.ok){if(err)*err=std::string(k.suf)+": mean "+std::to_string(c.mean)+(k.want_offset?" expected near 0 (zero-centred offset)":" expected near 1 (plain gain)");ok=false;}
+            // Once load_model has measured the scaling (Model::norm_one_plus_w), each of the five kinds must agree
+            // with it; a kind whose stored values point the other way means the checkpoint mixes the two forms.
+            const bool want_offset=k.want_offset&&(m.norm_one_plus_w_measured?m.norm_one_plus_w:true);
+            c.ok=(c.stored==NormStored::kOffset)==want_offset;
+            if(ok&&!c.ok){if(err)*err=std::string(k.suf)+": mean "+std::to_string(c.mean)+(want_offset?" expected near 0 (zero-centred offset)":" expected near 1 (plain gain)");ok=false;}
         }
         out.push_back(c);
     }

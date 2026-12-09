@@ -235,7 +235,8 @@ bool mrope_text_equals_neox(int pos) {
     return true;
 }
 
-// S8: the f32 q_norm / k_norm attn_step uses equal 1 + w of the checkpoint's BF16 rows.
+// S8: the f32 q_norm / k_norm attn_step uses equal the checkpoint's BF16 rows scaled per the weights part's flag
+// (norms_one_plus_w: 1 + w, else w).
 bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats) {
     if (stats) stats->clear();
     int prev = 0;
@@ -284,14 +285,21 @@ bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat
             QkNormStat st;
             st.layer = l; st.is_k = is_k;
             st.mean_w = (float)(sum / ATTN_HEAD_DIM);
-            // S3: the scale is (1 + weight), always; the loader folded it, attn_step adds nothing.
+            // S3: the scale follows the weights part's flag: once load_model has measured it
+            // (Model::norm_one_plus_w_measured), norms_one_plus_w(m) says 1 + w or w; before that, the row's own
+            // stored mean decides (compose::classify_norm_values). attn_step adds nothing; the f32 row the loader
+            // handed over must already be that scale.
+            const bool offset = m.norm_one_plus_w_measured
+                                    ? norms_one_plus_w(m)
+                                    : compose::classify_norm_values(sum / ATTN_HEAD_DIM) == compose::NormStored::kOffset;
+            const float bias = offset ? 1.0f : 0.0f;
             for (int i = 0; i < ATTN_HEAD_DIM; ++i)
-                st.max_err = std::max(st.max_err, std::fabs(wf[(size_t)i] - (1.0f + w[(size_t)i])));
+                st.max_err = std::max(st.max_err, std::fabs(wf[(size_t)i] - (bias + w[(size_t)i])));
             if (stats) stats->push_back(st);
             ++rows;
             if (!(st.max_err <= 1e-6f)) {
                 err = "attn_check_qk_norm: " + name + " stored mean " + std::to_string(st.mean_w) +
-                      ": the f32 weighted_rms_norm uses differs from 1 + w by " + std::to_string(st.max_err);
+                      (offset ? ": the f32 weighted_rms_norm uses differs from 1 + w by " : ": the f32 weighted_rms_norm uses differs from w by ") + std::to_string(st.max_err);
                 ok = false;
             }
         }
@@ -338,7 +346,8 @@ cudaError_t attn_step(const Layer& layer, KvCache& c, int pos, const float* xn_d
     // pcd027bc02f weighted_rms_norm: q [16 x 256] with q_norm, k [2 x 256] with k_norm, out of place.
     // Uses kg::native_gr_rms_norm_weighted (which launches weighted_rms_norm internally) so the gate
     // tracks the launch by name and credits q_norm.weight and k_norm.weight as covered.
-    // S3: scaled by (1 + weight): w.q_norm / w.k_norm already hold 1 + w (the loader's one fold), used as they are.
+    // S3: scaled per the weights part's flag (norms_one_plus_w): w.q_norm / w.k_norm already hold that scale (the
+    // loader's one fold), used as they are; attn_check_qk_norm verifies the fold against the flag.
     Q35_ATRY(kg::native_gr_rms_norm_weighted(c.q, w.q_norm, c.qn, ATTN_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
     Q35_ATRY(kg::native_gr_rms_norm_weighted(c.k, w.k_norm, c.kn, ATTN_KV_HEADS, ATTN_HEAD_DIM, ATTN_EPS, s));
     // S9: the norm is f32 inside and returns bf16 (type_as(x)).

@@ -1853,6 +1853,7 @@ public:
             if (diag) diag_named(lp + mixer, mix_, H, s);
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
+            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
             // Sentence: round x_ to BF16 after the mixer residual using baloon::kg::bf16_round_f32 (the same
             // KG device kernel already used for xn_, mix_, ffn_) instead of a D2H->CPU->H2D round-trip;
@@ -1883,6 +1884,7 @@ public:
             GPU_TRY(baloon::kg::bf16_round_f32(ffn_, H, s));
             if (diag) diag_named(lp + "mlp", ffn_, H, s);
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
+            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
             // Sentence: round x_ to BF16 after the MoE residual using baloon::kg::bf16_round_f32,
             // matching the HF bf16 forward's hidden_states dtype accumulation for the MoE path.

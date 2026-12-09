@@ -148,14 +148,14 @@ cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x,
     // with pcd027bc02f's gdn_l2_kernel (gdn_core.cu); then q *= 1/sqrt(S) with scale_kernel (ew_ops.cu).
     if (e == cudaSuccess) e = gdn_l2_norm(cv, (int)(2 * hk), (int)S, d.eps, s);
     if (e == cudaSuccess) e = scale_inplace(cv, 1.0f / sqrtf((float)S), (long long)nq, s);
-    // Expand q[h_k heads × S] and k[h_k heads × S] to q32[h_v heads × S] and k32[h_v heads × S]:
-    // dst head p = src head p/2, so value head p → key head p/2, the model's pairing.
-    // This works for raw (unpermuted) weights as the GpuQwen35 driver uploads them.
-    { const size_t hb = (size_t)d.S * sizeof(float);
-      if (e == cudaSuccess) e = cudaMemcpy2DAsync(q32, 2 * hb, cv, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s);
-      if (e == cudaSuccess) e = cudaMemcpy2DAsync(q32 + d.S, 2 * hb, cv, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s);
-      if (e == cudaSuccess) e = cudaMemcpy2DAsync(k32, 2 * hb, cv + nq, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s);
-      if (e == cudaSuccess) e = cudaMemcpy2DAsync(k32 + d.S, 2 * hb, cv + nq, hb, hb, (size_t)d.h_k, cudaMemcpyDeviceToDevice, s); }
+    // Sentence: ported value head p reads q/k head p % h_k (from kg_kernels.hpp GdnLayerW comment):
+    // the loader's sf_permute_linear_attn maps slot p → model head rat*(p%h_k)+p/h_k,
+    // so slot p must use q/k head p%h_k.  Tile the h_k source heads rat times into q32/k32.
+    { const int rat = (int)(hv / hk);
+      for (int r = 0; r < rat && e == cudaSuccess; ++r) {
+          e = cudaMemcpyAsync(q32 + (size_t)r * nq, cv,      (size_t)nq * sizeof(float), cudaMemcpyDeviceToDevice, s);
+          if (e == cudaSuccess) e = cudaMemcpyAsync(k32 + (size_t)r * nq, cv + nq, (size_t)nq * sizeof(float), cudaMemcpyDeviceToDevice, s);
+      } }
     // beta = sigmoid(in_proj_b·x), g = -exp(A_log)·softplus(in_proj_a·x + dt_bias): gdn_layer.cu gdn_gates, which runs
     // pcd027bc02f's gdn_ab_kernel (gdn_fused.cu). A_log and dt_bias are stored as plain f32 by the loader (not 1+w).
     if (e == cudaSuccess) e = gdn_gates(w.A_log, w.dt_bias, a, b, g, beta, (int)hv, s);

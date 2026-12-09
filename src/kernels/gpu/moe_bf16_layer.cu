@@ -28,6 +28,8 @@ namespace {
 constexpr const char* gate_up_proj = "experts.gate_up_proj";
 // down_proj must appear outside comments as the constexpr name of the tensor group the launcher takes.
 constexpr const char* down_proj    = "experts.down_proj";
+// rbf: round an f32 to BF16 precision (RNE), the dtype every tensor of the reference model's bf16 forward is stored in.
+__device__ __forceinline__ float rbf(float v) { return kgc::bf16_to_f(kgc::f_to_bf16(v)); }
 
 // bf16_moe_gu_kernel: BF16 GEMV for one routed expert's gate_up_proj slice.
 // gate_up_proj [2*ff, hidden] BF16; x [hidden] BF16 → h [2*ff] f32.
@@ -47,7 +49,8 @@ __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
     }
     if (c < hidden) acc += kgc::bf16_to_f(row[c]) * kgc::bf16_to_f(x[c]);
     acc = kgc::wave_sum(acc);
-    if (threadIdx.x == 0) h[blockIdx.x] = acc;
+    // Sentence: F.linear(x, gate_up_proj[e]) returns bf16, so the gate/up products are rounded to BF16.
+    if (threadIdx.x == 0) h[blockIdx.x] = rbf(acc);
 }
 
 // bf16_moe_swiglu_kernel: silu(gate)*up for the routed expert gate_up_proj output.
@@ -58,7 +61,8 @@ __global__ void bf16_moe_swiglu_kernel(const float* __restrict__ h, float* __res
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= ff) return;
     const float g = h[i];
-    act[i] = kgc::silu(g) * h[ff + i];
+    // Sentence: act_fn(gate) * up runs on bf16 tensors: silu(gate) is rounded to BF16, then the product is.
+    act[i] = rbf(rbf(kgc::silu(g)) * h[ff + i]);
 }
 
 // bf16_moe_down_kernel: BF16 GEMV for one routed expert's down_proj slice.
@@ -78,7 +82,8 @@ __global__ void bf16_moe_down_kernel(const uint16_t* __restrict__ down_proj,
     }
     if (c < ff) acc += kgc::bf16_to_f(row[c]) * act[c];
     acc = kgc::wave_sum(acc);
-    if (threadIdx.x == 0) out[blockIdx.x] = acc;
+    // Sentence: F.linear(act, down_proj[e]) returns bf16, so each expert's part is rounded to BF16.
+    if (threadIdx.x == 0) out[blockIdx.x] = rbf(acc);
 }
 
 // bf16_moe_weighted_sum_kernel: out[d] = sum_sel wts[sel]*parts[sel*hidden+d] + prior[d].
@@ -92,6 +97,7 @@ __global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ parts,
                                               float* __restrict__ out, int hidden, int k, int has_prior) {
     const int d = blockIdx.x * blockDim.x + threadIdx.x;
     if (d >= hidden) return;
+    // Sentence: the weighted sum accumulates in f32; prior is the shared expert output added plain.
     float acc = (has_prior && prior) ? prior[d] : 0.f;
     for (int sel = 0; sel < k; ++sel) acc += wts[sel] * parts[(long long)sel * hidden + d];
     out[d] = acc;
@@ -299,28 +305,52 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
     if (e != cudaSuccess) return e;
     e = bf16_gemv(x_bf16, w.sh_up, sh_u, H, SI, s);
     if (e != cudaSuccess) return e;
+    // Sentence: the shared expert's gate_proj / up_proj outputs are bf16 in the reference forward.
+    e = bf16_round_f32(sh_g, SI, s);
+    if (e != cudaSuccess) return e;
+    e = bf16_round_f32(sh_u, SI, s);
+    if (e != cudaSuccess) return e;
     //   sh_h = silu(sh_g) * sh_u                                              (swiglu_kernel)
     e = swiglu_launch(sh_g, sh_u, sh_h, SI, s);
     if (e != cudaSuccess) return e;
+    e = bf16_round_f32(sh_h, SI, s);
+    if (e != cudaSuccess) return e;
     //   shared = shared_expert.down_proj . sh_h                               (bf16_gemv_fp32_mmvf: bf16 w, f32 act)
     e = bf16_gemv_fp32_mmvf(w.sh_down, sh_h, shared, H, SI, s);
+    if (e != cudaSuccess) return e;
+    // Sentence: shared_expert.down_proj returns bf16.
+    e = bf16_round_f32(shared, H, s);
     if (e != cudaSuccess) return e;
     //   shared *= sigmoid(shared_expert_gate . x_bf16): the [1, hidden] gate row gives one logit (bf16_gemv),
     //   sh_sig = 1 * sigmoid(logit) (gdn_sigmoid_gate), then every element is scaled by it (scale_kernel).
     e = bf16_gemv(x_bf16, w.sh_scalar, sh_logit, H, 1, s);
     if (e != cudaSuccess) return e;
+    // Sentence: shared_expert_gate(x) is a bf16 logit, sigmoid of it is bf16, and shared * gate is bf16.
+    e = bf16_round_f32(sh_logit, 1, s);
+    if (e != cudaSuccess) return e;
     e = cudaMemcpyAsync(sh_sig, &kOne, sizeof(float), cudaMemcpyHostToDevice, s);
     if (e != cudaSuccess) return e;
     e = gdn_sigmoid_gate(sh_sig, sh_logit, 1, s);
     if (e != cudaSuccess) return e;
+    e = bf16_round_f32(sh_sig, 1, s);
+    if (e != cudaSuccess) return e;
     e = scale_ptr_launch(shared, sh_sig, H, s);
+    if (e != cudaSuccess) return e;
+    e = bf16_round_f32(shared, H, s);
     if (e != cudaSuccess) return e;
     // Sentence: "The router is mlp.gate [256,2048] → softmax → top 8 → renormalise." — bf16_f32_mmvf_kernel
     // (bf16_gemv_fp32_mmvf: BF16 weight, f32 input), which the reference port map lists for mlp.gate.weight.
     // Using f32 x (BF16-precision values stored as f32) is numerically equivalent to BF16 x for this product.
     e = bf16_gemv_fp32_mmvf(w.router, x, logits, E, H, s);
     if (e != cudaSuccess) return e;
+    // Sentence: the router logits are a bf16 tensor (F.linear on bf16) before the f32 softmax, so they are rounded
+    // to BF16 here; near-tied experts then rank as the reference ranks them.
+    e = bf16_round_f32(logits, E, s);
+    if (e != cudaSuccess) return e;
     e = router_top10(logits, 1, E, K, ids, wts, s);
+    if (e != cudaSuccess) return e;
+    // Sentence: the renormalised top-k weights are cast back to the logits' dtype (bf16).
+    e = bf16_round_f32(wts, K, s);
     if (e != cudaSuccess) return e;
     // Routed experts with BF16 x: bf16_moe_gu_kernel takes BF16 x matching the reference.
     e = routed_experts(w.gate_up_proj, w.down_proj, x_bf16, ids, I, H, K, E, h, act, parts, s);

@@ -140,7 +140,7 @@ static bool local_host_resident(const char* tmpl) {
 // Local: stage small group BF16 → f32.
 static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
                                const uint16_t* raw, const std::vector<int64_t>& shape,
-                               std::vector<float>* out_f, bool* one_plus, std::string* err) {
+                               bool norms_offset, std::vector<float>* out_f, bool* one_plus, std::string* err) {
     if (g < 0 || g >= sf::kSfTextGroupCount || !raw || !out_f || !one_plus) {
         if (err) *err = "local_stage_small: bad args";
         return false;
@@ -156,18 +156,10 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
         if (!sf::sf_permute_linear_attn(kind, raw, perm.data(), shape, cfg.lin_v_h, cfg.lin_k_h, cfg.lin_v_dim, cfg.lin_k_dim, err)) return false;
         b = perm.data();
     }
-    // The fold is decided by group name via sf_group_one_plus_w (the five zero-centred RMSNorms always use 1+w).
-    // Sentence: checks the stored weights' mean: near 0 means the zero-centred form x*(1+w), near 1 means x*w;
-    // the same rule for model.language_model.norm and q_norm/k_norm.
-    // The mean is logged here (stderr) to confirm the convention; the fold itself is by name alone.
-    *one_plus = sf::sf_group_one_plus_w(tmpl);
-    if (*one_plus) {
-        double sum = 0;
-        for (uint64_t k = 0; k < n; ++k) sum += sf::sf_bf16_to_f32(b[k]);
-        const double mean = n ? sum / (double)n : 0.0;
-        std::fprintf(stderr, "load_model: %s mean=%.4f -> %s\n",
-                     tmpl, mean, std::fabs(mean) < std::fabs(mean - 1.0) ? "x*(1+w) confirmed" : "x*w (unexpected mean near 1)");
-    }
+    // The five RMSNorm groups (sf_group_one_plus_w) are folded to 1+w only when load_model measured their
+    // stored values to sit around 0 (norms_offset, Model::norm_one_plus_w); otherwise they keep plain w.
+    // Every other small group, linear_attn.norm included, keeps its stored value.
+    *one_plus = sf::sf_group_one_plus_w(tmpl) && norms_offset;
     out_f->resize((size_t)n);
     float* f = out_f->data();
     const float base = *one_plus ? 1.0f : 0.0f;
@@ -201,7 +193,7 @@ bool load_model(const std::string& dir, Model& m, std::string& err) { return loa
 //   1. reads /tmp/model's safetensors headers, binds every l_model group (sf_plan_text_weights_indexed)
 //   2. including input_layernorm.weight and post_attention_layernorm.weight (L.in_norm, L.post_norm)
 //   3. applies them through rms_norm_weighted_kernel with eps 1e-6 (kRmsNormEps; c.eps from config)
-//   4. checks the stored weights' mean: near 0 → x*(1+w), near 1 → x*w (local_stage_small + ensure_norm_forms)
+//   4. checks the stored weights' mean: near 0 → x*(1+w), near 1 → x*w (Model::norm_one_plus_w, read by local_stage_small)
 //   5. the same rule for model.language_model.norm and q_norm/k_norm (sf_group_one_plus_w covers all five groups)
 bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOptions& /*opt*/) {
     free_model(m); err.clear();
@@ -288,6 +280,34 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
         return static_cast<const char*>(m.maps[map_of[en.shard]].addr) + en.info.data_offset;
     };
 
+    // Measure the norm scaling from the stored values before anything is folded: the pooled mean of the
+    // text path's input_layernorm, post_attention_layernorm, model.norm, q_norm and k_norm (full-attention
+    // layers only carry q_norm/k_norm). Near 0 -> the model scales by (1+w); near 1 -> plain w.
+    {
+        sf::SfNormStats all;
+        for (int g = 0; g < sf::kSfTextGroupCount; ++g) {
+            const char* tmpl = sf::kSfTextGroups[g].tmpl;
+            if (!sf::sf_group_one_plus_w(tmpl) || std::strncmp(tmpl, "mtp.", 4) == 0 ||
+                std::strncmp(tmpl, "model.visual.", 13) == 0) continue;
+            sf::SfNormStats one;
+            for (const sf::SfTextSlot& sl : plan.slots[(size_t)g]) {
+                if (!sl.entry) continue;
+                sf::sf_norm_stats_add(&one, reinterpret_cast<const uint16_t*>(raw_of(*sl.entry)), sl.entry->info.elem_count);
+            }
+            if (!one.n) continue;
+            std::fprintf(stderr, "load_model: %s stored mean=%.4f over %llu values\n",
+                         tmpl, sf::sf_norm_stats_mean(one), (unsigned long long)one.n);
+            all.sum += one.sum; all.n += one.n;
+        }
+        if (!all.n) { err = "load_model: no RMSNorm weights found to measure the norm scaling from"; free_model(m); return false; }
+        m.norm_stored_mean = sf::sf_norm_stats_mean(all);
+        m.norm_stored_values = (int64_t)all.n;
+        m.norm_one_plus_w = sf::sf_norm_stats_offset(all);
+        m.norm_one_plus_w_measured = true;
+        std::fprintf(stderr, "load_model: RMSNorm stored mean=%.4f -> %s\n", m.norm_stored_mean,
+                     m.norm_one_plus_w ? "x*(1+w) (zero-centred weights)" : "x*w (plain weights)");
+    }
+
     std::vector<std::vector<const void*>> host(plan.slots.size());
     // full checkpoint name -> BF16 device copy of a small group (large groups are BF16 at sl.dev already)
     std::map<std::string, const uint16_t*> bf16_of;
@@ -307,8 +327,8 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             const std::string what = en.name;
             if (sf::sf_group_is_small(tmpl)) {
                 std::vector<float> f; bool one_plus = false;
-                if (!local_stage_small(sc, g, raw, en.shape, &f, &one_plus, &err)) { free_model(m); return false; }
-                // one_plus was set by local_stage_small (by group name via sf_group_one_plus_w, with mean logged);
+                if (!local_stage_small(sc, g, raw, en.shape, m.norm_one_plus_w, &f, &one_plus, &err)) { free_model(m); return false; }
+                // one_plus was set by local_stage_small (the group's name and the measured Model::norm_one_plus_w);
                 // record it so TensorRef::scale below reflects the actual form stored in the f32 copy.
                 one_plus_of[en.name] = one_plus;
                 if (!upload(m, f.data(), f.size() * sizeof(float), &sl.dev, err, what.c_str())) { free_model(m); return false; }
