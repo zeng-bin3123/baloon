@@ -159,8 +159,8 @@ cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
 # q35_moe.cu #includes prefill/expert_bf16.cu and is compiled here, before CUFLAGS gains
 # -DQSA_NO_GLOBAL_CONSTS, so the guarded namespace body lands in q35_moe.o.  The prefill
 # copy src/prefill/expert_bf16.cu is never compiled on its own and no expert_bf16.o exists.
-# driver: compile q35_weights.cpp with -Isrc first so src/baloon/q35_model.hpp (complete TensorRef,
-# written by the gdn conversation) takes precedence over include/baloon/q35_model.hpp (may be partial).
+# driver: q35_weights.cpp; include/baloon/ holds the one copy of every baloon/*.hpp header
+# (no src/baloon/ shadow), so -Isrc before -Iinclude cannot pick up a second copy.
 "$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Isrc -Isrc/cu -Isrc/kernels/gpu -Iinclude -Itests/k39_integration -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
 # generate_driver: program coverage — this build.sh (beside e2e.sh) names each reference-port pair
 hostexe chat_cli src/tools/chat_cli.cpp || true

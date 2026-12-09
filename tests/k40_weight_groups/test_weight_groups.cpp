@@ -12,14 +12,10 @@
 
 #include "baloon/core_weights.hpp"
 #include "baloon/safetensors_loader.hpp"
-// One definition: every forwarding copy of the model headers lands on include/baloon. If any copy held a
-// definition of its own, these includes would redefine its types and this file would not compile.
-#include "../../include_model_patch/baloon/q35_model.hpp"
-#include "../../include_model_patch/baloon/safetensors_loader.hpp"
-#include "../../src/baloon/q35_model.hpp"
-#include "../../src/baloon/safetensors_loader.hpp"
-#include "../../src/baloon/weight_loader.hpp"
+// One definition: include/baloon is the only copy of the model headers (no shadow copies under
+// include_model_patch/, include_rope_patch/ or src/baloon/), so every "baloon/..." include lands there.
 #include "baloon/q35_model.hpp"
+#include "baloon/weight_loader.hpp"
 
 using namespace baloon::core;
 

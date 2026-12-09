@@ -47,8 +47,8 @@ struct SfTensorInfo {
 // kSfLmShort is the internal prefix used throughout kSfTextGroups; sf_canonical_name maps the checkpoint's
 // actual prefix (kSfLmCompact) to kSfLmShort so the l_model groups resolve to exactly one table row each.
 static const char kSfLmLong[]    = "model.language_model.";  // wgroups table spelling (weight_loader.hpp uses this)
-static const char kSfLmShort[]   = "model.language_model.";         // internal table spelling (kSfTextGroups uses this)
-static const char kSfLmCompact[] = "model.language_model.";                // checkpoint spelling (safetensors headers write this)
+static const char kSfLmShort[]   = "model.language_model.";  // internal table spelling (kSfTextGroups uses this)
+static const char kSfLmCompact[] = "model.language_model.";         // checkpoint spelling (safetensors headers write this)
 inline std::string sf_canonical_name(const std::string& n) {
     const size_t lc = sizeof(kSfLmCompact) - 1;
     if (n.compare(0, lc, kSfLmCompact) == 0) return std::string(kSfLmShort) + n.substr(lc);
