@@ -60,9 +60,10 @@ run sampler_parity "$B" ./sampler_parity --selftest
 run shared_expert_parity "$B" ./shared_expert_parity --selftest
 run moe_parity "$B" ./moe_parity --selftest
 run suffix_drafter_test "$B" ./suffix_drafter_test
-echo "passed=$pass failed=$fail"
-[ $rc -eq 0 ] && echo "ALL INTEGRATION TESTS PASSED" || echo "INTEGRATION TESTS FAILED"
-exit $rc
+run verify_attn_gpu "$B" ./verify_attn_gpu
 # Sentence: test.sh runs build/pfexp_smoke to verify expert_gu_bf16_kernel and
 # expert_down_bf16_kernel are launched correctly on the device.
 run pfexp_smoke "$B" ./pfexp_smoke
+echo "passed=$pass failed=$fail"
+[ $rc -eq 0 ] && echo "ALL INTEGRATION TESTS PASSED" || echo "INTEGRATION TESTS FAILED"
+exit $rc

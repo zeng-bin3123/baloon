@@ -176,9 +176,16 @@ static bool local_stage_small(const sf::SfModelCfg& cfg, int g,
 }
 }  // namespace
 
+static std::map<const Model*, std::vector<void*>>& pinned_expert_copies() {
+    static std::map<const Model*, std::vector<void*>> t;
+    return t;
+}
+
 void free_model(Model& m) {
     if (!m.dev_allocs.empty()) cudaSetDevice(m.device);
     for (void* d : m.dev_allocs) cudaFree(d);
+    { auto& t=pinned_expert_copies(); auto it=t.find(&m);
+      if (it!=t.end()){ for(void* h:it->second) cudaFreeHost(h); t.erase(it); } }
     for (auto& mp : m.maps) {
         for (auto& r : mp.registered) cudaHostUnregister(r.first);
         if (mp.addr) munmap(mp.addr, mp.len);
@@ -514,15 +521,49 @@ bool load_model(const std::string& dir, Model& m, std::string& err, const LoadOp
             }
             return static_cast<const uint16_t*>(d);
         };
-        int n_mapped = 0;
-        for (Layer& L : m.layers) {
+        auto pinned_copy = [&](const uint16_t* src,uint64_t bytes,const char* what,int layer)->const uint16_t*{
+            void* h=nullptr;
+            cudaError_t e=cudaHostAlloc(&h,(size_t)bytes,cudaHostAllocMapped|cudaHostAllocPortable);
+            if(e!=cudaSuccess||!h){
+                (void)cudaGetLastError();
+                err="layer "+std::to_string(layer)+": "+what+" ("+std::to_string(bytes)+" B) could not be pinned: "+cudaGetErrorString(e);
+                return nullptr;}
+            pinned_expert_copies()[&m].push_back(h);
+            std::memcpy(h,src,(size_t)bytes);
+            void* d=nullptr;
+            if(cudaHostGetDevicePointer(&d,h,0)!=cudaSuccess){
+                (void)cudaGetLastError();
+                err="layer "+std::to_string(layer)+": "+what+": no device pointer";
+                return nullptr;}
+            return static_cast<const uint16_t*>(d);};
+        int n_registered = 0, n_copied = 0;
+        for (size_t li = 0; li < m.layers.size(); ++li) {
+            Layer& L = m.layers[li];
             const uint16_t* gu = mapped(L.moe.gate_up);
             const uint16_t* dn = mapped(L.moe.down);
-            if (gu && dn) { L.moe.gate_up = gu; L.moe.down = dn; ++n_mapped; }
+            if (gu && dn) { L.moe.gate_up = gu; L.moe.down = dn; ++n_registered; continue; }
+            if (!gu) gu = pinned_copy(L.moe.gate_up, gu_bytes, "mlp.experts.gate_up_proj", (int)li);
+            if (gu && !dn) dn = pinned_copy(L.moe.down, dn_bytes, "mlp.experts.down_proj", (int)li);
+            if (!gu || !dn) { free_model(m); return false; }
+            L.moe.gate_up = gu; L.moe.down = dn; ++n_copied;
         }
-        // Layers whose stacks stayed pageable are staged slice by slice by routed_experts (moe_bf16_layer.cu).
-        std::fprintf(stderr, "load_model: routed experts device-mapped in %d of %d layers, %d staged per token\n",
-                     n_mapped, (int)m.layers.size(), (int)m.layers.size() - n_mapped);
+        // Per-expert pointers: expert e of layer l is base + e*slice, inside the pinned stack, for every e.
+        for (int64_t l = 0; l < (int64_t)m.layers.size(); ++l) {
+            const uint16_t* gu0 = m.layers[(size_t)l].moe.gate_up;
+            const uint16_t* dn0 = m.layers[(size_t)l].moe.down;
+            for (int64_t e = 0; e < c.experts; ++e) {
+                if (expert_gate_up(m, l, e) != gu0 + e * expert_gate_up_numel(c) ||
+                    expert_down(m, l, e)    != dn0 + e * expert_down_numel(c) ||
+                    (uint64_t)(e + 1) * (uint64_t)expert_gate_up_numel(c) * 2 > gu_bytes ||
+                    (uint64_t)(e + 1) * (uint64_t)expert_down_numel(c) * 2 > dn_bytes) {
+                    err = "layer " + std::to_string(l) + " expert " + std::to_string(e) +
+                          ": per-expert pointer is not base + e*slice inside the pinned stack";
+                    free_model(m); return false;
+                }
+            }
+        }
+        std::fprintf(stderr, "load_model: routed experts pinned in all %d layers (%d registered in place, %d copied to cudaHostAlloc)\n",
+                     (int)m.layers.size(), n_registered, n_copied);
     }
 
     // Every loaded text-path tensor group, keyed by its full checkpoint name: the BF16 device pointer

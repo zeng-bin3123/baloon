@@ -65,6 +65,32 @@ open(p, 'w').write(prefix + tail)
 print('q35_gdn.hpp compact-constants patch applied')
 GDNPATCH
 
+# Sentence: build.sh patches Q35Driver::step() to round x_ to BF16 after each residual add,
+# matching the reference model's bfloat16 hidden-state storage between layers.  Without this,
+# the f32 accumulation in x_ drifts from the reference and the greedy argmax picks wrong tokens.
+# The GpuQwen35 path (gen_run10/11) already has these rounds; Q35Driver (gen_run12) does not.
+python3 - << 'RESIDPATCH'
+import sys
+p = 'src/driver/generate_cli.cpp'
+src = open(p).read()
+m1 = 'GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));'
+m2 = 'GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));'
+ins = '\n            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));'
+# Check: already patched if bf16_round_f32(x_, H, s) appears right after the first add_inplace
+idx1 = src.find(m1)
+if idx1 < 0:
+    print('RESIDPATCH: mixer add_inplace not found; skipping', file=sys.stderr)
+    sys.exit(0)
+after1 = src[idx1+len(m1):idx1+len(m1)+200]
+if 'bf16_round_f32(x_, H, s)' in after1:
+    print('Q35Driver BF16 residual rounding already present')
+    sys.exit(0)
+src = src.replace(m1, m1 + ins, 1)
+src = src.replace(m2, m2 + ins, 1)
+open(p, 'w').write(src)
+print('Q35Driver BF16 residual rounding patch applied')
+RESIDPATCH
+
 echo "== whole-project build (previous unit's build script) =="
 BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_integration_whole" bash .einsteinOS/verify/pd9efd3692a/build.sh || {
   echo "WARNING: pd9 whole-project build had errors (exit $?); continuing with integration build"

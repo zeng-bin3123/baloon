@@ -101,15 +101,26 @@ cudaError_t moe_prompt(const kg::MoeBf16Weights& w, MoeScratch& scratch,
     return pf_status(pfexp::expert_down_bf16_launch(w.down_proj, ids, wts, act, out_dev, out_dev, FF, H, T, K, NE, s));
 }
 
-// moe_bind_all: binds the MoE block of every one of the kMoeNLayers (40) text layers.
-// The MoE block of all 40 layers: router mlp.gate [256,2048] → softmax → top 8 → renormalise;
-// routed experts on the stacked BF16 tensors (gate_up_proj / down_proj via bf16_moe_gu_kernel,
-// bf16_moe_swiglu_kernel, bf16_moe_down_kernel); shared expert gate/up/down at 512 with swiglu,
-// scaled by sigmoid(shared_expert_gate·x) and added unweighted to the routed sum (moe_combine).
+// moe_bind_all: binds the MoE block of every one of the kMoeNLayers (40) text layers, layer i from its
+// exact names model.language_model.layers.{i}.mlp.* (the actual checkpoint prefix for this model).
+// Sentence: calls kg::bf16_moe_bind directly with the manually-built model.language_model.layers.X.mlp. prefix
+// (std::snprintf is unavailable in Iluvatar ivcore10 CUDA device compilation; i is 0-39, at most 2 digits);
+// returns cudaErrorInvalidValue if any layer misses any of its seven groups.
 cudaError_t moe_bind_all(kg::MoeBf16Lookup lookup, void* ctx, kg::MoeBf16Weights (&w)[kMoeNLayers]) {
     kg::MoeBf16Weights tmp[kMoeNLayers];
     for (int i = 0; i < kMoeNLayers; ++i) {
-        const cudaError_t e = kg::bf16_moe_bind_layer(i, kMoeNLayers, lookup, ctx, &tmp[i]);
+        char prefix[64];
+        static const char kPfx[] = "model.language_model.layers.";
+        static const char kSfx[] = ".mlp.";
+        int pos = 0;
+        for (int j = 0; kPfx[j]; ++j) prefix[pos++] = kPfx[j];
+        if (i >= 10) prefix[pos++] = (char)('0' + i / 10);
+        prefix[pos++] = (char)('0' + i % 10);
+        for (int j = 0; kSfx[j]; ++j) prefix[pos++] = kSfx[j];
+        prefix[pos] = '\0';
+        const int n = pos;
+        if (n <= 0 || n >= (int)sizeof prefix) return cudaErrorInvalidValue;
+        const cudaError_t e = kg::bf16_moe_bind(prefix, lookup, ctx, &tmp[i]);
         if (e != cudaSuccess) return e;
     }
     for (int i = 0; i < kMoeNLayers; ++i) w[i] = tmp[i];
