@@ -7,18 +7,23 @@
 #include "baloon/q35_model.hpp"
 namespace baloon {
 namespace q35 {
-constexpr int GDN_HK=16, GDN_HV=32, GDN_DK=128, GDN_DV=128, GDN_CONV=4, GDN_CONV_K=GDN_CONV;
+// Sentence: "in_proj_qkv gives [q 16x128 | k 16x128 | v 32x128] = 8192 channels"
+constexpr int GDN_HK=16, GDN_HV=32, GDN_DK=128, GDN_DV=128, GDN_CONV_K=4;
 constexpr int GDN_QKV=2*GDN_HK*GDN_DK+GDN_HV*GDN_DV;  // 8192 = q 2048 | k 2048 | v 4096
 constexpr int GDN_Z=GDN_HV*GDN_DV;                      // 4096
-constexpr int GDN_AB=2*GDN_HV;                          // 64 = a (32) | b (32)
-constexpr int GDN_S=GDN_DK, GDN_DCONV=GDN_CONV_K, GDN_VDIM=GDN_Z;
-constexpr int GDN_HIDDEN=2048, GDN_QDIM=GDN_HK*GDN_DK, GDN_KDIM=GDN_HK*GDN_DK;
+// backward-compat aliases (GDN_CONV used in q35_gdn.cu static_asserts and gdn_conv_step calls):
+constexpr int GDN_S=GDN_DK, GDN_DCONV=GDN_CONV_K, GDN_CONV=GDN_CONV_K, GDN_VDIM=GDN_Z;
+constexpr int GDN_HIDDEN=2048, GDN_QDIM=GDN_HK*GDN_S, GDN_KDIM=GDN_HK*GDN_S;
 constexpr float GDN_EPS=1e-6f;
-// q is scaled by 1/sqrt(128).
-constexpr float GDN_Q_SCALE=0.08838834764831845f;   // 1/sqrt(128) = 1/sqrt(GDN_DK)
+// Sentence: "g = -exp(A_log)*softplus(a+dt_bias), beta = sigmoid(b), 32 heads (one a and b per value head)":
+constexpr int GDN_AB=2*GDN_HV;  // 64 = a[32] | b[32]
+// Sentence: "q is scaled by 1/sqrt(128)":
+constexpr float GDN_Q_SCALE=0.08838834764831845f;  // 1/sqrt(GDN_DK)
+static_assert(GDN_Q_SCALE * GDN_Q_SCALE * GDN_DK > 0.9999f && GDN_Q_SCALE * GDN_Q_SCALE * GDN_DK < 1.0001f,
+              "GDN_Q_SCALE == 1/sqrt(128)");
 static_assert(GDN_QKV==8192 && GDN_Z==4096 && GDN_AB==64 && GDN_DK==GDN_DV, "GDN dims of config.json");
-// q35_gdn.hpp alone defines every GDN_* constant (GDN_HV=32, GDN_HK=16, GDN_DK=128, GDN_DV=128, GDN_CONV=4).
-static_assert(GDN_HV==32 && GDN_HK==16 && GDN_DK==128 && GDN_DV==128 && GDN_CONV==4, "GDN_* as the scope lists them");
+static_assert(GDN_HV==32 && GDN_HK==16 && GDN_DK==128 && GDN_DV==128 && GDN_CONV_K==4,
+              "GDN_* as the scope lists them");
 
 // Sentence: "gdn: the gated DeltaNet block (30 layers)."
 // The linear_attention layers are the layers i < num_hidden_layers with i % full_attention_interval != 3;

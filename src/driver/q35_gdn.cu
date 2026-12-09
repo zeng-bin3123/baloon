@@ -114,6 +114,10 @@ cudaError_t gdn_step_scope(const GdnWeights& w, GdnState& st, const float* xn, f
     // q and k L2-normalised per head (x / sqrt(sum x^2 + 1e-6)): gdn_l2_kernel on q (rows 0-15) and
     // k (rows 16-31) jointly, 32 contiguous rows of 128; then q *= 1/sqrt(128).
     GDN_TRY(kg::gdn_l2_norm(q, 2 * GDN_HK, GDN_DK, GDN_EPS, s));
+    // HF runs l2norm on the bf16 q/k (use_qk_l2norm_in_kernel) and only then casts to f32 for the
+    // recurrence, so the normalised q|k (contiguous, 2*16*128) are rounded to bf16 before q is scaled in f32.
+    static_assert(GDN_KDIM == GDN_QDIM, "q and k blocks are both 16x128, contiguous");
+    GDN_TRY(kg::bf16_round_f32(q, GDN_QDIM + GDN_KDIM, s));
     GDN_TRY(kg::scale_inplace(q, GDN_Q_SCALE, GDN_QDIM, s));
 
     // each key head serves 2 value heads: key head i -> value-head slots 2i, 2i+1.
@@ -142,6 +146,8 @@ cudaError_t gdn_step_scope(const GdnWeights& w, GdnState& st, const float* xn, f
     // gdn_out_norm_kernel per value head h: y_h = o_h / sqrt(mean(o_h^2) + 1e-6) * norm[i] * z_h[i]*sigmoid(z_h[i]).
     static_assert(GDN_DV == 128 && GDN_EPS == Qwen35Config::kRmsNormEps, "RMSNorm over 128, eps 1e-6");
     static_assert(GDN_HIDDEN == Qwen35Config::kHiddenSize && GDN_Z == 4096, "out_proj [2048,4096]");
+    // gdn_out_norm_kernel (pcd027bc02f, the port map's kernel for linear_attn.norm.weight and in_proj_z.weight):
+    // per value head h, y_h = o_h * rsqrt(mean(o_h^2) + 1e-6) * norm.weight * silu(z_h).
     GDN_TRY(kg::gdn_out_norm(st.o, st.z, w.norm, st.y, GDN_HV, GDN_DV, GDN_EPS, s));
 
     // out_proj [2048,4096]: out[2048] = out_proj · y[4096].

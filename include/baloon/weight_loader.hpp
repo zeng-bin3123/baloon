@@ -214,6 +214,19 @@ inline bool stored_ok(const Group& g, const char* dtype, const std::vector<int64
     return true;
 }
 
+// Sentence: "fails loudly on a mismatch" — names the tensor, the expected BF16 shape of its group and the
+// dtype/shape the header actually stores, so a wrong checkpoint is diagnosed from the one error line.
+inline std::string mismatch_text(const Group& g, const char* dtype, const std::vector<int64_t>& shape) {
+    auto dims = [](const int64_t* d, int n) {
+        std::string t = "[";
+        for (int k = 0; k < n; ++k) { if (k) t += ","; t += std::to_string(d[k]); }
+        return t + "]";
+    };
+    std::string want = "BF16 " + dims(g.d, g.nd);
+    std::string got  = std::string(dtype ? dtype : "?") + " " + dims(shape.data(), (int)shape.size());
+    return std::string("expected ") + want + ", header stores " + got;
+}
+
 // Every text-path group is moved to the device as-is: the bytes on disk are the bytes the kernels read.
 inline Xform load_xform(const Group&) { return Xform::Copy; }
 

@@ -708,7 +708,10 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
             if (!matches) continue;
             bool shape_ok=std::strcmp(en.info.dtype,"BF16")==0;
             if (!shape_ok||en.info.nbytes!=sf_text_group_nbytes(g)) {
-                if(err)*err=cname+": shape differs from the text-path group's"; return false;
+                if(err){ int wl0=-1; const int wg0=wldr::wgroups::find_group(sf_wgroups_name(cname),&wl0);
+                    *err=cname+": "+(wg0>=0?wldr::wgroups::mismatch_text(wldr::wgroups::kTextGroups[wg0],en.info.dtype,en.shape)
+                                           :std::string("shape differs from the text-path group's")); }
+                return false;
             }
             int64_t dims[3];
             if (int nd=sf_stacked_expert_shape(tmpl,dims)) {
@@ -723,8 +726,10 @@ inline bool sf_resolve_text_plan(SfTextPlan* plan, std::string* err) {
             {   // stored dtype and full shape must be the group's, stacked experts included (read as-is, never quantized)
                 // wgroups::kTextGroups spells the text groups with the alias prefix; look cname up in that spelling.
                 int wl=-1; const int wg=wldr::wgroups::find_group(sf_wgroups_name(cname),&wl);
-                if (wg<0||!wldr::wgroups::stored_ok(wldr::wgroups::kTextGroups[wg],en.info.dtype,en.shape)) {
-                    if(err)*err=cname+": stored dtype/shape is not the BF16 shape of its text-path group"; return false;
+                if (wg<0) { if(err)*err=cname+": no text-path group matches this tensor"; return false; }
+                if (!wldr::wgroups::stored_ok(wldr::wgroups::kTextGroups[wg],en.info.dtype,en.shape)) {
+                    if(err)*err=cname+": "+wldr::wgroups::mismatch_text(wldr::wgroups::kTextGroups[wg],en.info.dtype,en.shape);
+                    return false;
                 }
             }
             int slot=(layer<0)?0:layer;

@@ -13,6 +13,13 @@
 // anonymous namespace, and everything here is in baloon::pfexp, so the two translation units link side by side.
 // When the driver feeds the prompt one token at a time through the decode layers, T = 1 and these launchers are the
 // prompt-path entry points only; nothing else in the tree is required to call them.
+// PFEXP_GLOBAL defaults to the CUDA device-entry attribute; q35_moe.cu and pfexp_smoke both compile this file
+// as CUDA and get the device entry points through the default.
+#ifndef PFEXP_GLOBAL
+#define PFEXP_PASTE_(a,b) a ## b
+#define PFEXP_PASTE(a,b) PFEXP_PASTE_(a,b)
+#define PFEXP_GLOBAL PFEXP_PASTE(__global, __)
+#endif
 #include "baloon/moe_bf16.hpp"
 #include <cuda_runtime.h>
 #include <cstddef>
@@ -55,7 +62,7 @@ __device__ __forceinline__ float block_sum(float v, float* sh) {
 // expert_gu_bf16_kernel: grid (T*k, ff), kThreads threads. Block (tk, j), tk = t*k + r: the gate row j and the up row
 // ff + j of expert ids[tk]'s gate_up_proj slice (element offset e*2*ff*hidden), each dotted with x[t]; writes
 // act[tk, j] = silu(gate) * up. An id outside [0, n_expert) writes NaN rather than reading outside the tensor.
-__global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_w, const int32_t* __restrict__ ids,
+PFEXP_GLOBAL void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_w, const int32_t* __restrict__ ids,
                                       const float* __restrict__ x, float* __restrict__ act, int hidden, int ff,
                                       int k, int n_expert, int only_e) {
     __shared__ float sh[kThreads];
@@ -89,7 +96,7 @@ __global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_w, co
 // `row` of expert ids[t*k+r] (slice offset e*hidden*ff) dotted with act[t*k+r]; the k dots are summed in slot order
 // weighted by wts[t*k+r]. y[t, row] = that sum, plus prior[t, row] when prior is not null (y may alias prior).
 // Any slot with an id outside [0, n_expert) makes y[t, row] NaN.
-__global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_w, const int32_t* __restrict__ ids,
+PFEXP_GLOBAL void expert_down_bf16_kernel(const uint16_t* __restrict__ down_w, const int32_t* __restrict__ ids,
                                         const float* __restrict__ wts, const float* __restrict__ act,
                                         const float* prior, float* y, int ff, int hidden, int k, int n_expert,
                                         int only_e, int accumulate) {

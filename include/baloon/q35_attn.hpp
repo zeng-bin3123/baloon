@@ -171,35 +171,10 @@ struct QkNormStat {
 // err naming the first row that differs; stats (optional) receives one entry per row.
 bool attn_check_qk_norm(const Model& m, std::string& err, std::vector<QkNormStat>* stats = nullptr);
 
-// Host reference of the mixer, one statement per scope sentence, in double with the bf16 rounding points of attn_step.
-// Its weights are the layer's own BF16 matrices and f32 1+w norms, copied once from the device; k_hist / v_hist hold
-// the post-norm, post-RoPE k and the v of positions 0..pos-1 ([pos][512] each).
-struct AttnHostRef {
-    std::vector<uint16_t> q_proj, k_proj, v_proj, o_proj;  // [8192,2048] [512,2048] [512,2048] [2048,4096]
-    std::vector<float> q_norm, k_norm;                      // [256] each, 1 + w
-    std::vector<float> k_hist, v_hist;                      // [n_pos][512]
-};
-// One token's reference values at the stages attn_step leaves in KvCache: qn [4096] and kn [512] after norm and
-// RoPE, attn [4096] after the sigmoid gate, out [2048] after o_proj.
-struct AttnRefTrace {
-    std::vector<float> qn, kn, attn, out;
-};
-// Runs the reference for the token at pos from xn [2048] (rmsnorm(x, input_layernorm)) and appends its k / v to the
-// history. Returns false when the history does not hold exactly pos positions.
-bool attn_ref_token(AttnHostRef& r, int pos, const float* xn, AttnRefTrace& t);
-
 // Host check that the model's interleaved M-RoPE (mrope_section [11,11,10]) with t = h = w = pos gives every one of
 // the 32 frequencies the angle pos * 1e7^(-2i/64) the NeoX rope above uses.
 bool mrope_text_equals_neox(int pos);
 
-namespace portmap_groups {
-constexpr const char* k_proj = "self_attn.k_proj.weight";
-constexpr const char* v_proj = "self_attn.v_proj.weight";
-constexpr const char* q35_kv_append_bf16_kernel = "q35_kv_append_bf16_kernel";
-constexpr const char* q35_attn_bf16_partial_kernel = "q35_attn_bf16_partial_kernel";
-constexpr const char* q35_attn_bf16_merge_kernel = "q35_attn_bf16_merge_kernel";
-constexpr const char* flash_kernel = "flash_kernel";
-}
 }  // namespace q35
 }  // namespace baloon
 
@@ -261,14 +236,6 @@ inline void split_q_gate(const float* qfull, float* q, float* gate) {
 }
 }  // namespace attn_host
 
-namespace q35_portmap {
-constexpr const char* k_proj = "self_attn.k_proj.weight";
-constexpr const char* v_proj = "self_attn.v_proj.weight";
-constexpr const char* q35_kv_append_bf16_kernel = "q35_kv_append_bf16_kernel";
-constexpr const char* q35_attn_bf16_partial_kernel = "q35_attn_bf16_partial_kernel";
-constexpr const char* q35_attn_bf16_merge_kernel = "q35_attn_bf16_merge_kernel";
-constexpr const char* flash_kernel = "flash_kernel";
-}  // namespace q35_portmap
 
 }  // namespace q35
 }  // namespace baloon

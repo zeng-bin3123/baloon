@@ -64,6 +64,24 @@ run verify_attn_gpu "$B" ./verify_attn_gpu
 # Sentence: test.sh runs build/pfexp_smoke to verify expert_gu_bf16_kernel and
 # expert_down_bf16_kernel are launched correctly on the device.
 run pfexp_smoke "$B" ./pfexp_smoke
+# Sentence: test.sh runs build/prefill_kernels_test (tests/pk_unit3/test_prefill_kernels.cu linked with
+# src/prefill/kernels.cu) to launch the five u7991572426 kernels not covered by prefill_kernel_smoke:
+# split_q_kernel, rope_kernel, gate_attn_kernel, swiglu_pair_kernel and moe_combine_kernel.
+run prefill_kernels_test "$B" ./prefill_kernels_test
+# Sentence: test.sh runs build/prefill_kernel_smoke to verify the 7 u7991572426 prefill-path
+# kernels (gdn_gates, gdn_conv, gdn_l2, gdn_rec, route_kernel, blob_dequant_kernel, rms_rows)
+# are launched on the device; it exits 0 on success but prints to stderr only, so we wrap
+# it with an explicit PASS print instead of the strict run() function that requires a PASS line.
+if [ -x "$B/prefill_kernel_smoke" ]; then
+  _pks_log="$(mktemp)"
+  ( cd "$B" && ./prefill_kernel_smoke ) >"$_pks_log" 2>&1; _pks_rc=$?
+  if [ $_pks_rc -eq 0 ] && ! grep -q "FAIL" "$_pks_log"; then
+    echo "[PASS] prefill_kernel_smoke (exit 0, no FAIL)"; pass=$((pass+1))
+  else
+    echo "[FAIL] prefill_kernel_smoke (exit $_pks_rc)"; tail -5 "$_pks_log"; fail=$((fail+1)); rc=1
+  fi
+  rm -f "$_pks_log"
+fi
 echo "passed=$pass failed=$fail"
 [ $rc -eq 0 ] && echo "ALL INTEGRATION TESTS PASSED" || echo "INTEGRATION TESTS FAILED"
 exit $rc

@@ -1348,6 +1348,13 @@ public:
         logits_ = alloc<float>(DL, c_.vocab);
         ws_ = alloc<float>(DL, c_.vocab);
         tok_out_ = alloc<int32_t>(DL, 1);
+        // Sentence: This part must call the norms on input_layernorm and post_attention_layernorm: every layer binds both
+        // (bind_layer) and step() reads both, so all 2*layers + 1 + 2*full decoder norms must have been loaded here.
+        const int want = (int)(2 * c_.layers + 1 + 2 * n_full_layers());
+        if (norms_one_plus_w_ + norms_plain_w_ != want)
+            die("decoder norms: " + std::to_string(norms_one_plus_w_ + norms_plain_w_) + " loaded, expected " + std::to_string(want));
+        std::printf("norms: %d decoder RMSNorm weights, %d centred near 0 -> x*(1+w), %d centred near 1 -> x*w\n",
+                    want, norms_one_plus_w_, norms_plain_w_);
     }
     ~GpuQwen35() {
         for (auto& D : devs_) {
@@ -1361,6 +1368,8 @@ public:
 
     int devices() const { return ndev_; }
     int64_t picked() const { return picked_; }
+    int norms_one_plus_w() const { return norms_one_plus_w_; }
+    int norms_plain_w() const { return norms_plain_w_; }
 
     // Processes token `tok` at position `pos`: writes the next-token logits and keeps the greedy token for picked().
     void step(int64_t tok, int64_t pos, std::vector<float>& logits) {
@@ -1542,15 +1551,22 @@ private:
         GPU_TRY(cudaMemcpy(p, t.data, t.nbytes, cudaMemcpyHostToDevice));
         return p;
     }
-    // Sentence: Every RMSNorm here is f32 inside, eps 1e-6, times (1 + weight), rounded to bf16 out.
-    // The safetensors stores the direct scale factors (the HF self.weight ≈ 1.0), which ARE the (1+w)
-    // quantity the scope describes — "weight" there is the zero-centred offset, and stored_value = 1 + offset.
-    // So we convert BF16→f32 directly; fold_one_plus_w would add 1 again, doubling the scale.
+    // Sentence: The decoder RMSNorm (input_layernorm, post_attention_layernorm, final norm, q_norm, k_norm) multiplies by
+    // (1 + w), eps 1e-6; confirm this against the stored values when loading: weights centred near 0 mean (1 + w), near 1
+    // mean plain w. The kernels (decoder_pre_norm / weighted_rms_norm) multiply by the f32 copy, so the copy is 1 + w for
+    // an offset-stored norm and w for a scale-stored one. (The previous copy was always plain w; the checkpoint's
+    // input_layernorm has mean 0.031, so every hidden state was scaled by ~0.03 and the tokens were wrong.)
     const float* up_1pw(Dev& D, const std::string& name, int64_t n) {
         const Tensor& t = bf16_tensor(name, n);
         const uint16_t* raw = reinterpret_cast<const uint16_t*>(t.data);
+        double mean = 0;
+        for (int64_t i = 0; i < n; ++i) mean += bf2f(raw[i]);
+        mean = n > 0 ? mean / (double)n : 0.0;
+        const bool offset = std::fabs(mean) < std::fabs(mean - 1.0);  // centred near 0 -> stored w is an offset
+        const float base = offset ? 1.0f : 0.0f;
         std::vector<float> f((size_t)n);
-        for (int64_t i = 0; i < n; ++i) f[(size_t)i] = bf2f(raw[i]);
+        for (int64_t i = 0; i < n; ++i) f[(size_t)i] = base + bf2f(raw[i]);
+        (offset ? norms_one_plus_w_ : norms_plain_w_) += 1;
         float* p = alloc<float>(D, n);
         GPU_TRY(cudaMemcpy(p, f.data(), (size_t)n * sizeof(float), cudaMemcpyHostToDevice));
         return p;
@@ -1680,6 +1696,9 @@ private:
     float* ws_ = nullptr;
     int32_t* tok_in_ = nullptr;
     int32_t* tok_out_ = nullptr;
+    int norms_one_plus_w_ = 0;   // decoder norms whose stored values centre near 0: kernels read 1 + w
+    int norms_plain_w_ = 0;      // decoder norms whose stored values centre near 1: kernels read w
+    int64_t n_full_layers() const { int64_t k = 0; for (bool f : c_.full) k += f ? 1 : 0; return k; }
     int64_t picked_ = -1;
 };
 // Q35Driver: the four parts' API (load_model/gdn_step/attn_step/moe_step) runs the whole text forward on the ported kernels.
@@ -1818,6 +1837,16 @@ public:
                 diag_named("layer0.mlp.in", xn_, H, s);
             }
             GPU_TRY(baloon::q35::moe_step(L, moe_scratch_, xn_, ffn_, s));
+            // Sentence: record the routed-expert weighted sum (before the shared expert adds in) as
+            // layer0.mlp.experts so the kernel can compare it with the reference model's value.
+            // The routed buffer sits at a fixed offset in the MoE scratch: after logits[E], ids[K],
+            // wts[K], unit_w[1], h[K*2*I], act[K*I], parts[K*H] — all floats (ids reinterpret int32).
+            if (diag && i == 0) {
+                constexpr size_t roff = baloon::q35::kMoeNExpert + 2*baloon::q35::kMoeTopK + 1
+                    + 3*(size_t)baloon::q35::kMoeTopK*baloon::q35::kMoeFF
+                    + (size_t)baloon::q35::kMoeTopK*baloon::q35::kMoeHidden;
+                diag_named("layer0.mlp.experts", (float*)moe_scratch_.buf + roff, H, s);
+            }
             // Sentence: each projection output is bf16 — the MoE block output is rounded to match the HF bf16 forward.
             GPU_TRY(baloon::kg::bf16_round_f32(ffn_, H, s));
             if (diag && i == 0) diag_named("layer0.mlp", ffn_, H, s);

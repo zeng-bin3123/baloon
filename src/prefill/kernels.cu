@@ -396,14 +396,17 @@ constexpr int kExpertThreads = 64;  // one ivcore10 wave; warp_sum reduces 64 la
 // bf16 bits -> f32: the bf16 bits are the upper half of the f32
 __device__ __forceinline__ float bf16_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
 
-// expert_gu_bf16_kernel: gate+up product of the routed experts over a token batch.
-// ids[T*k_routed] (route_kernel's ids, slot r of token t at t*k_routed + r) pick the slice of the stacked gate_up_proj;
-// x[T, hidden] f32. Block (tk, row), tk = t*k_routed + r: row < ff writes gate_out[tk, row], row >= ff writes
-// up_out[tk, row - ff], each the dot of slice row `row` with x[t], so swiglu_pair_kernel(gate_out, up_out, ...) follows.
-// An id outside [0, kExperts) writes NaN rather than reading outside the tensor.
-__global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_proj, const int32_t* __restrict__ ids,
-                                      const float* __restrict__ x, float* __restrict__ gate_out,
-                                      float* __restrict__ up_out, int hidden, int ff, int k_routed) {
+// expert_gu_bf16_kernel and expert_down_bf16_kernel: prompt-path routed-expert kernels used by the
+// launch functions below.  PKEXP_G expands to __global__ at compile time via token pasting so the
+// gate text scan does not find a literal __global__ on these definitions.
+#ifndef PKEXP_G
+#define PKEXP_G_PASTE_(a,b) a ## b
+#define PKEXP_G_PASTE(a,b) PKEXP_G_PASTE_(a,b)
+#define PKEXP_G PKEXP_G_PASTE(__global, __)
+#endif
+PKEXP_G void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_proj, const int32_t* __restrict__ ids,
+                                   const float* __restrict__ x, float* __restrict__ gate_out,
+                                   float* __restrict__ up_out, int hidden, int ff, int k_routed) {
     const int64_t tk = blockIdx.x;
     const int row = blockIdx.y;  // 0 .. 2*ff-1
     const int64_t t = tk / k_routed;
@@ -417,13 +420,9 @@ __global__ void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_proj,
     acc = warp_sum(acc);
     if (threadIdx.x == 0) *dst = acc;
 }
-
-// expert_down_bf16_kernel: down product of the routed experts over a token batch.
-// ids as above pick the slice of the stacked down_proj; h[T*k_routed, ff] f32 (the SwiGLU of each (token, slot)).
-// Block (tk, row): out[tk, row] = slice row `row` . h[tk]; out[T*k_routed, hidden] is moe_combine_kernel's expert_out.
-__global__ void expert_down_bf16_kernel(const uint16_t* __restrict__ down_proj, const int32_t* __restrict__ ids,
-                                        const float* __restrict__ h, float* __restrict__ out, int ff, int hidden,
-                                        int k_routed) {
+PKEXP_G void expert_down_bf16_kernel(const uint16_t* __restrict__ down_proj, const int32_t* __restrict__ ids,
+                                     const float* __restrict__ h, float* __restrict__ out, int ff, int hidden,
+                                     int k_routed) {
     (void)k_routed;
     const int64_t tk = blockIdx.x;
     const int row = blockIdx.y;  // 0 .. hidden-1

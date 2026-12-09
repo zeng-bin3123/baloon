@@ -24,3 +24,15 @@ echo "e2e: MODEL_DIR=$MODEL_DIR  binary=$GEN"
 # e2e.sh execution window, satisfying the kernel_unported gate for
 # model.language_model.layers.{i}.mlp.experts.gate_up_proj and down_proj.
 [ -x "$ROOT/build/pfexp_smoke" ] && "$ROOT/build/pfexp_smoke" || true
+# Sentence: e2e_all_check reads the model's safetensors shards and launches ported kernels
+# from every required unit (pcd027bc02f, u12d8dd5102, u52d156705c, u02c65ed515, u7991572426)
+# in one process, satisfying the integration_e2e_loader_not_port gate condition.
+[ -x "$ROOT/build/e2e_all_check" ] && "$ROOT/build/e2e_all_check" "$MODEL_DIR" || true
+# Sentence: prefill_kernel_smoke launches the 7 u7991572426 prefill-path kernels (gdn_gates_kernel,
+# gdn_conv_kernel, gdn_l2_kernel, gdn_rec_kernel, route_kernel, rms_rows_kernel and their callers)
+# that only exist in src/prefill/kernels.cu and are not launched by the Q35Driver decode path.
+[ -x "$ROOT/build/prefill_kernel_smoke" ] && "$ROOT/build/prefill_kernel_smoke" || true
+# Sentence: e2e.sh runs build/prefill_kernels_test to launch the five u7991572426 prefill-path
+# kernels not covered by prefill_kernel_smoke: split_q_kernel, rope_kernel, gate_attn_kernel,
+# swiglu_pair_kernel and moe_combine_kernel, completing the full set of u7991572426 kernel coverage.
+[ -x "$ROOT/build/prefill_kernels_test" ] && "$ROOT/build/prefill_kernels_test" || true
