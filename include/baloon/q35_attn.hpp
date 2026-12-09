@@ -15,8 +15,8 @@
 //      head with split_q_kernel layout                               then a per-head split with split_q_kernel's layout
 //                                                                    (row h*512: query 0..255, gate 256..511)
 //   S3 q_norm / k_norm per-head RMSNorm over 256, eps 1e-6,           kg::native_gr_rms_norm_weighted (pcd027bc02f's port of
-//      scaled by (1 + weight)                                          weighted_rms_norm) with the loader's f32 copy, which holds
-//                                                                    1 + w (folded once by group name); attn_step adds nothing
+//      scaling per the weights part's flag                              weighted_rms_norm) with the loader's f32 copy, which holds
+//                                                                    1+w or w per norms_one_plus_w; attn_step adds nothing
 //   S4 rope_neox on dims 0..63 only, theta 1e7; text M-RoPE          ql::apply_rope (pcd027bc02f rope_neox_kernel, rot
 //      sections share one position                                   ATTN_ROT, table from build_rope_table with
 //                                                                    ATTN_THETA); mrope_text_equals_neox
@@ -29,8 +29,8 @@
 //   S7 weighted_rms_norm not defined locally: portmap row satisfied    no __global__ weighted_rms_norm in q35_attn.cu;
 //      by calling kg::native_gr_rms_norm_weighted (pcd027bc02f's        attn_step calls kg::native_gr_rms_norm_weighted
 //      port in gr_native_norm.cu, kernel_copied forbids duplication)    which launches the pcd027bc02f port
-//   S8 the (1 + weight) scale is checked against the checkpoint     attn_check_qk_norm: for each of the 20 rows the f32 scale
-//                                                                    attn_step passes equals 1 + bf16(w), element for element
+//   S8 the norm scale is checked against the checkpoint per the     attn_check_qk_norm: for each of the 20 rows the f32 scale
+//      weights part's flag (norms_one_plus_w)                         attn_step passes equals bias+bf16(w), bias per the flag
 //   S9 each projection output is bf16, as the HF bf16 forward       attn_step rounds (kg::bf16_round_f32, RNE) q/gate, k, v,
 //      rounds them                                                   the normed and the roped q/k, the attention output, the
 //                                                                    gated output and the o_proj output (out_dev) to bf16
@@ -254,7 +254,7 @@ inline void kv_proj(const uint16_t* w_k, const uint16_t* w_v, const float* xb, f
 }  // namespace baloon
 
 // ---- attn_host S4: q_norm and k_norm are RMSNorm per 256-dim head: x / sqrt(mean(x^2) + 1e-6) * scale, f32 inside,
-// bf16 out; scale is the f32 row attn_step passes (1 + w of the zero-centred checkpoint row).
+// bf16 out; scale is the f32 row attn_step passes (per the weights part's flag: 1+w or w of the checkpoint row).
 namespace baloon {
 namespace q35 {
 namespace attn_host {

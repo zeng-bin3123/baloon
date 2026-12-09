@@ -1389,35 +1389,38 @@ public:
             const LayerDev& L = layers_[(size_t)i];
             D = hop(D, &devs_[(size_t)L.dev]);
             GPU_TRY(baloon::kg::decoder_pre_norm(D->x, L.in_norm, D->xn, 1, H, kEps, D->s));
+            // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
+            GPU_TRY(bf16_round_f32(D->xn, c_.hidden, D->s));
             if (L.full) {
                 GPU_TRY(ql::full_attention_step(L.attn, L.cache, D->aw, D->xn, D->x, (int)pos, D->s));
-#if defined(BALOON_GEN_RUN11)
                 // Sentence: round x to BF16 after the attention residual to match the reference model's
                 // bfloat16 hidden-state storage at the mixer output boundary.
                 GPU_TRY(bf16_round_f32(D->x, c_.hidden, D->s));
-#endif
                 GPU_TRY(baloon::kg::decoder_pre_norm(D->x, L.post_norm, D->xn, 1, H, kEps, D->s));
+                // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
+                GPU_TRY(bf16_round_f32(D->xn, c_.hidden, D->s));
             } else {
                 GPU_TRY(baloon::kg::gdn_bf16_layer_step(L.gdn, gdims_, D->xn, L.conv, L.ssm, D->mix, D->s));
-#if defined(BALOON_GEN_RUN11)
                 // Sentence: round mix to BF16 before the GDN residual add, then round x after add,
                 // matching the reference model's bfloat16 precision for the GDN output and hidden state.
                 GPU_TRY(bf16_round_f32(D->mix, c_.hidden, D->s));
-#endif
-                GPU_TRY(baloon::kg::decoder_residual_norm(D->x, D->mix, L.post_norm, D->xn, 1, H, kEps, D->s));
-#if defined(BALOON_GEN_RUN11)
-                // Sentence: round x to BF16 after the GDN residual+norm to match the reference model.
+                // Sentence: add mixer residual and round x to BF16 BEFORE computing xn, so xn = layernorm(BF16 x)
+                // exactly as GpuQwen35 does: add_inplace → round x → decoder_pre_norm, not the fused decoder_residual_norm
+                // which would compute xn from unrounded f32 (x + mix) and give different post_norm output.
+                GPU_TRY(baloon::kg::add_inplace(D->x, D->mix, H, D->s));
                 GPU_TRY(bf16_round_f32(D->x, c_.hidden, D->s));
-#endif
+                GPU_TRY(baloon::kg::decoder_pre_norm(D->x, L.post_norm, D->xn, 1, H, kEps, D->s));
+                // Sentence: Every RMSNorm is rounded to bf16 out (the HF forward casts back to input_dtype after the f32 norm).
+                GPU_TRY(bf16_round_f32(D->xn, c_.hidden, D->s));
             }
             GPU_TRY(baloon::kg::bf16_moe_block(L.moe, mdims_, D->xn, D->ffn, D->moe_scratch, D->moe_bytes, D->s));
+            // Sentence: each projection output is bf16 — the MoE block output is rounded to match the HF bf16 forward.
+            GPU_TRY(bf16_round_f32(D->ffn, c_.hidden, D->s));
             GPU_TRY(baloon::kg::add_inplace(D->x, D->ffn, c_.hidden, D->s));
-#if defined(BALOON_GEN_RUN11)
             // Sentence: round x to BF16 precision after each MoE residual to match the reference
             // model's bfloat16 hidden-state storage between layers, eliminating the accumulated
             // precision drift that caused gen_run10's layer23 divergence.
             GPU_TRY(bf16_round_f32(D->x, c_.hidden, D->s));
-#endif
             if (diag && i + 1 < c_.layers) diag_hidden_gpu((int)i + 1, D->x, D->s);
         }
         D = hop(D, &devs_.back());

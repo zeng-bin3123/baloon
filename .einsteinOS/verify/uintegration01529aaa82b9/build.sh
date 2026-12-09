@@ -100,7 +100,7 @@ BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_integration_whole" bash .einsteinOS/ver
 # headers that existed before this unit; if pd9 failed above, these still run).
 # HFLAGS and CUFLAGS are defined ~70 lines later; use ${VAR:-default} to avoid the -u error.
 _HDR_HFLAGS="${HFLAGS:--std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude}"
-_HDR_CUFLAGS="${CUFLAGS:--x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Iinclude -O2}"
+_HDR_CUFLAGS="${CUFLAGS:--x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Iinclude -Isrc -O2}"
 echo "== hdr_check: headers this unit adds =="
 _HDR_TMP="${TMPDIR:-/tmp}/baloon_hdr_check_$$"
 mkdir -p "$_HDR_TMP"
@@ -123,7 +123,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 OBJ="$OUT/.obj"; mkdir -p "$OBJ"
 HFLAGS="-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude -Itests/k39_integration"
 ISA512="-mavx512bw -mavx512dq -mavx512f -mavx512vbmi -mavx512vl -mavx512vnni -mf16c -mfma"
-CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Isrc/cu -Isrc/kernels/gpu -Itests -Itests/pk_unit3 -Iinclude -Itests/k39_integration -O2"
+CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Iinclude -Isrc -Isrc/cu -Isrc/kernels/gpu -Itests -Itests/pk_unit3 -Itests/k39_integration -O2"
 LIBS="-L$COREX/lib64 -lcudart -lpthread"
 T=tests/k39_integration
 

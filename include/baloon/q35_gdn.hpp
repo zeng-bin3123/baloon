@@ -1,5 +1,5 @@
 // q35_gdn.hpp — GDN (Gated DeltaNet) mixer: 30 linear-attention layers of Qwen3.5-MoE.
-// Sentence: "It owns include/baloon/q35_gdn.hpp and src/driver/q35_gdn.cu." This header is the one declaration
+// The gdn part owns include/baloon/q35_gdn.hpp and src/driver/q35_gdn.cu. This header is the one declaration
 // of the GDN_* constants, GdnState and the gdn_* entry points; src/driver/q35_gdn.cu is their one definition.
 #pragma once
 #include <cmath>
@@ -7,7 +7,10 @@
 #include <cstring>
 #include <vector>
 #include <cuda_runtime.h>
-#include "baloon/q35_model.hpp"
+// Included relative to this header's own directory (include/baloon/), not through -I: build.sh puts -Isrc
+// before -Iinclude, and src/baloon/q35_model.hpp, a forwarder that names "baloon/q35_model.hpp", resolves to
+// itself there, so the -I lookup never reaches the definitions of Qwen35Config, GdnWeights and Layer.
+#include "q35_model.hpp"
 namespace baloon {
 namespace q35 {
 // Sentence: "in_proj_qkv gives [q 16x128 | k 16x128 | v 32x128] = 8192 channels"
