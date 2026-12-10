@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 18344,
     "started": "2026-12-10T12:42:06.112297801Z",
-    "renewed": "2026-12-10T12:49:49.772504667Z"
+    "renewed": "2026-12-10T12:51:28.875861927Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -743,12 +743,12 @@
     },
     "SpecController.lean": {
       "hash": "8e3986f7ba99",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0e60a9f272"
     },
     "SuffixDrafter.lean": {
       "hash": "0c139adfc16b",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0e60a9f272"
     },
     "VerifyWindow.lean": {
@@ -789,6 +789,7 @@
     "pe1ab8a4555": 1,
     "pe1f7ca5c00": 1,
     "pfcccb31b26": 1,
+    "u0e60a9f272": 1,
     "u52d156705c": 1,
     "uintegration01529aaa82b9": 48
   },
@@ -1074,6 +1075,11 @@
       "text": "port_incomplete: measured again when the run restarted, 33 definition(s) the reference requires of this unit have no counterpart on the branch:\n  chat.py func main: no line in .einsteinOS/port/pfcccb31b26.tsv\n  chat.py func stream: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func _cpuid_avx512_full: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func ask: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func build_engine: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func cmake_build: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func cpu_info: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func cuda_lib_dirs: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func done: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func download: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func driver_major: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func fail: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func find_nvcc: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func find_tool: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func find_vcvars: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func free_gb: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func get_llama_cpp: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func get_prebuilt: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func gpu_info: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func install_build_tools: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func installed_configs: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func main: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func mark: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func ok: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func out: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func pip_install: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func ram_gb: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func run: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func say: no line in .einsteinOS/port/pfcccb31b26.tsv\n  setup.py func start: no line in .einsteinOS/port/pfcccb31b26.tsv\n  … 3 more",
       "base_ref": ""
     },
+    "u0e60a9f272": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/spec/controller.cpp Controller::choose → include/baloon/spec_controller.hpp:Controller::choose: not defined in that file\n  src/spec/controller.cpp Controller::observe → include/baloon/spec_controller.hpp:Controller::observe: not defined in that file\n  src/spec/controller.cpp CostModel::step_ms → include/baloon/spec_controller.hpp:CostModel::step_ms: not defined in that file",
+      "base_ref": ""
+    },
     "u52d156705c": {
       "kind": "review_fail",
       "text": "dev session only hand-edited the port map and build.sh (no code ported, unmeasured/duplicated mappings, commit never pushed or verified by the kernel, and an attempt to use withheld push credentials) (said by the review of unit uintegration01529aaa82b9, whose files these are not)",
@@ -1099,11 +1105,6 @@
     "pcd027bc02f": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/bf16_gemv.cu THREADS → src/kernels/gpu/gemv_bf16.cu:THREADS: not defined in that file",
-      "base_ref": ""
-    },
-    "u0e60a9f272": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/spec/controller.cpp Controller::choose → include/baloon/spec_controller.hpp:Controller::choose: not defined in that file\n  src/spec/controller.cpp Controller::observe → include/baloon/spec_controller.hpp:Controller::observe: not defined in that file\n  src/spec/controller.cpp CostModel::step_ms → include/baloon/spec_controller.hpp:CostModel::step_ms: not defined in that file",
       "base_ref": ""
     },
     "u7991572426": {
