@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
-    "pid": 12452,
-    "started": "2026-12-10T07:47:40.178020384Z",
-    "renewed": "2026-12-10T12:35:38.4255914Z"
+    "pid": 18344,
+    "started": "2026-12-10T12:42:06.112297801Z",
+    "renewed": "2026-12-10T12:49:49.772504667Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1095,6 +1095,23 @@
     }
   },
   "infra_fails": 0,
+  "reopen": {
+    "pcd027bc02f": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/bf16_gemv.cu THREADS → src/kernels/gpu/gemv_bf16.cu:THREADS: not defined in that file",
+      "base_ref": ""
+    },
+    "u0e60a9f272": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/spec/controller.cpp Controller::choose → include/baloon/spec_controller.hpp:Controller::choose: not defined in that file\n  src/spec/controller.cpp Controller::observe → include/baloon/spec_controller.hpp:Controller::observe: not defined in that file\n  src/spec/controller.cpp CostModel::step_ms → include/baloon/spec_controller.hpp:CostModel::step_ms: not defined in that file",
+      "base_ref": ""
+    },
+    "u7991572426": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/ngram/ple_reader.cpp EMPTY → src/prefill/kernels.cu:EMPTY: not defined in that file",
+      "base_ref": ""
+    }
+  },
   "reopen_count": {
     "p00a7a246af": 1,
     "p11b3c1e15c": 1,
@@ -1112,20 +1129,20 @@
     "p984d0d954f": 1,
     "pb0569948de": 1,
     "pb7e2533792": 1,
-    "pcd027bc02f": 1,
+    "pcd027bc02f": 2,
     "pd8e380f419": 1,
     "pe1ab8a4555": 1,
     "pe1f7ca5c00": 1,
     "pfcccb31b26": 1,
     "u02c65ed515": 1,
-    "u0e60a9f272": 2,
+    "u0e60a9f272": 3,
     "u12d8dd5102": 1,
     "u253a75befe": 1,
     "u316bd6b9ec": 1,
     "u32f71e85a9": 2,
     "u52d156705c": 2,
     "u6561d2f27c": 1,
-    "u7991572426": 2,
+    "u7991572426": 3,
     "u89be81de0b": 2,
     "ub25e8eba7f": 1,
     "ubb09633f12": 1,
