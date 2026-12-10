@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 16720,
     "started": "2026-12-10T16:48:52.594917589Z",
-    "renewed": "2026-12-10T18:09:48.338083297Z"
+    "renewed": "2026-12-10T18:16:18.098617782Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1101,10 +1101,10 @@
   },
   "in_progress": {
     "u7991572426": {
-      "kind": "",
-      "text": "",
+      "kind": "compile_fail",
+      "text": "…mv.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\nsrc/ix_bf16_gemv.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\n[cuda] src/ix_gdn.cu\nsrc/ix_gdn.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\nsrc/ix_gdn.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\n[cuda] src/ix_mmvq_wave.cu\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\n[cuda] src/ix_moe_combine.cu\nsrc/ix_moe_combine.cu:6:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\nsrc/ix_moe_combine.cu:6:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\n[cuda] src/ix_router_top10_wave.cu\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\n[cuda] src/ix_shared_expert.cu\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\n[cuda] src/native_flash_attn.cu\n[cuda] src/prefill_kernels.cu\n[cuda] src/qsa_decode_attn.cu\n[cuda] src/verify_kernels.cu\n[cuda] src/prefill/expert_bf16.cu\n[cuda] src/prefill/gemm.cu\n[cuda] src/prefill/kernels.cu\nsrc/prefill/kernels.cu:393:1: error: static assertion failed due to requirement 'gate_up_proj_slice * kExperts == 256LL * 1024 * 2048': gate_up_proj is [256,1024,2048]\nstatic_assert(gate_up_proj_slice * kExperts == 256LL * 1024 * 2048, \"gate_up_proj is [256,1024,2048]\");\n^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\nsrc/prefill/kernels.cu:394:1: error: static assertion failed due to requirement 'down_proj_slice * kExperts == 256LL * 2048 * 512': down_proj is [256,2048,512]\nstatic_assert(down_proj_slice * kExperts == 256LL * 2048 * 512, \"down_proj is [256,2048,512]\");\n^             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n2 errors generated when compiling for ivcore10.",
       "base_ref": "einsteinOS/dev-c880662efd-wip-u7991572426-cont",
-      "base_sha": "a8a56576f3a645c5c0957eab03a8822ba2f51445"
+      "base_sha": "aed83f8f5428fa7bc8313d9479c8344a213078b6"
     }
   },
   "infra_fails": 0,
