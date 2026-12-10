@@ -13,6 +13,7 @@ namespace pk {
 constexpr int N = 2560;  // model width
 constexpr int S = 128;   // GDN head size
 constexpr int RG = 4;    // residual streams
+constexpr uint64_t EMPTY = ~0ull;  // unused cache way tag (matches pler::EMPTY)
 inline int64_t blocks_for(int64_t n, int64_t t) { return (n + t - 1) / t; }
 // ---- BF16-weight blob_dequant_kernel overload -----------------------------------------------------------------
 // Widens BF16 expert weights (mlp.experts.gate_up_proj / mlp.experts.down_proj) to f32 for the prefill kernel pipeline.
