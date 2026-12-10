@@ -1000,8 +1000,8 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-07T15:24:59.841474563Z",
-      "last_at": "2026-12-10T21:08:20.781197996Z",
-      "verifications": 25,
+      "last_at": "2026-12-10T21:42:46.338721406Z",
+      "verifications": 26,
       "last_gate": "integration_wrong_tokens",
       "budget": 25,
       "best_took_permille": 1000,
@@ -1013,24 +1013,24 @@
         "TookPermille": 1000,
         "Units": 5,
         "UnitsOf": 5,
-        "Tokens": 0,
+        "Tokens": 1,
         "Groups": 23,
         "GroupsOf": 23,
-        "Rank": 6,
-        "PortRank": 2,
-        "PortGap": 0.10583999999999971,
-        "Hidden": 40,
+        "Rank": 2,
+        "PortRank": 3,
+        "PortGap": 0.6792000000000016,
+        "Hidden": 23,
         "HiddenMeasured": true,
-        "Modules": 0,
-        "ModulesMeasured": false,
-        "ModulesOffered": false,
-        "Rate": 1.8646528714000008
+        "Modules": 3,
+        "ModulesMeasured": true,
+        "ModulesOffered": true,
+        "Rate": 1.8804880224570653
       },
       "last_measured": true,
       "best_modules": 6,
       "best_rate": 5.47931636075796,
       "modules_seen": true,
-      "modules_offered": 5,
+      "modules_offered": 6,
       "modules_reopened": true,
       "port_hidden": [
         {
@@ -1195,7 +1195,7 @@
         },
         {
           "k": "40",
-          "v": 1.437
+          "v": 2.33533
         },
         {
           "k": "layer0.input_layernorm.in",
@@ -3198,7 +3198,7 @@
           "v": 0.154105
         }
       ],
-      "closed_at": "2026-12-10T21:08:20.781197996Z"
+      "closed_at": "2026-12-10T21:42:46.338721406Z"
     }
   }
 }
