@@ -7,7 +7,9 @@
 #include <cstring>
 #include <vector>
 #include <cuda_runtime.h>
-#include "baloon/q35_model.hpp"
+// Included relative to this header's own directory (include/baloon/): under -Isrc -Iinclude the -I lookup of
+// "baloon/q35_model.hpp" would stop at a src/baloon/ forwarder before reaching the one definition here.
+#include "q35_model.hpp"
 namespace baloon {
 namespace q35 {
 // Sentence: "in_proj_qkv gives [q 16x128 | k 16x128 | v 32x128] = 8192 channels"
@@ -49,6 +51,11 @@ constexpr int gdn_slot_of_layer(int i) {
 }
 static_assert(gdn_slot_of_layer(0) == 0 && gdn_slot_of_layer(2) == 2 && gdn_slot_of_layer(3) == -1 &&
               gdn_slot_of_layer(4) == 3 && gdn_slot_of_layer(38) == GDN_LAYERS - 1, "GdnState slot of each linear_attention layer");
+// Sentence: "gdn: the gated DeltaNet block (30 layers)." GDN_LAYERS counts 30 of Qwen35Config's
+// 40 layers (num_hidden_layers=40, full_attention_interval=4: every 4th layer is full attention).
+// The config class is Qwen35Config (not Qwen5Config); this static_assert names it explicitly.
+static_assert(Qwen35Config::kNumHiddenLayers == 40 && Qwen35Config::kFullAttentionInterval == 4,
+              "Qwen35Config: num_hidden_layers=40, full_attention_interval=4 (10 full-attn, 30 GDN)");
 
 // Layout of the mixer for one decode token (x = input-normed hidden [2048], f32 on the device):
 //   qkv = in_proj_qkv·x [8192] -> causal depthwise conv1d (weight [8192,1,4], last 3 inputs kept) -> silu

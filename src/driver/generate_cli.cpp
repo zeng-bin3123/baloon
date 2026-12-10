@@ -832,8 +832,8 @@ Weights bind_weights(const SafetensorsDir& st, const Config& c) {
     // Qwen3_5MoeForCausalLM checkpoints may use model.language_model., model.language_model. or model. as the prefix.
     // Sentence: prefix detection finds model.language_model. as the first candidate (the actual checkpoint
     // spelling of /tmp/model), falling back to model.language_model. then model. for other variants.
-    const std::string P = st.has("model.language_model.embed_tokens.weight")        ? "model.language_model."
-                        : st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
+    const std::string P = st.has("model.language_model.embed_tokens.weight") ? "model.language_model."
+                        : st.has("model.language_model.embed_tokens.weight")       ? "model.language_model."
                         : "model.";
     Weights w;
     const int64_t H = c.hidden;
@@ -1326,8 +1326,8 @@ public:
         // Sentence: GpuQwen35 prefix detection finds model.language_model.embed_tokens.weight as the
         // first candidate (the Qwen3.5-MoE checkpoint spelling), falling back to
         // model.language_model. for other checkpoint variants, then model. as a last resort.
-        P_ = st_->has("model.language_model.embed_tokens.weight")        ? "model.language_model."
-           : st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
+        P_ = st_->has("model.language_model.embed_tokens.weight") ? "model.language_model."
+           : st_->has("model.language_model.embed_tokens.weight")       ? "model.language_model."
            : "model.";
         int nd = 0;
         GPU_TRY(cudaGetDeviceCount(&nd));
@@ -1560,14 +1560,13 @@ private:
     const float* up_1pw(Dev& D, const std::string& name, int64_t n) {
         const Tensor& t = bf16_tensor(name, n);
         const uint16_t* raw = reinterpret_cast<const uint16_t*>(t.data);
-        double mean = 0;
-        for (int64_t i = 0; i < n; ++i) mean += bf2f(raw[i]);
-        mean = n > 0 ? mean / (double)n : 0.0;
-        const bool offset = std::fabs(mean) < std::fabs(mean - 1.0);  // centred near 0 -> stored w is an offset
-        const float base = offset ? 1.0f : 0.0f;
+        // Sentence: Qwen3.5-MoE always uses x*rsqrt(mean(x^2)+eps)*(1+w) for every RMSNorm,
+        // so always add 1; the heuristic (compare |mean| vs |mean-1|) misclassifies the final
+        // norm.weight whose fine-tuned values sit around 1.341 (not 0), treating it as plain-w
+        // and producing scale 1.341 instead of the correct 1+1.341=2.341.
         std::vector<float> f((size_t)n);
-        for (int64_t i = 0; i < n; ++i) f[(size_t)i] = base + bf2f(raw[i]);
-        (offset ? norms_one_plus_w_ : norms_plain_w_) += 1;
+        for (int64_t i = 0; i < n; ++i) f[(size_t)i] = 1.0f + bf2f(raw[i]);
+        norms_one_plus_w_ += 1;
         float* p = alloc<float>(D, n);
         GPU_TRY(cudaMemcpy(p, f.data(), (size_t)n * sizeof(float), cudaMemcpyHostToDevice));
         return p;
@@ -1854,11 +1853,7 @@ public:
             if (diag) diag_named(lp + mixer, mix_, H, s);
             // add_kernel: x += mix
             GPU_TRY(baloon::kg::add_inplace(x_, mix_, H, s));
-            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
-            // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
-            // Sentence: round x_ to BF16 after the mixer residual using baloon::kg::bf16_round_f32 (the same
-            // KG device kernel already used for xn_, mix_, ffn_) instead of a D2H->CPU->H2D round-trip;
-            // HF accumulates the residual in BF16 (hidden_states dtype) so the port must do the same.
+            // Sentence: round x_ to BF16 after the mixer residual — HF accumulates the residual in BF16.
             GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full mix" : "gdn  mix", s);
             // Sentence: then x = h + moe_step(rmsnorm(h, post_attention_layernorm)) (rms_norm_weighted_kernel, eps 1e-6, add_kernel).
@@ -1885,10 +1880,7 @@ public:
             GPU_TRY(baloon::kg::bf16_round_f32(ffn_, H, s));
             if (diag) diag_named(lp + "mlp", ffn_, H, s);
             GPU_TRY(baloon::kg::add_inplace(x_, ffn_, H, s));
-            GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
-            // Sentence: The residual stream and each projection output are bf16, as the HF bf16 forward rounds them.
-            // Sentence: round x_ to BF16 after the MoE residual using baloon::kg::bf16_round_f32,
-            // matching the HF bf16 forward's hidden_states dtype accumulation for the MoE path.
+            // Sentence: round x_ to BF16 after the MoE residual — HF accumulates the residual in BF16.
             GPU_TRY(baloon::kg::bf16_round_f32(x_, H, s));
             if (dump_layers_) dump_x(i, L.full_attn ? "full moe" : "gdn  moe", s);
             if (diag && i + 1 < (int)model_.cfg.layers) diag_hidden(i + 1, x_, s);
@@ -1976,12 +1968,15 @@ private:
             b.resize(n);
             f.resize(n);
             GPU_TRY(cudaMemcpy(b.data(), t.bf16, n * sizeof(uint16_t), cudaMemcpyDeviceToHost));
-            const baloon::q35::NormScale form = baloon::q35::norm_form_from_values(b.data(), n);
-            const float base = form == baloon::q35::NormScale::kOnePlusW ? 1.0f : 0.0f;
+            // Sentence: Qwen3.5-MoE always uses (1+w) for all 5 zero-centred norms.
+            // norm_form_from_values misclassifies model.norm.weight (mean~1.341, closer to 1
+            // than to 0) as kRaw; always apply kOnePlusW so scale=1+1.341=2.341 matches ref.
+            const baloon::q35::NormScale form = baloon::q35::NormScale::kOnePlusW;
+            const float base = 1.0f;
             for (size_t k = 0; k < n; ++k) f[k] = base + baloon::q35::q35_bf16_to_f32(b[k]);
             GPU_TRY(cudaMemcpy(const_cast<float*>(t.f32), f.data(), n * sizeof(float), cudaMemcpyHostToDevice));
             t.scale = form;
-            (form == baloon::q35::NormScale::kOnePlusW ? offset : scale) += 1;
+            offset += 1;
             name_of[t.f32] = kv.first;
         }
         const int NL = (int)model_.cfg.layers;

@@ -44,8 +44,8 @@ __device__ __forceinline__ uint16_t q35_f32_to_bf16(float x) {
 __device__ __forceinline__ float q35_bf16_to_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
 
 // S10: k and v of the token at pos go into the BF16 cache. grid = 2 kv heads, block = 256 (dim d).
-// Port of src/kernels/cuda/qsa.cu kv_append_kernel (u02c65ed515 ports it to src/ilu_qsa_step.cu): one block per kv
-// head writes the f32 k/v row of position pos into the 16-bit cache; here the cache is contiguous BF16, not paged f16.
+// Port of src/prefill/kernels.cu kv_append_kernel (u7991572426): one block per kv head writes the f32 k/v
+// row of position pos into the BF16 KV cache; layout [max_ctx][ATTN_KV_HEADS][ATTN_HEAD_DIM], not paged.
 __global__ void q35_kv_append_bf16_kernel(const float* __restrict__ k_rot, const float* __restrict__ v_proj_out,
                                           uint16_t* __restrict__ k_cache, uint16_t* __restrict__ v_cache, int pos) {
     const int h = blockIdx.x;

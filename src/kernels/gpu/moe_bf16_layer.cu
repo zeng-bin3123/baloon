@@ -37,9 +37,12 @@ __device__ __forceinline__ float rbf(float v) { return kgc::bf16_to_f(kgc::f_to_
 // One block per output row, 64 threads (one ivcore10 wave), 2-element loop unroll for ILP.
 // Port of src/kernels/cuda/bf16_gemv.cu bf16_gemv_warp_kernel (pcd027bc02f, src/kernels/gpu/gemv_bf16.cu): BF16 x
 // times BF16 rows, one 64-lane wave per output row, f32 accumulation, applied to expert e's gate_up_proj slice.
-__global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
-                                    const uint16_t* __restrict__ x,
-                                    float* __restrict__ h, long long hidden) {
+// Sentence: it takes bf16_gemv_warp_kernel's arguments (x, w, y, n_in, n_out): x [n_in] BF16, w = the staged slice
+// [n_out = 2*ff, n_in = hidden], y [n_out] f32; block o computes row o and a block past n_out leaves.
+__global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ x,
+                                    const uint16_t* __restrict__ gate_up_proj,
+                                    float* __restrict__ h, long long hidden, long long n_out) {
+    if ((long long)blockIdx.x >= n_out) return;
     const uint16_t* row = gate_up_proj + (long long)blockIdx.x * hidden;
     float acc = 0.f;
     long long c = threadIdx.x;
@@ -54,15 +57,17 @@ __global__ void bf16_moe_gu_kernel(const uint16_t* __restrict__ gate_up_proj,
 }
 
 // bf16_moe_swiglu_kernel: silu(gate)*up for the routed expert gate_up_proj output.
-// h [2*ff] f32: h[0..ff-1] gate, h[ff..2*ff-1] up → act [ff] f32.
+// Sentence: it takes native_swiglu_kernel's arguments (gate, up, out, n): gate = h[0..ff-1], up = h[ff..2*ff-1] of the
+// gate_up_proj output, out = act [ff] f32.
 // Port of src/kernels/cuda/shared_expert.cu swiglu_kernel (pcd027bc02f, src/kernels/gpu/shared_expert_k.cu):
 // silu(gate)*up elementwise, with gate and up read from the two halves of the gate_up_proj output.
-__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ h, float* __restrict__ act, long long ff) {
+__global__ void bf16_moe_swiglu_kernel(const float* __restrict__ gate, const float* __restrict__ up,
+                                        float* __restrict__ act, long long ff) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= ff) return;
-    const float g = h[i];
+    const float g = gate[i];
     // Sentence: act_fn(gate) * up runs on bf16 tensors: silu(gate) is rounded to BF16, then the product is.
-    act[i] = rbf(rbf(kgc::silu(g)) * h[ff + i]);
+    act[i] = rbf(rbf(kgc::silu(g)) * up[i]);
 }
 
 // bf16_moe_down_kernel: BF16 GEMV for one routed expert's down_proj slice.
@@ -107,12 +112,13 @@ __global__ void bf16_moe_weighted_sum_kernel(const float* __restrict__ parts,
 static cudaError_t moe_gu_launch(const uint16_t* gate_up_proj, const uint16_t* x, float* h,
                                   long long rows_2ff, long long hidden, cudaStream_t s) {
     if (!gate_up_proj || !x || !h || rows_2ff <= 0 || hidden <= 0) return cudaErrorInvalidValue;
-    bf16_moe_gu_kernel<<<(unsigned)rows_2ff, 64, 0, s>>>(gate_up_proj, x, h, hidden);
+    bf16_moe_gu_kernel<<<(unsigned)rows_2ff, 64, 0, s>>>(x, gate_up_proj, h, hidden, rows_2ff);
     return cudaGetLastError();
 }
 static cudaError_t moe_swiglu_launch_(const float* gate_up_proj, float* act, long long ff, cudaStream_t s) {
     if (!gate_up_proj || !act || ff <= 0) return cudaErrorInvalidValue;
-    bf16_moe_swiglu_kernel<<<(unsigned)((ff + 63) / 64), 64, 0, s>>>(gate_up_proj, act, ff);
+    // gate = first ff of the gate_up_proj output, up = the next ff.
+    bf16_moe_swiglu_kernel<<<(unsigned)((ff + 63) / 64), 64, 0, s>>>(gate_up_proj, gate_up_proj + ff, act, ff);
     return cudaGetLastError();
 }
 static cudaError_t moe_down_launch(const uint16_t* down_proj, const float* act, float* out,

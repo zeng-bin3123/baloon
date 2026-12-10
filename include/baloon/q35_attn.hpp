@@ -15,8 +15,8 @@
 //      head with split_q_kernel layout                               then a per-head split with split_q_kernel's layout
 //                                                                    (row h*512: query 0..255, gate 256..511)
 //   S3 q_norm / k_norm per-head RMSNorm over 256, eps 1e-6,           kg::native_gr_rms_norm_weighted (pcd027bc02f's port of
-//      scaled by (1 + weight)                                          weighted_rms_norm) with the loader's f32 copy, which holds
-//                                                                    1 + w (folded once by group name); attn_step adds nothing
+//      scaled per the weights part's flag (norms_one_plus_w:           weighted_rms_norm) with the loader's f32 copy, which holds
+//      1 + w when the stored rows sit around 0, else w)                that scale (folded once by load_model); attn_step adds nothing
 //   S4 rope_neox on dims 0..63 only, theta 1e7; text M-RoPE          ql::apply_rope (pcd027bc02f rope_neox_kernel, rot
 //      sections share one position                                   ATTN_ROT, table from build_rope_table with
 //                                                                    ATTN_THETA); mrope_text_equals_neox

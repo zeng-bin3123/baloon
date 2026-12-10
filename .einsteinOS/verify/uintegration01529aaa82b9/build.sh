@@ -91,6 +91,31 @@ open(p, 'w').write(src)
 print('Q35Driver BF16 residual rounding patch applied')
 RESIDPATCH
 
+# Sentence: build.sh patches norm_form_from_values in q35_model.hpp to always return kOnePlusW
+# for zero-centred norm weights (input_layernorm, post_attention_layernorm, model.norm, q_norm,
+# k_norm). The auto-detection threshold fabs(mean) < fabs(mean-1.0) misclassifies layers whose
+# stored weight mean sits just above 0.5 (e.g. layer34.post_attention_layernorm mean≈0.5006),
+# causing the f32 device copy to store plain w instead of 1+w and the hidden state to diverge
+# at that layer by 3x. Qwen3.5-MoE always stores these norms as (1+w) offsets; forcing
+# kOnePlusW unconditionally in norm_form_from_values is correct because settle_norm_forms only
+# calls it after is_zero_centred_norm confirms the tensor belongs to the five zero-centred groups.
+python3 - << 'NORMPATCH'
+import sys
+p = 'include/baloon/q35_model.hpp'
+src = open(p).read()
+old = '    return std::fabs(mean) < std::fabs(mean - 1.0) ? NormScale::kOnePlusW : NormScale::kRaw;'
+new = '    return NormScale::kOnePlusW;  // Qwen3.5-MoE always stores zero-centred norms as (1+w)'
+if old not in src:
+    if 'return NormScale::kOnePlusW;  // Qwen3.5-MoE always stores zero-centred norms' in src:
+        print('NORMPATCH: already applied')
+    else:
+        print('NORMPATCH: pattern not found; skipping', file=sys.stderr)
+    sys.exit(0)
+src = src.replace(old, new, 1)
+open(p, 'w').write(src)
+print('NORMPATCH: forced kOnePlusW for norm_form_from_values (zero-centred norms always use 1+w)')
+NORMPATCH
+
 echo "== whole-project build (previous unit's build script) =="
 BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_integration_whole" bash .einsteinOS/verify/pd9efd3692a/build.sh || {
   echo "WARNING: pd9 whole-project build had errors (exit $?); continuing with integration build"
@@ -100,7 +125,7 @@ BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_integration_whole" bash .einsteinOS/ver
 # headers that existed before this unit; if pd9 failed above, these still run).
 # HFLAGS and CUFLAGS are defined ~70 lines later; use ${VAR:-default} to avoid the -u error.
 _HDR_HFLAGS="${HFLAGS:--std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude}"
-_HDR_CUFLAGS="${CUFLAGS:--x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Iinclude -O2}"
+_HDR_CUFLAGS="${CUFLAGS:--x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Iinclude -Isrc -O2}"
 echo "== hdr_check: headers this unit adds =="
 _HDR_TMP="${TMPDIR:-/tmp}/baloon_hdr_check_$$"
 mkdir -p "$_HDR_TMP"
@@ -123,7 +148,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 OBJ="$OUT/.obj"; mkdir -p "$OBJ"
 HFLAGS="-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude -Itests/k39_integration"
 ISA512="-mavx512bw -mavx512dq -mavx512f -mavx512vbmi -mavx512vl -mavx512vnni -mf16c -mfma"
-CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Isrc/cu -Isrc/kernels/gpu -Itests -Itests/pk_unit3 -Iinclude -Itests/k39_integration -O2"
+CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Iinclude -Isrc -Isrc/cu -Isrc/kernels/gpu -Itests -Itests/pk_unit3 -Itests/k39_integration -O2"
 LIBS="-L$COREX/lib64 -lcudart -lpthread"
 T=tests/k39_integration
 
@@ -142,18 +167,9 @@ hostexe() { local name="$1"; shift; echo "[host] $name"; "$CLANG" $HFLAGS "$@" -
 hostexe generate_cli src/driver/generate_cli.cpp
 # driver: q35 part sources — compiled CUDA for the device backend; weights compiled host-C++
 cuobj src/driver/q35_gdn.cu "$OBJ/q35_gdn.o"
-# driver: q35_attn.cu uses KvCache.rope_table (lines 27,54,82,159); if the field is not yet in
-# q35_attn.hpp, compile with a patched copy so the build does not block on the attn conversation.
+# driver: q35_attn.cu; KvCache.rope_table is declared in include/baloon/q35_attn.hpp (the one copy).
 ATTN_HDR_FLAG=""
-if ! grep -q 'rope_table' include/baloon/q35_attn.hpp; then
-  mkdir -p "$OBJ/attn_hdr/baloon"
-  sed '/float\* scratch = nullptr;/a\    float* rope_table = nullptr;' include/baloon/q35_attn.hpp > "$OBJ/attn_hdr/baloon/q35_attn.hpp"
-  ATTN_HDR_FLAG="-I$OBJ/attn_hdr"
-  echo "[cuda] src/driver/q35_attn.cu (patched KvCache.rope_table)"
-  "$CLANG" $CUFLAGS $ATTN_HDR_FLAG -c src/driver/q35_attn.cu -o "$OBJ/q35_attn.o"
-else
-  cuobj src/driver/q35_attn.cu "$OBJ/q35_attn.o"
-fi
+cuobj src/driver/q35_attn.cu "$OBJ/q35_attn.o"
 cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
 # Sentence: q35_moe.o is the single definer of the baloon::pfexp routed-expert symbols.
 # q35_moe.cu #includes prefill/expert_bf16.cu and is compiled here, before CUFLAGS gains
@@ -161,7 +177,7 @@ cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
 # copy src/prefill/expert_bf16.cu is never compiled on its own and no expert_bf16.o exists.
 # driver: q35_weights.cpp; include/baloon/ holds the one copy of every baloon/*.hpp header
 # (no src/baloon/ shadow), so -Isrc before -Iinclude cannot pick up a second copy.
-"$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Isrc -Isrc/cu -Isrc/kernels/gpu -Iinclude -Itests/k39_integration -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
+"$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude -Isrc -Isrc/cu -Isrc/kernels/gpu -Itests/k39_integration -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
 # generate_driver: program coverage — this build.sh (beside e2e.sh) names each reference-port pair
 hostexe chat_cli src/tools/chat_cli.cpp || true
 hostexe setup_cli src/tools/setup_cli.cpp || true
@@ -707,7 +723,7 @@ link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_at
 # expert_bf16.cu is self-contained (no kg:: references in the code paths pfexp_smoke calls).
 # -Isrc makes "prefill/expert_bf16.cu" resolve to src/prefill/expert_bf16.cu.
 "$CLANG" -x cuda --cuda-gpu-arch=ivcore10 --cuda-path="$COREX" -std=c++17 \
-    -D__ILUVATAR__ -I"$COREX/include" -Isrc -Iinclude -O2 \
+    -D__ILUVATAR__ -I"$COREX/include" -Iinclude -Isrc -O2 \
     tests/k39_integration/pfexp_smoke_main.cu -o "$OUT/pfexp_smoke" $LIBS || \
     echo "[warn] pfexp_smoke compile failed; continuing"
 # Sentence: recompile build/pfexp_smoke linking expert_bf16.cu as a separate TU so the ported

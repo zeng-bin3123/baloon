@@ -95,8 +95,11 @@ cudaError_t gdn_step_scope(const GdnWeights& w, GdnState& st, const float* xn, f
     GDN_TRY(kg::bf16_gemv(st.x_bf16, w.in_proj_z, st.z, GDN_HIDDEN, GDN_Z, s));
     GDN_TRY(kg::bf16_gemv(st.x_bf16, w.in_proj_a, st.ab,           GDN_HIDDEN, GDN_HV, s));
     GDN_TRY(kg::bf16_gemv(st.x_bf16, w.in_proj_b, st.ab + GDN_HV,  GDN_HIDDEN, GDN_HV, s));
+    // Sentence: "g = -exp(A_log)*softplus(in_proj_a*x + dt_bias) and beta = sigmoid(in_proj_b*x), per v head."
+    // a = in_proj_a*x and b = in_proj_b*x are GEMV outputs accumulated in f32; the scope feeds them
+    // directly into softplus/sigmoid without an intermediate bf16 round.  The reference keeps both in f32
+    // at this point (bf16 rounding here caused the first divergence: layer34.linear_attn.in_proj_a 2.3% off).
     GDN_TRY(kg::bf16_round_f32(st.z,  GDN_Z,  s));
-    GDN_TRY(kg::bf16_round_f32(st.ab, GDN_AB, s));
 
     // causal depthwise conv1d, kernel 4: gdn_conv_kernel computes
     // qkvc[c] = sum_{i<3} hist[c][i]*w[c][i] + qkv[c]*w[c][3] (tap 3 = current input) and shifts qkv[c]
@@ -248,7 +251,9 @@ static void gdn_step_ref(const GdnWeights& hw, GdnRefState& rs, const float* xn_
     double ab[GDN_AB];
     gdn_ref_gemv(hw.in_proj_a, xbf, ab, GDN_HIDDEN, GDN_HV);
     gdn_ref_gemv(hw.in_proj_b, xbf, ab + GDN_HV, GDN_HIDDEN, GDN_HV);
-    gdn_ref_bf16_round(ab, GDN_AB);
+    // Sentence: "g = -exp(A_log)*softplus(in_proj_a*x + dt_bias) and beta = sigmoid(in_proj_b*x), per v head."
+    // The scope does not round a and b to bf16 before gate/beta; device path (gdn_step_scope) keeps them in f32
+    // after removing bf16_round_f32(st.ab, GDN_AB) in 9d273811.  The reference must match: no round here either.
 
     // causal depthwise conv1d, kernel 4: out[c] = sum_{i<3} hist[c][i]*w[c][i] + qkv[c]*w[c][3]
     double qkvc[GDN_QKV];
