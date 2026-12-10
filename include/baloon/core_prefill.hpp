@@ -21,9 +21,9 @@ constexpr uint64_t round_bytes(uint64_t b) { return (b + 256 + 255) / 256 * 256;
 
 struct PrefillConfig {
     uint64_t T = 512;                           // chunk size (tokens)
-    int n_layers = 48;
+    int n_layers = 40;
     uint64_t n_embd = 0, hc = 1, attn_dim = 0, kv_dim = 0;
-    uint32_t n_experts = 512, top_k = 10;
+    uint32_t n_experts = 256, top_k = 8;
     uint64_t blob_bytes = 0, dq_bytes = 0;      // staged expert blob / dequantized expert
     uint64_t gemm_scratch = 0, gemm_ws = 0;
 };

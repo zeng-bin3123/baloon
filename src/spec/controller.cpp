@@ -37,5 +37,10 @@ void Controller_observe_anchor(Controller& c,
     c.observe(d, k, accepted, lookup_match);
 }
 
+// Controller::reset_ema anchor — accepted-token accounting: clear learned EMA for a new session.
+void Controller_reset_ema_anchor(Controller& c) {
+    c.reset_ema();
+}
+
 }  // namespace spec
 }  // namespace baloon

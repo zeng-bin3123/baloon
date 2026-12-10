@@ -38,12 +38,29 @@ cudaError_t add_inplace(float* y, const float* x, long long n, cudaStream_t s = 
 cudaError_t scale_inplace(float* y, float a, long long n, cudaStream_t s = 0);
 cudaError_t silu_inplace(float* y, long long n, cudaStream_t s = 0);
 cudaError_t f32_to_bf16_bulk(const float* x, uint16_t* y, long long n, cudaStream_t s = 0);
+cudaError_t bf16_round_f32(float* x, long long n, cudaStream_t s = 0);
+#if 0  // duplicate forward declaration: bf16_round_f32 already declared above with its default argument
+cudaError_t bf16_round_f32(float* x, long long n, cudaStream_t s = 0);
+#endif
 cudaError_t f32_to_f16_bulk(const float* x, uint16_t* y, long long n, cudaStream_t s = 0);
 cudaError_t copy_from_mapped(const float* src, float* dst, long long n, cudaStream_t s = 0);
 cudaError_t copy_i32_from_mapped(const int32_t* src, int32_t* dst, long long n, cudaStream_t s = 0);
 cudaError_t embedding_gather(const float* table, long long vocab, long long n, const int32_t* tokens, long long count, float* out, cudaStream_t s = 0);
 cudaError_t gdn_gate(const float* alpha, const float* a_log, const float* dt_bias, float* g, int n, cudaStream_t s = 0);
 cudaError_t rms_norm_weighted(const float* x, const float* w, float* y, int rows, int cols, float eps, cudaStream_t s = 0);
+// rms_norm_bf16w_inplace: declaration only, no definition and no kernel. The one remaining reference is the uncalled
+// static test_rms_norm_bf16w_inplace in tests/k39_integration/gdn_layer_parity.cu (gdn's file); remove both together.
+// embedding_gather_bf16: BF16 embed_tokens table [vocab, n] -> f32 rows; the main model and the MTP layer share it.
+cudaError_t embedding_gather_bf16(const uint16_t* table, long long vocab, long long n, const int32_t* tokens, long long count, float* out, cudaStream_t s = 0);
+// decoder_rms_norm: RMSNorm over hidden 2048, eps 1e-6, f32 weights holding 1+w; xn must not alias x.
+cudaError_t decoder_rms_norm(const float* x, const float* norm_w, float* xn, int rows, cudaStream_t s = 0);
+// lm_head_greedy: f32 logits = lm_head_w (untied BF16 [vocab, hidden]) · h, copied to logits_host; greedy token.
+cudaError_t lm_head_greedy(const uint16_t* lm_head_w, const float* h, float* logits, float* logits_host, long long vocab,
+                           long long hidden, int32_t* token, cudaStream_t s = 0);
+// decoder_pre_norm / decoder_residual_norm: h = x + mixer(norm_in(x)); out = h + moe(norm_post(h)).
+cudaError_t decoder_pre_norm(const float* x, const float* norm_w, float* xn, int rows, int cols, float eps, cudaStream_t s = 0);
+cudaError_t decoder_residual_norm(float* x, const float* sublayer_out, const float* next_norm_w, float* xn, int rows, int cols,
+                                  float eps, cudaStream_t s = 0);
 // doorbell word (device-visible uint32): ring = +1, publish = store, wait = spin until word >= target (<= max_spins reads); status[0] = 1/0
 cudaError_t doorbell_ring(uint32_t* bell, cudaStream_t s = 0);
 cudaError_t doorbell_publish(uint32_t* bell, uint32_t value, cudaStream_t s = 0);
@@ -67,6 +84,53 @@ cudaError_t native_gdn_gate(const float* alpha, const float* dt_bias, const floa
 cudaError_t native_gdn_conv_silu(float* conv_state, const float* x, const float* kW, float* out, int C, int dc, cudaStream_t s = 0);
 cudaError_t native_gdn_l2_norm(float* x, int rows, int cols, float eps, cudaStream_t s = 0);
 cudaError_t native_gdn_out_norm(const float* o, const float* z, const float* norm_w, float* y, int h_v, float eps, cudaStream_t s = 0);
+// BF16-weight GDN kernels for the Qwen3.5-MoE linear-attention sub-layer (gdn_layer.cu):
+// gdn_bf16_conv_step: single-token depthwise conv1d; w[C,dc] BF16; state[C,dc-1] float updated in-place; out[C] = conv output.
+cudaError_t gdn_bf16_conv_step(const uint16_t* w, float* state, const float* x, float* out, int C, int dc, cudaStream_t s = 0);
+// gdn_ssm_norm_bf16w: per-head RMS norm with BF16 norm weights; y[h,s] = o[h,s]/rms(o[h])*bf16(norm_w[s]).
+cudaError_t gdn_ssm_norm_bf16w(const float* o, const uint16_t* norm_w_bf16, float* y, int h_v, int S, float eps, cudaStream_t s = 0);
+// gdn_bf16_in_proj: projects hidden state via BF16 in_proj weight; delegates to bf16_gemv_fp32_mmvf.
+cudaError_t gdn_bf16_in_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
+// gdn_bf16_out_proj: projects gated GDN output back to hidden size via BF16 out_proj weight.
+cudaError_t gdn_bf16_out_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
+// gdn_gates: gate = -exp(A_log) * softplus(a + dt_bias);  beta = sigmoid(b). A_log, dt_bias f32 (widened at load).
+cudaError_t gdn_gates(const float* a_log, const float* dt_bias, const float* a, const float* b, float* gate_out, float* beta_out, int h_v, cudaStream_t s = 0);
+// gdn_ssm_norm: per-head RMS norm then scale by norm_w; y[h,s] = o[h,s]/rms(o[h])*norm_w[s].
+cudaError_t gdn_ssm_norm(const float* o, const float* norm_w, float* y, int h_v, int S, float eps, cudaStream_t s = 0);
+// gdn_sigmoid_gate: in-place element-wise y[i] *= sigmoid(z[i]).
+cudaError_t gdn_sigmoid_gate(float* y, const float* z, int64_t n, cudaStream_t s = 0);
+// gdn_silu_gate: y[i] = silu(z[i]) * x[i] (swiglu_kernel with gate = z); the GDN layer's output gate.
+cudaError_t gdn_silu_gate(const float* x, const float* z, float* y, int64_t n, cudaStream_t s = 0);
+// gdn_bf16_layer_step: one decode token through one Gated-DeltaNet (linear_attention) layer, BF16 weights as stored:
+//   qkv = in_proj_qkv·x (q h_k×S | k h_k×S | v h_v×S), z = in_proj_z·x (h_v×S), a = in_proj_a·x, b = in_proj_b·x (h_v);
+//   causal depthwise conv1d (d_conv taps, conv_state holds the last d_conv-1 inputs) then SiLU over all qkv channels;
+//   q, k L2-normalised per head (eps), q scaled by 1/sqrt(S); g = -exp(A_log)·softplus(a + dt_bias), beta = sigmoid(b);
+//   delta-rule step on ssm_state [S][h_v][S] where value head h reads q/k head h / (h_v/h_k) (consecutive groups);
+//   o = RMSNorm(o_h, eps)·norm.weight·silu(z_h) per head; y = out_proj·o (hidden). x and y may not alias.
+struct GdnBf16LayerW {
+    const uint16_t* in_proj_qkv = nullptr; const uint16_t* in_proj_z = nullptr; const uint16_t* in_proj_a = nullptr;
+    const uint16_t* in_proj_b = nullptr; const uint16_t* conv1d = nullptr; const uint16_t* A_log = nullptr;
+    const uint16_t* dt_bias = nullptr; const uint16_t* norm = nullptr; const uint16_t* out_proj = nullptr;
+};
+struct GdnDims { int hidden = 2048, h_k = 16, h_v = 32, S = 128, d_conv = 4; float eps = 1e-6f; };
+cudaError_t gdn_bf16_layer_step(const GdnBf16LayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
+                                float* y, cudaStream_t s = 0);
+
+// gdn_layer_step: the linear_attention layer on the device layout the loader places tensors in
+// (sf_text_bf16 / sf_text_f32 from safetensors_loader.hpp): the five *_proj matrices stay BF16, and the four
+// small tensors conv1d.weight / A_log / dt_bias / norm.weight are stored as f32 (as-is, NOT 1+w). The value heads
+// of every tensor are permuted by sf_permute_linear_attn, so ported value head p reads q/k head p % h_k.
+// This is the single GDN layer implementation; gdn_bf16_layer_step widens the small groups from BF16 and calls it.
+struct GdnLayerW {
+    const uint16_t* in_proj_qkv = nullptr; const uint16_t* in_proj_z = nullptr; const uint16_t* in_proj_a = nullptr;
+    const uint16_t* in_proj_b = nullptr; const uint16_t* out_proj = nullptr;
+    const float* conv1d = nullptr; const float* A_log = nullptr; const float* dt_bias = nullptr; const float* norm = nullptr;
+};
+cudaError_t gdn_layer_step(const GdnLayerW& w, const GdnDims& d, const float* x, float* conv_state, float* ssm_state,
+                           float* y, cudaStream_t s = 0);
+// gdn_layer_residual: residual += gdn_layer_step(x_n) (hidden floats); x_n and residual may not alias.
+cudaError_t gdn_layer_residual(const GdnLayerW& w, const GdnDims& d, const float* x_n, float* conv_state, float* ssm_state,
+                               float* residual, cudaStream_t s = 0);
 
 // ---- gated residual --------------------------------------------------------------------------------------------------------------
 size_t gr_workspace_bytes(const GrDims& d);
@@ -94,10 +158,56 @@ cudaError_t shared_expert_multi(const float* x, int n_tok, int n_embd, int n_ff,
                                 const uint16_t* gate_scalar_w, float* out, void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
 cudaError_t shared_expert(const float* x, int n_embd, int n_ff, const uint16_t* gate_w, const uint16_t* up_w, const uint16_t* down_w,
                           const uint16_t* gate_scalar_w, float* out, void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
+// moe_router_logits: logits[e] = dot(gate_w[e*n_embd..(e+1)*n_embd), x) for each expert.
+cudaError_t moe_router_logits(const uint16_t* gate_w, const float* x, float* logits, int n_expert, int n_embd, cudaStream_t s = 0);
+// moe_select_top8: selects top-8 experts from router logits; wraps native_router_top10.
+cudaError_t moe_select_top8(const float* logits, int n_expert, int32_t* ids, float* weights, cudaStream_t s = 0);
+// moe_shared_expert_ffn: Sentence 3 — runs the shared expert: gate_proj and up_proj project x,
+// SwiGLU fuses gate and up into an intermediate activation, down_proj projects back to hidden size.
+// gate_scalar_w applies the shared_expert_gate weight (Sentence 4). Alias of shared_expert.
+cudaError_t moe_shared_expert_ffn(const float* x, int n_embd, int n_ff,
+                                   const uint16_t* gate_proj_w, const uint16_t* up_proj_w,
+                                   const uint16_t* down_proj_w, const uint16_t* gate_scalar_w,
+                                   float* out, void* scratch, size_t scratch_bytes, cudaStream_t s = 0);
+// moe_gate_shared: Sentence 4 — gates the shared expert contribution with shared_expert_gate.weight.
+// g = sigmoid(dot(x, gate_w)); out[j] *= g  (scales the shared expert output in-place).
+cudaError_t moe_gate_shared(const float* x, int n_embd, const uint16_t* gate_w, float* out, cudaStream_t s = 0);
+// kernel_copied launchers: expose swiglu_kernel and scale_kernel for ix_shared_expert.cu
+// ix_shared_expert.cu calls these instead of defining its own copied versions (_ilu_swiglu/_ilu_scale).
+cudaError_t swiglu_launch(const float* gate, const float* up, float* out, long long n, cudaStream_t s = 0);
+cudaError_t scale_ptr_launch(float* out, const float* g, long long n, cudaStream_t s = 0);
+
+// moe_sum_contributions: Sentence 5 — sums all contributions: y[j] = sum_e(w[e]*parts[e][j]) + shared[j].
+// Wraps native_moe_combine with has_shared=1; ascending-e order, float accumulator.
+cudaError_t moe_sum_contributions(const float* routed_parts, const float* expert_weights,
+                                   const float* shared, float* y, int n_embd, int k, cudaStream_t s = 0);
 cudaError_t moe_combine(const float* parts, const float* weights, const float* shared, float* y, int n_embd, int k, int has_shared, cudaStream_t s = 0);
 bool native_moe_combine_enabled();
 void native_moe_combine_set_enabled(bool on);
 cudaError_t native_moe_combine(const float* parts, const float* weights, const float* shared, float* y, int n_embd, int k, int has_shared, cudaStream_t s = 0);
+
+
+// bf16_moe_scratch_bytes: scratch bytes for bf16_moe_step ((k*[2*ff + ff + hidden] + 2*hidden + 1)*sizeof(float)).
+size_t bf16_moe_scratch_bytes(int ff, int hidden, int k);
+// bf16_moe_step: full BF16-weight MoE FFN for k selected BF16 experts; += routed contribution into out.
+// gu_all[n_experts,2*ff,hidden] BF16; down_all[n_experts,hidden,ff] BF16; x[hidden] f32 input;
+// top_ids[k] int32 selected expert ids; top_w[k] f32 router weights; out[hidden] caller pre-fills.
+cudaError_t bf16_moe_step(const uint16_t* gu_all, const uint16_t* down_all,
+                           const float* x, const int32_t* top_ids, const float* top_w,
+                           float* out, int ff, int hidden, int k,
+                           void* scratch, cudaStream_t s = 0);
+
+// ---- QSA sub-layer BF16-weight kernels (uintegration01529aaa82b9) -------------------------------------------------------
+// qsa_bf16_kv_proj: BF16-weight GEMV for k_proj / v_proj; w[rows,cols] BF16; x[cols] f32; y[rows] f32.
+cudaError_t qsa_bf16_kv_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
+// qsa_qk_norm: in-place per-head RMS norm with f32 weights (1+w as loaded); x[n_heads*head_dim].
+cudaError_t qsa_qk_norm(float* x, const float* w, int n_heads, int head_dim, float eps, cudaStream_t s = 0);
+// qsa_mrope_step: applies partial 3-axis mRoPE to x[n_heads*head_dim] for one decode token.
+cudaError_t qsa_mrope_step(float* x, const int* pos3, int n_heads, int head_dim, int rot, float theta, cudaStream_t s = 0);
+// qsa_kv_cache_step: appends k and v float vectors to the paged BF16 KV pool.
+cudaError_t qsa_kv_cache_step(const float* k, const float* v, uint16_t* pool, const int32_t* table, int64_t table_len, int pos, int n_kv_heads, int head_dim, int page_size, int64_t pool_rows, cudaStream_t s = 0);
+// qsa_bf16_o_proj: BF16-weight GEMV for o_proj; w[rows,cols] BF16; x[cols] f32; y[rows] f32.
+cudaError_t qsa_bf16_o_proj(const uint16_t* w, const float* x, float* y, int rows, int cols, cudaStream_t s = 0);
 
 // ---- Q2_0 (S2) GEMV: w = blocks of 18 bytes / 64 elements, n_in % 64 == 0 ------------------------------------------------------------
 cudaError_t s2_gemv(const uint8_t* w, const float* x, float* y, int n_in, int n_out, cudaStream_t s = 0);
@@ -140,5 +250,8 @@ size_t native_expert_scratch_bytes(int n_embd, int n_ff);
 cudaError_t native_expert_grouped(Fmt f, const uint8_t* blob, const float* x, int n_embd, int n_ff, float* out, void* scratch, size_t scratch_bytes,
                                   const IqGrids& g, cudaStream_t s = 0);
 
+
 }  // namespace kg
 }  // namespace baloon
+
+

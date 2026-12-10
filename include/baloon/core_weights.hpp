@@ -75,3 +75,72 @@ private:
 
 }  // namespace core
 }  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// ADD-ONLY: free function complement to WeightTable::rows() — counts placed rows.
+// Sentence: weight_placed_count(t) == number of WIndexRow entries with placed==true in t.rows().
+inline int weight_placed_count(const WeightTable& t) {
+    int n = 0;
+    for (auto& r : t.rows()) n += r.placed ? 1 : 0;
+    return n;
+}
+
+}  // namespace core
+}  // namespace baloon
+
+namespace baloon {
+namespace core {
+
+// The model's dimensions as its config.json states them (text_config / vision_config); zero means "not stated".
+struct WModelDims {
+    // text_config
+    int64_t layers = 0, full_attention_interval = 0, hidden = 0, vocab = 0;
+    int64_t experts = 0, moe_inter = 0, shared_inter = 0;
+    int64_t heads = 0, kv_heads = 0, head_dim = 0;
+    int64_t lin_k_heads = 0, lin_v_heads = 0, lin_k_dim = 0, lin_v_dim = 0, conv_kernel = 0;
+    int64_t mtp_layers = 0;
+    // vision_config
+    int64_t vit_depth = 0, vit_hidden = 0, vit_inter = 0, vit_in_ch = 0, vit_patch = 0, vit_tpatch = 0;
+    int64_t vit_pos = 0, vit_merge = 0, vit_out = 0;
+};
+// Reads WModelDims from config.json text; false names the first missing text_config key.
+bool parse_model_dims(const std::string& config_json, WModelDims* d, std::string* err = nullptr);
+
+enum class WGroupSet { Text, Mtp, Vision };
+enum class WLayerKind { None, All, Linear, Full };     // which {i} the template expands over
+struct WGroupSpec {
+    std::string templ;                                  // tensor name, "{i}" standing for the layer index
+    WGroupSet set = WGroupSet::Text;
+    WLayerKind layers = WLayerKind::None;
+    std::vector<int64_t> shape;                         // derived from WModelDims
+};
+// Every tensor group of the model (text, MTP, vision) with its shape derived from the dims.
+std::vector<WGroupSpec> weight_group_specs(const WModelDims& d);
+// templ with every "{i}" replaced by i.
+std::string expand_group(const std::string& templ, int64_t i);
+// Layer i is full attention when (i + 1) % full_attention_interval == 0.
+bool is_full_attention_layer(const WModelDims& d, int64_t i);
+// The layer indices a spec expands to.
+std::vector<int64_t> group_layers(const WGroupSpec& g, const WModelDims& d);
+
+struct WGroupReport {
+    int expected = 0, present = 0;
+    std::vector<std::string> missing;                   // expanded names absent from the table
+    std::vector<std::string> wrong;                     // present but raw BF16 with dst_bytes != numel * 2
+};
+// Checks the table against the specs: every text group for every layer must be present; MTP and vision groups are
+// required as a whole when any of their tensors is in the table. Quantized rows pass on presence.
+bool check_groups(const WeightTable& t, const WModelDims& d, WGroupReport* rep = nullptr, std::string* err = nullptr);
+
+// The arena's BF16 slab of group templ at layer i (raw BF16, size equal to its shape); nullptr otherwise.
+const uint16_t* bf16_group(const WeightTable& t, const uint8_t* arena, const WModelDims& d, const std::string& templ,
+                           int64_t i, uint64_t* elems = nullptr);
+// Expert e's slice of experts.gate_up_proj ([2*moe_inter, hidden], gate rows first) or experts.down_proj
+// ([hidden, moe_inter]) of layer i: the w argument of expert_gu_bf16 / expert_down_bf16.
+const uint16_t* bf16_expert(const WeightTable& t, const uint8_t* arena, const WModelDims& d, const std::string& templ,
+                            int64_t i, int64_t e);
+
+}  // namespace core
+}  // namespace baloon

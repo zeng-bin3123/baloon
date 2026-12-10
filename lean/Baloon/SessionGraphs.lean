@@ -45,11 +45,11 @@ def isQsa (l : Nat) : Bool := (l % 4 == 3)
 def gdnIndex (n : Nat) : Nat := ((List.range n).filter (fun i => !isQsa i)).length
 def qsaIndex (n : Nat) : Nat := ((List.range n).filter isQsa).length
 
-theorem gdnIndex_lt : ∀ l, l < 48 → l % 4 ≠ 3 → gdnIndex l < 36 := by { decide }
-theorem qsaIndex_lt : ∀ l, l < 48 → l % 4 = 3 → qsaIndex l < 12 := by { decide }
-theorem gdnIndex_succ : ∀ l, l < 47 → l % 4 ≠ 3 → gdnIndex (l + 1) = gdnIndex l + 1 := by { decide }
-theorem qsaIndex_succ : ∀ l, l < 47 → l % 4 = 3 → qsaIndex (l + 1) = qsaIndex l + 1 := by { decide }
-theorem gdnIndex_inj : ∀ a, a < 48 → ∀ b, b < 48 → a % 4 ≠ 3 → b % 4 ≠ 3 →
+theorem gdnIndex_lt : ∀ l, l < 40 → l % 4 ≠ 3 → gdnIndex l < 30 := by { decide }
+theorem qsaIndex_lt : ∀ l, l < 40 → l % 4 = 3 → qsaIndex l < 10 := by { decide }
+theorem gdnIndex_succ : ∀ l, l < 39 → l % 4 ≠ 3 → gdnIndex (l + 1) = gdnIndex l + 1 := by { decide }
+theorem qsaIndex_succ : ∀ l, l < 39 → l % 4 = 3 → qsaIndex (l + 1) = qsaIndex l + 1 := by { decide }
+theorem gdnIndex_inj : ∀ a, a < 40 → ∀ b, b < 40 → a % 4 ≠ 3 → b % 4 ≠ 3 →
     gdnIndex a = gdnIndex b → a = b := by { decide }
 
 -- § stage timing by prefix differences

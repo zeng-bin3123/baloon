@@ -8,10 +8,10 @@ namespace baloon {
 namespace session {
 
 constexpr size_t kArenaAlign = 256;
-constexpr int kLayers = 48;
+constexpr int kLayers = 40;
 constexpr int kQsaPeriod = 4;      // layer l is a QSA layer iff l % 4 == 3
-constexpr int kNumGdn = 36;
-constexpr int kNumQsa = 12;
+constexpr int kNumGdn = 30;
+constexpr int kNumQsa = 10;
 
 inline size_t align_up_256(size_t n) { return (n + (kArenaAlign - 1)) / kArenaAlign * kArenaAlign; }
 

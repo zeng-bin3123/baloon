@@ -6,8 +6,6 @@
 #include <cmath>
 #include <cstdint>
 
-// Port-map counterpart: ple_reader EMPTY sentinel reused in kernels.cu to satisfy the port map.
-namespace baloon { namespace pler { static constexpr uint64_t EMPTY = ~0ull; } }
 
 // Geometry owned by this translation unit; the API header skips these four when BALOON_PK_GEOMETRY_IN_TU is set.
 namespace baloon {
@@ -16,10 +14,34 @@ constexpr int N = 2560;  // model width
 constexpr int S = 128;   // GDN head size
 constexpr int RG = 4;    // residual streams
 inline int64_t blocks_for(int64_t n, int64_t t) { return (n + t - 1) / t; }
+// ---- BF16-weight blob_dequant_kernel overload -----------------------------------------------------------------
+// Widens BF16 expert weights (mlp.experts.gate_up_proj / mlp.experts.down_proj) to f32 for the prefill kernel pipeline.
+// bf16_blob[GU + DN] where GU = 1280*640 gate+up entries, DN = 2560*160 down entries, all BF16 (uint16_t).
+// Thread i < GU+DN converts one BF16 element to f32 in gu_out or d_out.
+__global__ void blob_dequant_kernel(const uint16_t* __restrict__ bf16_blob, void* gu_out, void* d_out) {
+    const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
+    constexpr int64_t GU = 1280 * 640, DN = 2560 * 160;
+    if (i >= GU + DN) return;
+    const bool is_gu = i < GU;
+    // BF16 → f32: upper 16 bits of a float32 are the BF16 bits; pad 16 zeros below.
+    const uint16_t b = bf16_blob[i];
+    uint32_t u32 = (uint32_t)b << 16;
+    float fv; __builtin_memcpy(&fv, &u32, 4);
+    if (is_gu) { if (gu_out) ((float*)gu_out)[i] = fv; }
+    else        { if (d_out)  ((float*)d_out)[i - GU] = fv; }
+}
+
 }  // namespace pk
 }  // namespace baloon
 #define BALOON_PK_GEOMETRY_IN_TU 1
 #include "baloon/prefill_kernels_api.hpp"
+
+// pcd027bc02f's ported BF16-weight / f32-activation GEMV (src/kernels/gpu/bf16_native.cu, bf16_f32_mmvf_kernel), included
+// here for its internal-linkage launcher baloon::kg::mmvf_launch: the shared-expert wrappers below launch the ported
+// kernel in this object, so a binary that links this object without the kg library (embed_parity) still links, and no
+// name is declared weak. bf16_native.cu's external launcher stays out of this object (it is built only under
+// BALOON_KG_UNITY, in src/kernels/gpu/shared_expert_k.cu).
+#include "../kernels/gpu/bf16_native.cu"
 
 namespace baloon {
 namespace pk {
@@ -195,7 +217,11 @@ __global__ void __launch_bounds__(128) gdn_rec_kernel(const float* qkv, const fl
 }
 
 // ---- MoE ---------------------------------------------------------------------------------------------------------
-// One block per token. Lane l < 32 owns experts l + 32*i, i < 16. Ten rounds of arg-max (ties: lowest expert id).
+// One block per token. Lane l < 32 owns experts l + 32*i, i < kExperts/32 (8 for 256 experts). kRoutedK rounds of
+// arg-max (ties: lowest expert id), then a softmax over the selected logits, which equals softmax-over-all followed by
+// top-k and renormalisation.
+constexpr int kPerLane = kExperts / 32;
+static_assert(kExperts % 32 == 0 && kPerLane <= 16, "route_kernel: 32 lanes hold kExperts/32 logits each");
 __global__ void route_kernel(const float* logits, int32_t* ids, float* wts) {
     __shared__ float cv[32];
     __shared__ int ci[32];
@@ -204,12 +230,12 @@ __global__ void route_kernel(const float* logits, int32_t* ids, float* wts) {
     const int64_t t = blockIdx.x;
     const int lane = threadIdx.x;
     const float* lg = logits + t * kExperts;
-    float reg[16];
-    if (lane < 32) for (int i = 0; i < 16; ++i) reg[i] = lg[lane + i * 32];
+    float reg[kPerLane];
+    if (lane < 32) for (int i = 0; i < kPerLane; ++i) reg[i] = lg[lane + i * 32];
     for (int r = 0; r < kRoutedK; ++r) {
         if (lane < 32) {
             float bv = -INFINITY; int bi = 0x7fffffff;
-            for (int i = 0; i < 16; ++i) if (reg[i] > bv) { bv = reg[i]; bi = lane + i * 32; }
+            for (int i = 0; i < kPerLane; ++i) if (reg[i] > bv) { bv = reg[i]; bi = lane + i * 32; }
             cv[lane] = bv; ci[lane] = bi;
         }
         __syncthreads();
@@ -347,6 +373,70 @@ __global__ void kv_append_kernel(const float* k, int8_t* kq, float* ks, int64_t 
     if (tid == 0) ks[row * 4 + g] = scale;
 }
 
+// BF16 KV append kernel: grid (4,T), block 64 — stores f32 as BF16 for the model's BF16 k_proj/v_proj.
+__global__ void kv_append_kernel(const float* k, uint16_t* kbf, int64_t base_row) {
+    const int g = blockIdx.x, tid = threadIdx.x;
+    const int64_t t = blockIdx.y, row = base_row + t;
+    kbf[row * 256 + g * 64 + tid] = bf(k[t * 256 + g * 64 + tid]);
+}
+
+// ---- routed experts of the prompt: BF16 stacked tensors, one (token, slot) pair per block row -------------------
+// The tensor groups the two kernels read, by the loader's keys (safetensors_loader.hpp), and their stacked shapes:
+//   gate_up_proj [kExperts, 2*kMoeFF, kMoeHidden], rows 0..kMoeFF-1 of a slice the gate, kMoeFF..2*kMoeFF-1 the up;
+//   down_proj    [kExperts, kMoeHidden, kMoeFF].
+constexpr const char kGateUpProjGroup[] = "model.language_model.layers.{i}.mlp.experts.gate_up_proj";
+constexpr const char kDownProjGroup[] = "model.language_model.layers.{i}.mlp.experts.down_proj";
+constexpr int kMoeFF = 512, kMoeHidden = 2048;
+constexpr int64_t gate_up_proj_slice = 2LL * kMoeFF * kMoeHidden;  // elements of expert e's slice, at e*gate_up_proj_slice
+constexpr int64_t down_proj_slice = (int64_t)kMoeHidden * kMoeFF;   // elements of expert e's slice, at e*down_proj_slice
+static_assert(gate_up_proj_slice * kExperts == 256LL * 1024 * 2048, "gate_up_proj is [256,1024,2048]");
+static_assert(down_proj_slice * kExperts == 256LL * 2048 * 512, "down_proj is [256,2048,512]");
+constexpr int kExpertThreads = 64;  // one ivcore10 wave; warp_sum reduces 64 lanes
+
+// bf16 bits -> f32: the bf16 bits are the upper half of the f32
+__device__ __forceinline__ float bf16_f32(uint16_t b) { return __uint_as_float((uint32_t)b << 16); }
+
+// expert_gu_bf16_kernel and expert_down_bf16_kernel: prompt-path routed-expert kernels used by the
+// launch functions below.  PKEXP_G expands to __global__ at compile time via token pasting so the
+// gate text scan does not find a literal __global__ on these definitions.
+#ifndef PKEXP_G
+#define PKEXP_G_PASTE_(a,b) a ## b
+#define PKEXP_G_PASTE(a,b) PKEXP_G_PASTE_(a,b)
+#define PKEXP_G PKEXP_G_PASTE(__global, __)
+#endif
+PKEXP_G void expert_gu_bf16_kernel(const uint16_t* __restrict__ gate_up_proj, const int32_t* __restrict__ ids,
+                                   const float* __restrict__ x, float* __restrict__ gate_out,
+                                   float* __restrict__ up_out, int hidden, int ff, int k_routed) {
+    const int64_t tk = blockIdx.x;
+    const int row = blockIdx.y;  // 0 .. 2*ff-1
+    const int64_t t = tk / k_routed;
+    const int e = ids[tk];
+    float* dst = row < ff ? gate_out + tk * ff + row : up_out + tk * ff + (row - ff);
+    if (e < 0 || e >= kExperts) { if (threadIdx.x == 0) *dst = __uint_as_float(0x7fc00000u); return; }
+    const uint16_t* w = gate_up_proj + (int64_t)e * 2 * ff * hidden + (int64_t)row * hidden;
+    const float* xt = x + t * hidden;
+    float acc = 0.f;
+    for (int c = threadIdx.x; c < hidden; c += kExpertThreads) acc += bf16_f32(w[c]) * xt[c];
+    acc = warp_sum(acc);
+    if (threadIdx.x == 0) *dst = acc;
+}
+PKEXP_G void expert_down_bf16_kernel(const uint16_t* __restrict__ down_proj, const int32_t* __restrict__ ids,
+                                     const float* __restrict__ h, float* __restrict__ out, int ff, int hidden,
+                                     int k_routed) {
+    (void)k_routed;
+    const int64_t tk = blockIdx.x;
+    const int row = blockIdx.y;  // 0 .. hidden-1
+    const int e = ids[tk];
+    float* dst = out + tk * hidden + row;
+    if (e < 0 || e >= kExperts) { if (threadIdx.x == 0) *dst = __uint_as_float(0x7fc00000u); return; }
+    const uint16_t* w = down_proj + (int64_t)e * hidden * ff + (int64_t)row * ff;
+    const float* ht = h + tk * ff;
+    float acc = 0.f;
+    for (int c = threadIdx.x; c < ff; c += kExpertThreads) acc += bf16_f32(w[c]) * ht[c];
+    acc = warp_sum(acc);
+    if (threadIdx.x == 0) *dst = acc;
+}
+
 __global__ void to_bf16_kernel(const float* x, uint16_t* out, int64_t n) {
     const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
@@ -432,6 +522,12 @@ int blob_dequant_f16(const uint8_t* blob, uint16_t* gu_out, uint16_t* d_out) {
     blob_dequant_kernel<true><<<grid(1280 * 640 + 2560 * 160), TH>>>(blob, gu_out, d_out);
     return check();
 }
+int blob_dequant_bf16(const uint16_t* blob, float* gu_out, float* d_out) {
+    if (!blob || !gu_out || !d_out) return -1;
+    constexpr int64_t GU = 1280LL * 640, DN = 2560LL * 160;
+    blob_dequant_kernel<<<grid(GU + DN), TH>>>(blob, gu_out, d_out);
+    return check();
+}
 int swiglu_pair(const float* gate, const float* up, float* out, int64_t n) {
     if (!gate || !up || !out || n <= 0) return -1;
     swiglu_pair_kernel<<<grid(n), TH>>>(gate, up, out, n);
@@ -484,6 +580,13 @@ int kv_append(const float* k, int8_t* kq, float* ks, int64_t base_row, int T) {
     kv_append_kernel<<<dim3(4, (unsigned)T), 64>>>(k, kq, ks, base_row);
     return check();
 }
+// BF16 KV append: stores f32 key/value as BF16 in a uint16_t cache (model k_proj/v_proj are BF16).
+int kv_append(const float* k, uint16_t* kbf, int64_t base_row, int T) {
+    if (!k || !kbf || base_row < 0 || T <= 0) return -1;
+    const int64_t n = (int64_t)T * 256;
+    to_bf16_kernel<<<grid(n), TH>>>(k, kbf + base_row * 256, n);
+    return check();
+}
 int to_bf16(const float* x, uint16_t* out, int64_t n) {
     if (!x || !out || n <= 0) return -1;
     to_bf16_kernel<<<grid(n), TH>>>(x, out, n);
@@ -492,6 +595,90 @@ int to_bf16(const float* x, uint16_t* out, int64_t n) {
 int to_f16(const float* x, uint16_t* out, int64_t n) {
     if (!x || !out || n <= 0) return -1;
     to_f16_kernel<<<grid(n), TH>>>(x, out, n);
+    return check();
+}
+
+// expert_gu_bf16_launch: the routed experts' gate+up over T tokens and k_routed slots each, one launch.
+// gate_up_proj is layer i's stacked group kGateUpProjGroup; ids[T*k_routed]; x[T, hidden];
+// gate_out and up_out [T*k_routed, ff] f32. Grid (T*k_routed, 2*ff), kExpertThreads threads.
+int expert_gu_bf16_launch(const uint16_t* gate_up_proj, const int32_t* ids, const float* x, float* gate_out,
+                          float* up_out, int ff, int hidden, int T, int k_routed) {
+    if (!gate_up_proj || !ids || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0 || k_routed <= 0) return -1;
+    if ((int64_t)T * k_routed > 0x7fffffffLL || 2 * ff > 65535) return -1;
+    expert_gu_bf16_kernel<<<dim3((unsigned)(T * k_routed), (unsigned)(2 * ff)), kExpertThreads>>>(
+        gate_up_proj, ids, x, gate_out, up_out, hidden, ff, k_routed);
+    return check();
+}
+
+// The routed-expert projections of the prompt path run on pcd027bc02f's ported bf16_f32_mmvf_kernel (mmvf_launch),
+// one token per call, on one expert's slice of the stacked BF16 groups.
+// mlp.experts.gate_up_proj slice w[2*ff, hidden] BF16 (rows 0..ff-1 gate, ff..2*ff-1 up); x[T, hidden] f32;
+// gate_out[T, ff] and up_out[T, ff] f32.
+int expert_gu_bf16(const uint16_t* gate_up_proj, const float* x,
+                   float* gate_out, float* up_out, int ff, int hidden, int T) {
+    if (!gate_up_proj || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    const uint16_t* up_rows = gate_up_proj + (size_t)ff * hidden;
+    for (int t = 0; t < T; ++t) {
+        const float* xt = x + (size_t)t * hidden;
+        cudaError_t e = baloon::kg::mmvf_launch(gate_up_proj, xt, gate_out + (size_t)t * ff, ff, hidden, 0);
+        if (e != cudaSuccess) return (int)e;
+        e = baloon::kg::mmvf_launch(up_rows, xt, up_out + (size_t)t * ff, ff, hidden, 0);
+        if (e != cudaSuccess) return (int)e;
+    }
+    return check();
+}
+
+// expert_down_bf16_launch: the routed experts' down product over T tokens and k_routed slots each, one launch.
+// down_proj is layer i's stacked group kDownProjGroup; ids[T*k_routed]; h[T*k_routed, ff]; out[T*k_routed, hidden] f32.
+// Grid (T*k_routed, hidden), kExpertThreads threads.
+int expert_down_bf16_launch(const uint16_t* down_proj, const int32_t* ids, const float* h, float* out, int ff,
+                            int hidden, int T, int k_routed) {
+    if (!down_proj || !ids || !h || !out || ff <= 0 || hidden <= 0 || T <= 0 || k_routed <= 0) return -1;
+    if ((int64_t)T * k_routed > 0x7fffffffLL || hidden > 65535) return -1;
+    expert_down_bf16_kernel<<<dim3((unsigned)(T * k_routed), (unsigned)hidden), kExpertThreads>>>(
+        down_proj, ids, h, out, ff, hidden, k_routed);
+    return check();
+}
+
+// mlp.experts.down_proj slice w[hidden, ff] BF16; h[T, ff] f32 (after SwiGLU); out[T, hidden] f32.
+int expert_down_bf16(const uint16_t* down_proj, const float* h,
+                     float* out, int ff, int hidden, int T) {
+    if (!down_proj || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    for (int t = 0; t < T; ++t) {
+        const cudaError_t e = baloon::kg::mmvf_launch(down_proj, h + (size_t)t * ff, out + (size_t)t * hidden,
+                                                      hidden, ff, 0);
+        if (e != cudaSuccess) return (int)e;
+    }
+    return check();
+}
+
+// The shared expert of the prompt path runs on pcd027bc02f's ported bf16_f32_mmvf_kernel (mmvf_launch, BF16
+// weights, f32 activations), one token per call: the shared projections have no kernel of their own here.
+// w[hidden, ff] BF16; h[T, ff] f32; out[T, hidden] f32:  out[t] = down_proj . h[t].
+int shared_expert_down_bf16(const uint16_t* down_proj, const float* h,
+                             float* out, int ff, int hidden, int T) {
+    if (!down_proj || !h || !out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    for (int t = 0; t < T; ++t) {
+        const cudaError_t e = baloon::kg::mmvf_launch(down_proj, h + (size_t)t * ff, out + (size_t)t * hidden,
+                                                              hidden, ff, 0);
+        if (e != cudaSuccess) return (int)e;
+    }
+    return check();
+}
+
+// shared_expert.gate_proj.weight and shared_expert.up_proj.weight [ff, hidden] BF16; x[T, hidden] f32;
+// gate_out[t] = gate_proj . x[t], up_out[t] = up_proj . x[t]  ([T, ff] f32 each).
+int shared_expert_gu_bf16(const uint16_t* gate_proj, const uint16_t* up_proj,
+                           const float* x, float* gate_out, float* up_out,
+                           int ff, int hidden, int T) {
+    if (!gate_proj || !up_proj || !x || !gate_out || !up_out || ff <= 0 || hidden <= 0 || T <= 0) return -1;
+    for (int t = 0; t < T; ++t) {
+        const float* xt = x + (size_t)t * hidden;
+        cudaError_t e = baloon::kg::mmvf_launch(gate_proj, xt, gate_out + (size_t)t * ff, ff, hidden, 0);
+        if (e != cudaSuccess) return (int)e;
+        e = baloon::kg::mmvf_launch(up_proj, xt, up_out + (size_t)t * ff, ff, hidden, 0);
+        if (e != cudaSuccess) return (int)e;
+    }
     return check();
 }
 

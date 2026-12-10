@@ -165,6 +165,13 @@ for f in src/kernels/gpu/*.cu; do
 done
 echo "[cuda] tests/k32_gpu_kernels/test_kg.cu"
 "$CLANG" $CUFLAGS -c tests/k32_gpu_kernels/test_kg.cu -o "$OUT/test_kg.o"
+# ADD-ONLY: Sentence: ilu_qsa_step.cu provides kv_append_qsa for the KG test link.
+# qsa_bf16_layer.cu calls baloon::qsa_step::kv_append_qsa which is defined in
+# ilu_qsa_step.cu; compile it here and add to KG_OBJS so the linker finds the symbol.
+_ILU_QSA="$OUT/ilu__ilu_qsa_step.cu.o"
+echo "[cuda] src/ilu_qsa_step.cu (kv_append_qsa for test_k32)"
+"$CLANG" $CUFLAGS -c src/ilu_qsa_step.cu -o "$_ILU_QSA"
+KG_OBJS="$KG_OBJS $_ILU_QSA"
 link "$OUT/test_k32_gpu_kernels" "$OUT/test_kg.o" $KG_OBJS
 
 # ---- unit 33: plan CLI (src/plan) + invariant test ------------------------------------------------------------------------------

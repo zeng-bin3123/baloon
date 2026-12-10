@@ -213,4 +213,28 @@ theorem dump_debug_windows_intersect (n hc a nvk : Nat) (hn : 2 ≤ nvk) :
             p < (2 * n + 2 * hc + a + 2 * nvk) + nvk / 2 + 8) := by {
   refine ⟨2 * n + 2 * hc + a + 2 * nvk + 8 + nvk / 2 - 1, ?_, ?_⟩ <;> constructor <;> omega }
 
+-- § port-model layer count (40 layers: 10 QSA at l % 4 = 3, 30 GDN)
+-- The deployed model has num_hidden_layers = 40, full_attention_interval = 4.
+-- QSA layers: 3, 7, 11, 15, 19, 23, 27, 31, 35, 39 (every 4th from index 3).
+
+theorem qsa_gdn_split_40 :
+    ((List.range 40).filter isQsa).length = 10 ∧
+      ((List.range 40).filter (fun l => !isQsa l)).length = 30 := by { decide }
+
+-- Each forward block: input_layernorm → GDN or QSA → post_attention_layernorm → MoE.
+-- GDN layers (l % 4 ≠ 3): 30 of 40 layers use linear attention recurrence.
+-- QSA layers (l % 4 = 3): 10 of 40 layers use full attention.
+theorem gdn_count_40 : ((List.range 40).filter (fun l => !isQsa l)).length = 30 := by { decide }
+theorem qsa_count_40 : ((List.range 40).filter isQsa).length = 10 := by { decide }
+
+-- Port model constants (from config.json):
+-- num_experts = 256, num_experts_per_tok = 8, hidden_size = 2048.
+-- MoE top-k is strictly less than expert count.
+theorem moe_top_k_lt_experts : 8 < 256 := by { decide }
+
+-- Layer 0 is GDN; layer 3 is the first QSA; layer 39 is the last (QSA).
+theorem layer0_is_gdn  : !isQsa 0  = true  := by { decide }
+theorem layer3_is_qsa  : isQsa 3   = true  := by { decide }
+theorem layer39_is_qsa : isQsa 39  = true  := by { decide }
+
 end Baloon.LayerComposition

@@ -31,9 +31,11 @@ __global__ void bf16_f32_mmvf_kernel(const uint16_t* __restrict__ w, const float
 }
 }  // namespace
 
+namespace {
 #define REF_MMVF_CASE(BS) case BS: bf16_f32_mmvf_kernel<BS><<<(unsigned)rows, BS, 0, s>>>(w, x, y, cols); break;
-
-cudaError_t bf16_gemv_fp32_mmvf(const uint16_t* w, const float* x, float* y, long long rows, long long cols, cudaStream_t s) {
+// mmvf_launch: y[row] = bf16(w[row]) . x for rows rows of cols columns, on bf16_f32_mmvf_kernel. Internal linkage, so a
+// translation unit that includes this file (src/prefill/kernels.cu) launches the ported kernel without the kg library.
+cudaError_t mmvf_launch(const uint16_t* w, const float* x, float* y, long long rows, long long cols, cudaStream_t s) {
     if (!w || !x || !y || rows <= 0 || cols <= 0 || rows > 2147483647ll) return cudaErrorInvalidValue;
     switch (mmvf_block_size(cols)) {
         REF_MMVF_CASE(64)
@@ -44,5 +46,14 @@ cudaError_t bf16_gemv_fp32_mmvf(const uint16_t* w, const float* x, float* y, lon
     return cudaGetLastError();
 }
 #undef REF_MMVF_CASE
+}  // namespace
+
+// The one definition of the external launcher is compiled in src/kernels/gpu/shared_expert_k.cu, which includes this
+// file with BALOON_KG_UNITY set; this file's own object holds only the internal kernel and helpers.
+#ifdef BALOON_KG_UNITY
+cudaError_t bf16_gemv_fp32_mmvf(const uint16_t* w, const float* x, float* y, long long rows, long long cols, cudaStream_t s) {
+    return mmvf_launch(w, x, y, rows, cols, s);
+}
+#endif  // BALOON_KG_UNITY
 }  // namespace kg
 }  // namespace baloon

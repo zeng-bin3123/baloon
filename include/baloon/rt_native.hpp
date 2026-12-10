@@ -75,6 +75,8 @@ private:
 };
 
 // Output projection logits = W x with W bf16 [vocab, n], resident on device.
+// Optional: load_norm() uploads the BF16 model.language_model.norm weight as f32;
+// run() will then apply rms_norm_one() before the bf16_gemv projection.
 class NativeHead {
 public:
     NativeHead() = default;
@@ -82,14 +84,50 @@ public:
     NativeHead(const NativeHead&) = delete;
     NativeHead& operator=(const NativeHead&) = delete;
     bool load(const uint16_t* host_w, int64_t vocab, int64_t n, int ordinal, std::string* err = nullptr);
+    // Upload the BF16 norm weight (shape [n]) converted to f32 on the device.
+    // Must be called after load() so ordinal and n_ are already set; n must equal width().
+    bool load_norm(const uint16_t* host_norm_w, int64_t n, std::string* err = nullptr);
     bool valid() const { return dev_ != nullptr; }
     // Host x[n] -> host logits[vocab] (copies in, runs, copies out, synchronizes).
+    // If a norm weight is loaded, applies rms_norm_one(x, norm_w, eps=1e-6) before projection.
     bool run(const float* x, float* logits) const;
+    // Device x[n] -> device logits[vocab], fully async on s — suitable for session.head CUDA graph capture.
+    // d_x is the f32 hidden state from the last layer (already on device); d_logits receives the
+    // 248 320-token vocabulary logit vector. Applies norm if loaded, then projects through lm_head.
+    bool run_dev(const float* d_x, float* d_logits, cudaStream_t s = nullptr) const;
     int64_t vocab() const { return vocab_; }
     int64_t width() const { return n_; }
 private:
     DevicePtr dev_;
+    DevicePtr norm_dev_;    // f32 [n_] RMS-norm weight, or null when not loaded
+    DevicePtr norm_buf_;    // f32 [n_] scratch for the normed hidden state (pre-alloc'd in load_norm()
+                            // so run_dev() contains no cudaMalloc and is CUDA-graph-capturable)
     int64_t vocab_ = 0, n_ = 0;
+    int ord_ = 0;
+};
+
+// Per-layer weighted RMS-norm, resident on device.  One instance per layer norm weight
+// (input_layernorm.weight or post_attention_layernorm.weight for a given layer index).
+// apply_inplace overwrites the hidden-state buffer in place:
+//   d_x = d_x * rsqrt(mean(d_x^2) + eps) * w
+// using the rms_norm_one kernel (d_x serves as both input and output).
+class NativeLayerNorm {
+public:
+    NativeLayerNorm() = default;
+    ~NativeLayerNorm();
+    NativeLayerNorm(const NativeLayerNorm&) = delete;
+    NativeLayerNorm& operator=(const NativeLayerNorm&) = delete;
+    // Upload the BF16 weight (shape [n]) converted to f32 on device ordinal.
+    // Sets valid() to true on success; resets to empty on failure.
+    bool load(const uint16_t* host_w, int64_t n, int ordinal, std::string* err = nullptr);
+    bool valid() const { return dev_ != nullptr; }
+    int64_t width() const { return n_; }
+    // Apply weighted RMS-norm in-place (input_layernorm or post_attention_layernorm).
+    // d_x[n] is overwritten with rms_norm(d_x) * w.  Runs async on s. False on bad args.
+    bool apply_inplace(float* d_x, cudaStream_t s = nullptr) const;
+private:
+    DevicePtr dev_;
+    int64_t n_ = 0;
     int ord_ = 0;
 };
 

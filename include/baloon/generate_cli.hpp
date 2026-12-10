@@ -71,8 +71,11 @@ inline std::string join_i64(const std::vector<int64_t>& v) {
 // ---------------------------------------------------------------------------------------------------------------------
 struct Options {
     std::vector<int64_t> prompt;     // --prompt-ids
+    std::string prompt_text;         // --prompt TEXT (tokenized through the byte-level BPE tokenizer)
     int64_t max_new = 32;            // --max-new
     int64_t max_context = 4096;      // --max-context
+    std::string model;               // --model DIR (empty = synthetic)
+    bool check_first_token = false;  // --check-first-token
     int64_t prefill_until = 0;       // --prefill-until (0 = whole prompt but the last position)
     int64_t spec = 0;                // --spec S (0 = off, else verify window size >= 2)
     bool expert_cache_auto = false;  // --expert-cache auto
@@ -94,7 +97,8 @@ inline std::string usage(const char* prog) {
     std::string p = prog && *prog ? prog : "generate";
     std::string s;
     s += "usage: " + p + " [options]\n";
-    s += "  --prompt-ids a,b,c     prompt token ids (required unless --serve)\n";
+    s += "  --prompt-ids a,b,c     prompt token ids (required unless --serve or --prompt)\n";
+    s += "  --prompt TEXT          text prompt (tokenized through the byte-level BPE tokenizer from --model DIR)\n";
     s += "  --max-new N            tokens to generate (default 32, must be > 0)\n";
     s += "  --max-context N        context size (default 4096); needs prompt + max-new <= N\n";
     s += "  --prefill-until N      batched prefill positions (0 = all but the last prompt position)\n";
@@ -107,6 +111,8 @@ inline std::string usage(const char* prog) {
     s += "  --vocab V              synthetic backend vocabulary (default 257)\n";
     s += "  --workers N            worker threads for the request pool (default 1)\n";
     s += "  --gpus a,b             device list\n";
+    s += "  --model DIR            Qwen3.5-MoE text model (config.json + BF16 *.safetensors)\n";
+    s += "  --check-first-token    print top-5 logits after the prompt, then exit\n";
     s += "  -h, --help             this text\n";
     return s;
 }
@@ -133,6 +139,9 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
         else if (a == "--prompt-ids") {
             if (!val(v)) return false;
             if (!parse_i64_list(v, o.prompt)) { err = "bad id list for --prompt-ids: " + v; return false; }
+        } else if (a == "--prompt") {
+            if (!val(v)) return false;
+            o.prompt_text = v;
         } else if (a == "--gpus") {
             if (!val(v)) return false;
             if (!parse_i64_list(v, o.gpus)) { err = "bad list for --gpus: " + v; return false; }
@@ -157,6 +166,14 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
             const double d = std::strtod(v.c_str(), &end);
             if (v.empty() || end != v.c_str() + v.size()) { err = "bad number for --pcie: " + v; return false; }
             o.pcie = d;
+        } else if (a == "--model") {
+            if (!val(v)) return false;
+            o.model = v;
+        } else if (a == "--check-first-token") { o.check_first_token = true;
+        } else if (a == "--model") {
+            if (!val(v)) return false;
+            o.model = v;
+        } else if (a == "--check-first-token") { o.check_first_token = true;
         } else { err = "unknown option: " + a; return false; }
     }
     return true;
@@ -168,8 +185,8 @@ inline std::string validate(const Options& o) {
     if (o.max_context <= 0) return "--max-context must be > 0";
     if (o.max_new > o.max_context) return "--max-new must not exceed --max-context";
     if (!o.serve) {
-        if (o.prompt.empty()) return "--prompt-ids is required (or use --serve)";
-        if (!generate::size_check((uint64_t)o.prompt.size(), (uint64_t)o.max_new, (uint64_t)o.max_context))
+        if (o.prompt.empty() && o.prompt_text.empty()) return "--prompt-ids or --prompt is required (or use --serve)";
+        if (!o.prompt.empty() && !generate::size_check((uint64_t)o.prompt.size(), (uint64_t)o.max_new, (uint64_t)o.max_context))
             return "prompt does not fit: need prompt <= max-context - max-new";
     }
     if (o.prefill_until < 0) return "--prefill-until must be >= 0";
@@ -217,6 +234,11 @@ struct Drive {
     std::function<void(const std::vector<int64_t>& toks, int64_t n, std::vector<std::vector<float>>& rows)> prefill;
     std::function<std::vector<int64_t>(const std::vector<int64_t>& history, int64_t n)> draft;
     std::function<std::vector<int64_t>(const std::vector<int64_t>& window, int64_t pos)> verify;
+    // Optional: the token the backend's own sampler picked for the row `step` just wrote (the device backend sets it to
+    // the output of sampler_greedy_kernel); when empty the loop takes argmax(logits).
+    std::function<int64_t()> pick;
+    // Optional: end-of-sequence id (config.json eos_token_id); generation stops after emitting it. -1: no stop token.
+    int64_t eos = -1;
 };
 
 struct DriveResult {
@@ -229,6 +251,7 @@ struct DriveResult {
     int64_t n_batched = 0;             // prompt positions eligible for the batched path
     int64_t positions = 0;             // positions processed (token path + prefill + committed spec cells)
     double seconds = 0;
+    bool stopped_eos = false;          // generation ended at Drive::eos before max_new tokens
 };
 
 // Length of the longest prefix of ds equal to os (stops at the shorter list).
@@ -269,10 +292,11 @@ inline DriveResult drive_pool(const Drive& d, const std::vector<int64_t>& prompt
     for (; pos <= last; ++pos) {
         if (use_spec && pos == np - 1) { to_spec = true; break; }
         d.step(cur, pos, logits);
-        const int64_t nx = argmax(logits);
+        const int64_t nx = d.pick ? d.pick() : argmax(logits);
         if (nx < 0) return fail("step produced no logits");
         r.row_argmax.push_back(nx);
         if (pos >= np - 1) r.tokens.push_back(nx);
+        if (pos >= np - 1 && d.eos >= 0 && nx == d.eos) { r.stopped_eos = true; ++pos; break; }  // eos: stop early
         cur = pos + 1 < np ? prompt[(size_t)pos + 1] : nx;  // teacher forcing inside the prompt, else the sampled token
     }
     if (to_spec) {
@@ -298,7 +322,7 @@ inline DriveResult drive_pool(const Drive& d, const std::vector<int64_t>& prompt
         }
     }
     r.positions = pos;
-    r.ok = (int64_t)r.tokens.size() == o.max_new;
+    r.ok = (int64_t)r.tokens.size() == o.max_new || (r.stopped_eos && (int64_t)r.tokens.size() <= o.max_new);
     if (!r.ok) r.error = "internal: produced token count differs from max_new";
     r.seconds = std::chrono::duration<double>(Clock::now() - t0).count();
     return r;

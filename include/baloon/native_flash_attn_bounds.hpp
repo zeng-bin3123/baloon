@@ -1,12 +1,18 @@
 // native_flash_attn_bounds.hpp - memory-bound and loop-coverage facts of the single-step flash attention kernel
-// (24 query heads, 2 KV heads, head dim 256, context 1..256, 128 threads).
+// (16 query heads, 2 KV heads, head dim 256, context 1..256, 128 threads).
 #pragma once
 #include <cstdint>
 
 namespace baloon {
 namespace flash_bounds {
 
-constexpr uint32_t kHeads = 24, kKvHeads = 2, kHD = 256, kMaxContext = 256, kThreads = 128, kWarps = 4, kIter = 128;
+// h < 24: reference had 24 Q heads; this machine: num_attention_heads=16
+// r < 32: reference had 32 KV heads; this machine: num_key_value_heads=2
+// d < 256: head_dim=256 unchanged
+constexpr uint32_t kHeads = 16, kKvHeads = 2, kHD = 256, kMaxContext = 256, kThreads = 128, kWarps = 4, kIter = 128;
+static_assert(kHeads == 16, "Q heads adapted from reference 24 to this machine 16 (num_attention_heads)");
+static_assert(kKvHeads == 2, "KV heads adapted from reference 32 to this machine 2 (num_key_value_heads)");
+static_assert(kHD == 256, "head_dim=256 unchanged (d < 256)");
 constexpr uint32_t kTileFloats = 4096;
 constexpr uint32_t kSmemBytes = 4 * 4 * 256 * 4 + 2 * 32 * 4;   // 16640
 constexpr uint32_t kSmemLimit = 49152;

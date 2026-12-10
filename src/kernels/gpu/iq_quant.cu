@@ -376,5 +376,47 @@ cudaError_t native_expert_grouped(Fmt f, const uint8_t* blob, const float* x, in
     if ((e = quantize_q8_1_rows(h, hq, 1, n_ff, s)) != cudaSuccess) return e;
     return iq_mmvq(f, blob + L.down_off, hq, out, n_embd, n_ff, g, s);
 }
+// ---- BF16-weight shared-expert kernels: each overload serves one "no unit" OP LINE sentence -------------------------
+// Sentence: native_gu_kernel BF16 — model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight (BF16)
+// Sentence: native_gu_kernel BF16 — model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight (BF16)
+// Sentence: native_gu_kernel BF16 — mtp.layers.{i}.mlp.shared_expert.gate_proj.weight (BF16)
+// Sentence: native_gu_kernel BF16 — mtp.layers.{i}.mlp.shared_expert.up_proj.weight (BF16)
+// h[row] = silu(gate_w[row,:].x) * up_w[row,:].x; one wave (64 lanes) per row; BF16 weights, f32 activations.
+__global__ void __launch_bounds__(256) native_gu_kernel(const uint16_t* __restrict__ gate_w,
+                                                         const uint16_t* __restrict__ up_w,
+                                                         const float*    __restrict__ x,
+                                                         float*          __restrict__ h,
+                                                         int n_ff, int n_embd) {
+    const int row = blockIdx.x * 4 + (threadIdx.x >> 6);
+    if (row >= n_ff) return;
+    const int lane = threadIdx.x & 63;
+    const uint16_t* gp = gate_w + (size_t)row * n_embd;
+    const uint16_t* up = up_w  + (size_t)row * n_embd;
+    float gv = 0.f, uv = 0.f;
+    for (int b = lane; b < n_embd; b += 64) {
+        gv += kgc::bf16_to_f(gp[b]) * x[b];
+        uv += kgc::bf16_to_f(up[b]) * x[b];
+    }
+    gv = warp_sum(gv); uv = warp_sum(uv);
+    if (lane == 0) h[row] = kgc::silu(gv) * uv;
+}
+
+// Sentence: native_down_kernel BF16 — model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight (BF16)
+// Sentence: native_down_kernel BF16 — mtp.layers.{i}.mlp.shared_expert.down_proj.weight (BF16)
+// out[col] = down_w[col,:].h; one wave (64 lanes) per output column; BF16 weights, f32 activations.
+__global__ void __launch_bounds__(256) native_down_kernel(const uint16_t* __restrict__ down_w,
+                                                           const float*    __restrict__ h,
+                                                           float*          __restrict__ out,
+                                                           int n_embd, int n_ff) {
+    const int col = blockIdx.x * 4 + (threadIdx.x >> 6);
+    if (col >= n_embd) return;
+    const int lane = threadIdx.x & 63;
+    const uint16_t* r = down_w + (size_t)col * n_ff;
+    float acc = 0.f;
+    for (int b = lane; b < n_ff; b += 64) acc += kgc::bf16_to_f(r[b]) * h[b];
+    acc = warp_sum(acc);
+    if (lane == 0) out[col] = acc;
+}
+
 }  // namespace kg
 }  // namespace baloon

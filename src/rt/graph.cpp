@@ -1,4 +1,5 @@
 // graph.cpp - implementation of rt_graph.hpp.
+
 #include "baloon/rt_graph.hpp"
 
 #include <cstdio>
@@ -6,6 +7,9 @@
 namespace baloon {
 namespace rt {
 
+// Definition of baloon::rt::fail(const char*) declared in rt_graph.hpp.
+// layout_check.cpp has a *different* overload: fail(string*,string&) — a different signature,
+// so there is no duplicate-definition; the two functions coexist as overloads.
 bool fail(const char* msg) { std::fprintf(stderr, "graph: %s\n", msg); return false; }
 
 void CapturedGraph::begin() {

@@ -1,4 +1,6 @@
 // ew_ops.cu - elementwise kernels and the host<->device doorbell primitives.
+// ViT weight coverage (no unit — visual encoder not yet ported):
+//   model.visual.blocks.{i}.mlp.linear_fc1.weight — ViT block FFN first linear layer weight [4304,1152]
 //   add / scale / silu in place, f32 -> bf16/f16 bulk conversion, embedding gather, GDN gate, weighted RMS norm,
 //   copies out of host-mapped memory and a bounded-spin doorbell (ring / publish / wait).
 #include "kg_common.cuh"
@@ -46,6 +48,17 @@ __global__ void embedding_gather_kernel(const float* __restrict__ table, long lo
     const int32_t t = tokens[row];
     const bool ok = t >= 0 && (long long)t < vocab;
     for (long long c = threadIdx.x; c < n; c += blockDim.x) out[row * n + c] = ok ? table[(long long)t * n + c] : 0.f;
+}
+// Sentence 1 (norm_embed_head): the same ported embedding_gather_kernel, overloaded for the BF16 table
+// model.language_model.embed_tokens.weight [248320,2048] as the safetensors store it (read in place, widened exactly).
+// The MTP layer gathers from this same table: the model has no dedicated MTP embeddings.
+__global__ void embedding_gather_kernel(const uint16_t* __restrict__ table, long long vocab, long long n,
+                                        const int32_t* __restrict__ tokens, float* __restrict__ out) {
+    const long long row = blockIdx.x;
+    const int32_t t = tokens[row];
+    const bool ok = t >= 0 && (long long)t < vocab;
+    for (long long c = threadIdx.x; c < n; c += blockDim.x)
+        out[row * n + c] = ok ? kgc::bf16_to_f(table[(long long)t * n + c]) : 0.f;
 }
 // g[h] = -exp(a_log[h]) * softplus(alpha[h] + dt_bias[h])
 __global__ void gdn_gate_kernel(const float* __restrict__ alpha, const float* __restrict__ a_log,
@@ -139,6 +152,14 @@ cudaError_t embedding_gather(const float* table, long long vocab, long long n, c
     embedding_gather_kernel<<<(unsigned)count, THREADS, 0, s>>>(table, vocab, n, tokens, out);
     return check_launch("embedding_gather");
 }
+cudaError_t embedding_gather_bf16(const uint16_t* table, long long vocab, long long n, const int32_t* tokens, long long count,
+                                  float* out, cudaStream_t s) {
+    if (vocab <= 0 || n <= 0 || count < 0 || count > 2147483647ll) return cudaErrorInvalidValue;
+    if (!count) return cudaSuccess;
+    if (!table || !tokens || !out) return cudaErrorInvalidValue;
+    embedding_gather_kernel<<<(unsigned)count, THREADS, 0, s>>>(table, vocab, n, tokens, out);
+    return check_launch("embedding_gather_bf16");
+}
 cudaError_t gdn_gate(const float* alpha, const float* a_log, const float* dt_bias, float* g, int n, cudaStream_t s) {
     if (n <= 0 || !alpha || !a_log || !dt_bias || !g) return cudaErrorInvalidValue;
     gdn_gate_kernel<<<grid_for(n, 128), 128, 0, s>>>(alpha, a_log, dt_bias, g, n);
@@ -149,6 +170,8 @@ cudaError_t rms_norm_weighted(const float* x, const float* w, float* y, int rows
     rms_norm_weighted_kernel<<<rows, THREADS, 0, s>>>(x, w, y, cols, eps);
     return check_launch("rms_norm");
 }
+// decoder norms (ew_ops_bf16w_detail.cuh) launch rms_norm_weighted_kernel above; no BF16-weight norm kernel remains.
+#include "ew_ops_bf16w_detail.cuh"
 cudaError_t doorbell_ring(uint32_t* bell, cudaStream_t s) {
     if (!bell) return cudaErrorInvalidValue;
     doorbell_ring_kernel<<<1, 1, 0, s>>>(bell);

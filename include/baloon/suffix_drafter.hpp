@@ -13,10 +13,10 @@ namespace suffix {
 
 constexpr uint32_t WAYS = 4;
 
-inline uint64_t key_of(uint64_t x) { return x | 1ull; }                       // never 0 (0 marks an empty slot)
+[[nodiscard]] inline uint64_t key_of(uint64_t x) { return x | 1ull; }           // never 0 (0 marks an empty slot)
 // One hashing round: fold token `tok` into running state `x` (xor, FNV prime multiply, xorshift fold).
-inline uint64_t mix(uint64_t x, uint32_t tok) { x ^= tok; x *= 0x100000001b3ull; x ^= x >> 29; return x; }
-inline uint64_t probe_next(uint64_t i, uint64_t cap) { return (i + 1) % cap; }  // wraps
+[[nodiscard]] inline uint64_t mix(uint64_t x, uint32_t tok) { x ^= tok; x *= 0x100000001b3ull; x ^= x >> 29; return x; }
+[[nodiscard]] inline uint64_t probe_next(uint64_t i, uint64_t cap) { return (i + 1) % cap; }  // wraps
 
 // Newest-first way list with at most W entries.
 inline std::vector<uint64_t> push_way(uint32_t W, const std::vector<uint64_t>& pos, uint64_t e) {
@@ -78,7 +78,7 @@ public:
     uint64_t key_at(uint64_t i) const;
     void append(uint32_t tok);
     // Tokens that followed the best earlier occurrence of the current suffix; empty when no match >= min_match.
-    std::vector<uint32_t> propose(uint64_t max_k) const;
+    [[nodiscard]] std::vector<uint32_t> propose(uint64_t max_k) const;
 
     // Length of the best match (for acceptance bucketing); 0 when none.
     uint64_t last_match_len() const {
@@ -148,7 +148,7 @@ inline void SuffixDrafter::append(uint32_t tok) {
     // table full of other keys: the insert is dropped
 }
 
-inline std::vector<uint32_t> SuffixDrafter::propose(uint64_t max_k) const {
+[[nodiscard]] inline std::vector<uint32_t> SuffixDrafter::propose(uint64_t max_k) const {
     std::vector<uint32_t> out;
     if (hist_.size() < 3 || max_k == 0) return out;
     const uint64_t cur = hist_.size() - 1;

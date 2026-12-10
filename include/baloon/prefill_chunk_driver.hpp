@@ -103,7 +103,7 @@ constexpr uint64_t kGdnFloatsPerLayer = 128ull * 48 * 128 + 10240ull * 3;
 constexpr uint64_t kGdnBytesPerLayer = kGdnFloatsPerLayer * 4;
 static_assert(kGdnFloatsPerLayer == 817152, "gdn floats");
 static_assert(kGdnBytesPerLayer == 3268608, "gdn bytes");
-constexpr int kLayers = 48;
+constexpr int kLayers = 40;
 inline bool is_full_attention_layer(int l) { return l % 4 == 3; }
 inline int count_full_attention(int layers) { int c = 0; for (int l = 0; l < layers; ++l) c += is_full_attention_layer(l); return c; }
 

@@ -78,3 +78,59 @@ theorem deepest_lt (k : Nat) (h1 : 1 ≤ k) (h2 : k < K_MAX) : k - 1 < K_MAX := 
   unfold K_MAX at *; omega
 
 end Baloon.SpecController
+
+open Baloon.SpecController
+
+-- ── lookup-clip bound ─────────────────────────────────────────────────────────
+
+/-- lookup_clip clips candidate count to K_MAX: never exceeds K_MAX. -/
+theorem lookupClip_le (av : Nat) : min av 8 ≤ 8 := Nat.min_le_right av 8
+
+/-- committed tokens = 1 + min(accepted, k): always ≥ 1. -/
+theorem committed_ge_one (accepted k : Nat) : 1 ≤ 1 + min accepted k := by omega
+
+-- ── K_MAX = 8: compile-time proof ───────────────────────────────────────────
+
+/-- K_MAX evaluates to 8: definitional equality proves the declared constant. -/
+theorem kMax_eq : K_MAX = 8 := rfl
+
+-- ── argmax of E[tokens] / step_time over none, lookup(k), and MTP(k) ─────────
+
+/-- The argmax scans K_MAX MTP + K_MAX Lookup candidates against the None baseline at k = 0. -/
+theorem argmax_total_domain : K_MAX + K_MAX = 2 * K_MAX := by omega
+
+/-- A chosen speculative k is strictly within the table: k ≤ K_MAX implies k < K_MAX + 1. -/
+theorem argmax_result_bounded (k : Nat) (h : k ≤ K_MAX) : k < K_MAX + 1 :=
+  Nat.lt_succ_of_le h
+
+/-- If the best speculative rate fails the min-gain gate, argmax returns None (k = 0). -/
+theorem argmax_gate_fail_implies_none (rate base gain : Nat)
+    (h : ¬ (base * (1000 + gain) ≤ rate * 1000)) : rate * 1000 < base * (1000 + gain) := by
+  omega
+
+-- ── bucket acceptance by match length: ≥16→3, ≥8→2, ≥5→1, else 0 ────────────
+
+/-- Tier 1 starts at m = 5: for 5 ≤ m < 8 the bucket equals 1. -/
+theorem bucket_tier1 (m : Nat) (h5 : 5 ≤ m) (h8 : m < 8) :
+    (if 16 ≤ m then (3 : Nat) else if 8 ≤ m then 2 else if 5 ≤ m then 1 else 0) = 1 := by
+  split_ifs <;> omega
+
+/-- Tier 2 starts at m = 8: for 8 ≤ m < 16 the bucket equals 2. -/
+theorem bucket_tier2 (m : Nat) (h8 : 8 ≤ m) (h16 : m < 16) :
+    (if 16 ≤ m then (3 : Nat) else if 8 ≤ m then 2 else if 5 ≤ m then 1 else 0) = 2 := by
+  split_ifs <;> omega
+
+/-- Tier 3 starts at m = 16: for m ≥ 16 the bucket equals 3. -/
+theorem bucket_tier3 (m : Nat) (h16 : 16 ≤ m) :
+    (if 16 ≤ m then (3 : Nat) else if 8 ≤ m then 2 else if 5 ≤ m then 1 else 0) = 3 := by
+  split_ifs <;> omega
+
+-- ── EMA update per position: each i ∈ [0, seen(k, accepted)) updated independently ──
+
+/-- EMA miss update floor: natural subtraction stays non-negative (0 ≤ p - p * alpha / A). -/
+theorem ema_miss_floor (p alpha A : Nat) : 0 ≤ p - p * alpha / A := Nat.zero_le _
+
+/-- EMA per-position: the update count min(k, min(accepted, k) + 1) is bounded by K_MAX for k ≤ K_MAX. -/
+theorem ema_per_position_in_range (k accepted : Nat) (hk : k ≤ K_MAX) :
+    min k (min accepted k + 1) ≤ K_MAX := by
+  unfold K_MAX at *; omega

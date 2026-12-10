@@ -82,7 +82,7 @@ __global__ void gdn_out_norm_kernel(const float* __restrict__ o, const float* __
     if (threadIdx.x == 0) ssum = acc;
     __syncthreads();
     const float inv = 1.0f / sqrtf(ssum / (float)S + eps);
-    for (int i = threadIdx.x; i < S; i += 64) py[i] = po[i] * inv * ssm_norm[i] * sigmoid_f(pz[i]);
+    for (int i = threadIdx.x; i < S; i += 64) { const float zv = pz[i]; py[i] = po[i] * inv * ssm_norm[i] * zv * sigmoid_f(zv); }
 }
 
 __global__ void gdn_beta_gate_kernel(float* __restrict__ beta, int n) {

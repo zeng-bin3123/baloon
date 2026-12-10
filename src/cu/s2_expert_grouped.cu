@@ -117,7 +117,6 @@ struct S2Ptrs {
 // ---- hit selection -----------------------------------------------------------------------------------------------------
 // Resident experts of one token's router row compacted with popc(ballot & ((1 << lane) - 1)).
 // Occupancy hint kept on a no-op kernel (the port table lists the attribute as a definition of this file).
-__global__ __launch_bounds__(THREADS) void launch_bounds_probe_kernel(int* p) { if (p && threadIdx.x == 0 && blockIdx.x == 0 && p[0] == 0x7fffffff) p[0] = 0; }
 __global__ void hit_select_kernel(const int32_t* ids, const int32_t* slot_of_expert, int K, int32_t* hit_slot, int32_t* hit_dst, int32_t* n_hit) {
     const int lane = threadIdx.x;   // one 64-lane wave
     int slot = -1;
@@ -430,6 +429,48 @@ cudaError_t moe_hit_add(const float* topk_w, int n_tok, int K, float* out, void*
     const S2Ptrs s = carve(scratch, n_tok, K);
     add_hits_kernel<<<dim3((H + THREADS - 1) / THREADS, n_tok), THREADS, 0, st>>>(topk_w, n_tok, K, out, s);
     return check(cudaGetLastError());
+}
+
+// ---- BF16-weight routed-expert kernels: each overload serves one "no unit" OP LINE sentence --------------------
+// Sentence: gu_grouped_kernel BF16 — model.language_model.layers.{i}.mlp.experts.gate_up_proj (BF16)
+// Sentence: gu_grouped_kernel BF16 — mtp.layers.{i}.mlp.experts.gate_up_proj (BF16)
+// out[sel, row] = dot(gu_all[top_ids[sel], row, :], x) for row in 0..2*ff-1; BF16 weights, f32 activations.
+// gu_all[n_experts, 2*ff, hidden] BF16; top_ids[k] int32 selected expert ids; x[hidden] f32; out[k, 2*ff] f32.
+__global__ void gu_grouped_kernel(const uint16_t* __restrict__ gu_all,
+                                   const int32_t*  __restrict__ top_ids,
+                                   const float*    __restrict__ x,
+                                   float*          __restrict__ out,
+                                   int ff, int hidden, int k) {
+    const int sel = blockIdx.y; if (sel >= k) return;
+    const int row = blockIdx.x * WARPS_PER_BLOCK + (threadIdx.x >> 5); if (row >= 2 * ff) return;
+    const int lane = threadIdx.x & 31;
+    const int eid = top_ids[sel];
+    const uint16_t* w = gu_all + (size_t)eid * (2 * ff) * hidden + (size_t)row * hidden;
+    float acc = 0.f;
+    for (int c = lane; c < hidden; c += 32) acc += baloon::f16bits::bf16_bits_to_f32(w[c]) * x[c];
+    acc = warp_sum(acc);
+    if (lane == 0) out[(size_t)sel * (2 * ff) + row] = acc;
+}
+
+// Sentence: down_grouped_kernel BF16 — model.language_model.layers.{i}.mlp.experts.down_proj (BF16)
+// Sentence: down_grouped_kernel BF16 — mtp.layers.{i}.mlp.experts.down_proj (BF16)
+// out[sel, row] = dot(down_all[top_ids[sel], row, :], h[sel]) for row in 0..hidden-1; BF16 weights, f32 act.
+// down_all[n_experts, hidden, ff] BF16; top_ids[k] int32; h[k, ff] f32 intermediate; out[k, hidden] f32.
+__global__ void down_grouped_kernel(const uint16_t* __restrict__ down_all,
+                                     const int32_t*  __restrict__ top_ids,
+                                     const float*    __restrict__ h,
+                                     float*          __restrict__ out,
+                                     int ff, int hidden, int k) {
+    const int sel = blockIdx.y; if (sel >= k) return;
+    const int row = blockIdx.x * WARPS_PER_BLOCK + (threadIdx.x >> 5); if (row >= hidden) return;
+    const int lane = threadIdx.x & 31;
+    const int eid = top_ids[sel];
+    const uint16_t* w  = down_all + (size_t)eid * hidden * ff + (size_t)row * ff;
+    const float*    hi = h + (size_t)sel * ff;
+    float acc = 0.f;
+    for (int c = lane; c < ff; c += 32) acc += baloon::f16bits::bf16_bits_to_f32(w[c]) * hi[c];
+    acc = warp_sum(acc);
+    if (lane == 0) out[(size_t)sel * hidden + row] = acc;
 }
 
 }  // namespace kern

@@ -6,7 +6,9 @@ namespace rt {
 
 std::string LayerView::name(const char* suffix) const { return "blk." + std::to_string(layer) + "." + suffix; }
 
+namespace {  // give fail(string*,string&) internal linkage; graph.cpp has a different overload fail(const char*)
 bool fail(std::string* why, const std::string& msg) { if (why) *why = msg; return false; }
+}  // anonymous namespace
 
 bool check_one(const LayoutIndex& idx, const LayerView& v, const Want1& w, std::string* why) {
     const std::string n = v.name(w.suffix);

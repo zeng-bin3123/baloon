@@ -125,9 +125,9 @@ def traceLayer (afterDispatch : Nat) : Int := ((afterDispatch : Int) - 1)
 
 -- § trace layer range
 
-/-- For layers 0..47 the advanced counter l+1 maps back to l, in range 0..47. -/
-theorem traceLayer_valid (l : Nat) (h : l < 48) :
-    traceLayer (l + 1) = (l : Int) ∧ 0 ≤ traceLayer (l + 1) ∧ traceLayer (l + 1) < 48 := by {
+/-- For layers 0..39 the advanced counter l+1 maps back to l, in range 0..39. -/
+theorem traceLayer_valid (l : Nat) (h : l < 40) :
+    traceLayer (l + 1) = (l : Int) ∧ 0 ≤ traceLayer (l + 1) ∧ traceLayer (l + 1) < 40 := by {
   unfold traceLayer; omega }
 
 -- § VRAM expert tier sizing

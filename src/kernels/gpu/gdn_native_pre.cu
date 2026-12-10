@@ -72,6 +72,9 @@ __global__ void out_norm(const float* __restrict__ o, const float* __restrict__ 
 }
 }  // namespace
 
+// The one definition of each external launcher below is compiled in src/kernels/gpu/shared_expert_k.cu, which
+// includes this file with BALOON_KG_UNITY set; this file's own object holds only the internal kernels and helpers.
+#ifdef BALOON_KG_UNITY
 cudaError_t native_gdn_beta_gate(float* beta, int n, cudaStream_t s) {
     if (!valid({beta, (size_t)(n > 0 ? n : 0) * 4}) || !count_and_stream(n, s)) return cudaErrorInvalidValue;
     beta_sigmoid<<<(n + 127) / 128, 128, 0, s>>>(beta, n);
@@ -109,5 +112,6 @@ cudaError_t native_gdn_out_norm(const float* o, const float* z, const float* nor
     out_norm<<<h_v, t, (size_t)(t / 64) * sizeof(float), s>>>(o, z, norm_w, y, eps);
     return check_launch();
 }
+#endif  // BALOON_KG_UNITY
 }  // namespace kg
 }  // namespace baloon

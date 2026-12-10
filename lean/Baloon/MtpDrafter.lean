@@ -127,3 +127,10 @@ theorem findTensor_sound (ts : List Tensor) (name kind : String) (t : Tensor)
 theorem findTensor_nil (name kind : String) : findTensor [] name kind = none := rfl
 
 end Baloon.MtpDrafter
+
+-- § draft count is positive
+/-- draft_count k = 1 + k ≥ 1: the first catch-up draft is always present. -/
+theorem draftCount_pos (k : Nat) : 0 < 1 + k := by omega
+
+/-- draft_count k ≤ maxT when k < maxT - 1. -/
+theorem draftCount_le (k maxT : Nat) (h : k < maxT - 1) : 1 + k ≤ maxT - 1 := by omega
