@@ -218,7 +218,7 @@ __global__ void __launch_bounds__(128) gdn_rec_kernel(const float* qkv, const fl
 }
 
 // ---- MoE ---------------------------------------------------------------------------------------------------------
-// One block per token. Lane l < 32 owns experts l + 32*i, i < kExperts/32 (8 for 256 experts). kRoutedK rounds of
+// One block per token. Lane l < 32 owns experts l + 32*i, i < kExperts/32 (16 for 512 experts). kRoutedK rounds of
 // arg-max (ties: lowest expert id), then a softmax over the selected logits, which equals softmax-over-all followed by
 // top-k and renormalisation.
 constexpr int kPerLane = kExperts / 32;
