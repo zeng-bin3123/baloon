@@ -1,6 +1,37 @@
 {
   "unit": "uintegration01529aaa82b9",
   "dirs": {
+    "build/e2e_all_check [port]": {
+      "key": "build/e2e_all_check [port]",
+      "first_at": "2026-12-10T07:30:26.515417629Z",
+      "last_at": "2026-12-10T07:30:26.515417629Z",
+      "verifications": 1,
+      "last_gate": "integration_e2e_loader_not_port",
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 5,
+      "best_tokens": 0,
+      "best_groups": 22,
+      "last": {
+        "TookPermille": 1000,
+        "Units": 5,
+        "UnitsOf": 5,
+        "Tokens": 0,
+        "Groups": 22,
+        "GroupsOf": 23,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false,
+        "ModulesOffered": false,
+        "Rate": 0
+      },
+      "last_measured": true,
+      "closed_at": "0001-01-01T00:00:00Z"
+    },
     "build/e2e_all_check [port] + python3.10 pytools/e2e_infer.py [port]": {
       "key": "build/e2e_all_check [port] + python3.10 pytools/e2e_infer.py [port]",
       "first_at": "2026-11-22T15:41:22.971797933Z",
