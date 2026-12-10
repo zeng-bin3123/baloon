@@ -168,7 +168,7 @@ struct CostModel {
     double mtp_ms_per_tok = 0.0; // extra cost per MTP-drafted token (S1)
     double lookup_ms = 0.0;      // fixed cost of a lookup proposal (S1)
     CostModel() { for (uint64_t i = 0; i <= K_MAX; ++i) table[i] = 1.0; }
-    [[nodiscard]] double step_ms(uint64_t k) const { return table[step_idx(k)]; }
+    [[nodiscard]] double step_ms(uint64_t k) const;
     [[nodiscard]] double step(uint64_t k)    const { return step_ms(k); }
 };
 
@@ -212,38 +212,12 @@ public:
 
     // S1: choose — scan MTP (up to mtp_k_max) and lookup (up to lookup_avail) candidates;
     //             pick k maximising expected_tokens / cost_ms; fall back to k=0 if gain < threshold.
-    [[nodiscard]] Choice choose(uint64_t mtp_k_max, uint64_t lookup_avail, uint64_t lookup_match) const {
-        const double base = 1.0 / cost.step_ms(0);
-        Choice best; best.rate = base;
-        const uint64_t mk = std::min(mtp_k_max, K_MAX);
-        for (uint64_t k = 1; k <= mk; ++k) {
-            const double r = expected(Source::Mtp, k) / (cost.step_ms(k) + (double)k * cost.mtp_ms_per_tok);
-            if (r > best.rate) { best.drafter = Source::Mtp; best.k = k; best.rate = r; }
-        }
-        const uint64_t lk = std::min(lookup_avail, K_MAX);
-        for (uint64_t k = 1; k <= lk; ++k) {
-            const double r = expected(Source::Lookup, k, lookup_match) / (cost.step_ms(k) + cost.lookup_ms);
-            if (r > best.rate) { best.drafter = Source::Lookup; best.k = k; best.rate = r; }
-        }
-        if (best.drafter == Source::None || best.rate < base * (1.0 + threshold))
-            return Choice{Source::None, 0, base};
-        return best;
-    }
+    [[nodiscard]] Choice choose(uint64_t mtp_k_max, uint64_t lookup_avail, uint64_t lookup_match) const;
 
     // S2: observe — EMA-update acceptance probabilities for the seen(k,accepted) positions.
     //              MTP updates mtp_p[i]; lookup updates lookup_q[bucket(match)].
     //              The rate is clamped to [0,1] so every probability stays in [0,1].
-    void observe(Drafter d, uint64_t k, uint64_t accepted, uint64_t lookup_match = 0) {
-        if (d == Drafter::None || k == 0) return;
-        k = std::min(k, K_MAX);
-        const double a = std::min(1.0, std::max(0.0, ema));
-        const uint64_t n = seen(k, accepted);
-        for (uint64_t i = 0; i < n; ++i) {
-            const double hit = i < accepted ? 1.0 : 0.0;
-            double& x = (d == Drafter::Mtp) ? mtp_p[i] : lookup_q[bucket(lookup_match)];
-            x = std::min(1.0, std::max(0.0, x + a * (hit - x)));
-        }
-    }
+    void observe(Drafter d, uint64_t k, uint64_t accepted, uint64_t lookup_match = 0);
 };
 
 // ── S3: per-mille (fixed-point × 1000) forms of the theory ───────────────────────────────────
@@ -294,6 +268,40 @@ inline uint64_t settle(Controller& c, Window& w, const Round& r, uint64_t accept
     const uint64_t acc = std::min(accepted, k);
     c.observe(r.drafter, k, acc, r.match);
     return w.close(acc);
+}
+
+// ── Out-of-line definitions ──────────────────────────────────────────────────────────────────────
+
+inline double CostModel::step_ms(uint64_t k) const { return table[step_idx(k)]; }
+
+inline Choice Controller::choose(uint64_t mtp_k_max, uint64_t lookup_avail, uint64_t lookup_match) const {
+    const double base = 1.0 / cost.step_ms(0);
+    Choice best; best.rate = base;
+    const uint64_t mk = std::min(mtp_k_max, K_MAX);
+    for (uint64_t k = 1; k <= mk; ++k) {
+        const double r = expected(Source::Mtp, k) / (cost.step_ms(k) + (double)k * cost.mtp_ms_per_tok);
+        if (r > best.rate) { best.drafter = Source::Mtp; best.k = k; best.rate = r; }
+    }
+    const uint64_t lk = std::min(lookup_avail, K_MAX);
+    for (uint64_t k = 1; k <= lk; ++k) {
+        const double r = expected(Source::Lookup, k, lookup_match) / (cost.step_ms(k) + cost.lookup_ms);
+        if (r > best.rate) { best.drafter = Source::Lookup; best.k = k; best.rate = r; }
+    }
+    if (best.drafter == Source::None || best.rate < base * (1.0 + threshold))
+        return Choice{Source::None, 0, base};
+    return best;
+}
+
+inline void Controller::observe(Drafter d, uint64_t k, uint64_t accepted, uint64_t lookup_match) {
+    if (d == Drafter::None || k == 0) return;
+    k = std::min(k, K_MAX);
+    const double a = std::min(1.0, std::max(0.0, ema));
+    const uint64_t n = seen(k, accepted);
+    for (uint64_t i = 0; i < n; ++i) {
+        const double hit = i < accepted ? 1.0 : 0.0;
+        double& x = (d == Drafter::Mtp) ? mtp_p[i] : lookup_q[bucket(lookup_match)];
+        x = std::min(1.0, std::max(0.0, x + a * (hit - x)));
+    }
 }
 
 }  // namespace spec
