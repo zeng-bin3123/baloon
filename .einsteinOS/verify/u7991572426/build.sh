@@ -53,7 +53,8 @@ link() {
 }
 link "$OUT/test_ilu_gdn" "$OUT/src__ilu_gdn_prep.cu.o" "$OUT/src__ilu_gdn_warp_step.cu.o" "$OUT/tests__gpu_unit6__test_ilu_gdn.cu.o" \
      "$OUT/src__kernels__gpu__ew_ops.cu.o" "$OUT/src__kernels__gpu__gdn_core.cu.o" "$OUT/src__kernels__gpu__gdn_fused.cu.o" \
-     "$OUT/src__kernels__gpu__gdn_native_pre.cu.o" "$OUT/src__kernels__gpu__gdn_native.cu.o"
+     "$OUT/src__kernels__gpu__gdn_native_pre.cu.o" "$OUT/src__kernels__gpu__gdn_native.cu.o" \
+     "$OUT/src__kernels__gpu__bf16_native.cu.o"
 link "$OUT/test_ilu_qsa" "$OUT/src__ilu_qsa_decode.cu.o" "$OUT/src__ilu_qsa_select.cu.o" "$OUT/src__ilu_qsa_score.cu.o" \
      "$OUT/src__ilu_qsa_append.cu.o" "$OUT/tests__gpu_unit7__test_ilu_qsa.cu.o"
 link "$OUT/test_prefill_gpu" "$OUT/src__prefill_kernels.cu.o" "$OUT/tests__gpu_unit12__test_prefill_gpu.cu.o"

@@ -218,7 +218,7 @@ __global__ void __launch_bounds__(128) gdn_rec_kernel(const float* qkv, const fl
 }
 
 // ---- MoE ---------------------------------------------------------------------------------------------------------
-// One block per token. Lane l < 32 owns experts l + 32*i, i < kExperts/32 (8 for 256 experts). kRoutedK rounds of
+// One block per token. Lane l < 32 owns experts l + 32*i, i < kExperts/32 (16 for 512 experts). kRoutedK rounds of
 // arg-max (ties: lowest expert id), then a softmax over the selected logits, which equals softmax-over-all followed by
 // top-k and renormalisation.
 constexpr int kPerLane = kExperts / 32;
@@ -390,8 +390,8 @@ constexpr const char kDownProjGroup[] = "model.language_model.layers.{i}.mlp.exp
 constexpr int kMoeFF = 512, kMoeHidden = 2048;
 constexpr int64_t gate_up_proj_slice = 2LL * kMoeFF * kMoeHidden;  // elements of expert e's slice, at e*gate_up_proj_slice
 constexpr int64_t down_proj_slice = (int64_t)kMoeHidden * kMoeFF;   // elements of expert e's slice, at e*down_proj_slice
-static_assert(gate_up_proj_slice * kExperts == 256LL * 1024 * 2048, "gate_up_proj is [256,1024,2048]");
-static_assert(down_proj_slice * kExperts == 256LL * 2048 * 512, "down_proj is [256,2048,512]");
+static_assert(gate_up_proj_slice * kExperts == 512LL * 1024 * 2048, "gate_up_proj is [512,1024,2048]");
+static_assert(down_proj_slice * kExperts == 512LL * 2048 * 512, "down_proj is [512,2048,512]");
 constexpr int kExpertThreads = 64;  // one ivcore10 wave; warp_sum reduces 64 lanes
 
 // bf16 bits -> f32: the bf16 bits are the upper half of the f32
