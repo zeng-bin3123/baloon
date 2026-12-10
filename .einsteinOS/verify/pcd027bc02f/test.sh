@@ -20,6 +20,7 @@ compile_all() {
     ( "$CLANG" $CUFLAGS -I"$root/include" -I"$root/src/kernels/gpu" -c "$f" -o "$od/$(basename "$f").o" 2>"$od/$(basename "$f").log" ) & pids+=($!)
   done
   ( "$CLANG" $CUFLAGS -I"$root/include" -c tests/k32_gpu_kernels/test_kg.cu -o "$od/test_kg.o" 2>"$od/test_kg.log" ) & pids+=($!)
+  ( "$CLANG" $CUFLAGS -I"$root/include" -I"$root/src/kernels/gpu" -c "$root/src/ilu_qsa_step.cu" -o "$od/ilu_qsa_step.cu.o" 2>"$od/ilu_qsa_step.cu.log" ) & pids+=($!)
   local r=0; for p in "${pids[@]}"; do wait "$p" || r=1; done
   if [ "$r" != 0 ]; then for l in "$od"/*.log; do [ -s "$l" ] && { echo "--- $l"; head -40 "$l"; }; done; fi
   return $r

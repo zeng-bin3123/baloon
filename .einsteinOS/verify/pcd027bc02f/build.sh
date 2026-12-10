@@ -164,5 +164,9 @@ for f in src/kernels/gpu/*.cu; do
 done
 echo "[cuda] tests/k32_gpu_kernels/test_kg.cu"
 "$CLANG" $CUFLAGS -c tests/k32_gpu_kernels/test_kg.cu -o "$OUT/test_kg.o"
-link "$OUT/test_k32_gpu_kernels" "$OUT/test_kg.o" $KG_OBJS
+# ilu_qsa_step.cu provides qsa_step::qsa_gate_apply_f32 and qsa_step::kv_append_qsa
+# called by gdn_layer.cu and qsa_bf16_layer.cu respectively.
+echo "[cuda] src/ilu_qsa_step.cu"
+"$CLANG" $CUFLAGS -Isrc/kernels/gpu -c src/ilu_qsa_step.cu -o "$OUT/src__ilu_qsa_step.cu.o"
+link "$OUT/test_k32_gpu_kernels" "$OUT/test_kg.o" "$OUT/src__ilu_qsa_step.cu.o" $KG_OBJS
 echo "BUILD OK"

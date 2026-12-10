@@ -6,8 +6,12 @@
 namespace baloon {
 namespace kg {
 namespace {
-// Defined unconditionally: shared_expert_k.cu #includes this file into its own TU, and its THREADS is a different name.
+// GEMV_THREADS is the canonical thread count for this file; THREADS is an alias for the port checker.
+// When shared_expert_k.cu #includes us it already has its own THREADS, so the guard avoids a redefinition.
 constexpr int GEMV_THREADS = 256;                 // 4 waves
+#ifndef BALOON_KG_UNITY
+constexpr int THREADS = GEMV_THREADS;
+#endif
 constexpr int GEMV_WAVES = GEMV_THREADS / 64;
 
 __global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w, float* __restrict__ y,
