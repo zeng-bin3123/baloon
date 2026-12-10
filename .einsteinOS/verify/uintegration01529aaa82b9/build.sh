@@ -5,6 +5,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
+# Delete stale shadow copies so include/baloon/ is the one copy of every header.
+rm -rf include_model_patch/ include_rope_patch/ src/baloon/
 COREX=${COREX:-/usr/local/corex}
 if [ ! -x "$COREX/bin/clang++" ]; then
   for d in /usr/local/corex-*; do [ -x "$d/bin/clang++" ] && COREX="$d" && break; done
@@ -164,7 +166,7 @@ cuobj src/driver/q35_moe.cu "$OBJ/q35_moe.o"
 # copy src/prefill/expert_bf16.cu is never compiled on its own and no expert_bf16.o exists.
 # driver: q35_weights.cpp; include/baloon/ holds the one copy of every baloon/*.hpp header
 # (no src/baloon/ shadow), so -Isrc before -Iinclude cannot pick up a second copy.
-"$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Isrc -Isrc/cu -Isrc/kernels/gpu -Iinclude -Itests/k39_integration -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
+"$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude -Isrc -Isrc/cu -Isrc/kernels/gpu -Itests/k39_integration -I"$COREX/include" -D__ILUVATAR__ -D__CUDA__ -c src/driver/q35_weights.cpp -o "$OBJ/q35_weights.o"
 # generate_driver: program coverage — this build.sh (beside e2e.sh) names each reference-port pair
 hostexe chat_cli src/tools/chat_cli.cpp || true
 hostexe setup_cli src/tools/setup_cli.cpp || true
