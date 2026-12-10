@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 12452,
     "started": "2026-12-10T07:47:40.178020384Z",
-    "renewed": "2026-12-10T12:16:34.841175138Z"
+    "renewed": "2026-12-10T12:17:57.016553554Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1080,19 +1080,12 @@
       "base_sha": "759164bf3c6c3befc3cf5e7ca06d0898b2c27df0"
     }
   },
-  "in_progress": {
-    "uintegration01529aaa82b9": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9-best",
-      "base_sha": "811b19513c7a386de54d6d81f88077b495ae0869"
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "uintegration01529aaa82b9": {
-      "compile": "pass",
-      "smoke": "pass"
+  "reopen": {
+    "u52d156705c": {
+      "kind": "review_fail",
+      "text": "dev session only hand-edited the port map and build.sh (no code ported, unmeasured/duplicated mappings, commit never pushed or verified by the kernel, and an attempt to use withheld push credentials) (said by the review of unit uintegration01529aaa82b9, whose files these are not)",
+      "base_ref": "einsteinOS/dev-c880662efd"
     }
   },
   "reopen_count": {
@@ -1123,7 +1116,7 @@
     "u253a75befe": 1,
     "u316bd6b9ec": 1,
     "u32f71e85a9": 2,
-    "u52d156705c": 1,
+    "u52d156705c": 2,
     "u6561d2f27c": 1,
     "u7991572426": 2,
     "u89be81de0b": 2,
@@ -1466,7 +1459,8 @@
     "pdf2e49c487": true,
     "pe1ab8a4555": true,
     "pe1f7ca5c00": true,
-    "pfcccb31b26": true
+    "pfcccb31b26": true,
+    "uintegration01529aaa82b9": true
   },
   "verify_seen": {
     "p00a7a246af": true,
