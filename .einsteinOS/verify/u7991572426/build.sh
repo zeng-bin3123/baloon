@@ -40,13 +40,21 @@ for f in src/*.cu src/prefill/*.cu tests/*.cu tests/gpu_unit*/*.cu tests/pk_unit
   echo "[cuda] $f"
   "$CLANG" $CUFLAGS -c "$f" -o "$OUT/$(echo "$f" | sed 's#/#__#g').o"
 done
+for f in src/kernels/gpu/*.cu; do
+  [ -f "$f" ] || continue
+  echo "[cuda-kg] $f"
+  "$CLANG" $CUFLAGS -DBALOON_KG_UNITY -c "$f" -o "$OUT/$(echo "$f" | sed 's#/#__#g').o"
+done
 link() {
   local o="$1"; shift
   for x in "$@"; do [ -f "$x" ] || { echo "missing object $x"; return 1; }; done
   echo "[link] $o"
   "$CLANG" "$@" -o "$o" -L"$COREX/lib64" -lcudart -lpthread
 }
-link "$OUT/test_ilu_gdn" "$OUT/src__ilu_gdn_prep.cu.o" "$OUT/src__ilu_gdn_warp_step.cu.o" "$OUT/tests__gpu_unit6__test_ilu_gdn.cu.o"
+link "$OUT/test_ilu_gdn" "$OUT/src__ilu_gdn_prep.cu.o" "$OUT/src__ilu_gdn_warp_step.cu.o" "$OUT/tests__gpu_unit6__test_ilu_gdn.cu.o" \
+     "$OUT/src__kernels__gpu__ew_ops.cu.o" "$OUT/src__kernels__gpu__gdn_core.cu.o" "$OUT/src__kernels__gpu__gdn_fused.cu.o" \
+     "$OUT/src__kernels__gpu__gdn_native_pre.cu.o" "$OUT/src__kernels__gpu__gdn_native.cu.o" \
+     "$OUT/src__kernels__gpu__bf16_native.cu.o"
 link "$OUT/test_ilu_qsa" "$OUT/src__ilu_qsa_decode.cu.o" "$OUT/src__ilu_qsa_select.cu.o" "$OUT/src__ilu_qsa_score.cu.o" \
      "$OUT/src__ilu_qsa_append.cu.o" "$OUT/tests__gpu_unit7__test_ilu_qsa.cu.o"
 link "$OUT/test_prefill_gpu" "$OUT/src__prefill_kernels.cu.o" "$OUT/tests__gpu_unit12__test_prefill_gpu.cu.o"
