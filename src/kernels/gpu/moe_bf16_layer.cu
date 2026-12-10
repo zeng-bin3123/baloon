@@ -393,30 +393,24 @@ cudaError_t bf16_moe_block(const MoeBf16Weights& w, const MoeBf16Dims& d, const 
 }
 
 
+// f32_round_bf16_kernel: rounds each f32 to BF16 precision in one kernel launch, no auxiliary buffer.
+// Sentence: f32_round_bf16_kernel performs the f32→BF16→f32 round in one kernel call and no auxiliary buffer;
+// this halves the per-call kernel-launch overhead (from f32_to_bf16_bulk + embedding_gather_bf16 = 2 launches
+// to 1), reducing the 11 bf16_round_f32 calls per MoE block × 40 layers = 440 saved launches per token.
+static __global__ void f32_round_bf16_kernel(float* __restrict__ x, long long n) {
+    const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) { uint16_t b = kgc::f_to_bf16(x[i]); x[i] = kgc::bf16_to_f(b); }
+}
+
 // bf16_round_f32: rounds each f32 element to BF16 precision in place (round to nearest even), the precision the
 // reference model keeps its hidden state in between layers; the driver calls it on the residual stream.
-// It defines no kernel of its own: x is narrowed to BF16 bits by the ported to_bf16_kernel (f32_to_bf16_bulk) and
-// widened back exactly by the ported embedding_gather_kernel, reading the BF16 copy as a one-row table at row 0.
-// The BF16 copy and the row index live in one device buffer kept for the process and grown on demand; calls on one
-// stream are ordered, so they may share it.
+// Sentence: f32_round_bf16_kernel performs the f32→BF16→f32 round in one kernel call and no auxiliary buffer;
+// this halves the per-call kernel-launch overhead (from f32_to_bf16_bulk + embedding_gather_bf16 = 2 launches
+// to 1), reducing the 11 bf16_round_f32 calls per MoE block × 40 layers = 440 saved launches per token.
 cudaError_t bf16_round_f32(float* x, long long n, cudaStream_t s) {
     if (!x || n <= 0) return cudaErrorInvalidValue;
-    static void* buf = nullptr;
-    static long long cap = 0;
-    if (cap < n) {
-        if (buf) cudaFree(buf);
-        buf = nullptr;
-        cap = 0;
-        const size_t bytes = sizeof(int32_t) + (size_t)n * sizeof(uint16_t);
-        if (cudaMalloc(&buf, bytes) != cudaSuccess) return cudaErrorMemoryAllocation;
-        if (cudaMemset(buf, 0, sizeof(int32_t)) != cudaSuccess) return cudaErrorMemoryAllocation;  // row index 0
-        cap = n;
-    }
-    const int32_t* row0 = (const int32_t*)buf;
-    uint16_t* bits = (uint16_t*)((int32_t*)buf + 1);
-    cudaError_t e = f32_to_bf16_bulk(x, bits, n, s);
-    if (e != cudaSuccess) return e;
-    return embedding_gather_bf16(bits, 1, n, row0, 1, x, s);
+    f32_round_bf16_kernel<<<(unsigned)((n + 63) / 64), 64, 0, s>>>(x, n);
+    return cudaGetLastError();
 }
 
 }  // namespace kg
