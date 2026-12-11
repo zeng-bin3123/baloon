@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 8088,
     "started": "2026-12-11T10:46:54.636166386Z",
-    "renewed": "2026-12-11T12:32:13.300874589Z"
+    "renewed": "2026-12-11T12:32:58.480327048Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -834,6 +834,7 @@
   },
   "fix_attempts": {
     "p3ff4aef2d0": 1,
+    "p45808a8a9c": 1,
     "p4fde6588a6": 1,
     "p984d0d954f": 1,
     "pd8e380f419": 1,
@@ -888,6 +889,11 @@
     "p3ff4aef2d0": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p3ff4aef2d0/test.sh read the port map — the kernel checks .einsteinOS/port/p3ff4aef2d0.tsv against the 30 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p45808a8a9c": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p45808a8a9c/test.sh read the port map — the kernel checks .einsteinOS/port/p45808a8a9c.tsv against the 1 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "p4fde6588a6": {
@@ -981,11 +987,6 @@
     "p42de699ebc": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p42de699ebc/test.sh read the port map — the kernel checks .einsteinOS/port/p42de699ebc.tsv against the 7 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "p45808a8a9c": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p45808a8a9c/test.sh read the port map — the kernel checks .einsteinOS/port/p45808a8a9c.tsv against the 1 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "p5a693eb464": {
@@ -1345,7 +1346,6 @@
     "p3798e66f3c": true,
     "p42b0ab780a": true,
     "p42de699ebc": true,
-    "p45808a8a9c": true,
     "p5a693eb464": true,
     "p67ab651d04": true,
     "p74b6dab221": true,
