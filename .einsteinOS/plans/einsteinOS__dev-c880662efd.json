@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
-    "pid": 21451,
-    "started": "2026-12-11T08:10:29.585975355Z",
-    "renewed": "2026-12-11T10:15:30.198057433Z"
+    "pid": 8088,
+    "started": "2026-12-11T10:46:54.636166386Z",
+    "renewed": "2026-12-11T12:00:16.301365764Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1095,6 +1095,12 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "uintegration01529aaa82b9": {
+      "compile": "pass",
+      "smoke": "pass"
+    }
+  },
   "reopen_count": {
     "p00a7a246af": 1,
     "p11b3c1e15c": 1,
