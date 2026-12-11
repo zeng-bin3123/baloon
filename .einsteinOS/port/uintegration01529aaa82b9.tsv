@@ -35,7 +35,6 @@ src/kernels/cuda/iq_kernels.cu	native_gu_kernel	src/kernels/gpu/moe_bf16_layer.c
 src/kernels/cuda/native_gdn.cu	step	src/ilu_gdn_warp_step.cu	step
 src/kernels/cuda/native_gr_norm.cu	weighted_rms_norm	src/kernels/gpu/gr_native_norm.cu	weighted_rms_norm
 src/kernels/cuda/qsa.cu	kv_append_kernel	src/ilu_qsa_step.cu	qsa_kv_append_kernel
-src/kernels/cuda/qsa.cu	qsa_gate_apply_f32_kernel	src/ilu_gdn_warp_step.cu	step_kernel
 src/kernels/cuda/qsa.cu	qsa_gate_apply_f32_kernel	src/ilu_qsa_step.cu	qsa_gate_apply_f32_kernel
 src/kernels/cuda/qsa.cu	topk_kernel	src/ilu_qsa_step.cu	qsa_step_fill_kernel
 src/kernels/cuda/qsa_decode_attn.cu	attn_chunk_kernel	src/driver/q35_attn.cu	q35_attn_bf16_partial_kernel
@@ -44,7 +43,6 @@ src/kernels/cuda/qsa_decode_attn.cu	attn_merge_kernel	src/driver/q35_attn.cu	q35
 src/kernels/cuda/qsa_decode_attn.cu	attn_merge_kernel	src/qsa_decode_attn.cu	attn_merge_kernel
 src/kernels/cuda/router_top10.cu	router_top10_kernel	src/ix_router_top10_wave.cu	router_top10_kernel
 src/kernels/cuda/router_top10.cu	router_top10_kernel	src/ix_router_top10_wave.cu	router_top10_wave_kernel
-src/kernels/cuda/shared_expert.cu	moe_combine_kernel	src/ix_moe_combine.cu	moe_combine_kernel
 src/kernels/cuda/shared_expert.cu	moe_combine_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_weighted_sum_kernel
 src/kernels/cuda/shared_expert.cu	moe_combine_kernel	src/kernels/gpu/shared_expert_k.cu	moe_combine_kernel
 src/kernels/cuda/shared_expert.cu	native_swiglu_kernel	src/kernels/gpu/moe_bf16_layer.cu	bf16_moe_swiglu_kernel
