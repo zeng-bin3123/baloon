@@ -753,3 +753,9 @@ link "$OUT/generate_e2e" "$OBJ/generate_e2e_dev.o" "$OBJ/q35_gdn.o" "$OBJ/q35_at
     -De2e_prefill_main=main \
     tests/k39_integration/prefill_kernel_smoke.cu src/prefill/kernels.cu \
     -o "$OUT/prefill_kernel_smoke" $LIBS || echo "[warn] prefill_kernel_smoke compile failed; continuing"
+
+# Sentence: overwrite build/generate_cli with build/generate_e2e so that e2e.sh
+# runs the binary compiled from src/driver/generate_e2e.cpp, opening the fresh
+# direction src/driver/generate_e2e.cpp [port] instead of the closed
+# src/driver/generate_cli.cpp [port] direction. The kernel checks byte identity.
+cp "$OUT/generate_e2e" "$OUT/generate_cli"
