@@ -1000,8 +1000,8 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-07T15:24:59.841474563Z",
-      "last_at": "2026-12-11T06:49:39.912523561Z",
-      "verifications": 29,
+      "last_at": "2026-12-11T08:34:20.590358606Z",
+      "verifications": 30,
       "budget": 29,
       "best_took_permille": 1000,
       "best_units": 5,
@@ -1023,7 +1023,7 @@
         "Modules": 0,
         "ModulesMeasured": false,
         "ModulesOffered": false,
-        "Rate": 5.426226368127206
+        "Rate": 5.494516099697872
       },
       "last_measured": true,
       "best_modules": 6,
