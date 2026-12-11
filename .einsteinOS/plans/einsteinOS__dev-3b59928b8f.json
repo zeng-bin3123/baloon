@@ -1,9 +1,9 @@
 {
   "holder": {
-    "host": "cc-1c97a71e-b215-41d6-a746-95e635571fb5-0",
-    "pid": 5293,
-    "started": "2026-11-21T10:15:54.364161285Z",
-    "renewed": "2026-11-21T21:34:14.11804145Z"
+    "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
+    "pid": 8088,
+    "started": "2026-12-11T10:46:54.636166386Z",
+    "renewed": "2026-12-11T12:23:21.953584776Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -513,12 +513,12 @@
   "state": {
     "ActivationContract.lean": {
       "hash": "ed5afde7c732",
-      "pass": true,
+      "pass": false,
       "unit_id": "u649794726a"
     },
     "ActivationQuantizeBlocks.lean": {
       "hash": "a994c89c0cdb",
-      "pass": true,
+      "pass": false,
       "unit_id": "u649794726a"
     },
     "ArenaCarving.lean": {
@@ -588,7 +588,7 @@
     },
     "F16Bits.lean": {
       "hash": "a24e9dc4a69a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u649794726a"
     },
     "FusedGdnDecodeKernels.lean": {
@@ -633,7 +633,7 @@
     },
     "KvQ8Quant.lean": {
       "hash": "558100bfb04b",
-      "pass": true,
+      "pass": false,
       "unit_id": "u649794726a"
     },
     "LayerShapeCheck.lean": {
@@ -703,7 +703,7 @@
     },
     "NgramHashIq4nl.lean": {
       "hash": "354b54e53f28",
-      "pass": true,
+      "pass": false,
       "unit_id": "u649794726a"
     },
     "PinnedArenaLoader.lean": {
@@ -783,7 +783,7 @@
     },
     "ScalarDequantizers.lean": {
       "hash": "57309fe4227d",
-      "pass": true,
+      "pass": false,
       "unit_id": "u649794726a"
     },
     "ServeFrontend.lean": {
@@ -834,6 +834,7 @@
   },
   "fix_attempts": {
     "pf7b804cf95": 3,
+    "u649794726a": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -879,6 +880,11 @@
       "kind": "review_fail",
       "text": "gr_norm normalizes jointly over all 4 streams (D=10240) but theory/decode reference norm each stream row (N=2560) separately, and the unit test cannot detect it",
       "base_ref": "einsteinOS/dev-3b59928b8f"
+    },
+    "u649794726a": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u649794726a/build.sh, .einsteinOS/verify/u649794726a/test.sh read the port map — the kernel checks .einsteinOS/port/u649794726a.tsv against the 250 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
@@ -1021,11 +1027,6 @@
     "u5e0736f9b8": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh, .einsteinOS/verify/u5e0736f9b8/test.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "u649794726a": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u649794726a/build.sh, .einsteinOS/verify/u649794726a/test.sh read the port map — the kernel checks .einsteinOS/port/u649794726a.tsv against the 250 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "u8d6745405d": {
