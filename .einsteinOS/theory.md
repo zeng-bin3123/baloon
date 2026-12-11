@@ -3271,6 +3271,8 @@ end Ref.BlockStagePrefix
 /-!
 # MODULE: generate_driver
 SOURCES: src/program/generate.cpp
+PROGRAM FACT (the kernel read it from theory conversation a0fec556-927a-4016-9f52-823cbe10d360): this module's program prints the rate it generates tokens at
+PROGRAM FACT (the kernel read it from theory conversation a0fec556-927a-4016-9f52-823cbe10d360): this module's program reads the model from files the programs of module expert_blob_packing write
 The `ref generate` driver: option validation, teacher forcing of the prompt, how many rows the loop produces,
 the speculative-decoding acceptance rule, the routing-trace layer check, and the lent-slot sizing of the batched
 prompt path.
