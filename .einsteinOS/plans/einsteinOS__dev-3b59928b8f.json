@@ -1,9 +1,9 @@
 {
   "holder": {
-    "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
-    "pid": 44434,
-    "started": "2026-12-11T14:26:29.062657779Z",
-    "renewed": "2026-12-11T15:20:36.144505415Z"
+    "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
+    "pid": 21820,
+    "started": "2026-12-11T22:20:34.415740375Z",
+    "renewed": "2026-12-11T22:29:44.657336665Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1075,6 +1075,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/p74b6dab221/test.sh read the port map — the kernel checks .einsteinOS/port/p74b6dab221.tsv against the 8 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "pf7b804cf95": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pf7b804cf95/test.sh read the port map — the kernel checks .einsteinOS/port/pf7b804cf95.tsv against the 25 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "pfd5ae1e7e0": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1133,7 +1138,7 @@
     "p8ce7113562": 1,
     "p984d0d954f": 1,
     "pd8e380f419": 1,
-    "pf7b804cf95": 2,
+    "pf7b804cf95": 3,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
     "u0d41014a5a": 1,
