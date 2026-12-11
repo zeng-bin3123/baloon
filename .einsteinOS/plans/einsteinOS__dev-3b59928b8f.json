@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 8088,
     "started": "2026-12-11T10:46:54.636166386Z",
-    "renewed": "2026-12-11T12:28:17.094754281Z"
+    "renewed": "2026-12-11T12:29:08.465606861Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -833,6 +833,7 @@
     }
   },
   "fix_attempts": {
+    "pd8e380f419": 1,
     "pf7b804cf95": 3,
     "pfcccb31b26": 1,
     "u0d41014a5a": 1,
@@ -881,6 +882,11 @@
     ]
   },
   "last_failure": {
+    "pd8e380f419": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pd8e380f419/test.sh read the port map — the kernel checks .einsteinOS/port/pd8e380f419.tsv against the 6 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "pf7b804cf95": {
       "kind": "review_fail",
       "text": "gr_norm normalizes jointly over all 4 streams (D=10240) but theory/decode reference norm each stream row (N=2560) separately, and the unit test cannot detect it",
@@ -997,11 +1003,6 @@
     "p984d0d954f": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p984d0d954f/test.sh read the port map — the kernel checks .einsteinOS/port/p984d0d954f.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "pd8e380f419": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/pd8e380f419/test.sh read the port map — the kernel checks .einsteinOS/port/pd8e380f419.tsv against the 6 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "pf7b804cf95": {
@@ -1355,7 +1356,6 @@
     "p8ce7113562": true,
     "p984d0d954f": true,
     "pb675020e77": true,
-    "pd8e380f419": true,
     "pfd5ae1e7e0": true,
     "uintegration6801c77ff6f7": true
   },
