@@ -53,6 +53,6 @@ mutate escape      $S 's|else if (ch == .\\n.) o += "\\\\n";|else if (ch == 1) o
 mutate tensbytes   $S 's|total += t.nbytes();|total += t.elements();|'
 mutate boolfmt     $S 's|v.b ? "true" : "false"|v.b ? "false" : "true"|'
 mutate offset      $S 's|t.offset, t.nbytes());|t.offset + 1, t.nbytes());|'
-mutate typename    include/baloon/gguf_reader.hpp 's|case 30: return "BF16"; case 42: return "Q2_0";|case 30: return "BF16"; case 42: return "Q2";|'
+mutate typename    $S 's|case 30: return "BF16"; case 42: return "Q2_0";|case 30: return "BF16"; case 42: return "Q2";|'
 [ $rc -eq 0 ] && echo "ALL UNIT TESTS PASSED"
 exit $rc
