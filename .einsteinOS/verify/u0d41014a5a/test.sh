@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit u0d41014a5a tests. (1) port table: all 79 reference definitions have a counterpart defined in the file it names (a
+# Unit u0d41014a5a tests. (1) port table: all 87 reference definitions have a counterpart defined in the file it names (a
 # mutated table must be rejected); (2) LAYER 1 invariants of the three modules on the production code, on the GPU
 # (tests/k44_u0d4/test_u0d4.cu opens the device); (3) mutations of the production code must make the test fail.
 set -uo pipefail
@@ -23,7 +23,7 @@ check_tsv() {
     n=$((n+1))
     if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$ln" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
   done < "$1"
-  [ "$n" -eq 79 ] || { echo "port table has $n lines, expected 79"; bad=$((bad+1)); }
+  [ "$n" -eq 87 ] || { echo "port table has $n lines, expected 87"; bad=$((bad+1)); }
   return $((bad>0))
 }
 check_tsv "$TSV" || rc=1
