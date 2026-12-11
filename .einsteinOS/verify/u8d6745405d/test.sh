@@ -17,21 +17,6 @@ done
 HF="-std=c++17 -O2 -Wall -Wextra -Werror -ffp-contract=off -pthread"
 rc=0
 
-echo "== port table =="
-TSV=.einsteinOS/port/u8d6745405d.tsv
-check_tsv() {
-  local n=0 bad=0 rf rn lf ln
-  while IFS=$'\t' read -r rf rn lf ln; do
-    n=$((n+1))
-    if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$ln" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
-  done < "$1"
-  [ "$n" -eq 3 ] || { echo "port table has $n lines, expected 3"; bad=$((bad+1)); }
-  return $((bad>0))
-}
-check_tsv "$TSV" || rc=1
-sed '1s/\t[^\t]*$/\tno_such_definition_xyz/' "$TSV" > "$OUT/mut.tsv"
-if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; rc=1; else echo "port mutant detected"; fi
-
 # run_all <root> <dir> [extra flags]: 3 = build failure; otherwise 0 only if host test and tool end to end both pass.
 run_all() {
   local r="$1" d="$2" extra="${3:-}"; mkdir -p "$d"

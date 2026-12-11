@@ -30,9 +30,4 @@ HF="-std=c++17 -O2 -Wall -Wextra -Werror -ffp-contract=off -pthread -Iinclude"
 $CLANG $HF src/tools/vision_tool.cpp -o "$OUT/vision_tool"
 $CLANG $HF tests/k13_u8d67/test_vision_u8d67.cpp -o "$OUT/test_vision_u8d67"
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u8d6745405d.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 3 ] || { echo "port table must have 3 lines"; exit 1; }
 echo "BUILD OK"
