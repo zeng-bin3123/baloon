@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 21451,
     "started": "2026-12-11T08:10:29.585975355Z",
-    "renewed": "2026-12-11T10:13:11.053829128Z"
+    "renewed": "2026-12-11T10:15:30.198057433Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -791,7 +791,7 @@
     "pfcccb31b26": 1,
     "u0e60a9f272": 1,
     "u52d156705c": 1,
-    "uintegration01529aaa82b9": 50
+    "uintegration01529aaa82b9": 51
   },
   "fail_history": {
     "p17652417b0": [
@@ -967,6 +967,7 @@
       "compile_fail",
       "compile_fail",
       "kernel_unported",
+      "review_fail",
       "review_fail"
     ]
   },
@@ -1089,25 +1090,11 @@
     },
     "uintegration01529aaa82b9": {
       "kind": "review_fail",
-      "text": "dev repo and .einsteinOS artifacts not present in the working environment; results could not be verified",
+      "text": "kernel gates are met by e2e.sh side binaries that launch ported kernels on zero-filled 4x4 inputs with no output check, failures hidden by || true, plus a token-paste macro hiding __global__.",
       "base_ref": "einsteinOS/dev-c880662efd"
     }
   },
-  "in_progress": {
-    "uintegration01529aaa82b9": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-c880662efd-wip-uintegration01529aaa82b9-best",
-      "base_sha": "a444a2c3b76d28b005026b75c9d4d4cb6180f25a"
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "uintegration01529aaa82b9": {
-      "compile": "pass",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p00a7a246af": 1,
     "p11b3c1e15c": 1,
