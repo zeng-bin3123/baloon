@@ -66,7 +66,7 @@ mutate fit        src/rt/device.cu       's|bytes > cap_ - at|bytes > cap_ - at 
 mutate poisonval  include/baloon/rt_device.hpp 's|kPoisonByte = 0xDB|kPoisonByte = 0xDA|'
 mutate poisonend  src/rt/device.cu       's|i < n; i += stride|i + 1 < n; i += stride|'
 mutate graphorder src/rt/graph.cpp       's|for (auto& op : ops_) {|for (auto it = ops_.rbegin(); it != ops_.rend(); ++it) { auto\& op = *it;|'
-mutate graphready src/rt/graph.cpp       's|if (!ready_) return graph_fail("launch before end()");||'
+mutate graphready src/rt/graph.cpp       's|if (!ready_) return fail("launch before end()");||'
 mutate embedrange src/rt/embed_head.cpp  's|token < 0 \|\| token >= vocab_|token < 0 \|\| token > vocab_|'
 mutate embedunbind src/rt/embed_head.cpp 's|if (g_embed == this) g_embed = nullptr;||'
 mutate eligible   src/rt/dense_bank.cpp  's|r.dst_bytes % 2 == 0|r.dst_bytes % 2 <= 1|'

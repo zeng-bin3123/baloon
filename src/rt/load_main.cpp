@@ -106,7 +106,7 @@ int main(int argc, char** argv) {
     core::WeightTable loaded;
     if (!loaded.load(dir, host.data(), host.bytes(), {}, &err)) { std::fprintf(stderr, "load: %s\n", err.c_str()); return 1; }
 
-    DenseBank bank;
+    NativeDense bank;
     if (!bank.load(loaded, host.data(), dense, dev, &err)) { std::fprintf(stderr, "upload: %s\n", err.c_str()); return 1; }
 
     // every served tensor must read back identical to the host bytes
