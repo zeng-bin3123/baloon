@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-11T23:05:52.725275765Z"
+    "renewed": "2026-12-11T23:09:52.636069298Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1052,6 +1052,22 @@
       },
       "changed": [
         ".einsteinOS/verify/p17652417b0/test.sh"
+      ]
+    },
+    "p45808a8a9c": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "3fd453b5b6e5cb772b6308149850b1afc94dce34",
+      "kernel": "executable b39e8e29404d",
+      "at": "2026-12-11T23:06:12.988788055Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "cac466e8-86c6-499a-b595-44759ced300b",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p45808a8a9c/test.sh",
+        "src/artifact/gguf_reader.cpp"
       ]
     },
     "p984d0d954f": {
