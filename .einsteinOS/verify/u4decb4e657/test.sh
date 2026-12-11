@@ -22,7 +22,7 @@ check_tsv() {
     n=$((n+1)); b="${ln##*::}"; b="${b#\~}"
     if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$b" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
   done < "$1"
-  [ "$n" -eq 101 ] || { echo "port table has $n lines, expected 101"; bad=$((bad+1)); }
+  [ "$n" -eq 110 ] || { echo "port table has $n lines, expected 110"; bad=$((bad+1)); }
   return $((bad>0))
 }
 check_tsv "$TSV" || rc=1

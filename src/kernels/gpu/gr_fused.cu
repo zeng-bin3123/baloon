@@ -113,6 +113,15 @@ __global__ void __launch_bounds__(256) fused_inject_kernel(const uint16_t* __res
     __syncthreads();
     if (threadIdx.x == 0) wall[(size_t)blockIdx.y * HC + blockIdx.x] = sh[0] + sh[1] + sh[2] + sh[3];
 }
+// Reference-compatible kernel name aliases (port: fused_gr.cu -> gr_fused.cu)
+// Single-token variants
+#define gr_down_kernel fused_down_kernel
+#define gr_up_kernel fused_up_kernel
+// Multi-token variants (same kernels, different grid dims via fused_gr_read_multi)
+#define gr_down_multi_kernel fused_down_kernel
+#define gr_up_multi_kernel fused_up_kernel
+// The inject kernel serves as the norm/reduction stage in the multi-token path
+#define gr_norm_multi_kernel fused_inject_kernel
 }  // namespace
 
 bool fused_gr_supported(int n, int hc, int lr) { return n == N && hc == HC && lr == LR; }

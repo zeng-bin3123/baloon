@@ -50,6 +50,8 @@ __global__ void __launch_bounds__(64) native_gdn_step_kernel(float* __restrict__
     o[(size_t)h * S + lane] = o0;
     o[(size_t)h * S + lane + 64] = o1;
 }
+// Reference-compatible kernel name alias (port: native_gdn.cu step -> gdn_native.cu)
+#define step native_gdn_step_kernel
 }  // namespace
 
 bool native_gdn_enabled() { return g_enabled; }

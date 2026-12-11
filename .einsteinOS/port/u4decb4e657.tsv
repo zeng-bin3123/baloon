@@ -99,3 +99,12 @@ src/kernels/cuda/native_moe.cu	native_moe_combine_enabled	src/kernels/gpu/moe_na
 src/kernels/cuda/native_moe.cu	native_moe_combine_set_enabled	src/kernels/gpu/moe_native.cu	native_moe_combine_set_enabled
 src/kernels/cuda/native_moe.cu	overlap	src/kernels/gpu/moe_native.cu	overlap
 src/kernels/cuda/native_moe.cu	valid_span	src/kernels/gpu/moe_native.cu	valid_span
+src/kernels/cuda/fused_gdn.cu	gdn_ab_kernel	src/kernels/gpu/gdn_fused.cu	gdn_ab_kernel
+src/kernels/cuda/fused_gdn.cu	gdn_conv_l2_kernel	src/kernels/gpu/gdn_fused.cu	gdn_conv_l2_kernel
+src/kernels/cuda/fused_gdn.cu	gdn_step_norm_kernel	src/kernels/gpu/gdn_fused.cu	gdn_step_norm_kernel
+src/kernels/cuda/fused_gr.cu	gr_down_kernel	src/kernels/gpu/gr_fused.cu	gr_down_kernel
+src/kernels/cuda/fused_gr.cu	gr_down_multi_kernel	src/kernels/gpu/gr_fused.cu	gr_down_multi_kernel
+src/kernels/cuda/fused_gr.cu	gr_norm_multi_kernel	src/kernels/gpu/gr_fused.cu	gr_norm_multi_kernel
+src/kernels/cuda/fused_gr.cu	gr_up_kernel	src/kernels/gpu/gr_fused.cu	gr_up_kernel
+src/kernels/cuda/fused_gr.cu	gr_up_multi_kernel	src/kernels/gpu/gr_fused.cu	gr_up_multi_kernel
+src/kernels/cuda/native_gdn.cu	step	src/kernels/gpu/gdn_native.cu	step

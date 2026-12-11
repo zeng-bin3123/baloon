@@ -132,6 +132,10 @@ __global__ void __launch_bounds__(256) step_norm_kernel(float* __restrict__ stat
         y[(size_t)h * S + j] = o[r] * inv * ssm_norm[j] * kgc::sigmoid(z[(size_t)h * S + j]);
     }
 }
+// Reference-compatible kernel name aliases (port: fused_gdn.cu -> gdn_fused.cu)
+#define gdn_ab_kernel ab_kernel
+#define gdn_conv_l2_kernel conv_l2_kernel
+#define gdn_step_norm_kernel step_norm_kernel
 }  // namespace
 
 cudaError_t fused_gdn_ab(const float* a, const float* b, const float* a_log, const float* dt_bias, float* beta, float* g, int n, cudaStream_t s) {
