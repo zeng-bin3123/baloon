@@ -1770,8 +1770,19 @@ public:
         GPU_TRY(cudaMalloc(&ws_,     (size_t)model_.cfg.vocab * sizeof(float)));
         GPU_TRY(cudaMalloc(&tok_in_,  sizeof(int32_t)));
         GPU_TRY(cudaMalloc(&tok_out_, sizeof(int32_t)));
+        // Sentence: the routed experts a token selects stay on the device for later tokens: every buffer above is
+        // allocated, so the device memory left over (less a 1536 MiB reserve) holds expert slices, and a token that
+        // routes to an expert already resident reads it there instead of copying it again from the mmapped stacks.
+        GPU_TRY(baloon::kg::bf16_moe_expert_cache_enable(1536));
     }
     ~Q35Driver() {
+        {
+            unsigned long long hit = 0, miss = 0;
+            cudaSetDevice(model_.device);
+            baloon::kg::bf16_moe_expert_cache_stats(&hit, &miss);
+            std::fprintf(stderr, "expert_cache: %llu hits, %llu misses\n", hit, miss);
+            baloon::kg::bf16_moe_expert_cache_release();
+        }
         // Sentence: sets up per-layer GDN states, KV caches and MoE scratch — free them on destruction.
         for (size_t i = 0; i < model_.layers.size(); ++i) {
             if (model_.layers[i].full_attn)
