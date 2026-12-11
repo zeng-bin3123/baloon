@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-11T23:32:59.96881431Z"
+    "renewed": "2026-12-11T23:43:01.148989615Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,6 +1089,38 @@
       "changed": [
         ".einsteinOS/verify/p45808a8a9c/test.sh",
         "src/artifact/gguf_reader.cpp"
+      ]
+    },
+    "p8ce7113562": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "e992fa609435c62404b66cafca276b6d23f4c468",
+      "kernel": "executable b39e8e29404d",
+      "at": "2026-12-11T23:33:15.411274312Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "b315c0a3-ece4-442a-9bd2-6f685f040c7b",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "46 distinct (bf16_gemv_kernel count_mismatch_kernel embed_gather_kernel poison_kernel (+40 unnamed)) in 29 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/p8ce7113562.tsv",
+        ".einsteinOS/verify/p8ce7113562/test.sh",
+        "include/baloon/rt_device.hpp",
+        "include/baloon/rt_graph.hpp",
+        "include/baloon/rt_native.hpp",
+        "src/rt/concurrent_main.cpp",
+        "src/rt/dense_bank.cpp",
+        "src/rt/device.cu",
+        "src/rt/device_main.cpp",
+        "src/rt/embed_head.cpp",
+        "src/rt/graph.cpp",
+        "src/rt/load_main.cpp",
+        "src/rt/overlap_main.cpp",
+        "tests/k29_rt/test_rt.cpp",
+        "tests/k54_rt_port/kinds.txt",
+        "tests/k54_rt_port/test_rt_port.cu"
       ]
     },
     "p984d0d954f": {
