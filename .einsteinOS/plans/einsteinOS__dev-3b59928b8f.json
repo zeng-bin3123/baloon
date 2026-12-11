@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 8088,
     "started": "2026-12-11T10:46:54.636166386Z",
-    "renewed": "2026-12-11T12:24:54.730660569Z"
+    "renewed": "2026-12-11T12:26:06.609056254Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -593,22 +593,22 @@
     },
     "FusedGdnDecodeKernels.lean": {
       "hash": "b5a1a28309e9",
-      "pass": true,
+      "pass": false,
       "unit_id": "u4decb4e657"
     },
     "FusedGrReadKernels.lean": {
       "hash": "bdb0f08fca07",
-      "pass": true,
+      "pass": false,
       "unit_id": "u4decb4e657"
     },
     "GatedResidualReadWrite.lean": {
       "hash": "d77e34093138",
-      "pass": true,
+      "pass": false,
       "unit_id": "u4decb4e657"
     },
     "GdnReferenceKernels.lean": {
       "hash": "3639c3d31754",
-      "pass": true,
+      "pass": false,
       "unit_id": "u4decb4e657"
     },
     "GenerateDriver.lean": {
@@ -673,12 +673,12 @@
     },
     "NativeGdnPreprocess.lean": {
       "hash": "3b2766307575",
-      "pass": true,
+      "pass": false,
       "unit_id": "u4decb4e657"
     },
     "NativeGdnStep.lean": {
       "hash": "dd4c4c38ccd5",
-      "pass": true,
+      "pass": false,
       "unit_id": "u4decb4e657"
     },
     "NativeMmvqDispatch.lean": {
@@ -835,6 +835,7 @@
   "fix_attempts": {
     "pf7b804cf95": 3,
     "u0d41014a5a": 1,
+    "u4decb4e657": 1,
     "u5e0736f9b8": 1,
     "u649794726a": 1,
     "uintegration6801c77ff6f7": 1
@@ -886,6 +887,11 @@
     "u0d41014a5a": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_mmvq.cu kernel native_iq4_xs_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_mmvq_multi_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q2_0_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q3_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q4_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q5_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q6_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_quantize_q8_1_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_small_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv",
+      "base_ref": ""
+    },
+    "u4decb4e657": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u4decb4e657.tsv",
       "base_ref": ""
     },
     "u5e0736f9b8": {
@@ -1024,11 +1030,6 @@
     "u41e2bf114f": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/u41e2bf114f.tsv",
-      "base_ref": ""
-    },
-    "u4decb4e657": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u4decb4e657.tsv",
       "base_ref": ""
     },
     "u8d6745405d": {
