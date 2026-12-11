@@ -1003,7 +1003,7 @@
       "last_at": "2026-12-10T21:42:46.338721406Z",
       "verifications": 26,
       "last_gate": "integration_wrong_tokens",
-      "budget": 25,
+      "budget": 29,
       "best_took_permille": 1000,
       "best_units": 5,
       "best_tokens": 8,
@@ -3197,8 +3197,7 @@
           "k": "layer39.mlp",
           "v": 0.154105
         }
-      ],
-      "closed_at": "2026-12-10T21:42:46.338721406Z"
+      ]
     }
   }
 }
