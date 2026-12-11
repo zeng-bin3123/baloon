@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 8088,
     "started": "2026-12-11T10:46:54.636166386Z",
-    "renewed": "2026-12-11T12:38:43.472886234Z"
+    "renewed": "2026-12-11T12:40:18.203380779Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -835,6 +835,7 @@
   "fix_attempts": {
     "p11b3c1e15c": 1,
     "p150f8257d5": 1,
+    "p17652417b0": 1,
     "p3ff4aef2d0": 1,
     "p45808a8a9c": 1,
     "p4fde6588a6": 1,
@@ -897,6 +898,11 @@
     "p150f8257d5": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p150f8257d5/test.sh read the port map — the kernel checks .einsteinOS/port/p150f8257d5.tsv against the 34 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p17652417b0": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "p3ff4aef2d0": {
@@ -972,11 +978,6 @@
   },
   "infra_fails": 0,
   "reopen": {
-    "p17652417b0": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
     "p29442642b2": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p29442642b2/build.sh, .einsteinOS/verify/p29442642b2/test.sh read the port map — the kernel checks .einsteinOS/port/p29442642b2.tsv against the 12 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1342,7 +1343,6 @@
     }
   ],
   "port_pass": {
-    "p17652417b0": true,
     "p29442642b2": true,
     "p3798e66f3c": true,
     "p42b0ab780a": true,
