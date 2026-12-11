@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 8088,
     "started": "2026-12-11T10:46:54.636166386Z",
-    "renewed": "2026-12-11T12:00:16.301365764Z"
+    "renewed": "2026-12-11T12:08:42.558106402Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1091,16 +1091,10 @@
     "uintegration01529aaa82b9": {
       "kind": "review_fail",
       "text": "kernel gates are met by e2e.sh side binaries that launch ported kernels on zero-filled 4x4 inputs with no output check, failures hidden by || true, plus a token-paste macro hiding __global__.",
-      "base_ref": "einsteinOS/dev-c880662efd"
+      "base_ref": ""
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "uintegration01529aaa82b9": {
-      "compile": "pass",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p00a7a246af": 1,
     "p11b3c1e15c": 1,
@@ -1472,7 +1466,8 @@
     "pdf2e49c487": true,
     "pe1ab8a4555": true,
     "pe1f7ca5c00": true,
-    "pfcccb31b26": true
+    "pfcccb31b26": true,
+    "uintegration01529aaa82b9": true
   },
   "verify_seen": {
     "p00a7a246af": true,
