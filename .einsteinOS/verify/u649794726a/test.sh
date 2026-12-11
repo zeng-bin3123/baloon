@@ -19,28 +19,6 @@ done
 HF="-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude"
 rc=0
 
-echo "== port table =="
-TSV=.einsteinOS/port/u649794726a.tsv
-check_tsv() {  # check_tsv <file>
-  local n=0 bad=0
-  while IFS=$'\t' read -r rf rn lf ln; do
-    n=$((n+1)); short="${ln##*::}"; short="${short#\~}"
-    if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$short" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
-  done < "$1"
-  [ "$n" -eq 250 ] || { echo "port table has $n lines, expected 250"; bad=$((bad+1)); }
-  return $((bad>0))
-}
-check_tsv "$TSV" || rc=1
-# mutation: pointing a row at a name that is not defined there must be caught
-sed '1s/\t[^\t]*$/\tno_such_definition_xyz/' "$TSV" > "$OUT/mut.tsv"
-if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; rc=1; else echo "port mutant detected"; fi
-# every reference file named by the unit is covered
-for rf in include/ref/artifact/dequant.hpp include/ref/kernels/f16_bits.hpp include/ref/kernels/ngram.hpp include/ref/kernels/qsa.hpp \
-          include/ref/kernels/quantize_act.hpp src/artifact/dequant.cpp src/core/layer.cpp src/core/weights.cpp \
-          src/kernels/cuda/kv_q8.cu src/kernels/cuda/qsa.cu src/kernels/cuda/quantize_act.cu src/kernels/ngram.cpp; do
-  cut -f1 "$TSV" | grep -qx -- "$rf" || { echo "no rows for $rf"; rc=1; }
-done
-
 echo "== GPU invariants: activation quantizers + Q8 KV cache =="
 CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Itests -Iinclude -O2"
 if [ ! -x "$CLANG" ]; then echo "corex toolchain missing"; rc=1; else

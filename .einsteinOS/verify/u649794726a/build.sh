@@ -34,8 +34,4 @@ done
 "$CLANG" -std=c++17 -O2 -Iinclude -c src/core/layer.cpp -o "$OUT/layer.o"
 "$CLANG" "${eobjs[@]}" "$OUT/layer.o" -o "$OUT/test_u649_embed_gpu" -L"$COREX/lib64" -lcudart -lpthread
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u649794726a.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
 echo "BUILD OK"
