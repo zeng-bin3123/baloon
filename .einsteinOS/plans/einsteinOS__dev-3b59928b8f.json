@@ -3,7 +3,7 @@
     "host": "cc-58e31738-7d16-4b93-aa09-745898b4ddee-0",
     "pid": 8088,
     "started": "2026-12-11T10:46:54.636166386Z",
-    "renewed": "2026-12-11T12:23:21.953584776Z"
+    "renewed": "2026-12-11T12:23:57.750592905Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -683,7 +683,7 @@
     },
     "NativeMmvqDispatch.lean": {
       "hash": "1e5f7fbcd97a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0d41014a5a"
     },
     "NativePlePostops.lean": {
@@ -768,12 +768,12 @@
     },
     "S2GemvFastTreeReduce.lean": {
       "hash": "e8314797eb9c",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0d41014a5a"
     },
     "SGemvSplitKernels.lean": {
       "hash": "313de5047a7c",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0d41014a5a"
     },
     "SamplerChain.lean": {
@@ -834,6 +834,7 @@
   },
   "fix_attempts": {
     "pf7b804cf95": 3,
+    "u0d41014a5a": 1,
     "u649794726a": 1,
     "uintegration6801c77ff6f7": 1
   },
@@ -880,6 +881,11 @@
       "kind": "review_fail",
       "text": "gr_norm normalizes jointly over all 4 streams (D=10240) but theory/decode reference norm each stream row (N=2560) separately, and the unit test cannot detect it",
       "base_ref": "einsteinOS/dev-3b59928b8f"
+    },
+    "u0d41014a5a": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_mmvq.cu kernel native_iq4_xs_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_mmvq_multi_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q2_0_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q3_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q4_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q5_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q6_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_quantize_q8_1_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_small_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv",
+      "base_ref": ""
     },
     "u649794726a": {
       "kind": "port_count_in_script",
@@ -987,11 +993,6 @@
     "pfd5ae1e7e0": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "u0d41014a5a": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_mmvq.cu kernel native_iq4_xs_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_mmvq_multi_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q2_0_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q3_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q4_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q5_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q6_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_quantize_q8_1_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_small_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv",
       "base_ref": ""
     },
     "u1de28c5d58": {
