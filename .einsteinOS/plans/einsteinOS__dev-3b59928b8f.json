@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-11T23:17:59.908271631Z"
+    "renewed": "2026-12-11T23:22:06.429473284Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -977,6 +977,12 @@
     }
   },
   "in_progress": {
+    "p150f8257d5": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/p150f8257d5/test.sh mutates include/baloon/ple_ngram_hash.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p150f8257d5/test.sh .einsteinOS/port/p150f8257d5.tsv .einsteinOS/verify/p150f8257d5/build.sh tests/k55_ple_oracle/test_ple_oracle.cpp). Mutate the files this unit wrote, or add that file to the unit.",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p150f8257d5",
+      "base_sha": "80b1d6de024581555f5fd83763c8c83298620dc6"
+    },
     "p17652417b0": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1089,13 +1095,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p984d0d954f": {
-      "compile": "pass",
-      "dev_conv": "edea8d6c-28cd-40d5-880a-fc23e3920762",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
