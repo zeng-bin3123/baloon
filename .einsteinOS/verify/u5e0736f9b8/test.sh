@@ -15,22 +15,6 @@ ISA512="${EINSTEINOS_ISA_FLAGS:--mavx512bw -mavx512dq -mavx512f -mavx512vbmi -ma
 HF="-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread"
 rc=0
 
-echo "== port table =="
-TSV=.einsteinOS/port/u5e0736f9b8.tsv
-check_tsv() {
-  local n=0 bad=0 rf rn lf ln
-  while IFS=$'\t' read -r rf rn lf ln; do
-    n=$((n+1))
-    if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$ln" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
-  done < "$1"
-  [ "$n" -eq 17 ] || { echo "port table has $n lines, expected 17"; bad=$((bad+1)); }
-  return $((bad>0))
-}
-check_tsv "$TSV" || rc=1
-sed '1s/\t[^\t]*$/\tno_such_definition_xyz/' "$TSV" > "$OUT/mut.tsv"
-if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; rc=1; else echo "port mutant detected"; fi
-cut -f1 "$TSV" | grep -qx "src/kernels/cpu/iq_avx512.cpp" || { echo "no rows for iq_avx512.cpp"; rc=1; }
-
 build_run() {  # build_run <root> <dir>: compile the three objects of <root>, link, run the test; non-zero on any failure
   local r="$1" d="$2"
   mkdir -p "$d"

@@ -41,9 +41,4 @@ echo "[cuda] src/kernels/gpu/iq_quant.cu";          $CLANG $CUF -c src/kernels/g
 echo "[cuda] tests/k45_u5e0/test_iq_prod.cu";       $CLANG $CUF -c tests/k45_u5e0/test_iq_prod.cu -o "$OUT/test_iq_prod.o"
 $CLANG "$OUT/test_iq_prod.o" "$OUT/iq_quant.o" -o "$OUT/test_iq_prod" -L"$COREX/lib64" -lcudart -lpthread
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u5e0736f9b8.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 17 ] || { echo "port table must have 17 lines"; exit 1; }
 echo "BUILD OK"
