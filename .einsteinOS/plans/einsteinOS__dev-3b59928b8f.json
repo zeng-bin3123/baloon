@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-11T22:52:36.620055358Z"
+    "renewed": "2026-12-11T23:01:33.619675671Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1008,10 +1008,10 @@
       "base_sha": "2a580259502ec610b6f2a6f11bf9db4b9cc15c4a"
     },
     "u0d41014a5a": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 2 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u0d41014a5a.tsv writes a counterpart into: src/cu/s2_gemv_tree.cu (s2_gemv_tree_kernel); src/cu/s_gemv_block_row.cu (s_gemv_block_row_kernel)\nport_count_in_script: .einsteinOS/verify/u0d41014a5a/build.sh, .einsteinOS/verify/u0d41014a5a/test.sh read the port map — the kernel checks .einsteinOS/port/u0d41014a5a.tsv against the 87 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u0d41014a5a/build.sh read the port map — the kernel checks .einsteinOS/port/u0d41014a5a.tsv against the 87 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_ref_file_unknown: 2 reference file(s) in .einsteinOS/port/u0d41014a5a.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/s2_gemv_fast.cu s2_gemv_fast_kernel → src/cu/s2_gemv_tree.cu:s2_gemv_tree_kernel: src/kernels/cuda/s2_gemv_fast.cu is not one of the unit's reference files\n  src/kernels/cuda/s_gemv.cu s_gemv_split_kernel → src/cu/s_gemv_block_row.cu:s_gemv_block_row_kernel: src/kernels/cuda/s_gemv.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cuda/native_mmvq.cu\nport_name_foreign: 2 line(s) of .einsteinOS/port/u0d41014a5a.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/s2_gemv_fast.cu s2_gemv_fast_kernel → src/cu/s2_gemv_tree.cu:s2_gemv_tree_kernel: s2_gemv_tree_kernel is not a name src/kernels/cuda/s2_gemv_fast.cu defines\n  src/kernels/cuda/s_gemv.cu s_gemv_split_kernel → src/cu/s_gemv_block_row.cu:s_gemv_block_row_kernel: s_gemv_block_row_kernel is not a name src/kernels/cuda/s_gemv.cu defines",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u0d41014a5a-cont",
-      "base_sha": "4840ffb4b3d3342eb26671c6e180abadc57937fd"
+      "base_sha": "01d51ad9ad5bf2f10cca5ad4f220056ab5aa1e73"
     },
     "u4decb4e657": {
       "kind": "compile_fail",
@@ -1056,13 +1056,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p17652417b0": {
-      "compile": "pass",
-      "dev_conv": "bf075f80-65e5-4992-bcd9-706b9f87cf11",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
