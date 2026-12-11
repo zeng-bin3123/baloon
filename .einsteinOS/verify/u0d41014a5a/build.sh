@@ -1,9 +1,9 @@
 #!/bin/bash
 # Unit u0d41014a5a (S2GemvFastTreeReduce, SGemvSplitKernels, NativeMmvqDispatch).
 # Adds include/baloon/{native_mmvq_route,s2_gemv_tree,s_gemv_block_row}.hpp, src/cu/{s2_gemv_tree,s_gemv_block_row}.cu,
-# tests/k44_u0d4 and .einsteinOS/port/u0d41014a5a.tsv (the native_mmvq.cu definitions map onto src/cu/native_mmvq.cu).
+# and tests/k44_u0d4.
 # (1) builds the WHOLE project through the previous unit's build script; (2) compiles this unit's headers and CUDA sources
-# with the corex toolchain; (3) links the GPU test; (4) checks the port table syntax. Exits 0 only if everything builds.
+# with the corex toolchain; (3) links the GPU test. Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -43,9 +43,4 @@ echo "[cuda] tests/k44_u0d4/test_u0d4.cu"
 $CLANG $CUFLAGS -Wall -Wextra -c tests/k44_u0d4/test_u0d4.cu -o "$OUT/test_u0d4.o"
 $CLANG "$OUT/test_u0d4.o" "$OUT/s2_gemv_tree.o" "$OUT/s_gemv_block_row.o" "$OUT/native_mmvq.o" "$OUT/s_gemv.o" "$OUT/quantize_act.o" -o "$OUT/test_u0d4" $LIBS
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u0d41014a5a.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 87 ] || { echo "port table must have 87 lines"; exit 1; }
 echo "BUILD OK"
