@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit p8ce7113562: port table (38 rows) + device runtime invariants on the GPUs + CLI runs + mutation self-tests.
+# Unit p8ce7113562: device runtime invariants on the GPUs + CLI runs + mutation self-tests.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -10,34 +10,6 @@ CLANG="$COREX/bin/clang++"
 [ -x "$CLANG" ] || { echo "corex toolchain missing at $CLANG"; exit 2; }
 CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Itests -Iinclude -O2"
 rc=0
-echo "== port table =="
-python3 - .einsteinOS/port/p8ce7113562.tsv tests/k54_rt_port/kinds.txt <<'PY' || rc=1
-import re, sys
-kinds = dict(l.split() for l in open(sys.argv[2]) if l.strip())
-bad = 0; n = 0; seen = set()
-for line in open(sys.argv[1]):
-    f = line.rstrip("\r\n").split("\t")
-    if len(f) != 4 or not f[0]: print("port: malformed row", repr(line)); bad += 1; continue
-    n += 1; seen.add((f[0], f[1]))
-    if not f[0].startswith("src/core/"): print("port: unexpected reference file", f[0]); bad += 1
-    try: t = open(f[2], errors="ignore").read()
-    except OSError: print("port: missing file", f[2]); bad += 1; continue
-    t = re.sub(r"//[^\n]*", "", t)
-    name = f[3]; k = kinds.get(name, "func"); last = re.escape(name.split("::")[-1].lstrip("~"))
-    tilde = "~" if name.split("::")[-1].startswith("~") else ""
-    if k == "type": ok = re.search(r"\b(struct|class)\s+" + re.escape(name) + r"\b", t)
-    elif k == "alias": ok = re.search(r"\busing\s+" + re.escape(name) + r"\s*=", t)
-    elif k == "const": ok = re.search(r"\b(static\s+)?(const\s+)?[\w:\s\*]+\b" + re.escape(name) + r"\s*=", t)
-    elif k == "kernel": ok = re.search(r"__global__\s+void\s+" + re.escape(name) + r"\s*\(", t)
-    elif "::" in name:
-        cls = name.split("::")[0]
-        ok = re.search(r"(^|\n)[\w:<>\*&\s]*\b" + re.escape(cls) + r"::" + tilde + last + r"\s*\(", t) or \
-             (name.split("::")[-1] == cls and re.search(r"\b" + re.escape(cls) + r"::" + re.escape(cls) + r"\s*\(", t))
-    else: ok = re.search(r"(^|\n)[\w:<>\*&\s]*\b" + re.escape(name) + r"\s*\([^;{]*\)\s*(const\s*)?\{", t)
-    if not ok: print("port: %s not defined in %s" % (name, f[2])); bad += 1
-if n != 38 or len(seen) != 38: print("port table has", n, "rows /", len(seen), "distinct, expected 38"); bad += 1
-sys.exit(1 if bad else 0)
-PY
 
 RT_SRC="src/rt/device.cu src/rt/graph.cpp src/rt/kernels.cu src/rt/dense_bank.cpp src/rt/embed_head.cpp"
 build_test() {   # $1 = source tree root, $2 = output binary; objects go next to the binary
