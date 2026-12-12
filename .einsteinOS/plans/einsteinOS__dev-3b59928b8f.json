@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T20:54:54.142646707Z"
+    "renewed": "2026-12-12T21:11:45.151357814Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -476,7 +476,7 @@
         "VisionEncoderTool.lean"
       ],
       "reason": "initial plan",
-      "conv": "246dcdac-e698-4498-8b0a-f03c55bf8903"
+      "conv": "385442ff-48e6-486a-8033-d94ae4e42b8b"
     },
     {
       "id": "u0d41014a5a",
@@ -994,10 +994,10 @@
   },
   "in_progress": {
     "u5e0736f9b8": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nerror: unable to rename temporary '/tmp/baloon_u5e0_build/test_u5e0-e8ca2842.o.tmp' to output file '/tmp/baloon_u5e0_build/test_u5e0.o': 'No such file or directory'\n1 error generated.\n\n[THE END OF build.sh'S OUTPUT]\n… int T = 16, E = 256; static constexpr int TYPE = T_Q5_K;\n                                                                                                      ^\nsrc/cu/native_mmvq.cu:116:103: warning: unused variable 'TYPE' [-Wunused-const-variable]\nstruct Q6KTraits { using Block = Q6KBlock; static constexpr int T = 32, E = 256; static constexpr int TYPE = T_Q6_K;\n                                                                                                      ^\nsrc/cu/native_mmvq.cu:118:106: warning: unused variable 'TYPE' [-Wunused-const-variable]\nstruct IQ4XSTraits { using Block = IQ4XSBlock; static constexpr int T = 8, E = 256; static constexpr int TYPE = T_IQ4_XS;\n                                                                                                         ^\n15 warnings generated when compiling for host.\n[cuda] src/cu/s_gemv.cu\nsrc/cu/s_gemv.cu:31:36: warning: unused function 'q8k_at' [-Wunused-function]\n__device__ __forceinline__ int64_t q8k_at(int64_t i) { return (i / 256) * Q8K_BLOCK_BYTES + 4 + i % 256; }\n                                   ^\nsrc/cu/s_gemv.cu:32:36: warning: unused function 'q8_0_at' [-Wunused-function]\n__device__ __forceinline__ int64_t q8_0_at(int64_t i) { return (i / 32) * Q8_0_BLOCK_BYTES + 2 + i % 32; }\n                                   ^\n2 warnings generated when compiling for ivcore10.\nsrc/cu/s_gemv.cu:31:36: warning: unused function 'q8k_at' [-Wunused-function]\n__device__ __forceinline__ int64_t q8k_at(int64_t i) { return (i / 256) * Q8K_BLOCK_BYTES + 4 + i % 256; }\n                                   ^\nsrc/cu/s_gemv.cu:32:36: warning: unused function 'q8_0_at' [-Wunused-function]\n__device__ __forceinline__ int64_t q8_0_at(int64_t i) { return (i / 32) * Q8_0_BLOCK_BYTES + 2 + i % 32; }\n                                   ^\n2 warnings generated when compiling for host.\n[cuda] src/cu/quantize_act.cu\n[cuda] tests/k44_u0d4/test_u0d4.cu\nIn file included from tests/k44_u0d4/test_u0d4.cu:2:\ntests/k14gpu_common.h:36:13: warning: unused function 'near_tol' [-Wunused-function]\nstatic bool near_tol(double got, double want, double abs_tol, double rel_tol) { return std::fabs(got - want) \u003c= abs_tol + rel_tol * std::fabs(want); }\n            ^\n1 warning generated when compiling for ivcore10.\nIn file included from tests/k44_u0d4/test_u0d4.cu:2:\ntests/k14gpu_common.h:36:13: warning: unused function 'near_tol' [-Wunused-function]\nstatic bool near_tol(double got, double want, double abs_tol, double rel_tol) { return std::fabs(got - want) \u003c= abs_tol + rel_tol * std::fabs(want); }\n            ^\n1 warning generated when compiling for host.\n== port table syntax ==\nBUILD OK\n== unit header standalone ==\n== sources ==\n[object isa512] src/cpu/iq_rows_avx512.cpp\n[object avx2]   src/cpu/q2_avx2_rows.cpp\n[object isa512] tests/k45_u5e0/test_u5e0.cpp\nerror: unable to rename temporary '/tmp/baloon_u5e0_build/test_u5e0-e8ca2842.o.tmp' to output file '/tmp/baloon_u5e0_build/test_u5e0.o': 'No such file or directory'\n1 error generated.",
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 1 line(s) of .einsteinOS/port/u5e0736f9b8.tsv name no definition this unit ports — the map holds exactly the 17 the kernel measured from the reference:\n  src/kernels/cpu/iq_avx512.cpp row_dot → src/kernels/gpu/iq_quant.cu:row_dot: a second line for a definition line 13 already maps",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
-      "base_sha": "12cfc62f8ee07a00e2bba914b337bcfac457edc9"
+      "base_sha": "709f4898b895739dc88dcfd7871ba439cb0f05ba"
     },
     "u8d6745405d": {
       "kind": "port_count_in_script",
