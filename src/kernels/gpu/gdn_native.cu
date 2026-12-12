@@ -50,8 +50,34 @@ __global__ void __launch_bounds__(64) native_gdn_step_kernel(float* __restrict__
     o[(size_t)h * S + lane] = o0;
     o[(size_t)h * S + lane + 64] = o1;
 }
-// Reference-compatible kernel name alias (port: native_gdn.cu step -> gdn_native.cu)
-#define step native_gdn_step_kernel
+// Reference-compatible kernel (port: native_gdn.cu step -> gdn_native.cu)
+__global__ void __launch_bounds__(64) step(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
+                                           const float* __restrict__ v, const float* __restrict__ gate,
+                                           const float* __restrict__ beta, float* __restrict__ o, int h_k, int h_v) {
+    const int h = blockIdx.x, lane = threadIdx.x, src = h % h_k;
+    const float dec = expf(gate[h]), b = beta[h];
+    const float* kk = k + (size_t)src * S;
+    const float* qq = q + (size_t)src * S;
+    const size_t stride = (size_t)h_v * S;
+    float* base = state + (size_t)h * S;
+    float sk0 = 0.f, sk1 = 0.f;
+    for (int i = 0; i < S; ++i) {
+        float* p = base + (size_t)i * stride + lane;
+        const float s0 = p[0] * dec, s1 = p[64] * dec;
+        p[0] = s0; p[64] = s1;
+        sk0 += s0 * kk[i]; sk1 += s1 * kk[i];
+    }
+    const float d0 = (v[(size_t)h * S + lane] - sk0) * b, d1 = (v[(size_t)h * S + lane + 64] - sk1) * b;
+    float o0 = 0.f, o1 = 0.f;
+    for (int i = 0; i < S; ++i) {
+        float* p = base + (size_t)i * stride + lane;
+        const float s0 = p[0] + kk[i] * d0, s1 = p[64] + kk[i] * d1;
+        p[0] = s0; p[64] = s1;
+        o0 += s0 * qq[i]; o1 += s1 * qq[i];
+    }
+    o[(size_t)h * S + lane] = o0;
+    o[(size_t)h * S + lane + 64] = o1;
+}
 }  // namespace
 
 bool native_gdn_enabled() { return g_enabled; }

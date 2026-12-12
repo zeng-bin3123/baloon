@@ -53,8 +53,8 @@ __device__ __forceinline__ void stream_inv(const float* __restrict__ R, float ep
     }
 }
 
-__global__ void __launch_bounds__(256) fused_down_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ down,
-                                                         float* __restrict__ lo_all, float eps) {
+__device__ __forceinline__ void gr_down_impl(const float* __restrict__ Rall, const uint16_t* __restrict__ down,
+                                              float* __restrict__ lo_all, float eps) {
     __shared__ float sh[4], inv[HC];
     const float* R = Rall + (size_t)blockIdx.y * D;
     stream_inv(R, eps, inv, sh);
@@ -76,10 +76,18 @@ __global__ void __launch_bounds__(256) fused_down_kernel(const float* __restrict
         if (lane == 0) lo_all[(size_t)blockIdx.y * LR + row] = kgc::silu(acc);
     }
 }
+__global__ void __launch_bounds__(256) gr_down_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ down,
+                                                      float* __restrict__ lo_all, float eps) {
+    gr_down_impl(Rall, down, lo_all, eps);
+}
+__global__ void __launch_bounds__(256) gr_down_multi_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ down,
+                                                            float* __restrict__ lo_all, float eps) {
+    gr_down_impl(Rall, down, lo_all, eps);
+}
 
 template <int COLS>
-__global__ void __launch_bounds__(256) fused_up_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
-                                                       const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
+__device__ __forceinline__ void gr_up_impl(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
+                                            const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
     __shared__ float sh[4], inv[HC], hid[LR], g[HC * COLS];
     const float* R = Rall + (size_t)blockIdx.y * D;
     stream_inv(R, eps, inv, sh);
@@ -101,8 +109,18 @@ __global__ void __launch_bounds__(256) fused_up_kernel(const float* __restrict__
         xall[(size_t)blockIdx.y * N + blockIdx.x * COLS + threadIdx.x] = s / (float)HC;
     }
 }
+template <int COLS>
+__global__ void __launch_bounds__(256) gr_up_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
+                                                     const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
+    gr_up_impl<COLS>(Rall, up, lo_all, xall, eps);
+}
+template <int COLS>
+__global__ void __launch_bounds__(256) gr_up_multi_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
+                                                           const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
+    gr_up_impl<COLS>(Rall, up, lo_all, xall, eps);
+}
 
-__global__ void __launch_bounds__(256) fused_inject_kernel(const uint16_t* __restrict__ inj, const float* __restrict__ xall,
+__global__ void __launch_bounds__(256) gr_norm_multi_kernel(const uint16_t* __restrict__ inj, const float* __restrict__ xall,
                                                            float* __restrict__ wall) {
     __shared__ float sh[4];
     const float* x = xall + (size_t)blockIdx.y * N;
@@ -113,15 +131,6 @@ __global__ void __launch_bounds__(256) fused_inject_kernel(const uint16_t* __res
     __syncthreads();
     if (threadIdx.x == 0) wall[(size_t)blockIdx.y * HC + blockIdx.x] = sh[0] + sh[1] + sh[2] + sh[3];
 }
-// Reference-compatible kernel name aliases (port: fused_gr.cu -> gr_fused.cu)
-// Single-token variants
-#define gr_down_kernel fused_down_kernel
-#define gr_up_kernel fused_up_kernel
-// Multi-token variants (same kernels, different grid dims via fused_gr_read_multi)
-#define gr_down_multi_kernel fused_down_kernel
-#define gr_up_multi_kernel fused_up_kernel
-// The inject kernel serves as the norm/reduction stage in the multi-token path
-#define gr_norm_multi_kernel fused_inject_kernel
 }  // namespace
 
 bool fused_gr_supported(int n, int hc, int lr) { return n == N && hc == HC && lr == LR; }
@@ -129,12 +138,12 @@ bool fused_gr_supported(int n, int hc, int lr) { return n == N && hc == HC && lr
 cudaError_t fused_gr_read_multi(const GrMulti& m, cudaStream_t s) {
     if (m.T < 1 || m.T > 32 || !m.R || !m.down || !m.up || !m.inject || !m.lo || !m.x_out || !m.w_out) return cudaErrorInvalidValue;
     if (((uintptr_t)m.down | (uintptr_t)m.up) & 15) return cudaErrorInvalidValue;
-    fused_down_kernel<<<dim3(DOWN_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.down, m.lo, m.eps);
+    gr_down_kernel<<<dim3(DOWN_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.down, m.lo, m.eps);
     if (m.T == 1)
-        fused_up_kernel<UP_COLS><<<dim3(UP_BLOCKS, 1), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
+        gr_up_kernel<UP_COLS><<<dim3(UP_BLOCKS, 1), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
     else
-        fused_up_kernel<UPM_COLS><<<dim3(UPM_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
-    fused_inject_kernel<<<dim3(HC, m.T), THREADS, 0, s>>>(m.inject, m.x_out, m.w_out);
+        gr_up_multi_kernel<UPM_COLS><<<dim3(UPM_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
+    gr_norm_multi_kernel<<<dim3(HC, m.T), THREADS, 0, s>>>(m.inject, m.x_out, m.w_out);
     return cudaGetLastError();
 }
 cudaError_t fused_gr_read(const float* R, const uint16_t* down, const uint16_t* up, const uint16_t* inject, float* lo,

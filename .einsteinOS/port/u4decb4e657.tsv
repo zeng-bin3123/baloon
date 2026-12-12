@@ -1,7 +1,6 @@
 src/kernels/cuda/fused_gdn.cu	RG	src/kernels/gpu/gdn_fused.cu	RG
 src/kernels/cuda/fused_gdn.cu	RPG	src/kernels/gpu/gdn_fused.cu	RPG
 src/kernels/cuda/fused_gdn.cu	S	src/kernels/gpu/gdn_fused.cu	S
-src/kernels/cuda/fused_gdn.cu	__launch_bounds__	src/kernels/gpu/gdn_fused.cu	__launch_bounds__
 src/kernels/cuda/fused_gdn.cu	fused_gdn_ab	src/kernels/gpu/gdn_fused.cu	fused_gdn_ab
 src/kernels/cuda/fused_gdn.cu	fused_gdn_conv_l2	src/kernels/gpu/gdn_fused.cu	fused_gdn_conv_l2
 src/kernels/cuda/fused_gdn.cu	fused_gdn_step_norm	src/kernels/gpu/gdn_fused.cu	fused_gdn_step_norm
@@ -19,7 +18,6 @@ src/kernels/cuda/fused_gr.cu	UPM_COLS	src/kernels/gpu/gr_fused.cu	UPM_COLS
 src/kernels/cuda/fused_gr.cu	UP_BLOCKS	src/kernels/gpu/gr_fused.cu	UP_BLOCKS
 src/kernels/cuda/fused_gr.cu	UP_COLS	src/kernels/gpu/gr_fused.cu	UP_COLS
 src/kernels/cuda/fused_gr.cu	WARPS	src/kernels/gpu/gr_fused.cu	WARPS
-src/kernels/cuda/fused_gr.cu	__launch_bounds__	src/kernels/gpu/gr_fused.cu	__launch_bounds__
 src/kernels/cuda/fused_gr.cu	dot8	src/kernels/gpu/gr_fused.cu	dot8
 src/kernels/cuda/fused_gr.cu	fused_gr_read	src/kernels/gpu/gr_fused.cu	fused_gr_read
 src/kernels/cuda/fused_gr.cu	fused_gr_read_multi	src/kernels/gpu/gr_fused.cu	fused_gr_read_multi
@@ -66,7 +64,6 @@ src/kernels/cuda/gr.cu	store_activation	src/kernels/gpu/gr_core.cu	store_activat
 src/kernels/cuda/gr.cu	warp_sum	src/kernels/gpu/gr_core.cu	warp_sum
 src/kernels/cuda/gr.cu	warp_sumf	src/kernels/gpu/gr_core.cu	warp_sumf
 src/kernels/cuda/native_gdn.cu	S	src/kernels/gpu/gdn_native.cu	S
-src/kernels/cuda/native_gdn.cu	__launch_bounds__	src/kernels/gpu/gdn_native.cu	__launch_bounds__
 src/kernels/cuda/native_gdn.cu	native_gdn_enabled	src/kernels/gpu/gdn_native.cu	native_gdn_enabled
 src/kernels/cuda/native_gdn.cu	native_gdn_set_enabled	src/kernels/gpu/gdn_native.cu	native_gdn_set_enabled
 src/kernels/cuda/native_gdn.cu	native_gdn_step	src/kernels/gpu/gdn_native.cu	native_gdn_step

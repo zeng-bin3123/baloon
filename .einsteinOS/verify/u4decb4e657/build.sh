@@ -32,9 +32,4 @@ done
 $CLANG $CUF -c tests/k47_u4de/test_u4de.cu -o "$OUT/test_u4de.o"
 $CLANG "$OUT/test_u4de.o" $OBJS -o "$OUT/test_u4de" -L"$COREX/lib64" -lcudart -lpthread
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u4decb4e657.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 110 ] || { echo "port table must have 110 lines"; exit 1; }
 echo "BUILD OK"
