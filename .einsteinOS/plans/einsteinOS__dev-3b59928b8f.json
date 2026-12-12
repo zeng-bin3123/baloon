@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T16:27:46.109398404Z"
+    "renewed": "2026-12-12T16:37:33.234675635Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1040,6 +1040,23 @@
       },
       "changed": [
         ".einsteinOS/verify/p3798e66f3c/test.sh"
+      ]
+    },
+    "p42de699ebc": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "441424cacb3f883e43a40d99c31d251b1a492432",
+      "kernel": "executable 5d9949d51a9a",
+      "at": "2026-12-12T16:28:18.13660962Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "4b8772d6-55d5-4e37-a05f-a35c2e2176ba",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "63 distinct (f16 gemm_tile_kernel to_half_kernel (+52 unnamed)) in 16 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p42de699ebc/test.sh"
       ]
     }
   },
