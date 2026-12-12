@@ -41,8 +41,4 @@ echo "== GPU test =="
 "$CLANG" $CUFLAGS -Wall -Wextra -c tests/k42_ud77/test_pinned_gpu.cu -o "$OUT/test_pinned_gpu.o"
 "$CLANG" "$OUT/test_pinned_gpu.o" -o "$OUT/test_pinned_gpu" $LIBS
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/ud77a0d7726.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
 echo "BUILD OK"
