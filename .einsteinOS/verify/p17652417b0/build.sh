@@ -81,7 +81,18 @@ $HOSTCXX $HFLAGS $ISA512 tests/k14cpu_kernels/test_cpu_kernels.cpp src/cpu/exper
 for f in src/*.cu src/prefill/*.cu src/cu/*.cu tests/*.cu tests/gpu_unit*/*.cu tests/pk_unit3/*.cu tests/k14gpu_*/*.cu; do
   [ -f "$f" ] || continue
   case "$f" in
-    src/cu/*|tests/k14gpu_*) echo "[cuda] $f"; "$CLANG" $CUFLAGS -c "$f" -o "$OUT/$(echo "$f" | sed 's#/#__#g').o" ;;
+    src/cu/*|tests/k14gpu_*)
+      echo "[cuda] $f"
+      o="$OUT/$(echo "$f" | sed 's#/#__#g').o"
+      ok=0
+      for _r in 1 2 3; do
+        "$CLANG" $CUFLAGS -c "$f" -o "$o" && ok=1 && break
+        echo "[cuda retry $_r] $f"
+        rm -f "$o" "$o".tmp "$o"-*.tmp 2>/dev/null
+        sleep 1
+      done
+      [ $ok -eq 1 ] || { echo "cuda compile failed after 3 attempts: $f"; exit 1; }
+      ;;
     *) echo "[cuda syntax] $f"; "$CLANG" $CUFLAGS -fsyntax-only "$f" ;;
   esac
 done
