@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T08:46:01.081838577Z"
+    "renewed": "2026-12-12T08:46:34.150107469Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -977,12 +977,6 @@
     }
   },
   "in_progress": {
-    "p3ff4aef2d0": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/p3ff4aef2d0/test.sh mutates include/baloon/serve_frontend.hpp, include/baloon/serve_server.hpp, which is not among the 6 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p3ff4aef2d0/test.sh .einsteinOS/port/p3ff4aef2d0.tsv .einsteinOS/verify/p3ff4aef2d0/build.sh include/baloon/serve_chat.hpp include/baloon/serve_http.hpp tests/k27_serve/test_serve_api.cpp). Mutate the files this unit wrote, or add that file to the unit.\nport_name_foreign: 29 line(s) of .einsteinOS/port/p3ff4aef2d0.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  serve/frontend.py Event → include/baloon/serve_chat.hpp:ChatEvent: ChatEvent is not a name serve/frontend.py defines\n  serve/frontend.py OutputParser → include/baloon/serve_chat.hpp:ReplyParser: ReplyParser is not a name serve/frontend.py defines\n  serve/frontend.py ToolCall → include/baloon/serve_chat.hpp:ToolInvocation: ToolInvocation is not a name serve/frontend.py defines\n  serve/frontend.py _has_image → include/baloon/serve_chat.hpp:has_image: has_image is not a name serve/frontend.py defines\n  serve/frontend.py _image_source → include/baloon/serve_chat.hpp:image_source: image_source is not a name serve/frontend.py defines\n  serve/frontend.py _parts_of → include/baloon/serve_chat.hpp:parts_of: parts_of is not a name serve/frontend.py defines\n  serve/frontend.py _text_of → include/baloon/serve_chat.hpp:text_of: text_of is not a name serve/frontend.py defines\n  serve/frontend.py anthropic_to_messages → include/baloon/serve_chat.hpp:from_anthropic: from_anthropic is not a name serve/frontend.py defines\n  serve/frontend.py budget_effort → include/baloon/serve_chat.hpp:budget_effort_name: budget_effort_name is not a name serve/frontend.py defines\n  serve/frontend.py effort_kwargs → include/baloon/serve_chat.hpp:template_kwargs: template_kwargs is not a name serve/frontend.py defines\n  serve/frontend.py images_of → include/baloon/serve_chat.hpp:collect_images: collect_images is not a name serve/frontend.py defines\n  serve/frontend.py openai_to_messages → include/baloon/serve_chat.hpp:from_openai: from_openai is not a name serve/frontend.py defines\n  serve/frontend.py parse_tool_call → include/baloon/serve_chat.hpp:decode_tool_call: decode_tool_call is not a name serve/frontend.py defines\n  serve/server.py ByteTokenizer → include/baloon/serve_http.hpp:ByteCodec: ByteCodec is not a name serve/server.py defines\n  serve/server.py Detokenizer → include/baloon/serve_http.hpp:StreamDecoder: StreamDecoder is not a name serve/server.py defines\n  serve/server.py Engine → include/baloon/serve_http.hpp:GenEngine: GenEngine is not a name serve/server.py defines\n  serve/server.py MockEngine → include/baloon/serve_http.hpp:ScriptedEngine: ScriptedEngine is not a name serve/server.py defines\n  serve/server.py Server → include/baloon/serve_http.hpp:HttpServer: HttpServer is not a name serve/server.py defines\n  serve/server.py Service → include/baloon/serve_http.hpp:ChatService: ChatService is not a name serve/server.py defines\n  serve/server.py RefEngine → include/baloon/serve_http.hpp:LineEngine: LineEngine is not a name serve/server.py defines\n  serve/server.py Vision → include/baloon/serve_http.hpp:ImageEmbedder: ImageEmbedder is not a name serve/server.py defines\n  serve/server.py anthropic_collect → include/baloon/serve_http.hpp:anthropic_body: anthropic_body is not a name serve/server.py defines\n  serve/server.py anthropic_events → include/baloon/serve_http.hpp:anthropic_stream: anthropic_stream is not a name serve/server.py defines\n  serve/server.py child_env → include/baloon/serve_http.hpp:worker_env: worker_env is not a name serve/server.py defines\n  serve/server.py main → include/baloon/serve_http.hpp:serve_main: serve_main is not a name serve/server.py defines\n  serve/server.py make_handler → include/baloon/serve_http.hpp:build_handler: build_handler is not a name serve/server.py defines\n  serve/server.py openai_chunks → include/baloon/serve_http.hpp:openai_stream: openai_stream is not a name serve/server.py defines\n  serve/server.py openai_collect → include/baloon/serve_http.hpp:openai_body: openai_body is not a name serve/server.py defines\n  serve/server.py serve → include/baloon/serve_http.hpp:run_requests: run_requests is not a name serve/server.py defines",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p3ff4aef2d0",
-      "base_sha": "7eb7d3f38331f9023a9df2d2d7000fec5a892ff7"
-    },
     "pf7b804cf95": {
       "kind": "kernel_unported",
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/pf7b804cf95.tsv writes a counterpart into: src/prefill/kernels.cu (blob_dequant_kernel gate_attn_kernel gather_rows16_kernel gdn_conv_kernel gdn_gates_kernel gdn_l2_kernel gdn_rec_kernel gr_broadcast_kernel gr_mix_kernel gr_norm_kernel gr_silu_kernel gr_write_kernel kv_append_kernel moe_combine_kernel rms_rows_kernel rope_kernel route_ids_bad_kernel route_kernel split_q_kernel swiglu_il_kernel swiglu_pair_kernel to_bf16_kernel to_f16_kernel)",
@@ -1015,25 +1009,6 @@
     }
   },
   "passed_pushed": {
-    "p3ff4aef2d0": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "86031833d0238ee7d34f2c385deab1303d71598f",
-      "kernel": "executable b39e8e29404d",
-      "at": "2026-12-12T01:17:21.903105243Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "7e643426-69a4-445a-9ced-2930094f28a5",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p3ff4aef2d0.tsv",
-        "include/baloon/serve_chat.hpp",
-        "include/baloon/serve_frontend.hpp",
-        "include/baloon/serve_http.hpp",
-        "include/baloon/serve_server.hpp"
-      ]
-    },
     "pfd5ae1e7e0": {
       "pushed": "einsteinOS/dev-3b59928b8f",
       "sha": "4a4c4ca2d80bfcd1bcf6cae1b5f254b476067f60",
@@ -1417,6 +1392,7 @@
     "p17652417b0": true,
     "p29442642b2": true,
     "p3798e66f3c": true,
+    "p3ff4aef2d0": true,
     "p42b0ab780a": true,
     "p42de699ebc": true,
     "p45808a8a9c": true,
