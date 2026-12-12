@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T19:37:00.634247593Z"
+    "renewed": "2026-12-12T19:37:20.276562464Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -357,7 +357,7 @@
         "ByteLevelBpeTokenizer.lean"
       ],
       "reason": "initial plan",
-      "conv": "8059401c-f419-43fc-9fd3-cd2c537a4b0d"
+      "conv": "2813ed1c-7c7f-492f-9792-aa25beaa5067"
     },
     {
       "id": "ud77a0d7726",
@@ -1044,6 +1044,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u2e9aa362e3": {
+      "compile": "pass",
+      "dev_conv": "2813ed1c-7c7f-492f-9792-aa25beaa5067",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
