@@ -95,7 +95,7 @@ src/core/layer.cpp	doorbell_reset	src/core/layer.cpp	doorbell_reset
 src/core/layer.cpp	dump_half	src/core/layer.cpp	dump_half
 src/core/layer.cpp	dump_slot	src/core/layer.cpp	dump_slot
 src/core/layer.cpp	dump_stride_floats	src/core/layer.cpp	dump_stride_floats
-src/core/layer.cpp	embed_row	src/core/layer.cpp	embed_row
+src/core/layer.cpp	embed_row	src/ilu_embed_codes.cu	embed_row
 src/core/layer.cpp	g_fast_attn	src/core/layer.cpp	g_fast_attn
 src/core/layer.cpp	g_fast_select	src/core/layer.cpp	g_fast_select
 src/core/layer.cpp	g_fused_gdn	src/core/layer.cpp	g_fused_gdn
