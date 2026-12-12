@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T18:25:36.739034006Z"
+    "renewed": "2026-12-12T18:35:09.149682318Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1001,10 +1001,10 @@
   },
   "in_progress": {
     "u5e0736f9b8": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/u5e0736f9b8.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/iq_kernels.cu dequant_flat_kernel → src/kernels/gpu/iq_quant.cu:dequant_flat_kernel: src/kernels/cuda/iq_kernels.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cpu/iq_avx512.cpp\nport_name_foreign: 1 line(s) of .einsteinOS/port/u5e0736f9b8.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/iq_kernels.cu iq_mmvq_kernel → src/kernels/gpu/iq_quant.cu:iq_mmvq_kernel: iq_mmvq_kernel is not a name src/kernels/cuda/iq_kernels.cu defines",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u5e0736f9b8.tsv writes a counterpart into: src/kernels/gpu/iq_quant.cu (dequant_flat_kernel dequant_gu_kernel embed_rows_kernel iq_mmvq_kernel quantize_q8_1_kernel swiglu_entries_kernel)\nport_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8",
-      "base_sha": "05295f228868969e26f67ff3147480226669b197"
+      "base_sha": "096bfb26f608e148fc707b7d42a8f1564baa267f"
     }
   },
   "passed_pushed": {
