@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T22:15:19.382417536Z"
+    "renewed": "2026-12-12T22:18:16.823338912Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1010,17 +1010,30 @@
     }
   },
   "in_progress": {
-    "u13b4839063": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u13b4839063/build.sh, .einsteinOS/verify/u13b4839063/test.sh read the port map — the kernel checks .einsteinOS/port/u13b4839063.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u13b4839063",
-      "base_sha": "b662e6d39eccd793c2ef1ec811a9fa089d01e27c"
-    },
     "u5e0736f9b8": {
       "kind": "port_extra",
       "text": "port_extra: 1 line(s) of .einsteinOS/port/u5e0736f9b8.tsv name no definition this unit ports — the map holds exactly the 17 the kernel measured from the reference:\n  src/kernels/cpu/iq_avx512.cpp row_dot → src/kernels/gpu/iq_quant.cu:row_dot: a second line for a definition line 13 already maps",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
       "base_sha": "a5378916db77d7e554da45c52d9b8b6f3b655604"
+    }
+  },
+  "passed_pushed": {
+    "u13b4839063": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "fec5ef3b64b4ec1b7e1d23cafd8a912015b9b354",
+      "kernel": "executable 028b5bd63e6b",
+      "at": "2026-12-12T22:11:16.345443277Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "d945e8c0-379e-43c7-b447-43b9e31153a6",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u13b4839063.tsv",
+        ".einsteinOS/verify/u13b4839063/build.sh",
+        ".einsteinOS/verify/u13b4839063/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
