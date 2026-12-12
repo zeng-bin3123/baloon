@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T23:47:00.230349777Z"
+    "renewed": "2026-12-12T23:49:40.879706962Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1028,6 +1028,12 @@
     }
   },
   "in_progress": {
+    "p29442642b2": {
+      "kind": "compile_fail",
+      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nclang-16: error: no such file or directory: 'tests/k53_native_expert/test_native_expert.cpp'\n\n[THE END OF build.sh'S OUTPUT]\n…                               ~~~~                ^\n                                                 %.3f\ntests/gpu_unit6/test_ilu_gdn.cu:191:58: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"out_norm rows=%d rel=%.3g\\n\", rows, e);\n                                          ~~~~           ^\n                                          %.3f\n5 warnings generated when compiling for ivcore10.\n[cuda syntax] tests/gpu_unit7/test_ilu_qsa.cu\ntests/gpu_unit7/test_ilu_qsa.cu:133:91: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  decode[%s] max_abs_err=%.3e (scale %.3f, attended heads %ld)\\n\", name, err, sc, attended_heads);\n                                          ~~~~                                            ^~~\n                                          %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:133:96: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  decode[%s] max_abs_err=%.3e (scale %.3f, attended heads %ld)\\n\", name, err, sc, attended_heads);\n                                                      ~~~~                                     ^~\n                                                      %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:380:48: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  append max_abs_err=%.3e\\n\", worst);\n                                      ~~~~     ^~~~~\n                                      %.3f\n3 warnings generated when compiling for ivcore10.\n[cuda syntax] tests/gpu_unit_f16bits/test_unit7_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_decode/test_decode_bf16_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_top/test_encode_top_gpu.cu\n[cuda syntax] tests/gpu_unit_qsa_cache_step/test_qsa_cache_step_gpu.cu\n[cuda syntax] tests/gpu_unit_verify_attn/test_verify_attn_gpu.cu\n[cuda syntax] tests/pk_unit3/test_prefill_kernels.cu\n[cuda] tests/k14gpu_misc/test_misc.cu\n[cuda] tests/k14gpu_mmvq/test_mmvq.cu\ntests/k14gpu_mmvq/test_mmvq.cu:98:126: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                if (worst \u003e= 2e-4) std::printf(\"  type %d n_in %d n_out %d ncols %d worst %.3g\\n\", type, n_in, n_out, ncols, worst);\n                                                                                          ~~~~                               ^~~~~\n                                                                                          %.3f\n1 warning generated when compiling for ivcore10.\n[link] /tmp/einsteinos_tmp_p29442642b2/baloon_p42b_whole/test_k14_mmvq_gpu\n[link] /tmp/einsteinos_tmp_p29442642b2/baloon_p42b_whole/test_k14_misc_gpu\n[build] unit test (AVX2 rows + five modules)\nBUILD OK\n[host] test_core_port (/usr/local/corex/bin/clang++)\nBUILD OK\n[host] test_native_expert (/usr/local/corex/bin/clang++)\nclang-16: error: no such file or directory: 'tests/k53_native_expert/test_native_expert.cpp'",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p29442642b2",
+      "base_sha": "6b01eaf5dbe48b9adc4ef2fadd8831de6cceaa62"
+    },
     "ud77a0d7726": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/ud77a0d7726/build.sh read the port map — the kernel checks .einsteinOS/port/ud77a0d7726.tsv against the 131 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
