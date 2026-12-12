@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T11:44:14.46974071Z"
+    "renewed": "2026-12-12T13:08:25.679687198Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -989,12 +989,6 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
       "base_sha": "97a19973f13b80fbf636d428623f133371625683"
     },
-    "u649794726a": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nerror: unable to rename temporary '/tmp/baloon_integration_whole/hdr_check-d7190ed8.bc.tmp' to output file '/tmp/baloon_integration_whole/hdr_check.bc': 'No such file or directory'\n1 error generated when compiling for ivcore10.\n\n[THE END OF build.sh'S OUTPUT]\n…rex/bin/clang++\n[header] include/baloon/artifact_dequant.hpp\n[header] include/baloon/byte_level_bpe_tokenizer.hpp\n[header] include/baloon/canonical_form_roundtrip.hpp\n[header] include/baloon/chat_cli.hpp\n[header] include/baloon/chat_frontend.hpp\n[header] include/baloon/core_device.hpp\n[header] include/baloon/core_expert_cache.hpp\n[header] include/baloon/core_expert_source.hpp\n[header] include/baloon/core_graph.hpp\n[header] include/baloon/core_hit_hook.hpp\n[header] include/baloon/core_layer.hpp\n[header] include/baloon/core_layout.hpp\n[header] include/baloon/core_mtp.hpp\n[header] include/baloon/core_native.hpp\n[header] include/baloon/core_pinned.hpp\n[header] include/baloon/core_pinned_hw.hpp\n[header] include/baloon/core_prefill.hpp\n[header] include/baloon/core_session.hpp\n[header] include/baloon/core_session_state.hpp\n[header] include/baloon/core_verify.hpp\n[header] include/baloon/core_weights.hpp\n[header] include/baloon/cpu_expert_layout.hpp\n[header] include/baloon/cpu_expert_pool.hpp\n[header] include/baloon/cpu_native_expert.hpp\n[header] include/baloon/cpu_native_traits.hpp\n[header] include/baloon/decode_attn_kernels.hpp\n[header] include/baloon/direct_file.hpp\n[header] include/baloon/direct_file_io.hpp\n[header] include/baloon/embed_codes_kernels.hpp\n[header] include/baloon/expert_cache_residency.hpp\n[header] include/baloon/expert_dispatch_contract.hpp\n[header] include/baloon/expert_residency_cache.hpp\n[header] include/baloon/expert_source_blob_access.hpp\n[header] include/baloon/expert_source_dispatch.hpp\n[header] include/baloon/expert_table.hpp\n[header] include/baloon/f16_bits.hpp\n[header] include/baloon/f16_conversion.hpp\n[header] include/baloon/f16_decode_bf16.hpp\n[header] include/baloon/f16_encode_top.hpp\n[header] include/baloon/fused_gdn_kernels.hpp\n[header] include/baloon/fused_gr_kernels.hpp\n[header] include/baloon/gdn_qsa_layer_buffers.hpp\n[header] include/baloon/gdn_reference.hpp\n[header] include/baloon/generate_cli.hpp\n[header] include/baloon/generate_driver.hpp\n[header] include/baloon/generate_driver_accounting.hpp\n[header] include/baloon/generate_options.hpp\n[header] include/baloon/ggml_dequant_layouts.hpp\n[header] include/baloon/gguf_file_loader.hpp\n[header] include/baloon/gguf_lazy_loader.hpp\n[header] include/baloon/gguf_reader.hpp\n[header] include/baloon/gr_gated_residual.hpp\n[header] include/baloon/graph_registry.hpp\n[header] include/baloon/ilu_gdn_kernels.hpp\n[header] include/baloon/ilu_qsa_kernels.hpp\n[header] include/baloon/iq_dot_geometry.hpp\n[header] include/baloon/iq_quant_expert_layout.hpp\n[header] include/baloon/iquant_avx512_rows.hpp\n[header] include/baloon/kern_cpu_expert.hpp\n[header] include/baloon/kern_cpu_iq.hpp\n[header] include/baloon/kern_cpu_pool.hpp\n[header] include/baloon/kern_cuda_misc.hpp\nerror: unable to rename temporary '/tmp/baloon_integration_whole/hdr_check-d7190ed8.bc.tmp' to output file '/tmp/baloon_integration_whole/hdr_check.bc': 'No such file or directory'\n1 error generated when compiling for ivcore10.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u649794726a-cont",
-      "base_sha": "37cd7b6eaf80db519eb04e96aa892e6db8df3d4a"
-    },
     "u8d6745405d": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/u8d6745405d/build.sh read the port map — the kernel checks .einsteinOS/port/u8d6745405d.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1018,6 +1012,25 @@
       "changed": [
         ".einsteinOS/port/pf7b804cf95.tsv",
         ".einsteinOS/verify/pf7b804cf95/test.sh"
+      ]
+    },
+    "u649794726a": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "90191532528c32b8f72e8331f0c2343db4365666",
+      "kernel": "executable 3389f86cc30e",
+      "at": "2026-12-12T11:44:44.381089165Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "22e03109-09e4-4a32-81c6-42e92fb47780",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "28 distinct (dequant_q8_0_kernel dequant_q8_K_kernel embed_codes_kernel f16_encode_top_kernel indexer_key_append_kernel k_dec k_enc kv_append_kernel kv_append_q8_kernel kv_gather_kernel kv_gather_q8_kernel qsa_attend_kernel qsa_gate_apply_f32_kernel qsa_gate_apply_kernel qsa_index_kernel qsa_step_fill_kernel quantize_q8_0_kernel quantize_q8_0_scaled_kernel quantize_q8_K_kernel topk_kernel) in 38 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u649794726a.tsv",
+        "src/ilu_embed_codes.cu",
+        "tests/k40_u649/embed_codes_kernels.hpp"
       ]
     }
   },
