@@ -13,7 +13,7 @@ namespace attn_kernels {
 namespace {
 
 __global__ void __launch_bounds__(128)
-flash_kernel(const float* __restrict__ q, const __half* __restrict__ k, const __half* __restrict__ v,
+attend(const float* __restrict__ q, const __half* __restrict__ k, const __half* __restrict__ v,
              float* __restrict__ out, int32_t* status, int width, int nkv, int pos, int nbid, int max_ctx) {
     __shared__ float sq[256], red[128], es[128];
     const int head = blockIdx.x, tid = threadIdx.x;
@@ -78,7 +78,7 @@ flash_kernel(const float* __restrict__ q, const __half* __restrict__ k, const __
 
 int native_flash_attn_step(const FlashArgs& a, void* stream) {
     if (!a.q || !a.k || !a.v || !a.out || !a.status) return -1;
-    flash_kernel<<<kFlashHeads, kFlashThreads, 0, (cudaStream_t)stream>>>(
+    attend<<<kFlashHeads, kFlashThreads, 0, (cudaStream_t)stream>>>(
         a.q, static_cast<const __half*>(a.k), static_cast<const __half*>(a.v), a.out, a.status, a.width, a.n_kv, a.pos,
         a.n_bid, a.max_ctx);
     const cudaError_t e = cudaGetLastError();
