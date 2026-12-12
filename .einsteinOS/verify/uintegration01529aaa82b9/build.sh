@@ -40,6 +40,7 @@ hostexe expert_parity $ISA512 $T/expert_parity.cpp src/cpu/expert_q2.cpp src/cpu
 # ---- src/kernels/gpu library (kg) and its parity executables -------------------------------------------------------------
 KG=""
 for f in src/kernels/gpu/*.cu; do o="$OBJ/kg__$(basename "$f").o"; cuobj "$f" "$o" -Isrc/kernels/gpu; KG="$KG $o"; done
+cuobj src/native_flash_attn.cu "$OBJ/native_flash_attn.o"; KG="$KG $OBJ/native_flash_attn.o"
 for n in bf16_gemv_parity elementwise_parity gdn_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity; do
   cuobj $T/$n.cu "$OBJ/$n.o"; link "$OUT/$n" "$OBJ/$n.o" $KG
 done

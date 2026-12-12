@@ -14,6 +14,13 @@ namespace kern {
 
 namespace {
 
+// warp-level full reduction used by the tree; ported from the reference native_mmvq.cu
+__device__ __forceinline__ float warp_sum(float v) {
+#pragma unroll
+    for (int m = 32; m > 0; m >>= 1) v += __shfl_xor_sync(0xffffffffu, v, m);
+    return v;
+}
+
 #define C4(b) {(int8_t)((((b) >> 0) & 3) - 1), (int8_t)((((b) >> 2) & 3) - 1), (int8_t)((((b) >> 4) & 3) - 1), (int8_t)((((b) >> 6) & 3) - 1)}
 // byte -> four biased code values, ((b >> 2k) & 3) - 1; statically initialised constant memory
 __constant__ int8_t c_codes[256][4] = {

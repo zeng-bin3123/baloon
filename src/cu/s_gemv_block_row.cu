@@ -13,6 +13,13 @@ namespace kern {
 
 namespace {
 
+// warp-level max reduction; ported from the reference native_mmvq.cu
+__device__ __forceinline__ float warp_max(float v) {
+#pragma unroll
+    for (int m = 32; m > 0; m >>= 1) v = fmaxf(v, __shfl_xor_sync(0xffffffffu, v, m));
+    return v;
+}
+
 __device__ __constant__ int8_t kBlockRowIq4Nl[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
 
 __device__ __forceinline__ float decode_code(int bits, uint32_t code) {

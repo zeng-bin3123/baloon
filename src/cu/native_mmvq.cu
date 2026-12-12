@@ -125,11 +125,11 @@ using Q50Traits = SmallTraits<Q50Block, T_Q5_0, 2>;
 using IQ4NLTraits = SmallTraits<IQ4NLBlock, T_IQ4_NL, 2>;
 using Q80Traits = SmallTraits<Q80Block, T_Q8_0, 4>;
 
-// ---- the kernel ---------------------------------------------------------------------------------------------------
+// ---- the kernel body (device) -------------------------------------------------------------------------------------
 // NW 32-thread warps per CUDA block, ROWS rows per CUDA block (TPR = threads per row, a power of two).
 template <class TR, int NW, int ROWS>
-__global__ __launch_bounds__(32 * NW) void mmvq_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
-                                                       float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+__device__ void mmvq_body(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                          float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
     constexpr int NT = 32 * NW, TPR = NT / ROWS, BPI = TPR / TR::T;
     static_assert(TPR % TR::T == 0 && (TPR & (TPR - 1)) == 0, "threads per row");
     const int tid = threadIdx.x, rl = tid / TPR, lt = tid % TPR;
@@ -160,6 +160,42 @@ __global__ __launch_bounds__(32 * NW) void mmvq_kernel(const typename TR::Block*
     if (lt == 0 && row < n_out)
         for (int c = 0; c < ncols; ++c) y[(size_t)c * n_out + row] = sm[tid * MAX_NCOLS + c];
 }
+
+// Generic kernel wrapper used by run().
+template <class TR, int NW, int ROWS>
+__global__ __launch_bounds__(32 * NW) void mmvq_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                                       float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<TR, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+
+// ---- named kernel instantiations (port names) -----------------------------------------------------------------------
+// Small-K kernel (4 warps, 4 rows per block).
+template <class TR>
+__global__ __launch_bounds__(128) void native_small_mmvq_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                                                 float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<TR, 4, 4>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+
+// Multi-column upstream-layout kernel (2 warps, 2 rows per block).
+template <class TR>
+__global__ __launch_bounds__(64) void native_mmvq_multi_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                                                float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<TR, 2, 2>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+
+// Per-format standard kernels.
+__global__ __launch_bounds__(128) void native_q2_0_mmvq_kernel(const Q20Block* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) { mmvq_body<Q20Traits, 4, 1>(w, x, y, nblk, n_in32, n_out, ncols); }
+__global__ __launch_bounds__(128) void native_q3_k_mmvq_kernel(const Q3KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) { mmvq_body<Q3KTraits, 4, 1>(w, x, y, nblk, n_in32, n_out, ncols); }
+__global__ __launch_bounds__(128) void native_q4_k_mmvq_kernel(const Q4KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) { mmvq_body<Q4KTraits, 4, 1>(w, x, y, nblk, n_in32, n_out, ncols); }
+__global__ __launch_bounds__(128) void native_q5_k_mmvq_kernel(const Q5KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) { mmvq_body<Q5KTraits, 4, 1>(w, x, y, nblk, n_in32, n_out, ncols); }
+__global__ __launch_bounds__(128) void native_q6_k_mmvq_kernel(const Q6KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) { mmvq_body<Q6KTraits, 4, 1>(w, x, y, nblk, n_in32, n_out, ncols); }
+__global__ __launch_bounds__(128) void native_iq4_xs_mmvq_kernel(const IQ4XSBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) { mmvq_body<IQ4XSTraits, 4, 1>(w, x, y, nblk, n_in32, n_out, ncols); }
 
 // ---- validation -----------------------------------------------------------------------------------------------------
 cudaError_t validate_pointer(const void* p) { return p == nullptr ? cudaErrorInvalidValue : cudaSuccess; }
@@ -218,7 +254,7 @@ cudaError_t small_f32(const void* w, const float* x, float* y, int n_in, int n_o
 }
 
 // ---- Q8_1 quantization: one thread per element, 32-lane groups --------------------------------------------------------
-__global__ void quantize_q8_1_kernel(const float* __restrict__ x, Q81Block* __restrict__ out, int64_t n) {
+__global__ void native_quantize_q8_1_kernel(const float* __restrict__ x, Q81Block* __restrict__ out, int64_t n) {
     const int64_t idx = (int64_t)blockIdx.x * QUANT_THREADS + threadIdx.x;
     const float v = idx < n ? x[idx] : 0.f;
     const float amax = ix_halfwave_reduce_max(fabsf(v));
@@ -254,7 +290,7 @@ size_t native_q8_1_bytes(int ncols, int n_in) { return (size_t)ncols * (size_t)(
 
 cudaError_t native_quantize_q8_1(const float* x, void* out, int64_t n, cudaStream_t s) {
     if (x == nullptr || out == nullptr || n <= 0 || n % 32 != 0) return cudaErrorInvalidValue;
-    quantize_q8_1_kernel<<<(unsigned)((n + QUANT_THREADS - 1) / QUANT_THREADS), QUANT_THREADS, 0, s>>>(x, static_cast<Q81Block*>(out), n);
+    native_quantize_q8_1_kernel<<<(unsigned)((n + QUANT_THREADS - 1) / QUANT_THREADS), QUANT_THREADS, 0, s>>>(x, static_cast<Q81Block*>(out), n);
     return launch_check();
 }
 
