@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T11:34:12.372699554Z"
+    "renewed": "2026-12-12T11:44:14.46974071Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -984,10 +984,10 @@
       "base_sha": "0d17febc51e3dc768600ca38aa3e0d354a1913bc"
     },
     "u5e0736f9b8": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u5e0736f9b8.tsv writes a counterpart into: src/kernels/gpu/iq_quant.cu (dequant_flat_kernel dequant_gu_kernel embed_rows_kernel iq_mmvq_kernel quantize_q8_1_kernel swiglu_entries_kernel)\nisa_path_missing: the reference builds src/kernels/cpu/iq_avx512.cpp with -mavx512f -mavx512vbmi -mavx512vnni -mf16c -mfma; no binary the build produced or the test ran contains -mavx512vbmi (\\bvpermb\\b|\\bvperm[it]2b\\b|\\bvpmultishiftqb\\b) (binaries looked at: /tmp/baloon_u5e0_build/iq_quant.o /tmp/baloon_u5e0_build/test_iq_prod.o /tmp/baloon_u5e0_build/test_u5e0.o /tmp/einsteinos_verify_u5e0736f9b8/build/controller_test /tmp/einsteinos_verify_u5e0736f9b8/build/graph_registry_test /tmp/einsteinos_verify_u5e0736f9b8/build/suffix_drafter_test (+18 more)); looked for inside the unit's counterparts of the definitions of those files: Fmt G3 GGML_COMMON_DECL_CPP GGML_COMMON_IMPL_CPP dot_rows dot_rows_nt gu_rows gu_rows_nt h2f iq512_gu_rows iq512_rows iq512_supported (+5 more)\ntest_mutates_missing: .einsteinOS/verify/u5e0736f9b8/test.sh mutates include/baloon/kern_geometry.hpp, include/baloon/q2_avx2_rows.hpp, src/cpu/iq_rows_avx512.cpp, src/cpu/q2_avx2_rows.cpp, which is not among the 9 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pd9efd3692a/build.sh .einsteinOS/verify/uintegration01529aaa82b9/build.sh .einsteinOS/port/u5e0736f9b8.tsv .einsteinOS/verify/u5e0736f9b8/build.sh .einsteinOS/verify/u5e0736f9b8/test.sh include/baloon/iq_dot_geometry.hpp src/kernels/gpu/iq_quant.cu tests/k45_u5e0/test_iq_prod.cu (+1 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "",
+      "text": "",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
-      "base_sha": "446298afe0b07f6ddb97808d490c696fdbfa6d9c"
+      "base_sha": "97a19973f13b80fbf636d428623f133371625683"
     },
     "u649794726a": {
       "kind": "compile_fail",
