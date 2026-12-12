@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T22:45:28.833336994Z"
+    "renewed": "2026-12-12T23:30:08.126448596Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1020,6 +1020,25 @@
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
+    }
+  },
+  "passed_pushed": {
+    "u5e0736f9b8": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "752cdcd5ac6cd8dabac2621d55c49a50a5257951",
+      "kernel": "executable 028b5bd63e6b",
+      "at": "2026-12-12T23:12:35.665061505Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "72a5263f-7d17-454b-a8c9-f2fba607b4c2",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".build_u5e0/hdr_iq_dot_geometry.cpp",
+        "src/cpu/iq_rows_avx512.cpp"
+      ]
     }
   },
   "infra_fails": 0,
