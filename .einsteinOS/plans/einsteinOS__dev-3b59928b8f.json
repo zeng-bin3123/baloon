@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-12T00:09:56.439262714Z"
+    "renewed": "2026-12-12T00:40:01.504991216Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1151,16 +1151,34 @@
       "changed": [
         ".einsteinOS/verify/pfcccb31b26/test.sh"
       ]
+    },
+    "u0d41014a5a": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "52384eb8065fc0005888f2740643a900fe02f34d",
+      "kernel": "executable b39e8e29404d",
+      "at": "2026-12-12T00:10:38.208591429Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "5cabc543-1e95-4c51-90b5-4b1b7e2b8c0b",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "255 distinct (finish mmvq_kernel native_quantize_q8_1_kernel quantize_q8_0_rule_kernel quantize_q8_k_kernel s2_gemv_tree_kernel s_gemv_block_row_kernel s_gemv_q8_split_kernel s_gemv_split_kernel) in 32 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u0d41014a5a.tsv",
+        ".einsteinOS/verify/p3199202ac2/build.sh",
+        ".einsteinOS/verify/pcd027bc02f/build.sh",
+        ".einsteinOS/verify/pd9efd3692a/build.sh",
+        ".einsteinOS/verify/u0d41014a5a/build.sh",
+        ".einsteinOS/verify/u0d41014a5a/test.sh",
+        ".einsteinOS/verify/uintegration01529aaa82b9/build.sh",
+        "src/cu/s2_gemv_tree.cu",
+        "src/cu/s_gemv_block_row.cu"
+      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "pd8e380f419": {
-      "compile": "pass",
-      "dev_conv": "50440c7b-cffc-4157-ae07-d835261d4f7c",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
