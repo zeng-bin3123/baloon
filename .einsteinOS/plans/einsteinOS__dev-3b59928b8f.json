@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T22:18:34.791720196Z"
+    "renewed": "2026-12-12T22:21:59.575692965Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -849,6 +849,11 @@
       "pass": false,
       "unit_id": "u8d6745405d"
     },
+    "VisionEncoderTool.lean#items: spanNS, spanNS_append, splitLastSpace, splitLastSpace_correct, splitLastSpace_no_space, header_bytes, magic_bytes, fileBytes, fileBytes_succ, fileBytes_zero": {
+      "hash": "510b8f6710c2",
+      "pass": true,
+      "unit_id": "u13b4839063"
+    },
     "WeightPackLoader.lean": {
       "hash": "52ac19c43e8f",
       "pass": true,
@@ -1018,33 +1023,7 @@
       "base_sha": "a5378916db77d7e554da45c52d9b8b6f3b655604"
     }
   },
-  "passed_pushed": {
-    "u13b4839063": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "fec5ef3b64b4ec1b7e1d23cafd8a912015b9b354",
-      "kernel": "executable 028b5bd63e6b",
-      "at": "2026-12-12T22:11:16.345443277Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "d945e8c0-379e-43c7-b447-43b9e31153a6",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u13b4839063.tsv",
-        ".einsteinOS/verify/u13b4839063/build.sh",
-        ".einsteinOS/verify/u13b4839063/test.sh"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u13b4839063": {
-      "compile": "pass",
-      "dev_conv": "d945e8c0-379e-43c7-b447-43b9e31153a6",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
