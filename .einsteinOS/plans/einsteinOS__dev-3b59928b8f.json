@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T23:35:01.658711151Z"
+    "renewed": "2026-12-12T23:35:32.170628246Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -869,6 +869,7 @@
     "p11b3c1e15c": 1,
     "p150f8257d5": 1,
     "p17652417b0": 1,
+    "p29442642b2": 1,
     "p3798e66f3c": 1,
     "p3ff4aef2d0": 1,
     "p42b0ab780a": 1,
@@ -943,6 +944,11 @@
     "p17652417b0": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p29442642b2": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p29442642b2/build.sh, .einsteinOS/verify/p29442642b2/test.sh read the port map — the kernel checks .einsteinOS/port/p29442642b2.tsv against the 12 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "p3798e66f3c": {
@@ -1023,11 +1029,6 @@
   },
   "infra_fails": 0,
   "reopen": {
-    "p29442642b2": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p29442642b2/build.sh, .einsteinOS/verify/p29442642b2/test.sh read the port map — the kernel checks .einsteinOS/port/p29442642b2.tsv against the 12 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
     "p5a693eb464": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p5a693eb464/build.sh, .einsteinOS/verify/p5a693eb464/test.sh read the port map — the kernel checks .einsteinOS/port/p5a693eb464.tsv against the 181 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1356,7 +1357,6 @@
     "p11b3c1e15c": true,
     "p150f8257d5": true,
     "p17652417b0": true,
-    "p29442642b2": true,
     "p3798e66f3c": true,
     "p3ff4aef2d0": true,
     "p42b0ab780a": true,
