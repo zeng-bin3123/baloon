@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T21:11:45.151357814Z"
+    "renewed": "2026-12-12T21:19:25.967591522Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -507,7 +507,7 @@
         "IqQuantizedDotKernels.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "3d7ff8cf-09ea-414d-a406-0430048cb178"
+      "conv": "71957a2a-c67e-4e03-af73-ade5b3413b07"
     }
   ],
   "state": {
@@ -1003,7 +1003,7 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/u8d6745405d/build.sh read the port map — the kernel checks .einsteinOS/port/u8d6745405d.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u8d6745405d-cont",
-      "base_sha": "b87301dd8cabc0a0bdd565c287988097179ccce8"
+      "base_sha": "3721c584ff49d67302c5875a50d0ef21332f9a4b"
     }
   },
   "infra_fails": 0,
