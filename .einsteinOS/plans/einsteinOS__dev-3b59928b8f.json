@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50076,
     "started": "2026-12-12T05:28:37.163517284Z",
-    "renewed": "2026-12-12T06:23:41.805648439Z"
+    "renewed": "2026-12-12T06:24:24.958454577Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -989,12 +989,6 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-p3ff4aef2d0",
       "base_sha": "7eb7d3f38331f9023a9df2d2d7000fec5a892ff7"
     },
-    "p4fde6588a6": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p4fde6588a6/test.sh read the port map — the kernel checks .einsteinOS/port/p4fde6588a6.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p4fde6588a6",
-      "base_sha": "72e9be01d5dbf5d82bbf0ed574ee5c479c4c099d"
-    },
     "pf7b804cf95": {
       "kind": "kernel_unported",
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/pf7b804cf95.tsv writes a counterpart into: src/prefill/kernels.cu (blob_dequant_kernel gate_attn_kernel gather_rows16_kernel gdn_conv_kernel gdn_gates_kernel gdn_l2_kernel gdn_rec_kernel gr_broadcast_kernel gr_mix_kernel gr_norm_kernel gr_silu_kernel gr_write_kernel kv_append_kernel moe_combine_kernel rms_rows_kernel rope_kernel route_ids_bad_kernel route_kernel split_q_kernel swiglu_il_kernel swiglu_pair_kernel to_bf16_kernel to_f16_kernel)",
@@ -1050,21 +1044,6 @@
         "include/baloon/serve_frontend.hpp",
         "include/baloon/serve_http.hpp",
         "include/baloon/serve_server.hpp"
-      ]
-    },
-    "p4fde6588a6": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "c296ed7e283b8da4f59c5ed3d6857fc947fe79ca",
-      "kernel": "executable b39e8e29404d",
-      "at": "2026-12-12T00:59:50.504405206Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "ad685e82-8175-4319-bbc9-438126dde341",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p4fde6588a6/test.sh"
       ]
     },
     "u0d41014a5a": {
@@ -1463,6 +1442,7 @@
     "p42b0ab780a": true,
     "p42de699ebc": true,
     "p45808a8a9c": true,
+    "p4fde6588a6": true,
     "p5a693eb464": true,
     "p67ab651d04": true,
     "p74b6dab221": true,
