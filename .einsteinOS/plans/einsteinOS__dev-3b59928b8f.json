@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 12179,
-    "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T13:33:41.333955062Z"
+    "pid": 51109,
+    "started": "2026-12-12T14:06:32.914447621Z",
+    "renewed": "2026-12-12T14:22:42.646936641Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -533,17 +533,17 @@
     },
     "ByteLevelBpeTokenizer.lean": {
       "hash": "1296b36ea3b7",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2e9aa362e3"
     },
     "CanonicalFormRoundtrip.lean": {
       "hash": "19e34e8ae15c",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2e9aa362e3"
     },
     "DirectFileIo.lean": {
       "hash": "6a0f33fb5396",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2e9aa362e3"
     },
     "ExpertBlobPacking.lean": {
@@ -618,7 +618,7 @@
     },
     "GgufReaderGeometry.lean": {
       "hash": "01491e5edc21",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2e9aa362e3"
     },
     "IqAvx512Rows.lean": {
@@ -638,7 +638,7 @@
     },
     "LayerShapeCheck.lean": {
       "hash": "3b0401f1ada6",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2e9aa362e3"
     },
     "LazyExpertLoader.lean": {
@@ -738,7 +738,7 @@
     },
     "Q2_0GgufWriter.lean": {
       "hash": "275745520eb5",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2e9aa362e3"
     },
     "QsaDecodeChunking.lean": {
@@ -828,7 +828,7 @@
     },
     "WeightPackLoader.lean": {
       "hash": "52ac19c43e8f",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2e9aa362e3"
     }
   },
@@ -846,6 +846,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
+    "u2e9aa362e3": 1,
     "u4decb4e657": 1,
     "u5e0736f9b8": 1,
     "u8d6745405d": 1,
@@ -955,6 +956,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "u2e9aa362e3": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u2e9aa362e3/build.sh, .einsteinOS/verify/u2e9aa362e3/test.sh read the port map — the kernel checks .einsteinOS/port/u2e9aa362e3.tsv against the 64 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "u4decb4e657": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u4decb4e657.tsv\nport_count_in_script: .einsteinOS/verify/u4decb4e657/build.sh, .einsteinOS/verify/u4decb4e657/test.sh read the port map — the kernel checks .einsteinOS/port/u4decb4e657.tsv against the 107 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1041,11 +1047,6 @@
     "u293ad55355": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/u293ad55355.tsv",
-      "base_ref": ""
-    },
-    "u2e9aa362e3": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u2e9aa362e3/build.sh, .einsteinOS/verify/u2e9aa362e3/test.sh read the port map — the kernel checks .einsteinOS/port/u2e9aa362e3.tsv against the 64 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "u41e2bf114f": {
