@@ -64,6 +64,13 @@ runhost k30_ple_table "[1-9][0-9]* checks, 0 failed" tests/k30_ple_table/test_pl
 runhost k18_core "PASS|passed|ok" tests/k18_core/test_core.cpp src/core/layer.cpp src/core/session.cpp src/core/weights.cpp
 runhost k40_activation_contract "U649 ACTIVATION CONTRACT TESTS PASSED" tests/k40_u649/test_activation_contract.cpp src/core/layer.cpp
 runhost k21_ple_reader "PASS|passed|ok" tests/k21_ple_reader/test_ple_reader_theory.cpp src/ngram/ple_reader.cpp
+# theory forms: one test per LAYER 1 module of the unit
+runhost forms_f16_bits "F16Bits: [1-9][0-9]* checks, 0 failures" -Itests/k40_u649/forms tests/k40_u649/forms/test_f16_bits_forms.cpp
+runhost forms_scalar_dequant "ScalarDequantizers: [1-9][0-9]* checks, 0 failures" -Itests/k40_u649/forms tests/k40_u649/forms/test_scalar_dequant_forms.cpp
+runhost forms_kv_q8 "KvQ8Quant: [1-9][0-9]* checks, 0 failures" -Itests/k40_u649/forms tests/k40_u649/forms/test_kv_q8_forms.cpp
+runhost forms_quantize_act "ActivationQuantizeBlocks: [1-9][0-9]* checks, 0 failures" -Itests/k40_u649/forms tests/k40_u649/forms/test_quantize_act_forms.cpp
+runhost forms_activation_contract "ActivationContract: [1-9][0-9]* checks, 0 failures" -Itests/k40_u649/forms tests/k40_u649/forms/test_activation_contract_forms.cpp
+runhost forms_ngram "NgramHashIq4nl: [1-9][0-9]* checks, 0 failures" -Itests/k40_u649/forms tests/k40_u649/forms/test_ngram_forms.cpp
 
 [ $rc -eq 0 ] && echo "ALL UNIT TESTS PASSED" || echo "UNIT TESTS FAILED"
 exit $rc
