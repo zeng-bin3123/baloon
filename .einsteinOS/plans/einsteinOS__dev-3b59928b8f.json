@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T22:21:59.575692965Z"
+    "renewed": "2026-12-12T22:22:56.949604875Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -848,6 +848,11 @@
       "hash": "510b8f6710c2",
       "pass": false,
       "unit_id": "u8d6745405d"
+    },
+    "VisionEncoderTool.lean#items: grid_position_in_range, grid_position_roundtrip, last_token_grid, Config, ggmlNative, ggmlOpenmpForcedOff, ggmlCuda, portable_not_native, nonportable_native, cuda_independent": {
+      "hash": "510b8f6710c2",
+      "pass": true,
+      "unit_id": "ua47e5039d5"
     },
     "VisionEncoderTool.lean#items: spanNS, spanNS_append, splitLastSpace, splitLastSpace_correct, splitLastSpace_no_space, header_bytes, magic_bytes, fileBytes, fileBytes_succ, fileBytes_zero": {
       "hash": "510b8f6710c2",
