@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T14:24:00.215117967Z"
+    "renewed": "2026-12-12T14:25:05.801642051Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -841,6 +841,7 @@
     "p42de699ebc": 1,
     "p45808a8a9c": 1,
     "p4fde6588a6": 1,
+    "p67ab651d04": 1,
     "p8ce7113562": 1,
     "p984d0d954f": 1,
     "pd8e380f419": 1,
@@ -930,6 +931,11 @@
     "p4fde6588a6": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p4fde6588a6/test.sh read the port map — the kernel checks .einsteinOS/port/p4fde6588a6.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p67ab651d04": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 2 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/p67ab651d04.tsv\n  src/kernels/cuda/native_router.cu kernel route: no line in .einsteinOS/port/p67ab651d04.tsv",
       "base_ref": ""
     },
     "p8ce7113562": {
@@ -1023,11 +1029,6 @@
     "p5a693eb464": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p5a693eb464/build.sh, .einsteinOS/verify/p5a693eb464/test.sh read the port map — the kernel checks .einsteinOS/port/p5a693eb464.tsv against the 181 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "p67ab651d04": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 2 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/p67ab651d04.tsv\n  src/kernels/cuda/native_router.cu kernel route: no line in .einsteinOS/port/p67ab651d04.tsv",
       "base_ref": ""
     },
     "p74b6dab221": {
@@ -1364,7 +1365,6 @@
     "p45808a8a9c": true,
     "p4fde6588a6": true,
     "p5a693eb464": true,
-    "p67ab651d04": true,
     "p74b6dab221": true,
     "p8ce7113562": true,
     "p984d0d954f": true,
