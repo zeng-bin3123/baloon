@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-12T00:03:56.520385715Z"
+    "renewed": "2026-12-12T00:04:12.229641046Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1013,12 +1013,6 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-p8ce7113562",
       "base_sha": "ad9fe1899505a43ef87e911ec5010011fcef020c"
     },
-    "p984d0d954f": {
-      "kind": "port_name_foreign",
-      "text": "port_name_foreign: 3 line(s) of .einsteinOS/port/p984d0d954f.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  ref/load.py _bf16_to_f32 → include/baloon/gguf_file_loader.hpp:bf16_to_f32: bf16_to_f32 is not a name ref/load.py defines\n  ref/load.py _dequant_flat → include/baloon/gguf_file_loader.hpp:dequant_flat: dequant_flat is not a name ref/load.py defines\n  ref/load.py _discover_shards → include/baloon/gguf_file_loader.hpp:discover_shards: discover_shards is not a name ref/load.py defines",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p984d0d954f",
-      "base_sha": "2a580259502ec610b6f2a6f11bf9db4b9cc15c4a"
-    },
     "pf7b804cf95": {
       "kind": "kernel_unported",
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/pf7b804cf95.tsv writes a counterpart into: src/prefill/kernels.cu (blob_dequant_kernel gate_attn_kernel gather_rows16_kernel gdn_conv_kernel gdn_gates_kernel gdn_l2_kernel gdn_rec_kernel gr_broadcast_kernel gr_mix_kernel gr_norm_kernel gr_silu_kernel gr_write_kernel kv_append_kernel moe_combine_kernel rms_rows_kernel rope_kernel route_ids_bad_kernel route_kernel split_q_kernel swiglu_il_kernel swiglu_pair_kernel to_bf16_kernel to_f16_kernel)",
@@ -1148,23 +1142,6 @@
         "tests/k29_rt/test_rt.cpp",
         "tests/k54_rt_port/kinds.txt",
         "tests/k54_rt_port/test_rt_port.cu"
-      ]
-    },
-    "p984d0d954f": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "34ab13bbd60ede1fcf75c0c20fc140ea050f4405",
-      "kernel": "executable b39e8e29404d",
-      "at": "2026-12-11T23:01:55.466420467Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "edea8d6c-28cd-40d5-880a-fc23e3920762",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p984d0d954f.tsv",
-        "include/baloon/gguf_file_loader.hpp",
-        "tests/k26_gguf_file/test_gguf_file.cpp"
       ]
     },
     "pd8e380f419": {
@@ -1572,9 +1549,9 @@
     "p5a693eb464": true,
     "p67ab651d04": true,
     "p74b6dab221": true,
+    "p984d0d954f": true,
     "pb675020e77": true,
-    "pfd5ae1e7e0": true,
-    "uintegration6801c77ff6f7": true
+    "pfd5ae1e7e0": true
   },
   "verify_seen": {
     "p11b3c1e15c": true,
