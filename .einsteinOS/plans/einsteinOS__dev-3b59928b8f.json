@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-12T01:07:09.073894793Z"
+    "renewed": "2026-12-12T01:07:30.209720752Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -995,12 +995,6 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-p4fde6588a6",
       "base_sha": "72e9be01d5dbf5d82bbf0ed574ee5c479c4c099d"
     },
-    "p8ce7113562": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/p8ce7113562/test.sh mutates include/baloon/rt_device.hpp, src/rt/dense_bank.cpp, src/rt/device.cu, src/rt/embed_head.cpp, src/rt/graph.cpp, which is not among the 5 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p8ce7113562/test.sh .einsteinOS/port/p8ce7113562.tsv .einsteinOS/verify/p8ce7113562/build.sh tests/k54_rt_port/kinds.txt tests/k54_rt_port/test_rt_port.cu). Mutate the files this unit wrote, or add that file to the unit.\nport_name_foreign: 11 line(s) of .einsteinOS/port/p8ce7113562.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/core/device.cu DeviceArena::DeviceArena → src/rt/device.cu:DevArena::DevArena: DevArena::DevArena is not a name src/core/device.cu defines\n  src/core/device.cu DeviceArena::~DeviceArena → src/rt/device.cu:DevArena::~DevArena: DevArena::~DevArena is not a name src/core/device.cu defines\n  src/core/device.cu check → src/rt/device.cu:cuda_ok: cuda_ok is not a name src/core/device.cu defines\n  src/core/device.cu device_info → src/rt/device.cu:query_device: query_device is not a name src/core/device.cu defines\n  src/core/graph.cpp fail → src/rt/graph.cpp:graph_fail: graph_fail is not a name src/core/graph.cpp defines\n  src/core/native_dense.cpp DeviceFree → include/baloon/rt_native.hpp:DevFree: DevFree is not a name src/core/native_dense.cpp defines\n  src/core/native_dense.cpp DevicePtr → include/baloon/rt_native.hpp:DevBuf: DevBuf is not a name src/core/native_dense.cpp defines\n  src/core/native_dense.cpp NativeDense::~NativeDense → src/rt/dense_bank.cpp:DenseBank::~DenseBank: DenseBank::~DenseBank is not a name src/core/native_dense.cpp defines\n  src/core/native_dense.cpp Pending → include/baloon/rt_native.hpp:PendingTensor: PendingTensor is not a name src/core/native_dense.cpp defines\n  src/core/native_head.cpp NativeEmbed::~NativeEmbed → src/rt/embed_head.cpp:EmbedTable::~EmbedTable: EmbedTable::~EmbedTable is not a name src/core/native_head.cpp defines\n  src/core/native_head.cpp NativeHead::~NativeHead → src/rt/embed_head.cpp:HeadProj::~HeadProj: HeadProj::~HeadProj is not a name src/core/native_head.cpp defines",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p8ce7113562",
-      "base_sha": "ad9fe1899505a43ef87e911ec5010011fcef020c"
-    },
     "pf7b804cf95": {
       "kind": "port_extra",
       "text": "port_extra: 23 line(s) of .einsteinOS/port/pf7b804cf95.tsv name no definition this unit ports — the map holds exactly the 25 the kernel measured from the reference:\n  include/ref/prefill/kernels.hpp blob_dequant → src/prefill/kernels.cu:blob_dequant_kernel: a second line for a definition line 4 already maps\n  include/ref/prefill/kernels.hpp gate_attn → src/prefill/kernels.cu:gate_attn_kernel: a second line for a definition line 6 already maps\n  include/ref/prefill/kernels.hpp gather_rows16 → src/prefill/kernels.cu:gather_rows16_kernel: a second line for a definition line 7 already maps\n  include/ref/prefill/kernels.hpp gdn_conv → src/prefill/kernels.cu:gdn_conv_kernel: a second line for a definition line 8 already maps\n  include/ref/prefill/kernels.hpp gdn_gates → src/prefill/kernels.cu:gdn_gates_kernel: a second line for a definition line 9 already maps\n  include/ref/prefill/kernels.hpp gdn_recurrence → src/prefill/kernels.cu:gdn_l2_kernel: a second line for a definition line 10 already maps\n  include/ref/prefill/kernels.hpp gdn_recurrence → src/prefill/kernels.cu:gdn_rec_kernel: a second line for a definition line 10 already maps\n  include/ref/prefill/kernels.hpp gr_broadcast → src/prefill/kernels.cu:gr_broadcast_kernel: a second line for a definition line 11 already maps\n  include/ref/prefill/kernels.hpp gr_mix → src/prefill/kernels.cu:gr_mix_kernel: a second line for a definition line 12 already maps\n  include/ref/prefill/kernels.hpp gr_norm → src/prefill/kernels.cu:gr_norm_kernel: a second line for a definition line 13 already maps\n  include/ref/prefill/kernels.hpp gr_silu → src/prefill/kernels.cu:gr_silu_kernel: a second line for a definition line 14 already maps\n  include/ref/prefill/kernels.hpp gr_write → src/prefill/kernels.cu:gr_write_kernel: a second line for a definition line 15 already maps\n  include/ref/prefill/kernels.hpp kv_append → src/prefill/kernels.cu:kv_append_kernel: a second line for a definition line 16 already maps\n  include/ref/prefill/kernels.hpp moe_combine → src/prefill/kernels.cu:moe_combine_kernel: a second line for a definition line 17 already maps\n  include/ref/prefill/kernels.hpp rms_rows → src/prefill/kernels.cu:rms_rows_kernel: a second line for a definition line 18 already maps\n  include/ref/prefill/kernels.hpp rope → src/prefill/kernels.cu:rope_kernel: a second line for a definition line 19 already maps\n  include/ref/prefill/kernels.hpp route → src/prefill/kernels.cu:route_ids_bad_kernel: a second line for a definition line 20 already maps\n  include/ref/prefill/kernels.hpp route → src/prefill/kernels.cu:route_kernel: a second line for a definition line 20 already maps\n  include/ref/prefill/kernels.hpp split_q → src/prefill/kernels.cu:split_q_kernel: a second line for a definition line 21 already maps\n  include/ref/prefill/kernels.hpp swiglu_interleaved → src/prefill/kernels.cu:swiglu_il_kernel: a second line for a definition line 22 already maps\n  include/ref/prefill/kernels.hpp swiglu_pair → src/prefill/kernels.cu:swiglu_pair_kernel: a second line for a definition line 23 already maps\n  include/ref/prefill/kernels.hpp to_bf16 → src/prefill/kernels.cu:to_bf16_kernel: a second line for a definition line 24 already maps\n  include/ref/prefill/kernels.hpp to_f16 → src/prefill/kernels.cu:to_f16_kernel: a second line for a definition line 25 already maps\nport_name_foreign: 23 line(s) of .einsteinOS/port/pf7b804cf95.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  include/ref/prefill/kernels.hpp blob_dequant → src/prefill/kernels.cu:blob_dequant_kernel: blob_dequant_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gate_attn → src/prefill/kernels.cu:gate_attn_kernel: gate_attn_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gather_rows16 → src/prefill/kernels.cu:gather_rows16_kernel: gather_rows16_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gdn_conv → src/prefill/kernels.cu:gdn_conv_kernel: gdn_conv_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gdn_gates → src/prefill/kernels.cu:gdn_gates_kernel: gdn_gates_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gdn_recurrence → src/prefill/kernels.cu:gdn_l2_kernel: gdn_l2_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gdn_recurrence → src/prefill/kernels.cu:gdn_rec_kernel: gdn_rec_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gr_broadcast → src/prefill/kernels.cu:gr_broadcast_kernel: gr_broadcast_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gr_mix → src/prefill/kernels.cu:gr_mix_kernel: gr_mix_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gr_norm → src/prefill/kernels.cu:gr_norm_kernel: gr_norm_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gr_silu → src/prefill/kernels.cu:gr_silu_kernel: gr_silu_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp gr_write → src/prefill/kernels.cu:gr_write_kernel: gr_write_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp kv_append → src/prefill/kernels.cu:kv_append_kernel: kv_append_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp moe_combine → src/prefill/kernels.cu:moe_combine_kernel: moe_combine_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp rms_rows → src/prefill/kernels.cu:rms_rows_kernel: rms_rows_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp rope → src/prefill/kernels.cu:rope_kernel: rope_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp route → src/prefill/kernels.cu:route_ids_bad_kernel: route_ids_bad_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp route → src/prefill/kernels.cu:route_kernel: route_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp split_q → src/prefill/kernels.cu:split_q_kernel: split_q_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp swiglu_interleaved → src/prefill/kernels.cu:swiglu_il_kernel: swiglu_il_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp swiglu_pair → src/prefill/kernels.cu:swiglu_pair_kernel: swiglu_pair_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp to_bf16 → src/prefill/kernels.cu:to_bf16_kernel: to_bf16_kernel is not a name include/ref/prefill/kernels.hpp defines\n  include/ref/prefill/kernels.hpp to_f16 → src/prefill/kernels.cu:to_f16_kernel: to_f16_kernel is not a name include/ref/prefill/kernels.hpp defines",
@@ -1067,38 +1061,6 @@
       },
       "changed": [
         ".einsteinOS/verify/p4fde6588a6/test.sh"
-      ]
-    },
-    "p8ce7113562": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "e992fa609435c62404b66cafca276b6d23f4c468",
-      "kernel": "executable b39e8e29404d",
-      "at": "2026-12-11T23:33:15.411274312Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "b315c0a3-ece4-442a-9bd2-6f685f040c7b",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "46 distinct (bf16_gemv_kernel count_mismatch_kernel embed_gather_kernel poison_kernel (+40 unnamed)) in 29 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p8ce7113562.tsv",
-        ".einsteinOS/verify/p8ce7113562/test.sh",
-        "include/baloon/rt_device.hpp",
-        "include/baloon/rt_graph.hpp",
-        "include/baloon/rt_native.hpp",
-        "src/rt/concurrent_main.cpp",
-        "src/rt/dense_bank.cpp",
-        "src/rt/device.cu",
-        "src/rt/device_main.cpp",
-        "src/rt/embed_head.cpp",
-        "src/rt/graph.cpp",
-        "src/rt/load_main.cpp",
-        "src/rt/overlap_main.cpp",
-        "tests/k29_rt/test_rt.cpp",
-        "tests/k54_rt_port/kinds.txt",
-        "tests/k54_rt_port/test_rt_port.cu"
       ]
     },
     "pd8e380f419": {
@@ -1519,6 +1481,7 @@
     "p5a693eb464": true,
     "p67ab651d04": true,
     "p74b6dab221": true,
+    "p8ce7113562": true,
     "p984d0d954f": true,
     "pb675020e77": true,
     "pfcccb31b26": true,
