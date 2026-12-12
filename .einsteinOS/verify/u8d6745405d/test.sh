@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit u8d6745405d tests. (1) port table: the 3 reference definitions have a counterpart in the file they name (a mutated
 # table must be rejected); (2) host invariants of VisionEncoderTool's LAYER 1 statements; (3) the tool end to end (reply
+set -uo pipefail
 # lines, 20-byte header, file size, grid, paths with spaces, QUIT); (4) mutations of the production code must be caught.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
