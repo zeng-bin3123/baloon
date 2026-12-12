@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T18:35:09.149682318Z"
+    "renewed": "2026-12-12T19:37:00.634247593Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1026,6 +1026,21 @@
         "include/baloon/byte_level_bpe_tokenizer.hpp",
         "src/rt/layout_check.cpp"
       ]
+    },
+    "u4decb4e657": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "fb04a630cedffd99a6901ebd96e34d7c6199022c",
+      "kernel": "executable 5d9949d51a9a",
+      "at": "2026-12-12T18:35:28.331149164Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "3b44b1d4-e275-40c9-87bb-1dd661e24e5c",
+        "existing_code": "true",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "720 distinct (ab_proj_kernel beta_sigmoid combine conv_silu down_silu gate_softplus gdn_ab_kernel gdn_beta_gate_kernel gdn_conv_kernel gdn_conv_l2_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel gdn_step_norm_kernel gr_down_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_norm_multi_kernel gr_up_kernel gr_up_multi_kernel gr_write_kernel l2_norm native_gdn_step_kernel out_norm post pre_gated weighted_rms_norm (+690 unnamed)) in 39 probed executable(s)",
+        "smoke": "pass"
+      }
     }
   },
   "infra_fails": 0,
