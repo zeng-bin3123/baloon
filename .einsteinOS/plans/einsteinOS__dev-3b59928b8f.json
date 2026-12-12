@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T22:26:34.174292896Z"
+    "renewed": "2026-12-12T22:45:28.833336994Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -511,7 +511,7 @@
         "IqQuantizedDotKernels.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "71957a2a-c67e-4e03-af73-ade5b3413b07"
+      "conv": "5ec49bf7-e2e9-44e9-b538-dfefde4ce119"
     },
     {
       "id": "u13b4839063",
@@ -915,7 +915,8 @@
       "build_toolchain_dependence_unmeasured"
     ],
     "u5e0736f9b8": [
-      "review_fail"
+      "review_fail",
+      "merge_conflict"
     ],
     "u649794726a": [
       "review_fail"
@@ -1010,22 +1011,15 @@
       "base_ref": ""
     },
     "u5e0736f9b8": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh, .einsteinOS/verify/u5e0736f9b8/test.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "merge_conflict",
+      "text": "merge einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8 into einsteinOS/dev-3b59928b8f: both changed the same lines of .einsteinOS/verify/uintegration01529aaa82b9/build.sh\n[THE FILES YOUR VERIFIED TREE AND einsteinOS/dev-3b59928b8f BOTH CHANGED — this attempt continues from your tree with them as einsteinOS/dev-3b59928b8f holds them]\n  .einsteinOS/verify/uintegration01529aaa82b9/build.sh — changed on einsteinOS/dev-3b59928b8f since your tree left it by:\n52384eb8 12/12 00:39:43 unit u0d41014a5a: S2GemvFastTreeReduce.lean, SGemvSplitKernels.lean, NativeMmvqDispatch.lean [compile=pass smoke=pass gate=ok kernels=255, verified by the kernel on the tree taken at 2026-12-12 00:10:38]\n  your version, as a diff from einsteinOS/dev-3b59928b8f's:\ndiff --git a/.einsteinOS/verify/uintegration01529aaa82b9/build.sh b/.einsteinOS/verify/uintegration01529aaa82b9/build.sh\nindex ebfd8ced..604e3a4b 100755\n--- a/.einsteinOS/verify/uintegration01529aaa82b9/build.sh\n+++ b/.einsteinOS/verify/uintegration01529aaa82b9/build.sh\n@@ -39,8 +39,7 @@ hostexe expert_parity $ISA512 $T/expert_parity.cpp src/cpu/expert_q2.cpp src/cpu\n \n # ---- src/kernels/gpu library (kg) and its parity executables -------------------------------------------------------------\n KG=\"\"\n-for f in src/kernels/gpu/*.cu; do o=\"$OBJ/kg__$(basename \"$f\").o\"; cuobj \"$f\" \"$o\" -Isrc/kernels/gpu; KG=\"$KG $o\"; done\n-cuobj src/native_flash_attn.cu \"$OBJ/native_flash_attn.o\"; KG=\"$KG $OBJ/native_flash_attn.o\"\n+for f in src/kernels/gpu/*.cu src/native_flash_attn.cu; do o=\"$OBJ/kg__$(basename \"$f\").o\"; cuobj \"$f\" \"$o\" -Isrc/kernels/gpu; KG=\"$KG $o\"; done\n for n in bf16_gemv_parity elementwise_parity gdn_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity; do\n   cuobj $T/$n.cu \"$OBJ/$n.o\"; link \"$OUT/$n\" \"$OBJ/$n.o\" $KG\n done\n",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8",
+      "base_sha": "30a3e1d64262815973ebbe83c18fb1cf135c332a"
     },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
-    }
-  },
-  "in_progress": {
-    "u5e0736f9b8": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u5e0736f9b8.tsv writes a counterpart into: src/kernels/gpu/iq_quant.cu (iq_mmvq_kernel)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
-      "base_sha": "f87f620a510c00db5460ec24a9477413441f45c4"
     }
   },
   "infra_fails": 0,
