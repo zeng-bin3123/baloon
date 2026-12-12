@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T22:22:56.949604875Z"
+    "renewed": "2026-12-12T22:26:34.174292896Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1022,10 +1022,10 @@
   },
   "in_progress": {
     "u5e0736f9b8": {
-      "kind": "port_extra",
-      "text": "port_extra: 1 line(s) of .einsteinOS/port/u5e0736f9b8.tsv name no definition this unit ports — the map holds exactly the 17 the kernel measured from the reference:\n  src/kernels/cpu/iq_avx512.cpp row_dot → src/kernels/gpu/iq_quant.cu:row_dot: a second line for a definition line 13 already maps",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u5e0736f9b8.tsv writes a counterpart into: src/kernels/gpu/iq_quant.cu (iq_mmvq_kernel)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
-      "base_sha": "a5378916db77d7e554da45c52d9b8b6f3b655604"
+      "base_sha": "f87f620a510c00db5460ec24a9477413441f45c4"
     }
   },
   "infra_fails": 0,
