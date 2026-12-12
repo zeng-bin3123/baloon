@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T16:23:36.191315697Z"
+    "renewed": "2026-12-12T16:27:46.109398404Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1024,6 +1024,23 @@
       "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nerror: unable to open output file '/tmp/baloon_u2e9_prev/src__ilu_kv_q8.cu.o': 'No such file or directory'\n1 error generated when compiling for host.\n\n[THE END OF build.sh'S OUTPUT]\n…                                                ~~~~                                     ^~\n                                                      %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:380:48: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  append max_abs_err=%.3e\\n\", worst);\n                                      ~~~~     ^~~~~\n                                      %.3f\n3 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_1441449750/build/qsa_parity\n[cuda] tests/gpu_unit_f16bits/test_unit7_gpu.cu\n[link] /tmp/einsteinos_verify_1441449750/build/kv_q8_parity\n[cuda] tests/test_shared_expert.cu\ntests/test_shared_expert.cu:26:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        printf(\"gate N=%d gpu=%.9g ref=%.9g |d|=%.3g %s\\n\", N, g, ref, d, b ? \"FAIL\" : \"ok\");\n                                                ~~~~                   ^\n                                                %.3f\ntests/test_shared_expert.cu:39:131: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"swiglu: %d beyond 1e-6 rel, max|d|=%.3g (exp() device vs host may differ in last ulp; bit-exact not required)\\n\", sb, sm); bad += sb;\n                                               ~~~~                                                                               ^~\n                                               %.3f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_1441449750/build/shared_expert_parity\n[cuda] src/rt/device.cu\n[cuda] src/rt/pinned.cu\n[cuda] src/rt/kernels.cu\n[cuda] src/rt/graph.cpp\n[cuda] src/rt/layout_check.cpp\n[cuda] src/rt/dense_bank.cpp\n[cuda] src/rt/embed_head.cpp\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/core/weights.cpp\n[link] /tmp/einsteinos_verify_1441449750/build/ref-device\n[cuda] tests/k39_integration/pinned_capture.cu\n[link] /tmp/einsteinos_verify_1441449750/build/pinned_capture\nBUILD OK (28 executables in /tmp/einsteinos_verify_1441449750/build)\n== unit CUDA test ==\n[cuda] src/ilu_kv_q8.cu\nerror: unable to open output file '/tmp/baloon_u2e9_prev/src__ilu_kv_q8.cu.o': 'No such file or directory'\n1 error generated when compiling for host.",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u8d6745405d-cont",
       "base_sha": "48a455cbc91c4d3542b61df68dca606e3699d19e"
+    }
+  },
+  "passed_pushed": {
+    "p3798e66f3c": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "4b8275f2c8d84ced4c88019a65dc9082cd2abe1c",
+      "kernel": "executable 5d9949d51a9a",
+      "at": "2026-12-12T16:24:17.38799859Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "13500a47-20dd-4bbb-8f0f-feab5032d112",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p3798e66f3c/test.sh"
+      ]
     }
   },
   "infra_fails": 1,
