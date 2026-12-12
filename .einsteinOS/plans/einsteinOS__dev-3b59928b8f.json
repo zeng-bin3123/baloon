@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50076,
     "started": "2026-12-12T05:28:37.163517284Z",
-    "renewed": "2026-12-12T06:30:33.397602396Z"
+    "renewed": "2026-12-12T06:31:12.559198099Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -683,7 +683,7 @@
     },
     "NativeMmvqDispatch.lean": {
       "hash": "1e5f7fbcd97a",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0d41014a5a"
     },
     "NativePlePostops.lean": {
@@ -768,12 +768,12 @@
     },
     "S2GemvFastTreeReduce.lean": {
       "hash": "e8314797eb9c",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0d41014a5a"
     },
     "SGemvSplitKernels.lean": {
       "hash": "313de5047a7c",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0d41014a5a"
     },
     "SamplerChain.lean": {
@@ -845,7 +845,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u0d41014a5a": 1,
     "u4decb4e657": 1,
     "u5e0736f9b8": 1,
     "u649794726a": 1,
@@ -951,11 +950,6 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u0d41014a5a": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_mmvq.cu kernel native_iq4_xs_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_mmvq_multi_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q2_0_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q3_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q4_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q5_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q6_k_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_quantize_q8_1_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_small_mmvq_kernel: no line in .einsteinOS/port/u0d41014a5a.tsv\nport_count_in_script: .einsteinOS/verify/u0d41014a5a/build.sh, .einsteinOS/verify/u0d41014a5a/test.sh read the port map — the kernel checks .einsteinOS/port/u0d41014a5a.tsv against the 87 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
     "u4decb4e657": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 9 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/u4decb4e657.tsv\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u4decb4e657.tsv\nport_count_in_script: .einsteinOS/verify/u4decb4e657/build.sh, .einsteinOS/verify/u4decb4e657/test.sh read the port map — the kernel checks .einsteinOS/port/u4decb4e657.tsv against the 107 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -994,12 +988,6 @@
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/pf7b804cf95.tsv writes a counterpart into: src/prefill/kernels.cu (blob_dequant_kernel gate_attn_kernel gather_rows16_kernel gdn_conv_kernel gdn_gates_kernel gdn_l2_kernel gdn_rec_kernel gr_broadcast_kernel gr_mix_kernel gr_norm_kernel gr_silu_kernel gr_write_kernel kv_append_kernel moe_combine_kernel rms_rows_kernel rope_kernel route_ids_bad_kernel route_kernel split_q_kernel swiglu_il_kernel swiglu_pair_kernel to_bf16_kernel to_f16_kernel)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-pf7b804cf95",
       "base_sha": "ea6f0f4f4551dd2d0a50514f6dacc33acd3ce2da"
-    },
-    "u0d41014a5a": {
-      "kind": "port_extra",
-      "text": "port_extra: 2 line(s) of .einsteinOS/port/u0d41014a5a.tsv name no definition this unit ports — the map holds exactly the 87 the kernel measured from the reference:\n  src/kernels/cuda/native_mmvq.cu warp_sum → src/cu/s2_gemv_tree.cu:warp_sum: a second line for a definition line 78 already maps\n  src/kernels/cuda/native_mmvq.cu warp_max → src/cu/s_gemv_block_row.cu:warp_max: a second line for a definition line 77 already maps",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u0d41014a5a-cont",
-      "base_sha": "838e26759838165acc62dfa6367f15e1ed344103"
     },
     "u4decb4e657": {
       "kind": "port_count_in_script",
@@ -1059,31 +1047,6 @@
       },
       "changed": [
         ".einsteinOS/verify/pfd5ae1e7e0/test.sh"
-      ]
-    },
-    "u0d41014a5a": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "52384eb8065fc0005888f2740643a900fe02f34d",
-      "kernel": "executable b39e8e29404d",
-      "at": "2026-12-12T00:10:38.208591429Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "5cabc543-1e95-4c51-90b5-4b1b7e2b8c0b",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "255 distinct (finish mmvq_kernel native_quantize_q8_1_kernel quantize_q8_0_rule_kernel quantize_q8_k_kernel s2_gemv_tree_kernel s_gemv_block_row_kernel s_gemv_q8_split_kernel s_gemv_split_kernel) in 32 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u0d41014a5a.tsv",
-        ".einsteinOS/verify/p3199202ac2/build.sh",
-        ".einsteinOS/verify/pcd027bc02f/build.sh",
-        ".einsteinOS/verify/pd9efd3692a/build.sh",
-        ".einsteinOS/verify/u0d41014a5a/build.sh",
-        ".einsteinOS/verify/u0d41014a5a/test.sh",
-        ".einsteinOS/verify/uintegration01529aaa82b9/build.sh",
-        "src/cu/s2_gemv_tree.cu",
-        "src/cu/s_gemv_block_row.cu"
       ]
     }
   },
