@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50076,
     "started": "2026-12-12T05:28:37.163517284Z",
-    "renewed": "2026-12-12T06:08:35.433357162Z"
+    "renewed": "2026-12-12T06:18:29.275087468Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1009,9 +1009,9 @@
     },
     "u4decb4e657": {
       "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u4decb4e657/build.sh, .einsteinOS/verify/u4decb4e657/test.sh read the port map — the kernel checks .einsteinOS/port/u4decb4e657.tsv against the 107 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_incomplete: 1 of the 107 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/native_gdn.cu kernel step → src/kernels/gpu/gdn_native.cu:step: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port",
+      "text": "port_count_in_script: .einsteinOS/verify/u4decb4e657/build.sh read the port map — the kernel checks .einsteinOS/port/u4decb4e657.tsv against the 107 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4decb4e657",
-      "base_sha": "7758161ddf0d134387be377662890bf8bf1e3e80"
+      "base_sha": "90f8a7c0115e85bbd0903be7cf3da3dfa97e91d0"
     },
     "u5e0736f9b8": {
       "kind": "compile_fail",
