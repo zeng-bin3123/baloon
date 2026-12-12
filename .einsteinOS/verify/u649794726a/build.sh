@@ -15,6 +15,7 @@ echo "== whole-project build =="
 BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_u649_whole" bash .einsteinOS/verify/uintegration01529aaa82b9/build.sh
 
 echo "== unit CUDA test =="
+mkdir -p "$OUT"
 CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Itests -Iinclude -O2"
 objs=()
 for f in src/ilu_kv_q8.cu src/ilu_quantize_act.cu tests/k40_u649/test_quant_invariants_gpu.cu; do
