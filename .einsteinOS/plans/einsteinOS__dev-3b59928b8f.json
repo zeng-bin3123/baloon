@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T20:35:22.83077875Z"
+    "renewed": "2026-12-12T20:36:45.257112068Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -593,22 +593,22 @@
     },
     "FusedGdnDecodeKernels.lean": {
       "hash": "b5a1a28309e9",
-      "pass": false,
+      "pass": true,
       "unit_id": "u4decb4e657"
     },
     "FusedGrReadKernels.lean": {
       "hash": "bdb0f08fca07",
-      "pass": false,
+      "pass": true,
       "unit_id": "u4decb4e657"
     },
     "GatedResidualReadWrite.lean": {
       "hash": "d77e34093138",
-      "pass": false,
+      "pass": true,
       "unit_id": "u4decb4e657"
     },
     "GdnReferenceKernels.lean": {
       "hash": "3639c3d31754",
-      "pass": false,
+      "pass": true,
       "unit_id": "u4decb4e657"
     },
     "GenerateDriver.lean": {
@@ -673,12 +673,12 @@
     },
     "NativeGdnPreprocess.lean": {
       "hash": "3b2766307575",
-      "pass": false,
+      "pass": true,
       "unit_id": "u4decb4e657"
     },
     "NativeGdnStep.lean": {
       "hash": "dd4c4c38ccd5",
-      "pass": false,
+      "pass": true,
       "unit_id": "u4decb4e657"
     },
     "NativeMmvqDispatch.lean": {
@@ -849,7 +849,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u4decb4e657": 1,
     "u5e0736f9b8": 1,
     "u8d6745405d": 2,
     "uintegration6801c77ff6f7": 1
@@ -977,12 +976,6 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u4decb4e657": {
-      "kind": "merge_conflict",
-      "text": "merge einsteinOS/dev-3b59928b8f-wip-u4decb4e657-cont into einsteinOS/dev-3b59928b8f: both changed the same lines of .einsteinOS/verify/pd9efd3692a/build.sh .einsteinOS/verify/uintegration01529aaa82b9/build.sh\n[THE FILES YOUR VERIFIED TREE AND einsteinOS/dev-3b59928b8f BOTH CHANGED — this attempt continues from your tree with them as einsteinOS/dev-3b59928b8f holds them]\n  .einsteinOS/verify/pd9efd3692a/build.sh — changed on einsteinOS/dev-3b59928b8f since your tree left it by:\n52384eb8 12/12 00:39:43 unit u0d41014a5a: S2GemvFastTreeReduce.lean, SGemvSplitKernels.lean, NativeMmvqDispatch.lean [compile=pass smoke=pass gate=ok kernels=255, verified by the kernel on the tree taken at 2026-12-12 00:10:38]\n  your version, as a diff from einsteinOS/dev-3b59928b8f's:\ndiff --git a/.einsteinOS/verify/pd9efd3692a/build.sh b/.einsteinOS/verify/pd9efd3692a/build.sh\nindex f3869540..1dcf8f68 100755\n--- a/.einsteinOS/verify/pd9efd3692a/build.sh\n+++ b/.einsteinOS/verify/pd9efd3692a/build.sh\n@@ -165,9 +165,10 @@ for f in src/kernels/gpu/*.cu; do\n done\n echo \"[cuda] src/native_flash_attn.cu (flash_short.cu delegates to native_flash_attn_step)\"\n \"$CLANG\" $CUFLAGS -c src/native_flash_attn.cu -o \"$OUT/native_flash_attn.o\"\n+KG_OBJS=\"$KG_OBJS $OUT/native_flash_attn.o\"\n echo \"[cuda] tests/k32_gpu_kernels/test_kg.cu\"\n \"$CLANG\" $CUFLAGS -c tests/k32_gpu_kernels/test_kg.cu -o \"$OUT/test_kg.o\"\n-link \"$OUT/test_k32_gpu_kernels\" \"$OUT/test_kg.o\" \"$OUT/native_flash_attn.o\" $KG_OBJS\n+link \"$OUT/test_k32_gpu_kernels\" \"$OUT/test_kg.o\" $KG_OBJS\n \n # ---- unit 33: plan CLI (src/plan) + invariant test ------------------------------------------------------------------------------\n echo \"[build] unit 33 CLI (plan_cli)\"\n  .einsteinOS/verify/uintegration01529aaa82b9/build.sh — changed on einsteinOS/dev-3b59928b8f since your tree left it by:\n52384eb8 12/12 00:39:43 unit u0d41014a5a: S2GemvFastTreeReduce.lean, SGemvSplitKernels.lean, NativeMmvqDispatch.lean [compile=pass smoke=pass gate=ok kernels=255, verified by the kernel on the tree taken at 2026-12-12 00:10:38]\n  your version, as a diff from einsteinOS/dev-3b59928b8f's:\ndiff --git a/.einsteinOS/verify/uintegration01529aaa82b9/build.sh b/.einsteinOS/verify/uintegration01529aaa82b9/build.sh\nindex ebfd8ced..479d71d2 100755\n--- a/.einsteinOS/verify/uintegration01529aaa82b9/build.sh\n+++ b/.einsteinOS/verify/uintegration01529aaa82b9/build.sh\n@@ -40,6 +40,7 @@ hostexe expert_parity $ISA512 $T/expert_parity.cpp src/cpu/expert_q2.cpp src/cpu\n # ---- src/kernels/gpu library (kg) and its parity executables -------------------------------------------------------------\n KG=\"\"\n for f in src/kernels/gpu/*.cu; do o=\"$OBJ/kg__$(basename \"$f\").o\"; cuobj \"$f\" \"$o\" -Isrc/kernels/gpu; KG=\"$KG $o\"; done\n+# flash_short.cu delegates to native_flash_attn_step, which lives in src/native_flash_attn.cu\n cuobj src/native_flash_attn.cu \"$OBJ/native_flash_attn.o\"; KG=\"$KG $OBJ/native_flash_attn.o\"\n for n in bf16_gemv_parity elementwise_parity gdn_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity; do\n   cuobj $T/$n.cu \"$OBJ/$n.o\"; link \"$OUT/$n\" \"$OBJ/$n.o\" $KG\n",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4decb4e657-cont",
-      "base_sha": "36c1e3a67a220388ba5d74fc52c2f3a0bcfa39e6"
-    },
     "u5e0736f9b8": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh, .einsteinOS/verify/u5e0736f9b8/test.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1005,23 +998,6 @@
       "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/u5e0736f9b8.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/iq_kernels.cu dequant_flat_kernel → src/kernels/gpu/iq_quant.cu:dequant_flat_kernel: src/kernels/cuda/iq_kernels.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cpu/iq_avx512.cpp\nport_name_foreign: 1 line(s) of .einsteinOS/port/u5e0736f9b8.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/iq_kernels.cu iq_mmvq_kernel → src/kernels/gpu/iq_quant.cu:iq_mmvq_kernel: iq_mmvq_kernel is not a name src/kernels/cuda/iq_kernels.cu defines",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
       "base_sha": "98463feb572ae5ccd2c821fb191c9b1306316c34"
-    }
-  },
-  "passed_pushed": {
-    "u4decb4e657": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "fb04a630cedffd99a6901ebd96e34d7c6199022c",
-      "kernel": "executable 5d9949d51a9a",
-      "at": "2026-12-12T18:35:28.331149164Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "3b44b1d4-e275-40c9-87bb-1dd661e24e5c",
-        "existing_code": "true",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "720 distinct (ab_proj_kernel beta_sigmoid combine conv_silu down_silu gate_softplus gdn_ab_kernel gdn_beta_gate_kernel gdn_conv_kernel gdn_conv_l2_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel gdn_step_norm_kernel gr_down_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_norm_multi_kernel gr_up_kernel gr_up_multi_kernel gr_write_kernel l2_norm native_gdn_step_kernel out_norm post pre_gated weighted_rms_norm (+690 unnamed)) in 39 probed executable(s)",
-        "smoke": "pass"
-      }
     }
   },
   "infra_fails": 0,
