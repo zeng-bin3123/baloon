@@ -9,11 +9,16 @@
 #include <cstdint>
 #include <cstring>
 
+// REF_HD: the reference's host+device qualifier (include/ref/kernels/f16_bits.hpp), kept under its own name.
+#ifndef REF_HD
 #if defined(__CUDACC__) || defined(__HIP__) || defined(__CUDA__)
-#define BALOON_BITS_HD __host__ __device__
+#define REF_HD __host__ __device__
 #else
-#define BALOON_BITS_HD
+#define REF_HD
 #endif
+#endif
+// older spelling used across this repo
+#define BALOON_BITS_HD REF_HD
 
 namespace baloon {
 namespace f16bits {

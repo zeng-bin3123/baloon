@@ -8,9 +8,17 @@
 #include "baloon/f16_bits.hpp"
 #include "baloon/ggml_dequant_layouts.hpp"
 
-// 1 compiles the dequant command-line main (src/artifact/dequant.cpp) out, so the file can be linked into tests.
+// REF_GGUF_MAIN_DISABLED (the reference's name): 1 compiles the dequant command-line main (src/artifact/dequant.cpp) out,
+// so the file can be linked into tests. The older -DBALOON_DEQUANT_MAIN_DISABLED=1 spelling is still honoured.
+#ifndef REF_GGUF_MAIN_DISABLED
+#if defined(BALOON_DEQUANT_MAIN_DISABLED)
+#define REF_GGUF_MAIN_DISABLED BALOON_DEQUANT_MAIN_DISABLED
+#else
+#define REF_GGUF_MAIN_DISABLED 0
+#endif
+#endif
 #ifndef BALOON_DEQUANT_MAIN_DISABLED
-#define BALOON_DEQUANT_MAIN_DISABLED 0
+#define BALOON_DEQUANT_MAIN_DISABLED REF_GGUF_MAIN_DISABLED
 #endif
 
 namespace baloon {
