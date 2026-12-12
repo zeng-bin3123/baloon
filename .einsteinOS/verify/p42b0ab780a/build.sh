@@ -1,7 +1,7 @@
 #!/bin/bash
 # Unit p42b0ab780a (core runtime surface: device, graph, hit hook, native bindings, pinned arena, session).
 # No new library code: every identifier of the port table already lives in include/baloon/core_*.hpp + src/core/*.
-# (1) builds the WHOLE project through the previous unit's build script; (2) builds this unit's port/invariant test into build_p42b/.
+# (1) builds the WHOLE project through the previous unit's build script; (2) builds this unit's invariant test into build_p42b/.
 # Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

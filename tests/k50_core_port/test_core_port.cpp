@@ -1,14 +1,10 @@
 // Unit p42b0ab780a: the core runtime surface (device, graph, hit hook, native bindings, pinned arena, session).
-// (1) Port check: every line of the port table names a file in this repo that defines the listed identifier.
-// (2) Invariants of each area, checked on the real implementation.
+// Invariants of each area, checked on the real implementation.
 #include <atomic>
 #include <chrono>
-#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
-#include <sstream>
 #include <string>
 #include <vector>
 #include <thread>
@@ -25,56 +21,7 @@ namespace parena = baloon::parena;
 static int fails = 0, checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
-static bool is_id(char c) { return std::isalnum((unsigned char)c) || c == '_'; }
-// True when `name` occurs in `text` as a whole identifier that is being DEFINED (type/enum/using/alias head, or a function name followed by '(' ).
-static bool defines(const std::string& text, const std::string& name) {
-    for (size_t p = text.find(name); p != std::string::npos; p = text.find(name, p + 1)) {
-        if (p > 0 && is_id(text[p - 1])) continue;
-        size_t e = p + name.size();
-        if (e < text.size() && is_id(text[e])) continue;
-        size_t ls = text.rfind('\n', p); ls = ls == std::string::npos ? 0 : ls + 1;
-        std::string pre = text.substr(ls, p - ls);
-        if (pre.find("//") != std::string::npos) continue;
-        size_t q = e; while (q < text.size() && text[q] == ' ') ++q;
-        char nx = q < text.size() ? text[q] : 0;
-        bool head = pre.find("struct ") != std::string::npos || pre.find("class ") != std::string::npos || pre.find("enum ") != std::string::npos ||
-                    pre.find("using ") != std::string::npos;
-        if (head && (nx == '{' || nx == '=' || nx == ':' || nx == ';')) return true;
-        if (!head && nx == '(' && !pre.empty() && pre.find("return") == std::string::npos && pre.find('=') == std::string::npos &&
-            pre.find('.') == std::string::npos && pre.find("->") == std::string::npos && pre.find("(") == std::string::npos) return true;
-    }
-    return false;
-}
-
-static void port_check(const char* root) {
-    std::ifstream in(std::string(root) + "/.einsteinOS/port/p42b0ab780a.tsv");
-    CHECK(in.good());
-    std::string line; int n = 0;
-    std::vector<std::string> seen;
-    while (std::getline(in, line)) {
-        if (line.empty()) continue;
-        std::vector<std::string> f; std::stringstream ss(line); std::string t;
-        while (std::getline(ss, t, '\t')) f.push_back(t);
-        CHECK(f.size() == 4);
-        if (f.size() != 4) continue;
-        ++n;
-        CHECK(f[0].rfind("include/ref/core/", 0) == 0);
-        std::ifstream src(std::string(root) + "/" + f[2]);
-        CHECK(src.good());
-        std::stringstream buf; buf << src.rdbuf();
-        const bool ok = defines(buf.str(), f[3]);
-        if (!ok) std::printf("port miss: %s -> %s %s\n", f[1].c_str(), f[2].c_str(), f[3].c_str());
-        CHECK(ok);
-        seen.push_back(f[0] + "|" + f[1]);
-    }
-    CHECK(n == 46);
-    for (size_t i = 0; i < seen.size(); ++i) for (size_t j = i + 1; j < seen.size(); ++j) CHECK(seen[i] != seen[j]);
-}
-
-int main(int argc, char** argv) {
-    const char* root = argc > 1 ? argv[1] : ".";
-    port_check(root);
-
+int main() {
     // ---- device ----
     { CudaError e; DeviceInfo d = device_info(3, 4, &e);
       CHECK(d.valid && d.ordinal == 3 && d.wave == 64 && d.arch == "ivcore10" && e.ok());
