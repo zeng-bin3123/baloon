@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T21:43:51.301715879Z"
+    "renewed": "2026-12-12T21:51:51.853888614Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1017,10 +1017,10 @@
       "base_sha": "952d5a48137bd8c2f1a4c64feb46ebba5a482d6b"
     },
     "u5e0736f9b8": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 1 line(s) of .einsteinOS/port/u5e0736f9b8.tsv name no definition this unit ports — the map holds exactly the 17 the kernel measured from the reference:\n  src/kernels/cpu/iq_avx512.cpp row_dot → src/kernels/gpu/iq_quant.cu:row_dot: a second line for a definition line 13 already maps",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u5e0736f9b8.tsv writes a counterpart into: src/kernels/gpu/iq_quant.cu (iq_mmvq_kernel)\nport_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8-cont",
-      "base_sha": "fc20f63a441c5845be859a4970047d5fd6f59257"
+      "base_sha": "011680807c552bac1ae901ed2afe3fc1c63e0bf2"
     }
   },
   "infra_fails": 0,
