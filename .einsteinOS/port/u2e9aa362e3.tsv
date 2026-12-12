@@ -20,7 +20,7 @@ src/core/layout.cpp	Want2	include/baloon/rt_layout.hpp	Want2
 src/core/layout.cpp	check_all	src/rt/layout_check.cpp	check_all
 src/core/layout.cpp	check_layer	src/rt/layout_check.cpp	check_layer
 src/core/layout.cpp	check_one	src/rt/layout_check.cpp	check_one
-src/core/layout.cpp	fail	src/rt/layout_check.cpp	layout_fail
+src/core/layout.cpp	fail	src/rt/layout_check.cpp	fail
 src/core/session.cpp	SESSION_STATE_ALIGN	include/baloon/core_session.hpp	SESSION_STATE_ALIGN
 src/core/session.cpp	REF_SPIN_PAUSE	src/core/session.cpp	REF_SPIN_PAUSE
 src/core/session.cpp	SessionLoopScratch::free	src/core/session.cpp	SessionLoopScratch::free

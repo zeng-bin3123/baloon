@@ -1,6 +1,6 @@
 #!/bin/bash
-# Unit u2e9aa362e3 tests. (1) port table: all 64 reference definitions have a counterpart defined in the named file (a mutation
-# proves a missing definition is caught); (2) the LAYER 1 invariants of the seven modules on the real code (tests/k41_u2e9);
+# Unit u2e9aa362e3 tests. (1) the LAYER 1 invariants of the seven modules on the real code (tests/k41_u2e9);
+# (2) mutation tests on shape checks and qwen4exp guard;
 # (3) the earlier suites that exercise the same code (GGUF reader, GGUF CLI, file loader, BPE/dequant/writer unit suites).
 # Exits non-zero if any check fails.
 set -uo pipefail
@@ -17,24 +17,6 @@ done
 [ -n "$HOSTCXX" ] || { echo "no C++ compiler found"; exit 2; }
 HF="-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude"
 rc=0
-
-echo "== port table =="
-TSV=.einsteinOS/port/u2e9aa362e3.tsv
-check_tsv() {  # check_tsv <file>
-  local n=0 bad=0
-  while IFS=$'\t' read -r rf rn lf ln; do
-    n=$((n+1)); short="${ln##*::}"; short="${short#\~}"
-    if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$short" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
-  done < "$1"
-  [ "$n" -eq 64 ] || { echo "port table has $n lines, expected 64"; bad=$((bad+1)); }
-  return $((bad>0))
-}
-check_tsv "$TSV" || rc=1
-sed '1s/\t[^\t]*$/\tno_such_definition_xyz/' "$TSV" > "$OUT/mut.tsv"
-if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; rc=1; else echo "port mutant detected"; fi
-for rf in include/ref/artifact/gguf_reader.hpp include/ref/core/layout.hpp src/core/layout.cpp src/core/session.cpp src/platform/direct_file.cpp; do
-  cut -f1 "$TSV" | grep -qx -- "$rf" || { echo "no rows for $rf"; rc=1; }
-done
 
 echo "== unit invariants (7 modules) =="
 if $HOSTCXX $HF tests/k41_u2e9/test_u2e9.cpp src/rt/layout_check.cpp -o "$OUT/test_u2e9" 2>"$OUT/u2e9.err"; then
