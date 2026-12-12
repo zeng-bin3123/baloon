@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T09:26:53.215845387Z"
+    "renewed": "2026-12-12T11:34:12.372699554Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -996,10 +996,10 @@
       "base_sha": "37cd7b6eaf80db519eb04e96aa892e6db8df3d4a"
     },
     "u8d6745405d": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nerror: unable to rename temporary '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu-c4a37866.o.tmp' to output file '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu.o': 'No such file or directory'\n1 error generated when compiling for host.\n\n[THE END OF build.sh'S OUTPUT]\n…\n[cuda syntax] src/ilu_qsa_geometry.cu\n[cuda syntax] src/ilu_qsa_score.cu\n[cuda syntax] src/ilu_qsa_select.cu\n[cuda syntax] src/ilu_qsa_step.cu\n[cuda syntax] src/ilu_quantize_act.cu\n[cuda syntax] src/ix_bf16_gemv.cu\nsrc/ix_bf16_gemv.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_bf16_gemv.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_gdn.cu\nsrc/ix_gdn.cu:11:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_gdn.cu:11:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_mmvq_wave.cu\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_moe_combine.cu\nsrc/ix_moe_combine.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_moe_combine.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_router_top10_wave.cu\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_shared_expert.cu\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/native_flash_attn.cu\n[cuda syntax] src/prefill_kernels.cu\n[cuda syntax] src/qsa_decode_attn.cu\n[cuda syntax] src/verify_kernels.cu\n[cuda syntax] src/prefill/gemm.cu\n[cuda syntax] src/prefill/kernels.cu\n[cuda] src/cu/dequant_bf16.cu\n[cuda] src/cu/native_mmvq.cu\n[cuda] src/cu/ple_block.cu\n[cuda] src/cu/quantize_act.cu\n[cuda] src/cu/s2_expert_grouped.cu\n[cuda] src/cu/s2_gemv_tree.cu\nerror: unable to rename temporary '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu-c4a37866.o.tmp' to output file '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu.o': 'No such file or directory'\n1 error generated when compiling for host.",
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u8d6745405d/build.sh read the port map — the kernel checks .einsteinOS/port/u8d6745405d.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u8d6745405d",
-      "base_sha": "f1c14adb284e80def09fed4a01e8595a6d78ea9a"
+      "base_sha": "d9437761e459ef736dabf9c113109b8193c79640"
     }
   },
   "passed_pushed": {
@@ -1022,13 +1022,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "pf7b804cf95": {
-      "compile": "pass",
-      "dev_conv": "37e02c41-e00b-4ff6-8c9e-432c8d265a5c",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
