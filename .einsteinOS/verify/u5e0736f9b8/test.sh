@@ -1,7 +1,8 @@
 #!/bin/bash
 # Unit u5e0736f9b8 tests. (1) LAYER 1 invariants of the three modules on the production headers and kernels
 # (tests/k45_u5e0/test_u5e0.cpp: layout reads, sign/scale/batching, AVX-512 kernels against an independent scalar decoder, Q2
-# unpack/quantizer/rows, IQ dot geometry); (3) mutations of the production code must make the test fail.
+# unpack/quantizer/rows, IQ dot geometry); (2) production iq_quant.cu GPU test; (3) mutations of the production code must make
+# the test fail.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
