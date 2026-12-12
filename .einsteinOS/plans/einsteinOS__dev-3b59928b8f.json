@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T18:09:07.361531793Z"
+    "renewed": "2026-12-12T18:25:36.739034006Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1000,17 +1000,32 @@
     }
   },
   "in_progress": {
-    "u2e9aa362e3": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\ntest_rt.cpp:(.text+0x6b8e): undefined reference to `baloon::rt::layout_fail(std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e*, std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e const\u0026)'\n/usr/bin/ld: test_rt.cpp:(.text+0x6c33): undefined reference to `baloon::rt::layout_fail(std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e*, std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e const\u0026)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)\n[WHERE THE WORKSPACE'S SOURCES WRITE THE FUNCTIONS THE LINK FOUND NO DEFINITION OF — measured from the sources, no object file of the build being in the workspace]\n  baloon::rt::layout_fail:\n    include/baloon/rt_layout.hpp:32: bool layout_fail(std::string* why, const std::string\u0026 msg);   // stores msg, returns false\n      the port map of pe1ab8a4555, u2e9aa362e3 (the unit verified) writes into this file\n    tests/k29_rt/test_rt.cpp:104: T29(!layout_fail(nullptr, \"x\"));\n    tests/k29_rt/test_rt.cpp:105: std::string w; T29(!layout_fail(\u0026w, \"boom\") \u0026\u0026 w == \"boom\");\n[THE END OF build.sh'S OUTPUT]\n…3 warnings generated when compiling for ivcore10.\n[cuda syntax] tests/gpu_unit_f16bits/test_unit7_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_decode/test_decode_bf16_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_top/test_encode_top_gpu.cu\n[cuda syntax] tests/gpu_unit_qsa_cache_step/test_qsa_cache_step_gpu.cu\n[cuda syntax] tests/gpu_unit_verify_attn/test_verify_attn_gpu.cu\n[cuda syntax] tests/pk_unit3/test_prefill_kernels.cu\n[cuda] tests/k14gpu_misc/test_misc.cu\n[cuda] tests/k14gpu_mmvq/test_mmvq.cu\ntests/k14gpu_mmvq/test_mmvq.cu:98:126: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                if (worst \u003e= 2e-4) std::printf(\"  type %d n_in %d n_out %d ncols %d worst %.3g\\n\", type, n_in, n_out, ncols, worst);\n                                                                                          ~~~~                               ^~~~~\n                                                                                          %.3f\n1 warning generated when compiling for ivcore10.\n[link] /tmp/baloon_integration_whole/test_k14_mmvq_gpu\n[link] /tmp/baloon_integration_whole/test_k14_misc_gpu\n[build] unit test (AVX2 rows + five modules)\n[build] gguf reader test\n[build] core unit 18 test\n[build] port unit 19 test\n[build] unit 20 test (expert layout + native expert entry points)\n[build] unit 21 test (PLE reader invariants)\n[build] unit 22 test (plan front end)\n[build] unit 23 test (direct file + resident memory)\n[build] unit 24 test (prefill gemm)\n[build] unit 25 test (logits selection)\n[build] unit 26 test (file-backed GGUF loader)\n[build] unit 27 test (serving layer)\n[build] unit 28 CLI (gguf_reader)\n[build] unit 28 test (gguf CLI)\n[cuda] src/rt/device.cu\n[cuda] src/rt/kernels.cu\n[cuda] src/rt/pinned.cu\n[cuda-host] src/rt/graph.cpp\n[cuda-host] src/rt/layout_check.cpp\n[cuda-host] src/rt/dense_bank.cpp\n[cuda-host] src/rt/embed_head.cpp\n[cuda-host] unit 29 test\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[link] /tmp/baloon_integration_whole/test_k29_rt\n/usr/bin/ld: /tmp/baloon_integration_whole/test_rt.o: in function `test_layout()':\ntest_rt.cpp:(.text+0x6b8e): undefined reference to `baloon::rt::layout_fail(std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e*, std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e const\u0026)'\n/usr/bin/ld: test_rt.cpp:(.text+0x6c33): undefined reference to `baloon::rt::layout_fail(std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e*, std::__cxx11::basic_string\u003cchar, std::char_traits\u003cchar\u003e, std::allocator\u003cchar\u003e \u003e const\u0026)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u2e9aa362e3",
-      "base_sha": "0371da8243fcc2dce0d812ec5097c123a72aa724"
-    },
     "u5e0736f9b8": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/u5e0736f9b8/build.sh read the port map — the kernel checks .einsteinOS/port/u5e0736f9b8.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/u5e0736f9b8.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/iq_kernels.cu dequant_flat_kernel → src/kernels/gpu/iq_quant.cu:dequant_flat_kernel: src/kernels/cuda/iq_kernels.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cpu/iq_avx512.cpp\nport_name_foreign: 1 line(s) of .einsteinOS/port/u5e0736f9b8.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/iq_kernels.cu iq_mmvq_kernel → src/kernels/gpu/iq_quant.cu:iq_mmvq_kernel: iq_mmvq_kernel is not a name src/kernels/cuda/iq_kernels.cu defines",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u5e0736f9b8",
       "base_sha": "05295f228868969e26f67ff3147480226669b197"
+    }
+  },
+  "passed_pushed": {
+    "u2e9aa362e3": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "5cad2448eec669f1f7fb4c015095ac76c4c397a1",
+      "kernel": "executable 5d9949d51a9a",
+      "at": "2026-12-12T18:09:27.142832216Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "2813ed1c-7c7f-492f-9792-aa25beaa5067",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u2e9aa362e3.tsv",
+        ".einsteinOS/verify/u2e9aa362e3/build.sh",
+        ".einsteinOS/verify/u2e9aa362e3/test.sh",
+        "include/baloon/byte_level_bpe_tokenizer.hpp",
+        "src/rt/layout_check.cpp"
+      ]
     }
   },
   "infra_fails": 0,
