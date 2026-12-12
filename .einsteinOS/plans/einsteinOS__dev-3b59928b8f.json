@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-12T00:04:28.690338634Z"
+    "renewed": "2026-12-12T00:05:08.036668125Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -995,12 +995,6 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-p3ff4aef2d0",
       "base_sha": "7eb7d3f38331f9023a9df2d2d7000fec5a892ff7"
     },
-    "p45808a8a9c": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/p45808a8a9c/test.sh mutates include/baloon/gguf_reader.hpp, which is not among the 5 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p45808a8a9c/test.sh .einsteinOS/port/p45808a8a9c.tsv .einsteinOS/verify/p45808a8a9c/build.sh src/artifact/gguf_reader.cpp tests/k28_gguf_cli/test_gguf_cli.cpp). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p45808a8a9c",
-      "base_sha": "b39687aee76695cf14dc0cc854b67c327499c6cf"
-    },
     "p4fde6588a6": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p4fde6588a6/test.sh read the port map — the kernel checks .einsteinOS/port/p4fde6588a6.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1096,22 +1090,6 @@
         ".einsteinOS/verify/p17652417b0/test.sh"
       ]
     },
-    "p45808a8a9c": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "3fd453b5b6e5cb772b6308149850b1afc94dce34",
-      "kernel": "executable b39e8e29404d",
-      "at": "2026-12-11T23:06:12.988788055Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "cac466e8-86c6-499a-b595-44759ced300b",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p45808a8a9c/test.sh",
-        "src/artifact/gguf_reader.cpp"
-      ]
-    },
     "p8ce7113562": {
       "pushed": "einsteinOS/dev-3b59928b8f",
       "sha": "e992fa609435c62404b66cafca276b6d23f4c468",
@@ -1176,13 +1154,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p8ce7113562": {
-      "compile": "pass",
-      "dev_conv": "b315c0a3-ece4-442a-9bd2-6f685f040c7b",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
@@ -1553,6 +1524,7 @@
     "p3798e66f3c": true,
     "p42b0ab780a": true,
     "p42de699ebc": true,
+    "p45808a8a9c": true,
     "p5a693eb464": true,
     "p67ab651d04": true,
     "p74b6dab221": true,
