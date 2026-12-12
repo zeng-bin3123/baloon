@@ -1,4 +1,4 @@
-include/ref/artifact/dequant.hpp	REF_GGUF_MAIN_DISABLED	include/baloon/artifact_dequant.hpp	BALOON_DEQUANT_MAIN_DISABLED
+include/ref/artifact/dequant.hpp	REF_GGUF_MAIN_DISABLED	include/baloon/artifact_dequant.hpp	REF_GGUF_MAIN_DISABLED
 include/ref/artifact/dequant.hpp	bf16_to_fp32	include/baloon/artifact_dequant.hpp	bf16_to_fp32
 include/ref/artifact/dequant.hpp	dequantize_bf16	include/baloon/artifact_dequant.hpp	dequantize_bf16
 include/ref/artifact/dequant.hpp	dequantize_f16	include/baloon/artifact_dequant.hpp	dequantize_f16
@@ -17,7 +17,7 @@ include/ref/artifact/dequant.hpp	fp16_to_fp32	include/baloon/artifact_dequant.hp
 include/ref/artifact/dequant.hpp	get_scale_min_k4	include/baloon/artifact_dequant.hpp	get_scale_min_k4
 include/ref/artifact/dequant.hpp	kvalues_iq4nl	include/baloon/artifact_dequant.hpp	kvalues_iq4nl
 include/ref/artifact/dequant.hpp	read_u16	include/baloon/artifact_dequant.hpp	read_u16
-include/ref/kernels/f16_bits.hpp	REF_HD	include/baloon/f16_bits.hpp	BALOON_BITS_HD
+include/ref/kernels/f16_bits.hpp	REF_HD	include/baloon/f16_bits.hpp	REF_HD
 include/ref/kernels/f16_bits.hpp	f16_from_f32	include/baloon/f16_bits.hpp	f16_from_f32
 include/ref/kernels/f16_bits.hpp	f32_from_f16	include/baloon/f16_bits.hpp	f32_from_f16
 include/ref/kernels/ngram.hpp	HEADS_PER_NGRAM	include/baloon/ple_ngram_kernels.hpp	HEADS_PER_NGRAM
