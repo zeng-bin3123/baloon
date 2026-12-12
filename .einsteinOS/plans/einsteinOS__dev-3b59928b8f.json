@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T07:23:59.893292249Z"
+    "renewed": "2026-12-12T07:36:16.909118013Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1002,10 +1002,10 @@
       "base_sha": "2f46dfe343454690d9fc31c481e7963a995f0691"
     },
     "u649794726a": {
-      "kind": "compile_fail",
-      "text": "…d.cu\n[cuda] src/rt/kernels.cu\n[cuda] src/rt/graph.cpp\n[cuda] src/rt/layout_check.cpp\n[cuda] src/rt/dense_bank.cpp\n[cuda] src/rt/embed_head.cpp\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/core/weights.cpp\n[link] /tmp/einsteinos_verify_u649794726a/build/ref-device\n[cuda] tests/k39_integration/pinned_capture.cu\n[link] /tmp/einsteinos_verify_u649794726a/build/pinned_capture\n[cuda] src/model/generate_model.cu\nsrc/model/generate_model.cu:613:39: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    fprintf(stderr, \"load: %.1f s\\n\", since(t0));\n                           ~~~~       ^~~~~~~~~\n                           %.1f\nsrc/model/generate_model.cu:626:102: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        fprintf(stderr, \"selfcheck: chunked vs sequential prefill rel L2 = %.3e, argmax %d vs %d\\n\", rel, ia, ib);\n                                                                           ~~~~                      ^~~\n                                                                           %.3f\nsrc/model/generate_model.cu:654:37: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"prefill: %.2f tok/s\\n\", P / t_pre);\n                     ~~~~           ^~~~~~~~~\n                     %.2f\nsrc/model/generate_model.cu:655:36: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"decode: %.2f tok/s\\n\", G / t_dec);\n                    ~~~~           ^~~~~~~~~\n                    %.2f\n4 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_u649794726a/build/generate_model\nBUILD OK (29 executables in /tmp/einsteinos_verify_u649794726a/build)\n== unit CUDA test ==\n[cuda] src/ilu_kv_q8.cu\n[cuda] src/ilu_quantize_act.cu\n[cuda] tests/k40_u649/test_quant_invariants_gpu.cu\n[link] /tmp/baloon_u649_build/test_u649_quant_gpu\n== embed-codes GPU test ==\n[cuda] src/ilu_embed_codes.cu\n[cuda] tests/k40_u649/test_embed_codes_gpu.cu\ntests/k40_u649/test_embed_codes_gpu.cu:8:10: fatal error: 'k40_u649/embed_codes_kernels.hpp' file not found\n#include \"k40_u649/embed_codes_kernels.hpp\"\n         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n1 error generated when compiling for ivcore10.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u649794726a",
-      "base_sha": "c74243bc26a9e14f43e6c48fd6f93eb4b572c316"
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u649794726a.tsv writes a counterpart into: src/ilu_embed_codes.cu (embed_codes_kernel)",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u649794726a-cont",
+      "base_sha": "c30dc8c6bad42b64b9186a72c4aa62388ee402a0"
     },
     "u8d6745405d": {
       "kind": "port_count_in_script",
