@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T08:34:22.639176582Z"
+    "renewed": "2026-12-12T08:42:39.07253678Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1002,10 +1002,10 @@
       "base_sha": "2f46dfe343454690d9fc31c481e7963a995f0691"
     },
     "u649794726a": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u649794726a.tsv writes a counterpart into: src/ilu_embed_codes.cu (embed_codes_kernel)",
+      "kind": "port_extra",
+      "text": "port_extra: 1 line(s) of .einsteinOS/port/u649794726a.tsv name no definition this unit ports — the map holds exactly the 250 the kernel measured from the reference:\n  src/core/layer.cpp embed_row → src/ilu_embed_codes.cu:embed_codes_kernel: a second line for a definition line 98 already maps\nport_name_foreign: 1 line(s) of .einsteinOS/port/u649794726a.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/core/layer.cpp embed_row → src/ilu_embed_codes.cu:embed_codes_kernel: embed_codes_kernel is not a name src/core/layer.cpp defines",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u649794726a-cont",
-      "base_sha": "c30dc8c6bad42b64b9186a72c4aa62388ee402a0"
+      "base_sha": "1256b40cb2427a40ce10e316a51687f3f06441ad"
     },
     "u8d6745405d": {
       "kind": "port_count_in_script",
