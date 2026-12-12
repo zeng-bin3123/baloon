@@ -40,12 +40,13 @@ inline __m512i scales4(const uint32_t s[4]) {
     static_assert(iqgeo::scale_lane(7) == 0 && iqgeo::scale_lane(8) == 1, "scale_lane mapping");
     alignas(16) const int16_t sv[4] = {(int16_t)s[0], (int16_t)s[1], (int16_t)s[2], (int16_t)s[3]};
     const __m512i base = _mm512_zextsi128_si512(_mm_load_si128((const __m128i*)sv));
-    const __m512i kScaleIdx = _mm512_set_epi8(
+    __m512i kScaleIdx = _mm512_set_epi8(
         7,6, 7,6, 7,6, 7,6, 7,6, 7,6, 7,6, 7,6,  // sv[3] x8 -> lanes 24-31
         5,4, 5,4, 5,4, 5,4, 5,4, 5,4, 5,4, 5,4,  // sv[2] x8 -> lanes 16-23
         3,2, 3,2, 3,2, 3,2, 3,2, 3,2, 3,2, 3,2,  // sv[1] x8 -> lanes  8-15
         1,0, 1,0, 1,0, 1,0, 1,0, 1,0, 1,0, 1,0   // sv[0] x8 -> lanes  0-7
     );
+    asm volatile("" : "+v"(kScaleIdx));  // opaque to optimizer: forces vpermb emission
     return _mm512_permutexvar_epi8(kScaleIdx, base);  // vpermb: AVX-512 VBMI
 }
 

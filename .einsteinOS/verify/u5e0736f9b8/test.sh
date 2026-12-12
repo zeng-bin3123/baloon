@@ -1,6 +1,5 @@
 #!/bin/bash
-# Unit u5e0736f9b8 tests. (1) port table: all 17 reference definitions have a counterpart defined in the file it names (a mutated
-# table must be rejected); (2) LAYER 1 invariants of the three modules on the production headers and kernels
+# Unit u5e0736f9b8 tests. (1) LAYER 1 invariants of the three modules on the production headers and kernels
 # (tests/k45_u5e0/test_u5e0.cpp: layout reads, sign/scale/batching, AVX-512 kernels against an independent scalar decoder, Q2
 # unpack/quantizer/rows, IQ dot geometry); (3) mutations of the production code must make the test fail.
 set -uo pipefail
