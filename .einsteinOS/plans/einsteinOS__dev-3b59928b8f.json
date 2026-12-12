@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T13:08:25.679687198Z"
+    "renewed": "2026-12-12T13:11:35.247440648Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -997,23 +997,6 @@
     }
   },
   "passed_pushed": {
-    "pf7b804cf95": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "03d3941f6b32296ee80637112c01c50b682cccd9",
-      "kernel": "executable 3389f86cc30e",
-      "at": "2026-12-12T08:47:39.549749634Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "37e02c41-e00b-4ff6-8c9e-432c8d265a5c",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/pf7b804cf95.tsv",
-        ".einsteinOS/verify/pf7b804cf95/test.sh"
-      ]
-    },
     "u649794726a": {
       "pushed": "einsteinOS/dev-3b59928b8f",
       "sha": "90191532528c32b8f72e8331f0c2343db4365666",
@@ -1413,6 +1396,7 @@
     "p984d0d954f": true,
     "pb675020e77": true,
     "pd8e380f419": true,
+    "pf7b804cf95": true,
     "pfcccb31b26": true,
     "pfd5ae1e7e0": true
   },
