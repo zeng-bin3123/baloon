@@ -1,9 +1,9 @@
 #!/bin/bash
 # Unit u4decb4e657 (FusedGdnDecodeKernels, FusedGrReadKernels, GdnReferenceKernels, GatedResidualReadWrite, NativeGdnStep,
 # NativeGdnPreprocess). Tightens the native GDN / MoE entry points (float alignment, no-wrap, h_k | h_v, h_v <= 65535, width 128,
-# finite non-negative eps, count in [1,65535]), adds tests/k47_u4de and .einsteinOS/port/u4decb4e657.tsv.
+# finite non-negative eps, count in [1,65535]), adds tests/k47_u4de.
 # (1) builds the WHOLE project through the previous unit's build script; (2) builds the GPU test against the production
-# src/kernels/gpu sources; (3) checks the port table syntax. Exits 0 only if everything builds.
+# src/kernels/gpu sources. Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
