@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T13:11:35.247440648Z"
+    "renewed": "2026-12-12T13:12:47.293194914Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -343,7 +343,7 @@
         "NgramHashIq4nl.lean"
       ],
       "reason": "initial plan",
-      "conv": "2827c625-ecf0-4d53-bc04-1f40e57a5727"
+      "conv": "22e03109-09e4-4a32-81c6-42e92fb47780"
     },
     {
       "id": "u2e9aa362e3",
@@ -426,7 +426,7 @@
         "NativeGdnPreprocess.lean"
       ],
       "reason": "initial plan",
-      "conv": "043f01b7-7af2-433b-99ae-0c83b1ad3d8f"
+      "conv": "b51b2c75-ee5d-4a5c-abbb-2593621f3ef1"
     },
     {
       "id": "u293ad55355",
@@ -1018,6 +1018,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u649794726a": {
+      "compile": "pass",
+      "dev_conv": "22e03109-09e4-4a32-81c6-42e92fb47780",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p29442642b2": {
       "kind": "port_count_in_script",
