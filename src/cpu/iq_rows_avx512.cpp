@@ -57,7 +57,10 @@ struct Chunk {
     uint32_t scale[4];
 };
 
-template <uint32_t TY> struct Fmt;
+template <uint32_t TY> struct Fmt {
+    static constexpr uint32_t bytes = 0, K = 0;
+    static void decode(const uint8_t*, uint32_t, Chunk&) {}
+};
 
 // IQ2_XXS: per 32-group 8 bytes at 2+16j+8k: four grid indices, then a u32 of 4x7 sign indices + scale (top 4 bits).
 template <> struct Fmt<16> {
