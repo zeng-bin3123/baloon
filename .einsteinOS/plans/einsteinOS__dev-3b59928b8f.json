@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-12T20:45:30.581833912Z"
+    "renewed": "2026-12-12T20:48:14.741419614Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1004,6 +1004,25 @@
       "text": "port_count_in_script: .einsteinOS/verify/u8d6745405d/build.sh read the port map — the kernel checks .einsteinOS/port/u8d6745405d.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u8d6745405d-cont",
       "base_sha": "b87301dd8cabc0a0bdd565c287988097179ccce8"
+    }
+  },
+  "passed_pushed": {
+    "p42b0ab780a": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "d2c92b28fc78bc1bfa390c2bf4e89c475d2fd194",
+      "kernel": "executable 028b5bd63e6b",
+      "at": "2026-12-12T20:40:43.342665409Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "56284e87-aed9-4089-93cd-d4ca940ada02",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p42b0ab780a/build.sh",
+        ".einsteinOS/verify/p42b0ab780a/test.sh",
+        "tests/k50_core_port/test_core_port.cpp"
+      ]
     }
   },
   "infra_fails": 0,
