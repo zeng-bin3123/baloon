@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 21820,
     "started": "2026-12-11T22:20:34.415740375Z",
-    "renewed": "2026-12-12T01:16:45.169384679Z"
+    "renewed": "2026-12-12T01:17:06.714334987Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -507,7 +507,7 @@
         "IqQuantizedDotKernels.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "402134c8-4b8f-40cc-a82d-2d1bda766133"
+      "conv": "3d7ff8cf-09ea-414d-a406-0430048cb178"
     }
   ],
   "state": {
@@ -1063,21 +1063,6 @@
         ".einsteinOS/verify/p4fde6588a6/test.sh"
       ]
     },
-    "pd8e380f419": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "207d4f6153f149c677a9d7caf973eb252c425a0f",
-      "kernel": "executable b39e8e29404d",
-      "at": "2026-12-11T23:48:14.394667571Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "50440c7b-cffc-4157-ae07-d835261d4f7c",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/pd8e380f419/test.sh"
-      ]
-    },
     "u0d41014a5a": {
       "pushed": "einsteinOS/dev-3b59928b8f",
       "sha": "52384eb8065fc0005888f2740643a900fe02f34d",
@@ -1484,6 +1469,7 @@
     "p8ce7113562": true,
     "p984d0d954f": true,
     "pb675020e77": true,
+    "pd8e380f419": true,
     "pfcccb31b26": true,
     "pfd5ae1e7e0": true
   },
