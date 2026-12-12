@@ -88,7 +88,7 @@ mutant geobatch    include/baloon/kern_geometry.hpp "std::min<uint32_t>(4, nt - 
 mutant geolane     include/baloon/kern_geometry.hpp "constexpr uint32_t scale_lane(uint32_t l) { return l / 8; }" "constexpr uint32_t scale_lane(uint32_t l) { return l / 16; }"
 mutant kerncase3   src/cpu/iq_rows_avx512.cpp "case 3: dot_rows_nt<TY, 3>" "case 3: dot_rows_nt<TY, 2>"
 mutant kernneg     src/cpu/iq_rows_avx512.cpp "_mm512_mask_sub_epi8(y, (__mmask64)c.signs," "_mm512_mask_sub_epi8(y, (__mmask64)0,"
-mutant kernscale   src/cpu/iq_rows_avx512.cpp "v[l] = (int16_t)s[iqgeo::scale_lane(l)];" "v[l] = (int16_t)s[(l / 16) * 2];"
+mutant kernscale   src/cpu/iq_rows_avx512.cpp "(int16_t)s[0], (int16_t)s[1], (int16_t)s[2], (int16_t)s[3]" "(int16_t)s[1], (int16_t)s[1], (int16_t)s[2], (int16_t)s[3]"
 mutant q2shift     include/baloon/q2_avx2_rows.hpp "constexpr uint32_t code_shift(uint32_t i) { return 2 * (i % 4); }" "constexpr uint32_t code_shift(uint32_t i) { return 2 * (i % 3); }"
 mutant q2group     include/baloon/q2_avx2_rows.hpp "constexpr uint32_t MAX_GROUP = 4;" "constexpr uint32_t MAX_GROUP = 3;"
 mutant q2hx        src/cpu/q2_avx2_rows.cpp "const int32_t s0 = dot32(lo, qb) - hx[c0];" "const int32_t s0 = dot32(lo, qb);"

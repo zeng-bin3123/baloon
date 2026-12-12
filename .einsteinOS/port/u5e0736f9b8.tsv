@@ -15,3 +15,9 @@ src/kernels/cpu/iq_avx512.cpp	scales4	src/cpu/iq_rows_avx512.cpp	scales4
 src/kernels/cpu/iq_avx512.cpp	u16	src/cpu/iq_rows_avx512.cpp	u16
 src/kernels/cpu/iq_avx512.cpp	u32	src/cpu/iq_rows_avx512.cpp	u32
 src/kernels/cpu/iq_avx512.cpp	u64	src/cpu/iq_rows_avx512.cpp	u64
+src/kernels/cuda/iq_kernels.cu	dequant_flat_kernel	src/kernels/gpu/iq_quant.cu	dequant_flat_kernel
+src/kernels/cuda/iq_kernels.cu	dequant_gu_kernel	src/kernels/gpu/iq_quant.cu	dequant_gu_kernel
+src/kernels/cuda/iq_kernels.cu	embed_rows_kernel	src/kernels/gpu/iq_quant.cu	embed_rows_kernel
+src/kernels/cuda/iq_kernels.cu	iq_mmvq_kernel	src/kernels/gpu/iq_quant.cu	iq_mmvq_kernel
+src/kernels/cuda/iq_kernels.cu	quantize_q8_1_kernel	src/kernels/gpu/iq_quant.cu	quantize_q8_1_kernel
+src/kernels/cuda/iq_kernels.cu	swiglu_entries_kernel	src/kernels/gpu/iq_quant.cu	swiglu_entries_kernel

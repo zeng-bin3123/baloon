@@ -1,4 +1,4 @@
-// q2_avx2_rows.hpp - Q2_0 rows in the GGUF block layout (18 bytes per 64 weights: fp16 scale, then 16 code bytes)
+// q2_avx2_rows.hpp - Q2_0 rows in the GGUF block layout (Q2Avx2Rows unit). (18 bytes per 64 weights: fp16 scale, then 16 code bytes)
 // and the activation quantizer, for CPUs without AVX-512. Implemented in src/cpu/q2_avx2_rows.cpp, which must be
 // built with -mavx2 -mf16c -mfma. This header only declares, so it compiles with any flags.
 //

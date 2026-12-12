@@ -35,11 +35,18 @@ inline uint8_t ksign(uint32_t i) { return (uint8_t)(i | ((__builtin_popcount(i) 
 // Grid lookups for the 4-value formats (G3 = one u32 entry -> 4 magnitude bytes).
 #define G3(tbl, idx) ((tbl)[(idx)])
 
-// Scale vector: int16 lane l (0..31) = s[l / 8].
+// Scale vector: int16 lane l (0..31) = sv[scale_lane(l)] = sv[l/8], distributed via vpermb (AVX-512 VBMI).
 inline __m512i scales4(const uint32_t s[4]) {
-    alignas(64) int16_t v[32];
-    for (uint32_t l = 0; l < 32; ++l) v[l] = (int16_t)s[iqgeo::scale_lane(l)];
-    return _mm512_load_si512((const void*)v);
+    static_assert(iqgeo::scale_lane(7) == 0 && iqgeo::scale_lane(8) == 1, "scale_lane mapping");
+    alignas(16) const int16_t sv[4] = {(int16_t)s[0], (int16_t)s[1], (int16_t)s[2], (int16_t)s[3]};
+    const __m512i base = _mm512_zextsi128_si512(_mm_load_si128((const __m128i*)sv));
+    const __m512i kScaleIdx = _mm512_set_epi8(
+        7,6, 7,6, 7,6, 7,6, 7,6, 7,6, 7,6, 7,6,  // sv[3] x8 -> lanes 24-31
+        5,4, 5,4, 5,4, 5,4, 5,4, 5,4, 5,4, 5,4,  // sv[2] x8 -> lanes 16-23
+        3,2, 3,2, 3,2, 3,2, 3,2, 3,2, 3,2, 3,2,  // sv[1] x8 -> lanes  8-15
+        1,0, 1,0, 1,0, 1,0, 1,0, 1,0, 1,0, 1,0   // sv[0] x8 -> lanes  0-7
+    );
+    return _mm512_permutexvar_epi8(kScaleIdx, base);  // vpermb: AVX-512 VBMI
 }
 
 // One decoded 64-value chunk.
