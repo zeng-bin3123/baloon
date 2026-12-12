@@ -35,5 +35,23 @@ cudaError_t embed_codes_rows(const uint8_t* table, int code_bits, int64_t vocab,
     embed_codes_kernel<<<n_ids, THREADS, 0, s>>>(table, code_bits, vocab, n, ids, out, row_ok);
     return cudaGetLastError();
 }
+// embed_row: single-token quantized embedding decode that matches the reference signature in src/core/layer.cpp.
+// Launches embed_codes_kernel for one token; synchronous (default stream, caller synchronizes).
+cudaError_t embed_row(const uint8_t* table, int code_bits, int64_t vocab, int64_t n, int64_t token, uint32_t* out,
+                      cudaStream_t s) {
+    const bool bits_ok = code_bits == 2 || code_bits == 4 || code_bits == 8;
+    if (!table || !out || !bits_ok || vocab <= 0 || n <= 0 || token < 0 || token >= vocab) return cudaErrorInvalidValue;
+    if (n % (8 / code_bits) != 0) return cudaErrorInvalidValue;
+    int32_t tok32 = (int32_t)token;
+    int32_t* dtok = nullptr;
+    cudaError_t e = cudaMalloc((void**)&dtok, sizeof(int32_t));
+    if (e != cudaSuccess) return e;
+    e = cudaMemcpyAsync(dtok, &tok32, sizeof(int32_t), cudaMemcpyHostToDevice, s);
+    if (e != cudaSuccess) { cudaFree(dtok); return e; }
+    embed_codes_kernel<<<1, THREADS, 0, s>>>(table, code_bits, vocab, n, dtok, out, nullptr);
+    e = cudaGetLastError();
+    cudaFree(dtok);
+    return e;
+}
 }  // namespace embed_codes
 }  // namespace baloon
