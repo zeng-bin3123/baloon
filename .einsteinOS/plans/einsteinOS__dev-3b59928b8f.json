@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T07:41:27.878658444Z"
+    "renewed": "2026-12-12T08:34:22.639176582Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -990,10 +990,10 @@
       "base_sha": "3d8c7bbc4c3e8a89bfb99d1e10330fb49fb5827b"
     },
     "u4decb4e657": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u4decb4e657/build.sh read the port map — the kernel checks .einsteinOS/port/u4decb4e657.tsv against the 107 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4decb4e657",
-      "base_sha": "90f8a7c0115e85bbd0903be7cf3da3dfa97e91d0"
+      "kind": "compile_fail",
+      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nerror: unable to open output file '/tmp/baloon_u2e9_prev/src__ilu_kv_q8.cu.o': 'No such file or directory'\n1 error generated when compiling for host.\n\n[THE END OF build.sh'S OUTPUT]\n…                                                ~~~~                                     ^~\n                                                      %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:380:48: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  append max_abs_err=%.3e\\n\", worst);\n                                      ~~~~     ^~~~~\n                                      %.3f\n3 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_2859663413/build/qsa_parity\n[cuda] tests/gpu_unit_f16bits/test_unit7_gpu.cu\n[link] /tmp/einsteinos_verify_2859663413/build/kv_q8_parity\n[cuda] tests/test_shared_expert.cu\ntests/test_shared_expert.cu:26:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        printf(\"gate N=%d gpu=%.9g ref=%.9g |d|=%.3g %s\\n\", N, g, ref, d, b ? \"FAIL\" : \"ok\");\n                                                ~~~~                   ^\n                                                %.3f\ntests/test_shared_expert.cu:39:131: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"swiglu: %d beyond 1e-6 rel, max|d|=%.3g (exp() device vs host may differ in last ulp; bit-exact not required)\\n\", sb, sm); bad += sb;\n                                               ~~~~                                                                               ^~\n                                               %.3f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_2859663413/build/shared_expert_parity\n[cuda] src/rt/device.cu\n[cuda] src/rt/pinned.cu\n[cuda] src/rt/kernels.cu\n[cuda] src/rt/graph.cpp\n[cuda] src/rt/layout_check.cpp\n[cuda] src/rt/dense_bank.cpp\n[cuda] src/rt/embed_head.cpp\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/core/weights.cpp\n[link] /tmp/einsteinos_verify_2859663413/build/ref-device\n[cuda] tests/k39_integration/pinned_capture.cu\n[link] /tmp/einsteinos_verify_2859663413/build/pinned_capture\nBUILD OK (28 executables in /tmp/einsteinos_verify_2859663413/build)\n== unit CUDA test ==\n[cuda] src/ilu_kv_q8.cu\nerror: unable to open output file '/tmp/baloon_u2e9_prev/src__ilu_kv_q8.cu.o': 'No such file or directory'\n1 error generated when compiling for host.",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4decb4e657-cont",
+      "base_sha": "0d17febc51e3dc768600ca38aa3e0d354a1913bc"
     },
     "u5e0736f9b8": {
       "kind": "compile_fail",
