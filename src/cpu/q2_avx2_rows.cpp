@@ -1,4 +1,4 @@
-// q2_avx2_rows.cpp - AVX2 Q2_0 GGUF rows + activation quantizer (no AVX-512). Build with -mavx2 -mf16c -mfma.
+// q2_avx2_rows.cpp - AVX2 Q2_0 GGUF rows + activation quantizer (no AVX-512). Q2Avx2Rows unit. Build with -mavx2 -mf16c -mfma.
 #include "baloon/q2_avx2_rows.hpp"
 
 #include <immintrin.h>

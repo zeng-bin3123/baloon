@@ -157,7 +157,7 @@ $HOSTCXX $HFLAGS $ISA512 tests/k31_native_traits/test_traits.cpp src/cpu/native_
 
 # ---- unit 32: src/kernels/gpu (26 CUDA sources) + the invariant test -------------------------------------------------------------
 KG_OBJS=""
-for f in src/kernels/gpu/*.cu; do
+for f in src/kernels/gpu/*.cu src/native_flash_attn.cu; do
   [ -f "$f" ] || continue
   o="$OUT/$(echo "$f" | sed 's#/#__#g').o"
   echo "[cuda] $f"; "$CLANG" $CUFLAGS -Isrc/kernels/gpu -c "$f" -o "$o"

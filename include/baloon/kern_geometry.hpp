@@ -1,4 +1,5 @@
-// kern_geometry.hpp - index / layout / selection arithmetic shared by the unit-14 kernels (S-family GEMV code unpack,
+// kern_geometry.hpp - index / layout / selection arithmetic shared by the unit-14 kernels
+// IqAvx512Rows unit: iqgeo::scale_lane verified by static_assert in scales4 (iq_rows_avx512.cpp). (S-family GEMV code unpack,
 // dot-product algebra, S2 expert layout, MMVQ iteration geometry, router/sampler selection, PLE block geometry,
 // activation quantizers, Q2 expert layout, expert-pool scheduling, i-quant block decode).
 // Everything here is constexpr integer arithmetic (or tiny inline helpers) so tests can check every statement of the
