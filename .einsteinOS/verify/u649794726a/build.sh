@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit u649794726a: (1) builds the WHOLE project through the integration unit's full build (headers, libraries, every host/CUDA
+# Unit u649794726a: (1) builds the WHOLE project through the verified integration unit (uintegration6801c77ff6f7) full build, which also links src/native_flash_attn.cu for flash_short.cu (headers, libraries, every host/CUDA
 # test, CLIs, python checks); (2) compiles this unit's CUDA test (tests/k40_u649) with the corex toolchain and links it with the
 # device kernels it exercises. Exits 0 only if everything builds.
 set -euo pipefail
@@ -12,7 +12,7 @@ OUT="${BALOON_U649_BUILD_DIR:-/tmp/baloon_u649_build}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 echo "== whole-project build =="
-BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_u649_whole" bash .einsteinOS/verify/uintegration01529aaa82b9/build.sh
+BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_u649_whole" bash .einsteinOS/verify/uintegration6801c77ff6f7/build.sh
 
 echo "== unit CUDA test =="
 mkdir -p "$OUT"
@@ -35,8 +35,8 @@ done
 "$CLANG" -std=c++17 -O2 -Iinclude -c src/core/layer.cpp -o "$OUT/layer.o"
 "$CLANG" "${eobjs[@]}" "$OUT/layer.o" -o "$OUT/test_u649_embed_gpu" -L"$COREX/lib64" -lcudart -lpthread
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u649794726a.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
+echo "== theory forms (host, one test per module) =="
+for f in tests/k40_u649/forms/test_*.cpp; do
+  echo "[host] $f"; "$CLANG" -std=c++17 -O2 -Wall -Wextra -ffp-contract=off -Iinclude -Itests/k40_u649/forms "$f" -o "$OUT/$(basename "$f" .cpp)"
+done
 echo "BUILD OK"

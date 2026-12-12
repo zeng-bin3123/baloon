@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
     { std::vector<uint16_t> w = make_bf16(rng, kChunk * chunks / 2); std::memcpy(pin.data(), w.data(), w.size() * 2); }
     std::vector<float> x = make_f32(rng, kCols);
 
-    DevArena arena(dev, 4 * kChunk + (4ull << 20));
+    DeviceArena arena(dev, 4 * kChunk + (4ull << 20));
     if (!arena.ok()) return 1;
     uint16_t* buf[2] = {(uint16_t*)arena.alloc(kChunk), (uint16_t*)arena.alloc(kChunk)};
     float* dx = (float*)arena.alloc(kCols * 4);

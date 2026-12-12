@@ -6,7 +6,7 @@
 #include <vector>
 #include "baloon/artifact_dequant.hpp"
 
-#if !BALOON_DEQUANT_MAIN_DISABLED
+#if !REF_GGUF_MAIN_DISABLED
 int main(int argc, char** argv) {
     using namespace baloon::artifact;
     if (argc != 4) { std::fprintf(stderr, "usage: %s <type> <in> <out.f32>\n", argv[0]); return 2; }
