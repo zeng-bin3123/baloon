@@ -46,7 +46,6 @@ src/kernels/cuda/native_bf16.cu	bf16_gemv_fp32_mmvf	src/kernels/gpu/bf16_native.
 src/kernels/cuda/native_bf16.cu	mmvf_block_size	src/kernels/gpu/bf16_native.cu	mmvf_block_size
 src/kernels/cuda/native_bf16.cu	mmvf_warp_sum	src/kernels/gpu/bf16_native.cu	mmvf_warp_sum
 src/kernels/cuda/native_flash_attn.cu	Span	include/baloon/decode_attn_kernels.hpp	Span
-src/kernels/cuda/native_flash_attn.cu	__launch_bounds__	src/native_flash_attn.cu	__launch_bounds__
 src/kernels/cuda/native_flash_attn.cu	native_flash_attn_short_step	src/kernels/gpu/flash_short.cu	native_flash_attn_short_step
 src/kernels/cuda/native_flash_attn.cu	validate_spans	src/kernels/gpu/flash_short.cu	validate_spans
 src/kernels/cuda/native_flash_attn.cu	warp_max	src/kernels/gpu/flash_short.cu	warp_max
@@ -87,7 +86,6 @@ src/kernels/cuda/native_rope.cu	native_rope_apply	src/kernels/gpu/rope_native.cu
 src/kernels/cuda/native_rope.cu	native_rope_enabled	src/kernels/gpu/rope_native.cu	native_rope_enabled
 src/kernels/cuda/native_rope.cu	native_rope_set_enabled	src/kernels/gpu/rope_native.cu	native_rope_set_enabled
 src/kernels/cuda/native_rope.cu	overlaps	src/kernels/gpu/rope_native.cu	overlaps
-src/kernels/cuda/native_router.cu	__launch_bounds__	src/kernels/gpu/router_native.cu	__launch_bounds__
 src/kernels/cuda/native_router.cu	native_router_enabled	src/kernels/gpu/router_native.cu	native_router_enabled
 src/kernels/cuda/native_router.cu	native_router_set_enabled	src/kernels/gpu/router_native.cu	native_router_set_enabled
 src/kernels/cuda/native_router.cu	native_router_top10	src/kernels/gpu/router_native.cu	native_router_top10
@@ -109,3 +107,5 @@ src/kernels/cuda/s2_gemv_quads.cu	CODES_PER_BYTE_S2	src/kernels/gpu/s2_gemv_quad
 src/kernels/cuda/s2_gemv_quads.cu	QK_S2	src/kernels/gpu/s2_gemv_quads.cu	QK_S2
 src/kernels/cuda/s2_gemv_quads.cu	s2_gemv_quads	src/kernels/gpu/s2_gemv_quads.cu	s2_gemv_quads
 src/kernels/cuda/s2_gemv_quads.cu	s2_gemv_quads_kernel	src/kernels/gpu/s2_gemv_quads.cu	s2_gemv_quads_kernel
+src/kernels/cuda/native_flash_attn.cu	attend	src/native_flash_attn.cu	attend
+src/kernels/cuda/native_router.cu	route	src/kernels/gpu/router_native.cu	route
