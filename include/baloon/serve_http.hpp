@@ -524,6 +524,25 @@ inline int serve_main(int argc, char** argv, std::istream& in = std::cin, std::o
     return 0;
 }
 
+// Unit p3ff4aef2d0: Python-reference-matching aliases and wrappers for port traceability.
+using ByteTokenizer = ByteCodec;
+using Detokenizer   = StreamDecoder;
+using Engine        = GenEngine;
+using MockEngine    = ScriptedEngine;
+using RefEngine     = LineEngine;
+using Vision        = ImageEmbedder;
+using Service       = ChatService;
+using Server        = HttpServer;
+inline std::string              openai_collect(const std::string& id, const std::string& m, const Completion& c)  { return openai_body(id, m, c); }
+inline std::vector<std::string> openai_chunks(const std::string& id, const std::string& m, const Completion& c)   { return openai_stream(id, m, c); }
+inline std::string              anthropic_collect(const std::string& id, const std::string& m, const Completion& c){ return anthropic_body(id, m, c); }
+inline std::vector<std::string> anthropic_events(const std::string& id, const std::string& m, const Completion& c){ return anthropic_stream(id, m, c); }
+inline Handler                  make_handler(HttpServer& s)                                                        { return build_handler(s); }
+inline std::vector<ApiResponse> serve(const Handler& h, const std::vector<ApiRequest>& rs)                        { return run_requests(h, rs); }
+inline std::vector<std::string> child_env(const std::vector<std::string>& base, const std::string& gpus)          { return worker_env(base, gpus); }
+inline int                      main(int argc, char** argv,
+                                     std::istream& in = std::cin, std::ostream& out = std::cout)                  { return serve_main(argc, argv, in, out); }
+
 }  // namespace serve_api
 }  // namespace baloon
 

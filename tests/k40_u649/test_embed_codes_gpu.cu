@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <vector>
 #include "baloon/core_layer.hpp"
-#include "baloon/embed_codes_kernels.hpp"
+#include "k40_u649/embed_codes_kernels.hpp"
 static long g_checks = 0, g_fail = 0;
 #define CHECK(c) do { ++g_checks; if (!(c)) { ++g_fail; if (g_fail < 40) std::printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); } } while (0)
 #define CUOK(x) do { cudaError_t e_ = (x); if (e_ != cudaSuccess) { std::printf("CUDA error '%s' at line %d\n", cudaGetErrorString(e_), __LINE__); std::exit(2); } } while (0)

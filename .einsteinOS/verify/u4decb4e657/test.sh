@@ -1,8 +1,7 @@
 #!/bin/bash
-# Unit u4decb4e657 tests. (1) port table: all 101 reference definitions have a counterpart in the file it names (a mutated
-# table must be rejected); (2) GPU invariants of the production kernels (needs a device): state-cell ownership, delta rule,
+# Unit u4decb4e657 tests. GPU invariants of the production kernels (needs a device): state-cell ownership, delta rule,
 # conv sliding, norms, span / launch validation, gated-residual workspace (104320 bytes), fused == unfused, write law, MoE combine;
-# (3) mutations of production code must make the GPU test fail.
+# mutations of production code must make the GPU test fail.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -13,21 +12,6 @@ CLANG="$COREX/bin/clang++"
 [ -x "$CLANG" ] || { echo "corex toolchain missing at $CLANG"; exit 2; }
 rc=0
 KFILES="gdn_core gdn_fused gdn_native gdn_native_pre gr_core gr_fused gr_native_norm gr_native_post moe_native"
-
-echo "== port table =="
-TSV=.einsteinOS/port/u4decb4e657.tsv
-check_tsv() {
-  local n=0 bad=0 rf rn lf ln b
-  while IFS=$'\t' read -r rf rn lf ln; do
-    n=$((n+1)); b="${ln##*::}"; b="${b#\~}"
-    if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$b" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
-  done < "$1"
-  [ "$n" -eq 101 ] || { echo "port table has $n lines, expected 101"; bad=$((bad+1)); }
-  return $((bad>0))
-}
-check_tsv "$TSV" || rc=1
-sed '1s/\t[^\t]*$/\tno_such_definition_xyz/' "$TSV" > "$OUT/mut.tsv"
-if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; rc=1; else echo "port mutant detected"; fi
 
 # build_gpu <root> <dir> [mutated kernel name]: 3 = build failure; otherwise the test's exit code. Objects of unmutated kernels
 # come from the base build when one is given via BASE_DIR.

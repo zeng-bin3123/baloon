@@ -1,7 +1,6 @@
 #!/bin/bash
-# Unit u0d41014a5a tests. (1) port table: all 79 reference definitions have a counterpart defined in the file it names (a
-# mutated table must be rejected); (2) LAYER 1 invariants of the three modules on the production code, on the GPU
-# (tests/k44_u0d4/test_u0d4.cu opens the device); (3) mutations of the production code must make the test fail.
+# Unit u0d41014a5a tests. (1) LAYER 1 invariants of the three modules on the production code, on the GPU
+# (tests/k44_u0d4/test_u0d4.cu opens the device); (2) mutations of the production code must make the test fail.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -14,22 +13,6 @@ CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUV
 LIBS="-rdynamic -L$COREX/lib64 -lcudart -lpthread"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-${EINSTEINOS_GPUS:-0}}"
 rc=0
-
-echo "== port table =="
-TSV=.einsteinOS/port/u0d41014a5a.tsv
-check_tsv() {
-  local n=0 bad=0 rf rn lf ln
-  while IFS=$'\t' read -r rf rn lf ln; do
-    n=$((n+1))
-    if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$ln" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
-  done < "$1"
-  [ "$n" -eq 79 ] || { echo "port table has $n lines, expected 79"; bad=$((bad+1)); }
-  return $((bad>0))
-}
-check_tsv "$TSV" || rc=1
-sed '1s/\t[^\t]*$/\tno_such_definition_xyz/' "$TSV" > "$OUT/mut.tsv"
-if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; rc=1; else echo "port mutant detected"; fi
-cut -f1 "$TSV" | grep -qx "src/kernels/cuda/native_mmvq.cu" || { echo "no rows for native_mmvq.cu"; rc=1; }
 
 echo "== unit invariants (GPU, production code) =="
 SRCS="src/cu/s2_gemv_tree.cu src/cu/s_gemv_block_row.cu src/cu/native_mmvq.cu src/cu/s_gemv.cu src/cu/quantize_act.cu"

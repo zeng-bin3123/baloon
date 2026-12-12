@@ -60,5 +60,9 @@ inline bool authorized(const std::string& configured, const std::string& present
     return configured.empty() || presented == configured;
 }
 
+
+// Unit p3ff4aef2d0: check whether the image-embedding cache is at or above capacity.
+inline bool cache_full(size_t size) { return size >= IMAGE_CACHE_MAX; }
+
 }  // namespace serve_server
 }  // namespace baloon

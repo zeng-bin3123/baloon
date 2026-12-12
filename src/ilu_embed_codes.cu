@@ -35,5 +35,18 @@ cudaError_t embed_codes_rows(const uint8_t* table, int code_bits, int64_t vocab,
     embed_codes_kernel<<<n_ids, THREADS, 0, s>>>(table, code_bits, vocab, n, ids, out, row_ok);
     return cudaGetLastError();
 }
+// embed_row: host-side single-token quantized embedding decode; same contract as baloon::core::embed_row
+// (quantized overload in src/core/layer.cpp). Pure C++ — no CUDA API calls — so the device-code pass
+// of the COREX compiler never needs to touch it.
+__host__ bool embed_row(const uint8_t* table, int code_bits, int64_t vocab, int64_t n, int64_t token,
+                        uint32_t* out) {
+    const int per = code_bits == 2 ? 4 : code_bits == 4 ? 2 : code_bits == 8 ? 1 : 0;
+    if (!table || !out || per == 0 || token < 0 || token >= vocab || n <= 0 || n % per != 0) return false;
+    const uint32_t mask = (1u << code_bits) - 1u;
+    const uint8_t* row = table + (size_t)token * (size_t)(n / per);
+    for (int64_t i = 0; i < n; ++i)
+        out[(size_t)i] = ((uint32_t)row[(size_t)(i / per)] >> ((unsigned)(i % per) * (unsigned)code_bits)) & mask;
+    return true;
+}
 }  // namespace embed_codes
 }  // namespace baloon

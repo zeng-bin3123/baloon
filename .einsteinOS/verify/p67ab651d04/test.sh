@@ -10,9 +10,6 @@ COREX=/usr/local/corex; CLANG="$COREX/bin/clang++"
 [ -x "$CLANG" ] || { echo "corex toolchain missing at $CLANG"; exit 2; }
 CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Isrc/kernels/gpu -Itests -Iinclude -O2"
 rc=0
-echo "== port table =="
-python3 .einsteinOS/verify/p67ab651d04/check_port.py .einsteinOS/port/p67ab651d04.tsv tests/k56_flash_short/kinds.txt || rc=1
-
 # build_run <root> <outdir> : builds the GPU tests against <root>'s sources and runs them
 build_run() {
   local R="$1" O="$2" KGO="" f

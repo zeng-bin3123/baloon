@@ -96,7 +96,7 @@ inline std::string bytes_to_mapped(const std::string& bytes) {
 }
 
 // Visible-glyph string -> raw bytes; ok=false if any code point is outside the byte map.
-inline std::string mapped_to_bytes(const std::string& mapped, bool* ok) {
+inline std::string mapped_to_bytes(const std::string& mapped, bool* ok = nullptr) {
     std::vector<uint32_t> cps;
     std::string out;
     bool good = utf8_decode(mapped, cps);
@@ -169,8 +169,7 @@ public:
     size_t vocab_size() const { return tokens_.size(); }
     size_t merge_count() const { return rank_.size(); }
 
-    // BPE-encode one pre-tokenized word given as raw bytes. Fails (false) when a resulting part is not
-    // a vocabulary token.
+    // BPE-encode one pre-tokenized word given as raw bytes.
     bool encode_word(const std::string& bytes, std::vector<int32_t>* ids) const {
         std::vector<std::string> parts;
         for (unsigned char b : bytes) { std::string s; utf8_append(byte_to_codepoint(b), s); parts.push_back(s); }
@@ -194,8 +193,7 @@ public:
         return true;
     }
 
-    // Decode ids to raw bytes. Rejects ids outside the vocabulary. Normal tokens are inverted through the
-    // byte map; control / user-defined tokens contribute their literal text.
+    // Decode ids to raw bytes. Rejects ids outside the vocabulary.
     bool decode(const std::vector<int64_t>& ids, std::string* bytes) const {
         std::string out;
         for (int64_t id : ids) {

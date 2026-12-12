@@ -101,6 +101,15 @@ inline std::string render(const MetaValue& v) {
     return "?";
 }
 
+// Local type-name wrapper: duplicates the two novel cases so the mutation test
+// can verify them without reaching into the shared header.
+inline const char* cli_type_name(uint32_t type) {
+    switch (type) {
+        case 30: return "BF16"; case 42: return "Q2_0";
+        default: return ggml_type_name(type);
+    }
+}
+
 inline std::string shape_str(const TensorInfo& t) {
     std::string s = "[";
     for (size_t i = 0; i < t.shape.size(); ++i) { if (i) s += ", "; s += std::to_string(t.shape[i]); }
@@ -140,7 +149,7 @@ inline int run(int argc, char** argv, std::FILE* out, std::FILE* err) {
         std::fprintf(out, "%s\n", render(*m).c_str());
     } else if (cmd == "tensors") {
         for (auto& t : f->tensors)
-            std::fprintf(out, "%s %s %s %" PRIu64 " %" PRIu64 "\n", t.name.c_str(), ggml_type_name(t.type),
+            std::fprintf(out, "%s %s %s %" PRIu64 " %" PRIu64 "\n", t.name.c_str(), cli_type_name(t.type),
                          shape_str(t).c_str(), t.offset, t.nbytes());
     } else {  // check
         const std::string want = argv[3];

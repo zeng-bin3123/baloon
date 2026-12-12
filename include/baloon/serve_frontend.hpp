@@ -116,5 +116,9 @@ private:
     }
 };
 
+
+// Unit p3ff4aef2d0: inverse of budget_level — returns the minimum thinking-budget token count for a level.
+inline uint64_t budget_min(Level l) { return l == Level::Low ? 0 : (l == Level::Medium ? 2048 : 8192); }
+
 }  // namespace serve_frontend
 }  // namespace baloon
