@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 51109,
     "started": "2026-12-12T14:06:32.914447621Z",
-    "renewed": "2026-12-12T17:59:32.220600721Z"
+    "renewed": "2026-12-12T18:00:01.413423207Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -476,7 +476,7 @@
         "VisionEncoderTool.lean"
       ],
       "reason": "initial plan",
-      "conv": "10152334-d8ee-4e08-acda-ed4fce352947"
+      "conv": "246dcdac-e698-4498-8b0a-f03c55bf8903"
     },
     {
       "id": "u0d41014a5a",
@@ -1016,28 +1016,6 @@
       "base_sha": "48a455cbc91c4d3542b61df68dca606e3699d19e"
     }
   },
-  "passed_pushed": {
-    "p67ab651d04": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "c47ff4c0673f2088b27ca27d1b3e4e53d089e3da",
-      "kernel": "executable 5d9949d51a9a",
-      "at": "2026-12-12T16:48:38.099576756Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "a9519e51-c431-452e-9ac4-8d45c3751a17",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "125 distinct (ab_kernel add_kernel append apply attend beta_sigmoid bf16_f32_mmvf_kernel bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel broadcast_kernel build_table_kernel combine conv_l2_kernel conv_residual_kernel conv_silu dequant_flat_kernel dequant_gu_kernel dequant_s2_kernel doorbell_publish_kernel doorbell_ring_kernel doorbell_wait_kernel down_silu embed_rows_kernel embedding_gather_kernel fused_down_kernel fused_inject_kernel fused_up_kernel gate gate_kernel gate_softplus gdn_beta_gate_kernel gdn_conv_kernel gdn_gate_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel gr_down_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_write_kernel iq_mmvq_kernel l2_norm moe_combine_kernel native_gdn_step_kernel native_scalar_sigmoid_kernel native_swiglu_kernel norm out_norm post pre_gated quantize_q8_1_kernel rms_norm_weighted_kernel rope_neox_kernel route router_top10_kernel rows_dot_kernel s2_gemv_fast_kernel s2_gemv_kernel s2_gemv_q8_kernel s2_gemv_quads_kernel scalar_gate_kernel scale_kernel scale_rows_kernel silu_kernel step_norm_kernel swiglu_entries_kernel swiglu_kernel to_bf16_kernel to_f16_kernel wave_reduce_kernel weighted_rms_norm) in 26 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p67ab651d04.tsv",
-        ".einsteinOS/verify/p67ab651d04/test.sh",
-        "src/kernels/gpu/router_native.cu",
-        "src/native_flash_attn.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
   "reopen": {
     "p29442642b2": {
@@ -1391,6 +1369,7 @@
     "p45808a8a9c": true,
     "p4fde6588a6": true,
     "p5a693eb464": true,
+    "p67ab651d04": true,
     "p74b6dab221": true,
     "p8ce7113562": true,
     "p984d0d954f": true,
