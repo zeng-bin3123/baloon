@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 12179,
     "started": "2026-12-12T07:09:20.169976208Z",
-    "renewed": "2026-12-12T08:47:16.996720039Z"
+    "renewed": "2026-12-12T08:51:39.738148651Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -977,12 +977,6 @@
     }
   },
   "in_progress": {
-    "pf7b804cf95": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/pf7b804cf95.tsv writes a counterpart into: src/prefill/kernels.cu (blob_dequant_kernel gate_attn_kernel gather_rows16_kernel gdn_conv_kernel gdn_gates_kernel gdn_l2_kernel gdn_rec_kernel gr_broadcast_kernel gr_mix_kernel gr_norm_kernel gr_silu_kernel gr_write_kernel kv_append_kernel moe_combine_kernel rms_rows_kernel rope_kernel route_ids_bad_kernel route_kernel split_q_kernel swiglu_il_kernel swiglu_pair_kernel to_bf16_kernel to_f16_kernel)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-pf7b804cf95",
-      "base_sha": "3d8c7bbc4c3e8a89bfb99d1e10330fb49fb5827b"
-    },
     "u4decb4e657": {
       "kind": "compile_fail",
       "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nerror: unable to open output file '/tmp/baloon_u2e9_prev/src__ilu_kv_q8.cu.o': 'No such file or directory'\n1 error generated when compiling for host.\n\n[THE END OF build.sh'S OUTPUT]\n…                                                ~~~~                                     ^~\n                                                      %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:380:48: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  append max_abs_err=%.3e\\n\", worst);\n                                      ~~~~     ^~~~~\n                                      %.3f\n3 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_2859663413/build/qsa_parity\n[cuda] tests/gpu_unit_f16bits/test_unit7_gpu.cu\n[link] /tmp/einsteinos_verify_2859663413/build/kv_q8_parity\n[cuda] tests/test_shared_expert.cu\ntests/test_shared_expert.cu:26:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        printf(\"gate N=%d gpu=%.9g ref=%.9g |d|=%.3g %s\\n\", N, g, ref, d, b ? \"FAIL\" : \"ok\");\n                                                ~~~~                   ^\n                                                %.3f\ntests/test_shared_expert.cu:39:131: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"swiglu: %d beyond 1e-6 rel, max|d|=%.3g (exp() device vs host may differ in last ulp; bit-exact not required)\\n\", sb, sm); bad += sb;\n                                               ~~~~                                                                               ^~\n                                               %.3f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_2859663413/build/shared_expert_parity\n[cuda] src/rt/device.cu\n[cuda] src/rt/pinned.cu\n[cuda] src/rt/kernels.cu\n[cuda] src/rt/graph.cpp\n[cuda] src/rt/layout_check.cpp\n[cuda] src/rt/dense_bank.cpp\n[cuda] src/rt/embed_head.cpp\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/core/weights.cpp\n[link] /tmp/einsteinos_verify_2859663413/build/ref-device\n[cuda] tests/k39_integration/pinned_capture.cu\n[link] /tmp/einsteinos_verify_2859663413/build/pinned_capture\nBUILD OK (28 executables in /tmp/einsteinos_verify_2859663413/build)\n== unit CUDA test ==\n[cuda] src/ilu_kv_q8.cu\nerror: unable to open output file '/tmp/baloon_u2e9_prev/src__ilu_kv_q8.cu.o': 'No such file or directory'\n1 error generated when compiling for host.",
@@ -1006,6 +1000,25 @@
       "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nerror: unable to rename temporary '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu-c4a37866.o.tmp' to output file '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu.o': 'No such file or directory'\n1 error generated when compiling for host.\n\n[THE END OF build.sh'S OUTPUT]\n…\n[cuda syntax] src/ilu_qsa_geometry.cu\n[cuda syntax] src/ilu_qsa_score.cu\n[cuda syntax] src/ilu_qsa_select.cu\n[cuda syntax] src/ilu_qsa_step.cu\n[cuda syntax] src/ilu_quantize_act.cu\n[cuda syntax] src/ix_bf16_gemv.cu\nsrc/ix_bf16_gemv.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_bf16_gemv.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_gdn.cu\nsrc/ix_gdn.cu:11:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_gdn.cu:11:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_mmvq_wave.cu\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_moe_combine.cu\nsrc/ix_moe_combine.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_moe_combine.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_router_top10_wave.cu\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_shared_expert.cu\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/native_flash_attn.cu\n[cuda syntax] src/prefill_kernels.cu\n[cuda syntax] src/qsa_decode_attn.cu\n[cuda syntax] src/verify_kernels.cu\n[cuda syntax] src/prefill/gemm.cu\n[cuda syntax] src/prefill/kernels.cu\n[cuda] src/cu/dequant_bf16.cu\n[cuda] src/cu/native_mmvq.cu\n[cuda] src/cu/ple_block.cu\n[cuda] src/cu/quantize_act.cu\n[cuda] src/cu/s2_expert_grouped.cu\n[cuda] src/cu/s2_gemv_tree.cu\nerror: unable to rename temporary '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu-c4a37866.o.tmp' to output file '/tmp/baloon_integration_whole/src__cu__s2_gemv_tree.cu.o': 'No such file or directory'\n1 error generated when compiling for host.",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u8d6745405d",
       "base_sha": "f1c14adb284e80def09fed4a01e8595a6d78ea9a"
+    }
+  },
+  "passed_pushed": {
+    "pf7b804cf95": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "03d3941f6b32296ee80637112c01c50b682cccd9",
+      "kernel": "executable 3389f86cc30e",
+      "at": "2026-12-12T08:47:39.549749634Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "37e02c41-e00b-4ff6-8c9e-432c8d265a5c",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/pf7b804cf95.tsv",
+        ".einsteinOS/verify/pf7b804cf95/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
