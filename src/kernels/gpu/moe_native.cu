@@ -1,4 +1,6 @@
-// moe_native.cu - float-accumulating MoE combine: y[j] = sum_e w[e] * parts[e][j] (+ shared[j] plain), ascending e, f32 accumulator
+// moe_native.cu — NativeMoeCombine: y[j]=sum_e w[e]*parts[e][j] (+shared[j]), ascending e, f32 accumulator.
+// Theory: valid_span float-aligned no-wrap; overlap open-interval; output disjoint from all inputs;
+// combine kernel 256 threads, grid=ceil(n/256); native_moe_combine_enabled flag guards entry.
 // (the double-precision form is moe_combine). Spans are validated; y must not overlap an input.
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"

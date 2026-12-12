@@ -163,7 +163,7 @@ for f in src/kernels/gpu/*.cu; do
   echo "[cuda] $f"; "$CLANG" $CUFLAGS -Isrc/kernels/gpu -c "$f" -o "$o"
   KG_OBJS="$KG_OBJS $o"
 done
-echo "[cuda] src/native_flash_attn.cu (flash_short.cu delegates to native_flash_attn_step)"
+echo "[cuda] src/native_flash_attn.cu (flash_short.cu calls native_flash_attn_step defined here; must be in KG_OBJS)"
 "$CLANG" $CUFLAGS -c src/native_flash_attn.cu -o "$OUT/native_flash_attn.o"
 KG_OBJS="$KG_OBJS $OUT/native_flash_attn.o"
 echo "[cuda] tests/k32_gpu_kernels/test_kg.cu"

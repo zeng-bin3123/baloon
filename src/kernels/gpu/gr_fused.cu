@@ -1,4 +1,7 @@
-// gr_fused.cu - fused gated-residual read at the fixed geometry n=2560, hc=4, lr=320 (hc*n = 10240). Same math as gr_read
+// gr_fused.cu — FusedGrReadKernels: fixed geometry N=2560 HC=4 LR=320 D=10240.
+// Theory: DOWN_BLOCKS*WARPS=LR=320 (down_rows_exact); UP_BLOCKS*UP_COLS=N (up_cols_exact);
+// gr_down recomputes 4 stream RMS inside each block; gr_up closes stream mean inside 32-col block;
+// multi-token T<=32 uses UPM_COLS=16 blocks, dyn smem T*N*4 bytes (dyn_smem_le).
 // (per-stream RMS norm, bf16-rounded operands, down+silu, up+sigmoid gate, stream mean, injection dots) in three launches:
 //   down  : DOWN_BLOCKS blocks of 8 hidden rows; every block recomputes the 4 stream RMS values itself (no xn round trip)
 //   up    : UP_BLOCKS blocks, each owning 32 columns x 4 streams = 128 rows, so the stream mean closes inside the block

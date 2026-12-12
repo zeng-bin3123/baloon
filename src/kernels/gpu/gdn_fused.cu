@@ -1,4 +1,7 @@
-// gdn_fused.cu - fused gated-delta-net front/back kernels at state size S = 128 (two columns per lane of a 64-lane wave).
+// gdn_fused.cu — FusedGdnDecodeKernels: fused front/back kernels at state size S=128.
+// Theory: S=128, RG=4 value heads/block, RPG=S/RG=32 rows per lane; block has S*RG=512 threads;
+// gdn_step_norm_kernel one block per h_v head; gdn_conv_l2_kernel one thread per channel with 3-deep history;
+// gdn_ab_kernel one warp per row of [w_alpha;w_beta] lanes stride 8-wide bf16 chunks.
 //   fused_gdn_ab        : (1) gate on precomputed a, b:  beta[h] = sigmoid(b[h]);  g[h] = -exp(a_log[h]) * softplus(a[h] + dt_bias[h])
 //                         (2) projection form (decode_ab_proj): one wave per row of [w_alpha; w_beta] (bf16, 2*h_v rows), lanes stride
 //                             8-wide bf16 chunks of the n_embd-long row, wave-sum dot with x; rows < h_v give g[row] from alpha,

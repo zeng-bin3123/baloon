@@ -1,4 +1,7 @@
-// gdn_native_pre.cu - span-validated GDN pre/post operators: beta sigmoid, softplus gate, causal conv + SiLU, per-row L2 norm and
+// gdn_native_pre.cu — NativeGdnPreprocess: span-validated GDN preprocessors.
+// Theory: conv_silu window [h0,h1,h2,x] shifts to [h1,h2,x] (convShift); l2_norm/out_norm one block per row
+// width exactly 128, 256 threads 8 warp sums (norm_warps); check_launch: stream non-null, count in [1,65535]
+// (normGeometryOk); disjoint writable spans via open-interval overlap test.
 // the gated output RMS norm (S = 128 per head). Every operand span must be valid; mutated operands must not overlap read operands.
 #include <cmath>
 #include <cstdint>

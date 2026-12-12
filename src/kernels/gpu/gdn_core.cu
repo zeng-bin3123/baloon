@@ -1,5 +1,7 @@
-// gdn_core.cu - gated delta-net kernels outside the projections: recurrent state step, causal-conv step, per-row L2 norm,
-// beta sigmoid, gated output RMS norm. wave64: reductions use one 64-lane wave per row / head (blockDim must be 64).
+// gdn_core.cu — GdnReferenceKernels: recurrent state step, causal-conv step, per-row L2 norm,
+// beta sigmoid, gated output RMS norm.  Theory: gdn_step owns every (h,j) column end-to-end (no barrier),
+// gdn_conv_kernel slides drop-oldest history, MAX_H=1 head per block for latency hiding,
+// gdn_l2_kernel 32 threads stride cols (each i owned by lane i%32), beta_gate covers ceil(n/128) blocks.
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
 

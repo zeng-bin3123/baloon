@@ -1,4 +1,7 @@
-// gr_core.cu - gated residual (hyper-connection) read / write, hc streams of n_embd values stored stream-major (i = c*n + d).
+// gr_core.cu — GatedResidualReadWrite: hc streams of n_embd values stored stream-major (i=c*n+d).
+// Theory (GatedResidualReadWrite.lean): workspace xn+xq+lq+gated+lo carved with align16, total 104320 bytes
+// (real_workspace theorem; xq needs hcdim*2 not hc_lr*2 — xq_size_regression); gr_down 8 warps stride hc_dim;
+// gr_write: out[i] = R[i] + bo[i%n] * w[i/n] (write_split injective).
 //   read : per-stream RMS norm -> xn (f32) and xq (bf16 bits); down projection (hc*n -> lr, silu) -> lo (f32) / lq (bf16 bits);
 //          up projection (lr -> hc*n, sigmoid gate) -> gated = xn * gate; block input x[d] = (sum_c gated[c*n+d]) / hc;
 //          injection weights w[c] = dot(inject[c], x).

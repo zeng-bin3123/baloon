@@ -1,4 +1,6 @@
-// gdn_native.cu - native GDN recurrent step: one 64-lane wave per value head, two state columns per lane (S = 128). The per-column
+// gdn_native.cu — NativeGdnStep: one 64-lane wave per value head, two state columns per lane (S=128).
+// Theory: grid=(h_v,1,S/4), block=(32,4); col=blockIdx.z*4+threadIdx.y, lane l owns rows r*32+l (rows_cover bijection);
+// valid_span: non-null float-aligned no-wrap; overlap: open-interval check; h_v%h_k=0, h_v<=65535.
 // arithmetic (decay, contraction with k, rank-1 update, read-out with the UPDATED state, ascending row order) is the same
 // sequence of float operations as gdn_step, so the two agree bit for bit; only the work packing differs.
 // Every pointer span is validated and the state must not overlap any other operand.
