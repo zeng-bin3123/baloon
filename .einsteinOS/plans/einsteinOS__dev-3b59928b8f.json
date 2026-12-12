@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 50076,
-    "started": "2026-12-12T05:28:37.163517284Z",
-    "renewed": "2026-12-12T06:38:33.741933455Z"
+    "pid": 12179,
+    "started": "2026-12-12T07:09:20.169976208Z",
+    "renewed": "2026-12-12T07:15:15.599414171Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1087,6 +1087,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/p74b6dab221/test.sh read the port map — the kernel checks .einsteinOS/port/p74b6dab221.tsv against the 8 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "pf7b804cf95": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pf7b804cf95/test.sh read the port map — the kernel checks .einsteinOS/port/pf7b804cf95.tsv against the 25 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "u1de28c5d58": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 2 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/s2_expert_grouped.cu kernel down_grouped_kernel: no line in .einsteinOS/port/u1de28c5d58.tsv\n  src/kernels/cuda/s2_expert_grouped.cu kernel gu_grouped_kernel: no line in .einsteinOS/port/u1de28c5d58.tsv",
@@ -1140,7 +1145,7 @@
     "p8ce7113562": 1,
     "p984d0d954f": 1,
     "pd8e380f419": 1,
-    "pf7b804cf95": 4,
+    "pf7b804cf95": 5,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
     "u0d41014a5a": 1,
