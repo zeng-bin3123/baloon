@@ -140,7 +140,6 @@ src/kernels/cuda/s2_expert_grouped.cu	ROW_GU	src/cu/s2_expert_grouped.cu	ROW_GU
 src/kernels/cuda/s2_expert_grouped.cu	SC_D	src/cu/s2_expert_grouped.cu	SC_D
 src/kernels/cuda/s2_expert_grouped.cu	SC_GU	src/cu/s2_expert_grouped.cu	SC_GU
 src/kernels/cuda/s2_expert_grouped.cu	THREADS	src/cu/s2_expert_grouped.cu	THREADS
-src/kernels/cuda/s2_expert_grouped.cu	__launch_bounds__	src/cu/s2_expert_grouped.cu	__launch_bounds__
 src/kernels/cuda/s2_expert_grouped.cu	activation_correction_kernel	src/cu/s2_expert_grouped.cu	activation_correction_kernel
 src/kernels/cuda/s2_expert_grouped.cu	add_hits_kernel	src/cu/s2_expert_grouped.cu	add_hits_kernel
 src/kernels/cuda/s2_expert_grouped.cu	check	src/cu/s2_expert_grouped.cu	check
@@ -169,3 +168,5 @@ src/kernels/cuda/s2_expert_grouped.cu	row_dot_cpu_order	src/cu/s2_expert_grouped
 src/kernels/cuda/s2_expert_grouped.cu	row_dot_s2_q8	src/cu/s2_expert_grouped.cu	row_dot_s2_q8
 src/kernels/cuda/s2_expert_grouped.cu	swiglu_kernel	src/cu/s2_expert_grouped.cu	swiglu_kernel
 src/kernels/cuda/s2_expert_grouped.cu	warp_sum	src/cu/s2_expert_grouped.cu	warp_sum
+src/kernels/cuda/s2_expert_grouped.cu	down_grouped_kernel	src/cu/s2_expert_grouped.cu	down_grouped_kernel
+src/kernels/cuda/s2_expert_grouped.cu	gu_grouped_kernel	src/cu/s2_expert_grouped.cu	gu_grouped_kernel

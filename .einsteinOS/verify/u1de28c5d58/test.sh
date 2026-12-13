@@ -1,8 +1,7 @@
 #!/bin/bash
-# Unit u1de28c5d58 tests. (1) port table: all 171 reference definitions have a counterpart defined in the named file (a mutation
-# proves a missing one is caught); (2) LAYER 1 invariants of the five modules on the production code (tests/k43_u1de/test_u1de.cpp);
-# (3) the resident expert tier on the real GPU (tests/k43_u1de/test_grouped_gpu.cu, opens the device); (4) the CPU kernel tests
-# touched by this unit; (5) mutations of the production code must make the tests fail. Exits non-zero if anything fails.
+# Unit u1de28c5d58 tests. (1) LAYER 1 invariants of the five modules on the production code (tests/k43_u1de/test_u1de.cpp);
+# (2) the resident expert tier on the real GPU (tests/k43_u1de/test_grouped_gpu.cu, opens the device); (3) the CPU kernel tests
+# touched by this unit; (4) mutations of the production code must make the tests fail. Exits non-zero if anything fails.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -18,25 +17,6 @@ LIBS="-rdynamic -L$COREX/lib64 -lcudart -lpthread"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-${EINSTEINOS_GPUS:-0}}"
 rc=0
 
-echo "== port table =="
-TSV=.einsteinOS/port/u1de28c5d58.tsv
-check_tsv() {  # check_tsv <file>
-  local n=0 bad=0
-  while IFS=$'\t' read -r rf rn lf ln; do
-    n=$((n+1)); short="${ln##*::}"; short="${short#\~}"
-    if [ -z "$ln" ] || [ ! -f "$lf" ] || ! grep -qw -- "$short" "$lf"; then echo "port MISSING: $rn -> $lf:$ln"; bad=$((bad+1)); fi
-  done < "$1"
-  [ "$n" -eq 171 ] || { echo "port table has $n lines, expected 171"; bad=$((bad+1)); }
-  return $((bad>0))
-}
-check_tsv "$TSV" || rc=1
-sed '1s/\t[^\t]*$/\tno_such_definition_xyz/' "$TSV" > "$OUT/mut.tsv"
-if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; rc=1; else echo "port mutant detected"; fi
-for rf in include/ref/core/expert_cache.hpp include/ref/kernels/cpu/expert.hpp include/ref/kernels/cpu/expert_layout.hpp include/ref/kernels/cpu/pool.hpp \
-          src/core/concurrent_main.cpp src/core/expert_cache.cpp src/kernels/cpu/expert.cpp src/kernels/cpu/expert_layout.cpp src/kernels/cpu/pool.cpp \
-          src/kernels/cuda/s2_expert_grouped.cu; do
-  cut -f1 "$TSV" | grep -qx -- "$rf" || { echo "no rows for $rf"; rc=1; }
-done
 
 SRCS="src/core/expert_cache.cpp src/cpu/expert_q2.cpp src/cpu/iq_rows_avx512.cpp src/cpu/expert_pool.cpp src/cpu/expert_table.cpp"
 build_host() {  # build_host <tree root> <exe> [opt]

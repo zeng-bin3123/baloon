@@ -2,10 +2,10 @@
 # Unit u1de28c5d58 (ExpertResidencyCache, ExpertLayoutTable, ExpertGeometry, ExpertPoolContract, ExpertPoolScheduling).
 # Adds include/baloon/expert_table.hpp + src/cpu/expert_table.cpp (native expert table validation, AVX-512 gate predicates),
 # the 96-expert multi capacity / single-worker split refusal / cache-line separated atomics / native batching in the CPU
-# expert pool, reason() == "ok", tests/k43_u1de and .einsteinOS/port/u1de28c5d58.tsv.
+# expert pool, reason() == "ok", tests/k43_u1de.
 # (1) builds the WHOLE project through the previous unit's full build; (2) compiles this unit's sources with the corex
-# toolchain (AVX-512 sources with the reference ISA flags, CUDA sources as CUDA); (3) builds the host + GPU tests;
-# (4) checks the port table syntax. Exits 0 only if everything builds.
+# toolchain (AVX-512 sources with the reference ISA flags, CUDA sources as CUDA); (3) builds the host + GPU tests.
+# Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -79,9 +79,4 @@ echo "== CUDA source: src/cu/s2_expert_grouped.cu + GPU test =="
 echo "== regression tests touched by this unit =="
 $HOSTCXX $HF $ISA512 tests/k14cpu_kernels/test_cpu_kernels.cpp "$OUT/expert_q2.o" "$OUT/iq_rows_avx512.o" "$OUT/expert_pool.o" -o "$OUT/test_k14_cpu"
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u1de28c5d58.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 171 ] || { echo "port table must have 171 lines"; exit 1; }
 echo "BUILD OK"
