@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T18:54:36.671792329Z"
+    "renewed": "2026-12-13T19:04:43.37117121Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1094,12 +1094,24 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ud9607db478": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/ud9607db478/test.sh still exits 0 with the body of broadcast_kernel conv_residual_kernel gate_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud9607db478-cont",
-      "base_sha": "d298d49feea658432d3cabf4b0606b8e208959e6"
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "0e84a9047aa499c879b451788a5ea4985d715240",
+      "kernel": "executable 8051c100b971",
+      "at": "2026-12-13T18:59:18.547874498Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "ccdad9af-155b-4273-b414-c1e45c9b4401",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "5 distinct (block_scores_kernel block_topk_kernel broadcast_kernel conv_residual_kernel gate_kernel) in 8 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        "src/kernels/gpu/ple_qsa_invariants.cu",
+        "tests/gpu_unit_ud9607/test_ple_qsa_postops.cu"
+      ]
     }
   },
   "infra_fails": 0,
