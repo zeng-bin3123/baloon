@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-13T00:52:39.179049816Z"
+    "renewed": "2026-12-13T01:17:20.482379204Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -413,7 +413,7 @@
         "BlockStagePrefix.lean"
       ],
       "reason": "initial plan",
-      "conv": "b3977a2d-cc50-4362-9be6-e9719d5af659"
+      "conv": "3d8873d6-76c4-41e4-9d7b-aa91984f7646"
     },
     {
       "id": "u4decb4e657",
@@ -1035,10 +1035,10 @@
   },
   "in_progress": {
     "u41e2bf114f": {
-      "kind": "",
-      "text": "",
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/u41e2bf114f/test.sh mutates include/baloon/core_layer.hpp, include/baloon/layer_compose.hpp, src/core/layer.cpp, which is not among the 10 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/u41e2bf114f.tsv src/prefill/kernels.cu .einsteinOS/verify/u41e2bf114f/build.sh .einsteinOS/verify/u41e2bf114f/test.sh include/baloon/core_prefill.hpp include/baloon/prefill_kernels_api.hpp src/prefill/prefill_host.cpp tests/k46_u41e/test_u41e_gpu.cu (+2 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u41e2bf114f/build.sh, .einsteinOS/verify/u41e2bf114f/test.sh read the port map — the kernel checks .einsteinOS/port/u41e2bf114f.tsv against the 75 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u41e2bf114f",
-      "base_sha": "12fff2360434e6910256955b2d91d316beeb7342"
+      "base_sha": "ee54fc759ed38dd9e737459c9609700b05634506"
     }
   },
   "infra_fails": 0,
