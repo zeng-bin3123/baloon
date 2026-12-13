@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T11:39:33.737258839Z"
+    "renewed": "2026-12-13T11:40:33.120741054Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -552,7 +552,7 @@
         "PrefillChunking.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "3355f3b6-14db-4941-8083-d169b077a0fb"
+      "conv": "d497c949-0689-4369-a2d1-b66174b3956d"
     }
   ],
   "state": {
@@ -1095,6 +1095,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u4a7e1aef92": {
+      "compile": "pass",
+      "dev_conv": "d497c949-0689-4369-a2d1-b66174b3956d",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
