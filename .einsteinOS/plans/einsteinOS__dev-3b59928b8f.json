@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T16:03:33.933219856Z"
+    "renewed": "2026-12-13T16:04:34.84704247Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -713,7 +713,7 @@
     },
     "NativeFlashAttnStep.lean": {
       "hash": "929f08f6bfe6",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "NativeGdnPreprocess.lean": {
@@ -733,17 +733,17 @@
     },
     "NativePlePostops.lean": {
       "hash": "4d5ed38e4edf",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "NativeQsaIndexerAppend.lean": {
       "hash": "187180370aa8",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "NativeQsaScoreTiles.lean": {
       "hash": "971435ff8e37",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "NgramHashIq4nl.lean": {
@@ -758,7 +758,7 @@
     },
     "PleBlockKernels.lean": {
       "hash": "4ed33707d2c3",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "PleReaderPaging.lean": {
@@ -788,17 +788,17 @@
     },
     "QsaDecodeChunking.lean": {
       "hash": "04049f55dbad",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "QsaStepGeometry.lean": {
       "hash": "8a5c778e5bca",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "QsaTopkOrderKey.lean": {
       "hash": "ab13f627b70a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u293ad55355"
     },
     "RouterTop10Selection.lean": {
@@ -906,6 +906,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
+    "u293ad55355": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -1049,6 +1050,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "u293ad55355": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/u293ad55355.tsv",
+      "base_ref": ""
+    },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
@@ -1060,11 +1066,6 @@
     "p5a693eb464": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p5a693eb464/build.sh, .einsteinOS/verify/p5a693eb464/test.sh read the port map — the kernel checks .einsteinOS/port/p5a693eb464.tsv against the 181 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "u293ad55355": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/u293ad55355.tsv",
       "base_ref": ""
     }
   },
