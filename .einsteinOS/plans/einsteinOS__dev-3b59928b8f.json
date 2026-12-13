@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T08:00:49.040482179Z"
+    "renewed": "2026-12-13T08:02:22.538764639Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1070,9 +1070,9 @@
   "in_progress": {
     "u25c78c49e6": {
       "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/u25c78c49e6/test.sh mutates include/baloon/mtp_draft_layer.hpp, include/baloon/mtp_drafter.hpp, include/baloon/mtp_expert_quantizer.hpp, src/core/mtp.cpp, src/core/verify.cpp, which is not among the 9 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/u25c78c49e6.tsv .einsteinOS/verify/u25c78c49e6/build.sh .einsteinOS/verify/u25c78c49e6/test.sh src/kernels/gpu/verify_window_kernels.cu include/baloon/spec_controller.hpp include/baloon/verify_window_kernels.hpp tests/k49_u25c/invariants.hpp tests/k49_u25c/test_host_u25c.cpp (+1 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u25c78c49e6/build.sh (line 36), .einsteinOS/verify/u25c78c49e6/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/u25c78c49e6.tsv against the 124 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 1 line(s) of .einsteinOS/port/u25c78c49e6.tsv name no definition this unit ports — the map holds exactly the 124 the kernel measured from the reference:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: the line names no definition this unit ports\nport_name_foreign: 1 line(s) of .einsteinOS/port/u25c78c49e6.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/verify_kernels.cu defines",
+      "text": "test_mutates_missing: .einsteinOS/verify/u25c78c49e6/test.sh mutates src/core/mtp.cpp, src/core/verify.cpp, which is not among the 12 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/u25c78c49e6.tsv .einsteinOS/verify/u25c78c49e6/build.sh .einsteinOS/verify/u25c78c49e6/test.sh include/baloon/mtp_draft_layer.hpp include/baloon/mtp_drafter.hpp include/baloon/mtp_expert_quantizer.hpp src/kernels/gpu/verify_window_kernels.cu include/baloon/spec_controller.hpp (+4 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u25c78c49e6/build.sh (line 36), .einsteinOS/verify/u25c78c49e6/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/u25c78c49e6.tsv against the 124 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u25c78c49e6",
-      "base_sha": "e2639c17daf3d2f98f0db82938e928782bcf5806"
+      "base_sha": "f8c2bf2181cbeac436bcc02b95e7a272269e810e"
     }
   },
   "infra_fails": 0,
