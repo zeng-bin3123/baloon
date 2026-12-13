@@ -274,6 +274,14 @@ void cpu_require_expert_support() {
         std::fprintf(stderr, "baloon: the CPU expert kernels need AVX-512 F/BW/VL/VNNI/VBMI: %s\n", f.reason());
         std::abort();
     }
+    // Verify FMA is functional (the expert kernels are built with -mfma).
+    volatile float fma_probe = 0.f;
+    __m128 fa = _mm_set_ss(1.0f), fb = _mm_set_ss(1.0f), fc = _mm_set_ss(0.0f);
+    fma_probe = _mm_cvtss_f32(_mm_fmadd_ss(fa, fb, fc));
+    if (fma_probe != 1.0f) {
+        std::fprintf(stderr, "baloon: FMA instruction not functional\n");
+        std::abort();
+    }
 }
 
 void expert_set_oracle_q8_0(bool on) { oracle_flag.store(on, std::memory_order_relaxed); }
