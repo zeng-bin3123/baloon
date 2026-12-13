@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T10:22:48.661996428Z"
+    "renewed": "2026-12-13T10:23:34.259852256Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -458,7 +458,7 @@
         "SuffixDrafter.lean"
       ],
       "reason": "initial plan",
-      "conv": "c8292662-4c52-43dd-b7b6-033d195a043d"
+      "conv": "f1a4661d-80b4-4390-99dc-4336d6439fb3"
     },
     {
       "id": "ucbadf2af54",
@@ -1103,6 +1103,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u25c78c49e6": {
+      "compile": "pass",
+      "dev_conv": "f1a4661d-80b4-4390-99dc-4336d6439fb3",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
