@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T10:21:23.3652389Z"
+    "renewed": "2026-12-13T10:22:48.661996428Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1065,6 +1065,14 @@
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
+    }
+  },
+  "in_progress": {
+    "u4a7e1aef92": {
+      "kind": "",
+      "text": "",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4a7e1aef92-cont",
+      "base_sha": "1037f5110f361c436c1429a1fc3eada71e97f362"
     }
   },
   "passed_pushed": {
