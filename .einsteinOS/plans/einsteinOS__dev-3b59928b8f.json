@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T07:21:54.185295921Z"
+    "renewed": "2026-12-13T07:24:08.751661154Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -412,6 +412,10 @@
         "PrefillChunking.lean",
         "BlockStagePrefix.lean"
       ],
+      "children": [
+        "u77f7120d50",
+        "u4a7e1aef92"
+      ],
       "reason": "initial plan",
       "conv": "4144b818-0366-4168-abde-e2010a209947"
     },
@@ -530,6 +534,23 @@
         "VisionEncoderTool.lean"
       ],
       "scope": "items: grid_position_in_range, grid_position_roundtrip, last_token_grid, Config, ggmlNative, ggmlOpenmpForcedOff, ggmlCuda, portable_not_native, nonportable_native, cuda_independent",
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "u77f7120d50",
+      "parent": "u41e2bf114f",
+      "modules": [
+        "BlockStagePrefix.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "u4a7e1aef92",
+      "parent": "u41e2bf114f",
+      "modules": [
+        "PrefillKernels.lean",
+        "PrefillChunking.lean"
+      ],
       "reason": "3 fix attempts used"
     }
   ],
@@ -884,7 +905,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u41e2bf114f": 3,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -1023,12 +1043,6 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "u41e2bf114f": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/u41e2bf114f/test.sh mutates include/baloon/core_layer.hpp, src/core/layer.cpp, which is not among the 11 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (include/baloon/layer_compose.hpp tests/k46_u41e/test_u41e_host.cpp .einsteinOS/port/u41e2bf114f.tsv .einsteinOS/verify/u41e2bf114f/build.sh .einsteinOS/verify/u41e2bf114f/test.sh include/baloon/core_prefill.hpp include/baloon/prefill_kernels_api.hpp src/prefill/kernels.cu (+3 more)). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u41e2bf114f",
-      "base_sha": "a82cd7badfeb58ae73b368657caec7d750cecafd"
     },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
