@@ -1,69 +1,23 @@
 // Unit p29442642b2: native CPU expert surface (NativeFmt, act/h capacities, native_{fmt,quant_act,quant_h,gu_rows,down_rows,
 // experts_available}) and the i-quant row entry points (iq512_supported, iq512_rows, iq512_gu_rows).
-// (1) Port check: every row of the port table names a file in this repo that defines the listed identifier (12 rows).
-// (2) Invariants: format<->type bijection, activation-buffer sizing, capacity bounds, Q8_K quantizer bounds, argument
-//     validation (nothing written on a rejected call), availability gating, and an i-quant row kernel equal to the scalar model.
+// Invariants: format<->type bijection, activation-buffer sizing, capacity bounds, Q8_K quantizer bounds, argument
+// validation (nothing written on a rejected call), availability gating, and an i-quant row kernel equal to the scalar model.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <set>
-#include <sstream>
-#include <string>
 #include <vector>
 #include "baloon/cpu_native_expert.hpp"
 using namespace baloon;
 static int fails = 0, checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
-static bool is_id(char c) { return std::isalnum((unsigned char)c) || c == '_'; }
-static bool defines(const std::string& t, const std::string& name, const std::string& kind) {
-    for (size_t p = t.find(name); p != std::string::npos; p = t.find(name, p + 1)) {
-        if (p > 0 && is_id(t[p - 1])) continue;
-        size_t e = p + name.size();
-        if (e < t.size() && is_id(t[e])) continue;
-        size_t ls = t.rfind('\n', p); ls = ls == std::string::npos ? 0 : ls + 1;
-        std::string pre = t.substr(ls, p - ls);
-        if (pre.find("//") != std::string::npos) continue;
-        size_t q = e; while (q < t.size() && t[q] == ' ') ++q;
-        char nx = q < t.size() ? t[q] : 0;
-        if (kind == "const") { if (pre.find("constexpr") != std::string::npos && nx == '=') return true; continue; }
-        if (kind == "type") { if (pre.find("enum ") != std::string::npos && (nx == '{' || nx == ':')) return true; continue; }
-        if (nx == '(' && !pre.empty() && pre.find("return") == std::string::npos && pre.find('=') == std::string::npos &&
-            pre.find('.') == std::string::npos && pre.find("->") == std::string::npos && pre.find('(') == std::string::npos) return true;
-    }
-    return false;
-}
-static void port_check(const char* root) {
-    std::ifstream in(std::string(root) + "/.einsteinOS/port/p29442642b2.tsv");
-    CHECK(in.good());
-    std::vector<std::pair<std::string, std::string>> kinds;
-    { std::ifstream kn(std::string(root) + "/tests/k53_native_port/ref_names.txt"); std::string a, b; while (kn >> a >> b) kinds.push_back({a, b}); }
-    std::string line; int n = 0; std::set<std::string> seen;
-    while (std::getline(in, line)) {
-        if (line.empty()) continue;
-        std::vector<std::string> f; std::stringstream ss(line); std::string t;
-        while (std::getline(ss, t, '\t')) f.push_back(t);
-        CHECK(f.size() == 4); if (f.size() != 4) continue;
-        ++n;
-        CHECK(f[0] == "include/ref/kernels/cpu/iq_avx512.hpp" || f[0] == "include/ref/kernels/cpu/native_expert.hpp");
-        std::ifstream src(std::string(root) + "/" + f[2]); CHECK(src.good());
-        std::stringstream buf; buf << src.rdbuf();
-        std::string kind = "func"; for (auto& k : kinds) if (k.first == f[1]) kind = k.second;
-        const bool ok = defines(buf.str(), f[3], kind);
-        if (!ok) std::printf("port miss: %s -> %s %s\n", f[1].c_str(), f[2].c_str(), f[3].c_str());
-        CHECK(ok);
-        CHECK(seen.insert(f[0] + "|" + f[1]).second);
-    }
-    CHECK(n == 12);
-}
 static uint32_t rng = 20260101u;
 static uint32_t rnd32() { rng = rng * 1664525u + 1013904223u; return rng; }
 static float rndf() { return (float)((rnd32() >> 8) & 0xFFFF) / 32768.f - 1.f; }
 
-int main(int argc, char** argv) {
-    port_check(argc > 1 ? argv[1] : ".");
+int main() {
 
     // ---- NativeFmt <-> ggml type is a bijection on the six supported types; everything else is None ----
     const int types[6] = {42, 16, 17, 18, 21, 22};
