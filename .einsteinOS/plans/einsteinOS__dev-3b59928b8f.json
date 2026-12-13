@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-13T00:31:57.881971082Z"
+    "renewed": "2026-12-13T00:34:48.163136414Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -546,7 +546,7 @@
     },
     "ArenaCarving.lean": {
       "hash": "539ee6e45378",
-      "pass": false,
+      "pass": true,
       "unit_id": "ud77a0d7726"
     },
     "BlockStagePrefix.lean": {
@@ -571,7 +571,7 @@
     },
     "ExpertBlobPacking.lean": {
       "hash": "af8a3c3ba27f",
-      "pass": false,
+      "pass": true,
       "unit_id": "ud77a0d7726"
     },
     "ExpertGeometry.lean": {
@@ -606,7 +606,7 @@
     },
     "ExpertSourceDispatch.lean": {
       "hash": "89e316077dfa",
-      "pass": false,
+      "pass": true,
       "unit_id": "ud77a0d7726"
     },
     "F16Bits.lean": {
@@ -666,12 +666,12 @@
     },
     "LazyExpertLoader.lean": {
       "hash": "313ba54cc5fb",
-      "pass": false,
+      "pass": true,
       "unit_id": "ud77a0d7726"
     },
     "MemoryPlanner.lean": {
       "hash": "88edf4d49096",
-      "pass": false,
+      "pass": true,
       "unit_id": "ud77a0d7726"
     },
     "MoeSplitProtocol.lean": {
@@ -731,7 +731,7 @@
     },
     "PinnedArenaLoader.lean": {
       "hash": "3a8c7d2e7c31",
-      "pass": false,
+      "pass": true,
       "unit_id": "ud77a0d7726"
     },
     "PleBlockKernels.lean": {
@@ -741,7 +741,7 @@
     },
     "PleReaderPaging.lean": {
       "hash": "226b33084cf4",
-      "pass": false,
+      "pass": true,
       "unit_id": "ud77a0d7726"
     },
     "PrefillChunking.lean": {
@@ -884,7 +884,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "ud77a0d7726": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -1022,45 +1021,13 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "ud77a0d7726": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ud77a0d7726/build.sh, .einsteinOS/verify/ud77a0d7726/test.sh read the port map — the kernel checks .einsteinOS/port/ud77a0d7726.tsv against the 131 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "passed_pushed": {
-    "ud77a0d7726": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "5e8c0cd40f61dc59e23ec377f4827d007951ffa2",
-      "kernel": "executable 028b5bd63e6b",
-      "at": "2026-12-13T00:02:30.335691198Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "6a8b5e50-dddc-4a0a-83ef-b395c1c4279f",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "5 distinct (fnv1a_chunks_kernel) in 29 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/ud77a0d7726/build.sh",
-        ".einsteinOS/verify/ud77a0d7726/test.sh"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "ud77a0d7726": {
-      "compile": "pass",
-      "dev_conv": "6a8b5e50-dddc-4a0a-83ef-b395c1c4279f",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
