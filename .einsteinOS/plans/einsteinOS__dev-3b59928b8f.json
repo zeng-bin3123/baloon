@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T10:28:53.44587497Z"
+    "renewed": "2026-12-13T10:31:19.176614541Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -703,12 +703,12 @@
     },
     "MtpDraftBlockQuantizer.lean": {
       "hash": "3ae0c62875af",
-      "pass": false,
+      "pass": true,
       "unit_id": "u25c78c49e6"
     },
     "MtpDraftLayer.lean": {
       "hash": "1645c09157e0",
-      "pass": false,
+      "pass": true,
       "unit_id": "u25c78c49e6"
     },
     "NativeFlashAttnStep.lean": {
@@ -848,22 +848,22 @@
     },
     "SpecController.lean": {
       "hash": "d909e89dbd41",
-      "pass": false,
+      "pass": true,
       "unit_id": "u25c78c49e6"
     },
     "SuffixDrafter.lean": {
       "hash": "b4d12c43b3b8",
-      "pass": false,
+      "pass": true,
       "unit_id": "u25c78c49e6"
     },
     "VerifyWindow.lean": {
       "hash": "6293a9498304",
-      "pass": false,
+      "pass": true,
       "unit_id": "u25c78c49e6"
     },
     "VerifyWindowKernels.lean": {
       "hash": "1216f62f4265",
-      "pass": false,
+      "pass": true,
       "unit_id": "u25c78c49e6"
     },
     "VisionEncoderTool.lean": {
@@ -906,7 +906,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u25c78c49e6": 1,
     "u4a7e1aef92": 2,
     "uintegration6801c77ff6f7": 1
   },
@@ -1051,11 +1050,6 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u25c78c49e6": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u25c78c49e6.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u25c78c49e6.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u25c78c49e6.tsv",
-      "base_ref": ""
-    },
     "u4a7e1aef92": {
       "kind": "missing",
       "text": "no build.sh was written; the unit cannot be verified",
@@ -1066,33 +1060,6 @@
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
-    }
-  },
-  "passed_pushed": {
-    "u25c78c49e6": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "f2c81e87d341e8262abbf4994bdce164c62e1e48",
-      "kernel": "executable 812513a7d104",
-      "at": "2026-12-13T08:05:15.072351614Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "f1a4661d-80b4-4390-99dc-4336d6439fb3",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "760 distinct (add_streams_broadcast_kernel broadcast_streams_kernel copy_indexed_kernel dense_steps_kernel embedding_gather_dev_kernel fetch_blobs_kernel gather_rows_kernel gdn_conv_commit_kernel ident_hits_kernel map_ids_kernel mtp_select_kernel rebase_ptrs_kernel row_top_prob_kernel wait_flag_ge_kernel window_ab_kernel window_conv_kernel window_ids_kernel window_l2_kernel window_state_step_kernel (+741 unnamed)) in 80 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u25c78c49e6.tsv",
-        ".einsteinOS/verify/u25c78c49e6/build.sh",
-        ".einsteinOS/verify/u25c78c49e6/test.sh",
-        "include/baloon/mtp_draft_layer.hpp",
-        "include/baloon/mtp_drafter.hpp",
-        "include/baloon/mtp_expert_quantizer.hpp",
-        "src/core/mtp.cpp",
-        "src/core/verify.cpp",
-        "src/kernels/gpu/verify_window_kernels.cu"
-      ]
     }
   },
   "infra_fails": 0,
