@@ -1,5 +1,6 @@
 // generate_driver.hpp - decode-loop position accounting (teacher forcing then sampling), logits-dump rows, expert-cache
 // auto sizing, cache-slot borrowing for the prompt path, PCIe share clamp and speculative draft-cell bounds.
+// Unit ucbadf2af54: GenerateDriver module — producedAt, teacher forcing, speculative acceptance, ceil borrowing.
 #pragma once
 #include <cmath>
 #include <cstdint>

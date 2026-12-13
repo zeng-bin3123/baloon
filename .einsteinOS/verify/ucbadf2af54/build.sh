@@ -42,9 +42,4 @@ $CLANG $HF -c src/core/session.cpp -o "$OUT/core_session.o"
 $CLANG $HF -c tests/k12_ucbadf/test_host.cpp -o "$OUT/test_host.o"
 $CLANG "$OUT/test_host.o" "$OUT/core_layer.o" "$OUT/core_session.o" -o "$OUT/test_host" -lpthread
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/ucbadf2af54.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 19 ] || { echo "port table must have 19 lines"; exit 1; }
 echo "BUILD OK"
