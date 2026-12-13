@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T11:05:17.69680917Z"
+    "renewed": "2026-12-13T11:15:19.9659745Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1076,10 +1076,10 @@
       "base_sha": "5718fa323c0eac7605c86877acb49dbfdb3003f7"
     },
     "ucbadf2af54": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/ucbadf2af54/test.sh mutates include/baloon/generate_driver.hpp, which is not among the 14 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/ucbadf2af54/build.sh .einsteinOS/port/ucbadf2af54.tsv .einsteinOS/verify/ucbadf2af54/test.sh include/baloon/generate_options.hpp include/baloon/moe_split_protocol.hpp include/baloon/router_top_k_selection.hpp include/baloon/sampler_chain_contracts.hpp include/baloon/session_schedule.hpp (+6 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/ucbadf2af54/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ucbadf2af54.tsv against the 19 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/ucbadf2af54/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ucbadf2af54.tsv against the 19 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-ucbadf2af54",
-      "base_sha": "8a4ba229c217604031dd0b959857a4f847c647ee"
+      "base_sha": "3d9c0e7e24f13f3796328af91d689bfa6d2cd2ff"
     }
   },
   "infra_fails": 0,
