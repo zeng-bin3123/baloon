@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T14:27:43.551896568Z"
+    "renewed": "2026-12-13T14:40:43.650589262Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1063,10 +1063,10 @@
   },
   "in_progress": {
     "u1de28c5d58": {
-      "kind": "",
-      "text": "",
+      "kind": "isa_path_missing",
+      "text": "isa_path_missing: the reference builds src/kernels/cpu/expert.cpp with -mavx512f -mavx512vbmi -mavx512vnni -mf16c -mfma; no binary the build produced or the test ran contains -mfma (\\bvf(n?m(add|sub))(132|213|231)[ps][sd]\\b) (binaries looked at: /tmp/baloon_u1de_build/s2_expert_grouped.o /tmp/baloon_u1de_build/test_grouped_gpu.o /tmp/einsteinos_verify_u1de28c5d58/build/expert_multi_test /tmp/einsteinos_verify_u1de28c5d58/build/expert_parity /tmp/einsteinos_verify_u1de28c5d58/build/pool_test /tmp/baloon_u1de_build/expert_pool.o (+18 more)); looked for inside the unit's counterparts of the definitions of those files: act_quant_q8_1 block_dot chunk_dot_oracle cpu_features cpu_require_expert_support down_rows_multi expert_multi expert_oracle_q8_0 expert_oracle_q8_0_enabled expert_set_oracle_q8_0 gu_rows_multi h2f (+23 more)\nport_count_in_script: .einsteinOS/verify/u1de28c5d58/_local_test.sh (line 22), .einsteinOS/verify/u1de28c5d58/build.sh (line 83), .einsteinOS/verify/u1de28c5d58/test.sh (line 22) read the port map — the kernel checks .einsteinOS/port/u1de28c5d58.tsv against the 172 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u1de28c5d58",
-      "base_sha": "f2e471435102393a05f39e39f445551c434233d9"
+      "base_sha": "5af547634fdb220491e31f8b140568eae9bdbbfb"
     }
   },
   "infra_fails": 0,
