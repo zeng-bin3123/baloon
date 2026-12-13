@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-13T00:06:24.874683081Z"
+    "renewed": "2026-12-13T00:31:27.094851375Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1033,12 +1033,24 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ud77a0d7726": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ud77a0d7726/build.sh read the port map — the kernel checks .einsteinOS/port/ud77a0d7726.tsv against the 131 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud77a0d7726",
-      "base_sha": "94a9cdcde6ab47bbf53b526477f230befb4ca123"
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "5e8c0cd40f61dc59e23ec377f4827d007951ffa2",
+      "kernel": "executable 028b5bd63e6b",
+      "at": "2026-12-13T00:02:30.335691198Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "6a8b5e50-dddc-4a0a-83ef-b395c1c4279f",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "5 distinct (fnv1a_chunks_kernel) in 29 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/ud77a0d7726/build.sh",
+        ".einsteinOS/verify/ud77a0d7726/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
