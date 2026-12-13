@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T19:20:54.611677967Z"
+    "renewed": "2026-12-13T19:28:05.296684372Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1092,6 +1092,25 @@
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
+    }
+  },
+  "passed_pushed": {
+    "p5a693eb464": {
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "78df2bb0365a5f61c7dd687bb67ebd262d6d24f2",
+      "kernel": "executable 8051c100b971",
+      "at": "2026-12-13T19:25:11.397574204Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "e3cfc830-226e-4c5a-aff8-bf07aa4c5222",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p5a693eb464/build.sh",
+        ".einsteinOS/verify/p5a693eb464/test.sh",
+        "tests/k51_kernels_port/test_kernels_port.cpp"
+      ]
     }
   },
   "infra_fails": 0,
