@@ -1,5 +1,6 @@
 // layer_compose.hpp - layer composition arithmetic: 16-byte arena carving, Q8_K sizes, quantized plane layout check,
 // activation dispatch, block_layer_pre stage selection, RoPE row guard, dump stride.
+// u41e2bf114f: run_stage prefix/half selection (BlockStagePrefix.runStage).
 #pragma once
 #include <cstdint>
 #include <vector>

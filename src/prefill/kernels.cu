@@ -338,12 +338,12 @@ __global__ void kv_append_kernel(const float* k, int8_t* kq, uint16_t* ks, int64
         __syncthreads();
     }
     const float amax = sh[0];
-    const uint16_t sbits = f16_bits(amax / 127.0f);
-    const float scale = hf(sbits);
-    float q = scale > 0.f ? rintf(v / scale) : 0.f;
+    const uint16_t scale = f16_bits(amax / 127.0f);
+    const float sf = hf(scale);
+    float q = sf > 0.f ? rintf(v / sf) : 0.f;
     q = fminf(127.f, fmaxf(-127.f, q));
     kq[row * 256 + g * 64 + tid] = (int8_t)q;
-    if (tid == 0) ks[row * 4 + g] = sbits;
+    if (tid == 0) ks[row * 4 + g] = scale;
 }
 
 __global__ void to_bf16_kernel(const float* x, uint16_t* out, int64_t n) {

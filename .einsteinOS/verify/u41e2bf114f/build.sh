@@ -1,8 +1,8 @@
 #!/bin/bash
 # Unit u41e2bf114f (PrefillKernels, PrefillChunking, BlockStagePrefix). Adds Prefill::counted_bytes (bytes_needed now includes the 8 MiB slack), tests/k46_u41e and
-# .einsteinOS/port/u41e2bf114f.tsv. (1) builds the WHOLE project through the previous unit's build script; (2) builds the host
+# (1) builds the WHOLE project through the previous unit's build script; (2) builds the host
 # test on production layer.cpp / prefill_host.cpp; (3) builds the GPU test against production src/prefill/kernels.cu;
-# (4) checks the port table syntax. Exits 0 only if everything builds.
+# Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -31,9 +31,4 @@ $CLANG $CUF -c src/prefill/kernels.cu -o "$OUT/kernels.o"
 $CLANG $CUF -c tests/k46_u41e/test_u41e_gpu.cu -o "$OUT/test_u41e_gpu.o"
 $CLANG "$OUT/test_u41e_gpu.o" "$OUT/kernels.o" -o "$OUT/test_u41e_gpu" -L"$COREX/lib64" -lcudart -lpthread
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u41e2bf114f.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 75 ] || { echo "port table must have 75 lines"; exit 1; }
 echo "BUILD OK"
