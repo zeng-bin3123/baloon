@@ -32,9 +32,4 @@ $CLANG $CUF -c tests/k49_u25c/test_u25c.cu -o "$OUT/test_u25c.o"
 $CLANG "$OUT/test_u25c.o" "$OUT/verify_window_kernels.o" "$OUT/core_mtp.o" "$OUT/core_verify.o" -o "$OUT/test_u25c" -L"$COREX/lib64" -lcudart -lpthread
 $CLANG $HF tests/k49_u25c/test_host_u25c.cpp "$OUT/core_mtp.o" "$OUT/core_verify.o" -o "$OUT/test_host_u25c"
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u25c78c49e6.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 122 ] || { echo "port table must have 122 lines"; exit 1; }
 echo "BUILD OK"

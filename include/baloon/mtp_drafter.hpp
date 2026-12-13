@@ -1,5 +1,6 @@
 // mtp_drafter.hpp - MTP drafter arithmetic: 256-byte bump arena totals, window capacity, staging rows, chunk loops,
 // draft count bounds.
+// unit u25c78c49e6.
 #pragma once
 #include <algorithm>
 #include <cstdint>

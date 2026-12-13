@@ -9,6 +9,8 @@
 #include <sstream>
 
 #include "baloon/mtp_drafter.hpp"
+#include "baloon/mtp_draft_layer.hpp"
+#include "baloon/mtp_expert_quantizer.hpp"
 
 namespace baloon {
 namespace core {

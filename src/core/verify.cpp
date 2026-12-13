@@ -12,6 +12,8 @@
 #include "baloon/expert_dispatch_contract.hpp"
 #include "baloon/verify_window_protocol.hpp"
 #include "baloon/window_verifier.hpp"
+#include "baloon/spec_controller.hpp"
+#include "baloon/suffix_drafter.hpp"
 
 namespace baloon {
 namespace core {

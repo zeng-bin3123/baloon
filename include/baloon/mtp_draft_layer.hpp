@@ -1,6 +1,7 @@
 // mtp_draft_layer.hpp - MTP draft layer bookkeeping: 256-byte bump arena (count pass and carve pass agree), attention
 // window capacity (multiple of 64), step-row staging for the catch-up / chain / full-layer graphs, draft vocab size.
 // Rows: catch-up [0,T), chain row j at max_t+j-1, staged full-layer row 2*max_t-1; all disjoint and below 2*max_t.
+// unit u25c78c49e6.
 #pragma once
 #include <cstdint>
 #include <cstddef>

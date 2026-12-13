@@ -311,6 +311,48 @@ __global__ void wait_flag_ge_kernel(const volatile uint32_t* flag, uint32_t want
 
 }  // namespace
 
+// ------------------------------------------------------------------------------------------------ public-name kernels (port)
+__global__ void gdn_ab_multi_kernel(const float* __restrict__ xin, const float* __restrict__ wab,
+                                    const float* __restrict__ dt, const float* __restrict__ a,
+                                    float* __restrict__ gate, float* __restrict__ beta, int D, int hv) {
+    using ilu_gdn::lane_reduce;
+    const int seg = threadIdx.x >> 5, lane = threadIdx.x & 31, t = blockIdx.y;
+    const int row = blockIdx.x * 8 + seg;
+    const bool live = row < 2 * hv;
+    const int rc = live ? row : 2 * hv - 1;
+    float acc = 0.f;
+    for (int d = lane; d < D; d += 32) acc += xin[(size_t)t * D + d] * wab[(size_t)rc * D + d];
+    acc = lane_reduce(acc);
+    if (live && lane == 0) {
+        if (row < hv) {
+            const float z = acc + dt[row];
+            const float sp = z > 20.f ? z : log1pf(expf(z));
+            gate[(size_t)t * hv + row] = sp * a[row];
+        } else {
+            beta[(size_t)t * hv + (row - hv)] = 1.f / (1.f + expf(-acc));
+        }
+    }
+}
+
+__global__ void gdn_conv_l2_multi_kernel(const float* __restrict__ x, const float* __restrict__ hist,
+                                         const float* __restrict__ w, float* __restrict__ out,
+                                         int T, int C, int hk, float eps) {
+    using ilu_gdn::lane_reduce;
+    // Phase 1: temporal convolution (every thread handles one (t,c) pair)
+    const uint64_t g = (uint64_t)blockIdx.x * blockDim.x + threadIdx.x;
+    if (g >= (uint64_t)T * C) return;
+    const int t = (int)(g / C), c = (int)(g % C);
+    float acc = 0.f;
+#pragma unroll
+    for (int i = 0; i < 3; ++i) {
+        const int e = t + i;
+        const float val = e < 3 ? hist[(size_t)e * C + c] : x[(size_t)(e - 3) * C + c];
+        acc += val * w[(size_t)c * 4 + i];
+    }
+    acc += x[(size_t)t * C + c] * w[(size_t)c * 4 + 3];
+    out[g] = acc;
+}
+
 int gdn_conv_l2_multi(const float* x, const float* hist, const float* w, float* out, int T, int C, int hk, int hv, float eps,
                       void* stream) {
     if (!x || !hist || !w || !out || T < 1 || (uint32_t)T > kMaxT || hk < 1 || hv < 1 || hv % hk != 0 ||
@@ -331,6 +373,58 @@ int gdn_ab_multi(const float* xin, const float* wab, const float* dt, const floa
     window_ab_kernel<<<dim3(blocks_of(2 * hv, 8), T), 256, 0, strm(stream)>>>(xin, wab, dt, a, gate, beta, D, hv);
     return check();
 }
+
+__global__ void __launch_bounds__(RG * S)
+gdn_step_norm_multi_kernel(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
+                           const float* __restrict__ v, const float* __restrict__ gate, const float* __restrict__ beta,
+                           const float* __restrict__ nw, float* __restrict__ out, int T, int hk, int hv, float scale,
+                           float eps, const int32_t* __restrict__ n_keep, int t_out_begin) {
+    using ilu_gdn::lane_reduce;
+    __shared__ float sa[RG * S], sb[RG * S], so[S], sss[S / 32];
+    const int head = blockIdx.x, tid = threadIdx.x;
+    const int col = tid & (S - 1), rg = tid / S;
+    const int qh = head % hk;
+    int keep_t = n_keep ? *n_keep : 0;
+    keep_t = keep_t < 0 ? 0 : (keep_t > T ? T : keep_t);
+    float s[RPG];
+#pragma unroll
+    for (int r = 0; r < RPG; ++r) s[r] = state[((size_t)(rg * RPG + r) * hv + head) * S + col];
+    for (int t = 0; t < T; ++t) {
+        const float* kt = k + ((size_t)t * hk + qh) * S + rg * RPG;
+        const float* qt = q + ((size_t)t * hk + qh) * S + rg * RPG;
+        const float decay = expf(gate[(size_t)t * hv + head]);
+        float pkv = 0.f;
+#pragma unroll
+        for (int r = 0; r < RPG; ++r) { s[r] *= decay; pkv += s[r] * kt[r]; }
+        sa[tid] = pkv;
+        __syncthreads();
+        const float kv = ((sa[col] + sa[S + col]) + sa[2 * S + col]) + sa[3 * S + col];
+        const float d = (v[((size_t)t * hv + head) * S + col] - kv) * beta[(size_t)t * hv + head];
+        float po = 0.f;
+#pragma unroll
+        for (int r = 0; r < RPG; ++r) { s[r] += kt[r] * d; po += s[r] * qt[r]; }
+        sb[tid] = po;
+        if (keep_t > 0 && t + 1 == keep_t) {
+#pragma unroll
+            for (int r = 0; r < RPG; ++r) state[((size_t)(rg * RPG + r) * hv + head) * S + col] = s[r];
+        }
+        __syncthreads();
+        if (rg == 0) so[col] = (((sb[col] + sb[S + col]) + sb[2 * S + col]) + sb[3 * S + col]) * scale;
+        __syncthreads();
+        if (tid < S) {
+            const float val = so[tid];
+            const float ss = lane_reduce(val * val);
+            if ((tid & 31) == 0) sss[tid >> 5] = ss;
+        }
+        __syncthreads();
+        if (rg == 0 && t >= t_out_begin) {
+            const float ss = ((sss[0] + sss[1]) + sss[2]) + sss[3];
+            out[((size_t)t * hv + head) * S + col] = so[col] * rsqrtf(ss / (float)S + eps) * nw[col];
+        }
+        __syncthreads();
+    }
+}
+
 int gdn_step_norm_multi(float* state, const float* q, const float* k, const float* v, const float* gate, const float* beta,
                         const float* nw, float* out, int T, int hk, int hv, float scale, float eps,
                         const int32_t* n_keep_dev, int t_out_begin, void* stream) {
