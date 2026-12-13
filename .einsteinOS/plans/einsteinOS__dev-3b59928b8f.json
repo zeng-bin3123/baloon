@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T08:02:22.538764639Z"
+    "renewed": "2026-12-13T10:21:23.3652389Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1067,12 +1067,31 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u25c78c49e6": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/u25c78c49e6/test.sh mutates src/core/mtp.cpp, src/core/verify.cpp, which is not among the 12 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/u25c78c49e6.tsv .einsteinOS/verify/u25c78c49e6/build.sh .einsteinOS/verify/u25c78c49e6/test.sh include/baloon/mtp_draft_layer.hpp include/baloon/mtp_drafter.hpp include/baloon/mtp_expert_quantizer.hpp src/kernels/gpu/verify_window_kernels.cu include/baloon/spec_controller.hpp (+4 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u25c78c49e6/build.sh (line 36), .einsteinOS/verify/u25c78c49e6/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/u25c78c49e6.tsv against the 124 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u25c78c49e6",
-      "base_sha": "f8c2bf2181cbeac436bcc02b95e7a272269e810e"
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "f2c81e87d341e8262abbf4994bdce164c62e1e48",
+      "kernel": "executable 812513a7d104",
+      "at": "2026-12-13T08:05:15.072351614Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "f1a4661d-80b4-4390-99dc-4336d6439fb3",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "760 distinct (add_streams_broadcast_kernel broadcast_streams_kernel copy_indexed_kernel dense_steps_kernel embedding_gather_dev_kernel fetch_blobs_kernel gather_rows_kernel gdn_conv_commit_kernel ident_hits_kernel map_ids_kernel mtp_select_kernel rebase_ptrs_kernel row_top_prob_kernel wait_flag_ge_kernel window_ab_kernel window_conv_kernel window_ids_kernel window_l2_kernel window_state_step_kernel (+741 unnamed)) in 80 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u25c78c49e6.tsv",
+        ".einsteinOS/verify/u25c78c49e6/build.sh",
+        ".einsteinOS/verify/u25c78c49e6/test.sh",
+        "include/baloon/mtp_draft_layer.hpp",
+        "include/baloon/mtp_drafter.hpp",
+        "include/baloon/mtp_expert_quantizer.hpp",
+        "src/core/mtp.cpp",
+        "src/core/verify.cpp",
+        "src/kernels/gpu/verify_window_kernels.cu"
+      ]
     }
   },
   "infra_fails": 0,
