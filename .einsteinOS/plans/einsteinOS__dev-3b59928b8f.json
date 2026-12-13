@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T17:16:34.812447733Z"
+    "renewed": "2026-12-13T17:21:05.713010248Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1085,10 +1085,10 @@
   },
   "in_progress": {
     "ud9607db478": {
-      "kind": "compile_fail",
-      "text": "host compiler: /usr/local/corex/bin/clang++\n[header] include/baloon/artifact_dequant.hpp\n[header] include/baloon/byte_level_bpe_tokenizer.hpp\n[header] include/baloon/canonical_form_roundtrip.hpp\n[header] include/baloon/chat_cli.hpp\n[header] include/baloon/chat_frontend.hpp\n[header] include/baloon/core_device.hpp\n[header] include/baloon/core_expert_cache.hpp\n[header] include/baloon/core_expert_source.hpp\n[header] include/baloon/core_graph.hpp\n[header] include/baloon/core_hit_hook.hpp\n[header] include/baloon/core_layer.hpp\n[header] include/baloon/core_layout.hpp\n[header] include/baloon/core_mtp.hpp\n[header] include/baloon/core_native.hpp\n[header] include/baloon/core_pinned.hpp\n[header] include/baloon/core_pinned_hw.hpp\nIn file included from /tmp/baloon_unit_ud9607_build/hdr_check.cpp:1:\ninclude/baloon/core_pinned_hw.hpp:12:10: fatal error: 'cuda_runtime.h' file not found\n#include \u003ccuda_runtime.h\u003e\n         ^~~~~~~~~~~~~~~~\n1 error generated.",
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/ud9607db478/test.sh (line 35) read the port map — the kernel checks .einsteinOS/port/ud9607db478.tsv against the 10 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud9607db478",
-      "base_sha": "886f9b76975f17b7df08a32bc9c05c7c437c6814"
+      "base_sha": "3e49d9e8b874011260f1c441a581c9834ba54f48"
     }
   },
   "infra_fails": 0,
