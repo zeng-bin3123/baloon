@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T13:01:53.54294833Z"
+    "renewed": "2026-12-13T13:44:18.700128031Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1061,12 +1061,24 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ucbadf2af54": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ucbadf2af54/build.sh (line 46), .einsteinOS/verify/ucbadf2af54/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ucbadf2af54.tsv against the 19 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-ucbadf2af54-cont",
-      "base_sha": "ce3712b558d2fe30fa427a52546588d33089a363"
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "eb3040c07fb385589502926997135f088e00ca2f",
+      "kernel": "executable 8051c100b971",
+      "at": "2026-12-13T13:03:46.255016984Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "43fc41e4-079d-444d-85a2-0819bbe08879",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "216 distinct (moe_combine_kernel native_scalar_sigmoid_kernel native_swiglu_kernel route router_top10_kernel rows_dot_kernel sampler_greedy_kernel sampler_kernel scalar_gate_kernel scale_rows_kernel swiglu_kernel to_f16_kernel (+204 unnamed)) in 34 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/ucbadf2af54/build.sh",
+        ".einsteinOS/verify/ucbadf2af54/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
