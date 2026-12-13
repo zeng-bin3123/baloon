@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T17:21:05.713010248Z"
+    "renewed": "2026-12-13T17:22:22.489041468Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1085,10 +1085,10 @@
   },
   "in_progress": {
     "ud9607db478": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ud9607db478/test.sh (line 35) read the port map — the kernel checks .einsteinOS/port/ud9607db478.tsv against the 10 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_ple_postops.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud9607db478",
-      "base_sha": "3e49d9e8b874011260f1c441a581c9834ba54f48"
+      "base_sha": "35e8ece15b5d2ce25e591e46ee0fbd937e64a819"
     }
   },
   "infra_fails": 0,
