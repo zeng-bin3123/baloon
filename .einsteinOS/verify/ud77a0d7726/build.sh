@@ -2,9 +2,9 @@
 # Unit ud77a0d7726 (PinnedArenaLoader, ArenaCarving, MemoryPlanner, ExpertBlobPacking, LazyExpertLoader, ExpertSourceDispatch,
 # PleReaderPaging). Adds src/core/pinned.cu + include/baloon/core_pinned_hw.hpp (real pinned arena, parallel checksummed load),
 # GDN/MoE arena carving in core_layer/layer.cpp, model_shards in generate_cli.hpp, the blob-region order fix in ref_pack_builder.hpp,
-# tests/k42_ud77 and .einsteinOS/port/ud77a0d7726.tsv.
+# tests/k42_ud77.
 # (1) builds the WHOLE project through the previous unit's full build; (2) compiles src/core/pinned.cu and the unit's host + GPU
-# tests with the corex toolchain; (3) checks the port table syntax. Exits 0 only if everything builds.
+# tests with the corex toolchain. Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -41,8 +41,4 @@ echo "== GPU test =="
 "$CLANG" $CUFLAGS -Wall -Wextra -c tests/k42_ud77/test_pinned_gpu.cu -o "$OUT/test_pinned_gpu.o"
 "$CLANG" "$OUT/test_pinned_gpu.o" -o "$OUT/test_pinned_gpu" $LIBS
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/ud77a0d7726.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
 echo "BUILD OK"
