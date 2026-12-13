@@ -1,0 +1,35 @@
+{
+  "unit": "uintegration6801c77ff6f7",
+  "dirs": {
+    "build/generate_model [port]": {
+      "key": "build/generate_model [port]",
+      "first_at": "2026-12-13T20:17:42.966096873Z",
+      "last_at": "2026-12-13T20:17:42.966096873Z",
+      "verifications": 1,
+      "last_gate": "integration_e2e_not_port",
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 9,
+      "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false,
+        "ModulesOffered": false,
+        "Rate": 0
+      },
+      "best_rate": 0.329220975052505,
+      "closed_at": "0001-01-01T00:00:00Z"
+    }
+  }
+}
