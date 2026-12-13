@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T19:13:28.436789637Z"
+    "renewed": "2026-12-13T19:15:36.794590333Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1087,12 +1087,28 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "uc783aa6221": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 2 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/uc783aa6221.tsv writes a counterpart into: src/kernels/cuda/native_qsa_indexer.cu (append); src/kernels/cuda/sampler.cu (sampler_greedy_kernel sampler_kernel); 1 of these 3 kernel(s) no process of test.sh launched, of the 2 distinct kernels its probe saw launched: src/kernels/cuda/sampler.cu (sampler_kernel)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-uc783aa6221",
-      "base_sha": "c1d363c16ef9bace33b9b4f4950d13fa14dadff3"
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "337105c407b1b4a83b86a1f3777044da52abbeb3",
+      "kernel": "executable 8051c100b971",
+      "at": "2026-12-13T19:15:19.407435855Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "edd1640b-9423-4a89-91bd-3275d4e31839",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "3 distinct (append sampler_greedy_kernel sampler_kernel) in 6 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/uc783aa6221.tsv",
+        ".einsteinOS/verify/uc783aa6221/build.sh",
+        ".einsteinOS/verify/uc783aa6221/test.sh",
+        "src/kernels/cuda/native_qsa_indexer.cu",
+        "src/kernels/cuda/sampler.cu",
+        "tests/gpu_unit_uc783aa6221/test_uc783aa6221_gpu.cu"
+      ]
     }
   },
   "infra_fails": 0,
