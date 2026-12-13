@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-13T00:35:55.035768576Z"
+    "renewed": "2026-12-13T00:40:44.065615098Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1033,12 +1033,21 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "p74b6dab221": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/p74b6dab221/test.sh mutates src/cpu/native_expert.cpp, which is not among the 3 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p74b6dab221/test.sh .einsteinOS/port/p74b6dab221.tsv .einsteinOS/verify/p74b6dab221/build.sh). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-p74b6dab221",
-      "base_sha": "e384ac374203c9f1bf08e783ffd8e7854fe9981e"
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "3e79e893c56a51409098d2a1da62bfe80a36fed6",
+      "kernel": "executable 028b5bd63e6b",
+      "at": "2026-12-13T00:37:04.800629672Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "bbe0bca2-321d-460f-a1f9-ac34e40ae540",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p74b6dab221/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
