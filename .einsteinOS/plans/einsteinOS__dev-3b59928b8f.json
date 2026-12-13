@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 46127,
-    "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-13T01:28:31.861360171Z"
+    "pid": 19487,
+    "started": "2026-12-13T06:13:03.613609191Z",
+    "renewed": "2026-12-13T06:22:05.526012254Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1024,7 +1024,7 @@
     },
     "u41e2bf114f": {
       "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/u41e2bf114f.tsv",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/u41e2bf114f.tsv\nport_count_in_script: .einsteinOS/verify/u41e2bf114f/build.sh (line 35), .einsteinOS/verify/u41e2bf114f/test.sh (line 18) read the port map — the kernel checks .einsteinOS/port/u41e2bf114f.tsv against the 75 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "uintegration6801c77ff6f7": {
