@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T11:40:33.120741054Z"
+    "renewed": "2026-12-13T11:43:06.449529911Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -768,13 +768,13 @@
     },
     "PrefillChunking.lean": {
       "hash": "55989bb7793d",
-      "pass": false,
-      "unit_id": "u41e2bf114f"
+      "pass": true,
+      "unit_id": "u4a7e1aef92"
     },
     "PrefillKernels.lean": {
       "hash": "b7ccf6410e7a",
-      "pass": false,
-      "unit_id": "u41e2bf114f"
+      "pass": true,
+      "unit_id": "u4a7e1aef92"
     },
     "Q2Avx2Rows.lean": {
       "hash": "fb147d6219f2",
@@ -906,7 +906,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u4a7e1aef92": 2,
     "ucbadf2af54": 1,
     "uintegration6801c77ff6f7": 1
   },
@@ -1051,12 +1050,6 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u4a7e1aef92": {
-      "kind": "missing",
-      "text": "no build.sh was written; the unit cannot be verified",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4a7e1aef92",
-      "base_sha": "b4df0346ad4abd695654472b8359abd01f211b6b"
-    },
     "ucbadf2af54": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/ucbadf2af54/build.sh, .einsteinOS/verify/ucbadf2af54/test.sh read the port map — the kernel checks .einsteinOS/port/ucbadf2af54.tsv against the 19 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1076,32 +1069,7 @@
       "base_sha": "3d9c0e7e24f13f3796328af91d689bfa6d2cd2ff"
     }
   },
-  "passed_pushed": {
-    "u4a7e1aef92": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "7d229f98e350e8d0cb896ed1990fa8035f4d5435",
-      "kernel": "executable 812513a7d104",
-      "at": "2026-12-13T11:24:12.423109249Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "d497c949-0689-4369-a2d1-b66174b3956d",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/u4a7e1aef92/build.sh",
-        ".einsteinOS/verify/u4a7e1aef92/test.sh"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u4a7e1aef92": {
-      "compile": "pass",
-      "dev_conv": "d497c949-0689-4369-a2d1-b66174b3956d",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
