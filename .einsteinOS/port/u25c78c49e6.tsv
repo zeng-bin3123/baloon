@@ -73,7 +73,6 @@ src/kernels/cuda/dequant_bf16.cu	scale_min_k4	src/cu/dequant_bf16.cu	scale_min_k
 src/kernels/cuda/verify_kernels.cu	RG	include/baloon/verify_window_kernels.hpp	RG
 src/kernels/cuda/verify_kernels.cu	RPG	include/baloon/verify_window_kernels.hpp	RPG
 src/kernels/cuda/verify_kernels.cu	S	include/baloon/verify_window_kernels.hpp	S
-src/kernels/cuda/verify_kernels.cu	__launch_bounds__	src/kernels/gpu/verify_window_kernels.cu	__launch_bounds__
 src/kernels/cuda/verify_kernels.cu	add_streams_broadcast	src/kernels/gpu/verify_window_kernels.cu	add_streams_broadcast
 src/kernels/cuda/verify_kernels.cu	add_streams_broadcast_kernel	src/kernels/gpu/verify_window_kernels.cu	add_streams_broadcast_kernel
 src/kernels/cuda/verify_kernels.cu	broadcast_streams	src/kernels/gpu/verify_window_kernels.cu	broadcast_streams
@@ -120,3 +119,6 @@ src/spec/suffix_drafter.cpp	SuffixDrafter::key_at	include/baloon/suffix_drafter.
 src/spec/suffix_drafter.cpp	SuffixDrafter::propose	include/baloon/suffix_drafter.hpp	propose
 src/spec/suffix_drafter.cpp	SuffixDrafter::reset	include/baloon/suffix_drafter.hpp	reset
 src/spec/suffix_drafter.cpp	mix	include/baloon/suffix_drafter.hpp	mix
+src/kernels/cuda/verify_kernels.cu	gdn_ab_multi_kernel	src/kernels/gpu/verify_window_kernels.cu	gdn_ab_multi_kernel
+src/kernels/cuda/verify_kernels.cu	gdn_conv_l2_multi_kernel	src/kernels/gpu/verify_window_kernels.cu	gdn_conv_l2_multi_kernel
+src/kernels/cuda/verify_kernels.cu	gdn_step_norm_multi_kernel	src/kernels/gpu/verify_window_kernels.cu	gdn_step_norm_multi_kernel

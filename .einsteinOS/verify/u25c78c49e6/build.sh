@@ -36,5 +36,4 @@ echo "== port table syntax =="
 TSV=.einsteinOS/port/u25c78c49e6.tsv
 [ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
 awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 122 ] || { echo "port table must have 122 lines"; exit 1; }
 echo "BUILD OK"

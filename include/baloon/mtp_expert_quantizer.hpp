@@ -1,5 +1,6 @@
 // mtp_expert_quantizer.hpp - packing of the MTP draft block's fused routed experts into Q2_0 / Q4_0 / Q8_0
 // blocks: shapes, divisibility, byte totals, Q2_0 scale search, code ranges and nibble packing.
+// unit u25c78c49e6.
 #pragma once
 #include <cmath>
 #include <cstddef>
