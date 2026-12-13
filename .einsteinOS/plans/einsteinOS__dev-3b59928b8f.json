@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T13:48:54.126491718Z"
+    "renewed": "2026-12-13T14:02:53.382099179Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1059,6 +1059,14 @@
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
+    }
+  },
+  "in_progress": {
+    "u1de28c5d58": {
+      "kind": "compile_fail",
+      "text": "…                                         ^~~~~~~~~\n                                                                                  %.3f\nsrc/rt/concurrent_main.cpp:86:179: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    for (const Run\u0026 r : runs) std::printf(\"device %d: %s checksum %016llx max_err %.3g %.1f ms\\n\", r.dev, r.ok ? \"ok\" : r.msg.c_str(), (unsigned long long)r.checksum, r.max_err, r.ms);\n                                                                                       ~~~~                                                                                       ^~~~\n                                                                                       %.1f\n2 warnings generated when compiling for ivcore10.\n== ISA check: the AVX-512 objects really contain the reference ISA's instructions ==\n[isa] -mavx512f: present\n[isa] -mavx512vbmi: present\n[isa] -mavx512vnni: present\n[isa] -mf16c: present\n[isa] -mfma: present\n== host invariant test (five modules) ==\n== CUDA source: src/cu/s2_expert_grouped.cu + GPU test ==\nsrc/cu/s2_expert_grouped.cu:25:15: warning: unused variable 'QK' [-Wunused-const-variable]\nconstexpr int QK = q2geo::QK;                // 64\n              ^\n1 warning generated when compiling for ivcore10.\nsrc/cu/s2_expert_grouped.cu:25:15: warning: unused variable 'QK' [-Wunused-const-variable]\nconstexpr int QK = q2geo::QK;                // 64\n              ^\nsrc/cu/s2_expert_grouped.cu:120:44: warning: unused function 'launch_bounds_probe_kernel' [-Wunused-function]\n__global__ __launch_bounds__(THREADS) void launch_bounds_probe_kernel(int* p) { if (p \u0026\u0026 threadIdx.x == 0 \u0026\u0026 blockIdx.x == 0 \u0026\u0026 p[0] == 0x7fffffff) p[0] = 0; }\n                                           ^\n2 warnings generated when compiling for host.\nIn file included from tests/k43_u1de/test_grouped_gpu.cu:8:\ntests/k43_u1de/../k14gpu_common.h:35:14: warning: unused function 'f_of' [-Wunused-function]\nstatic float f_of(uint16_t h) { return baloon::f16::half_to_float(h); }\n             ^\ntests/k43_u1de/../k14gpu_common.h:36:13: warning: unused function 'near_tol' [-Wunused-function]\nstatic bool near_tol(double got, double want, double abs_tol, double rel_tol) { return std::fabs(got - want) \u003c= abs_tol + rel_tol * std::fabs(want); }\n            ^\n2 warnings generated when compiling for ivcore10.\nIn file included from tests/k43_u1de/test_grouped_gpu.cu:8:\ntests/k43_u1de/../k14gpu_common.h:35:14: warning: unused function 'f_of' [-Wunused-function]\nstatic float f_of(uint16_t h) { return baloon::f16::half_to_float(h); }\n             ^\ntests/k43_u1de/../k14gpu_common.h:36:13: warning: unused function 'near_tol' [-Wunused-function]\nstatic bool near_tol(double got, double want, double abs_tol, double rel_tol) { return std::fabs(got - want) \u003c= abs_tol + rel_tol * std::fabs(want); }\n            ^\n2 warnings generated when compiling for host.\n== regression tests touched by this unit ==\n== port table syntax ==\nport table must have 171 lines",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u1de28c5d58",
+      "base_sha": "94577d7eaee10f8e4f1cde0379c05c018217e53d"
     }
   },
   "infra_fails": 0,
