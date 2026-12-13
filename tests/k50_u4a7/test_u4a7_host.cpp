@@ -310,3 +310,19 @@ static void test_prefill_lifecycle_and_constants() {
     }
 }
 
+
+int main() {
+    test_alloc_bytes();
+    test_take_alloc_and_bytes_needed();
+    test_chunk_loop();
+    test_counting_sort();
+    test_staging_dq_rings();
+    test_ple_history();
+    test_buffer_shape_constants();
+    test_projections();
+    test_prefill_lifecycle_and_constants();
+    std::printf("checks=%ld fails=%ld\n", th::checks(), th::fails());
+    if (th::fails()) return 1;
+    std::printf("U4A7 HOST TESTS PASSED\n");
+    return 0;
+}
