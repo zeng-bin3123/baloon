@@ -3,9 +3,9 @@
 # Changes: src/kernels/gpu/router_top10_k.cu (block-wide argmax passes, RT_MAX_THREADS = 512, theory thread/smem sizing),
 # src/kernels/gpu/shared_expert_k.cu (theory scratch carving, 1..8 tokens, k <= 64 combine), include/baloon/{shared_expert_layout,
 # moe_split_protocol,session_schedule,generate_options}.hpp, additions to router_top_k_selection.hpp / sampler_chain_contracts.hpp,
-# the k <= 64 guard of moe_route, tests/k12_ucbadf and .einsteinOS/port/ucbadf2af54.tsv.
+# the k <= 64 guard of moe_route and tests/k12_ucbadf.
 # (1) builds the WHOLE project through the previous unit's build script; (2) compiles the kernels of this unit, the sampler, the host
-# core sources and both tests for ivcore10 / the host; (3) checks the port table syntax. Exits 0 only if everything builds.
+# core sources and both tests for ivcore10 / the host. Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
