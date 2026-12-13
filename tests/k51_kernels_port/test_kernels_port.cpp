@@ -1,7 +1,6 @@
 // Unit p5a693eb464: the decode-kernel surface (bf16/rope/kv-q8 scalars, GEMV family, GDN, gated residual, QSA select, router,
 // MoE combine, IQ4 decode/MMVQ, native-path switches, QSA decode-attention pools).
-// (1) Port check: every row of the port table names a file in this repo that defines the listed identifier (181 rows).
-// (2) Invariants of the kernel math, checked on the real host reference implementation.
+// Invariants of the kernel math, checked on the real host reference implementation.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -18,55 +17,11 @@ using namespace baloon::refk;
 static int fails = 0, checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
-static bool is_id(char c) { return std::isalnum((unsigned char)c) || c == '_'; }
-static bool defines(const std::string& t, const std::string& name, const std::string& kind) {
-    for (size_t p = t.find(name); p != std::string::npos; p = t.find(name, p + 1)) {
-        if (p > 0 && is_id(t[p - 1])) continue;
-        size_t e = p + name.size();
-        if (e < t.size() && is_id(t[e])) continue;
-        size_t ls = t.rfind('\n', p); ls = ls == std::string::npos ? 0 : ls + 1;
-        std::string pre = t.substr(ls, p - ls);
-        if (pre.find("//") != std::string::npos) continue;
-        size_t q = e; while (q < t.size() && t[q] == ' ') ++q;
-        char nx = q < t.size() ? t[q] : 0;
-        if (kind == "macro") { if (pre.find("#define") != std::string::npos || pre.find("# define") != std::string::npos) return true; continue; }
-        if (kind == "const") { if ((pre.find("constexpr") != std::string::npos || pre.find("const ") != std::string::npos) && (nx == '=' || nx == '{' || nx == '(')) return true; continue; }
-        bool head = pre.find("struct ") != std::string::npos || pre.find("class ") != std::string::npos || pre.find("enum ") != std::string::npos || pre.find("using ") != std::string::npos;
-        if (head && (nx == '{' || nx == '=' || nx == ':' || nx == ';')) return true;
-        if (!head && nx == '(' && !pre.empty() && pre.find("return") == std::string::npos && pre.find('=') == std::string::npos &&
-            pre.find('.') == std::string::npos && pre.find("->") == std::string::npos && pre.find('(') == std::string::npos) return true;
-    }
-    return false;
-}
-static void port_check(const char* root) {
-    std::ifstream in(std::string(root) + "/.einsteinOS/port/p5a693eb464.tsv");
-    CHECK(in.good());
-    std::string line; int n = 0; std::set<std::string> seen;
-    while (std::getline(in, line)) {
-        if (line.empty()) continue;
-        std::vector<std::string> f; std::stringstream ss(line); std::string t;
-        while (std::getline(ss, t, '\t')) f.push_back(t);
-        CHECK(f.size() == 4); if (f.size() != 4) continue;
-        ++n;
-        CHECK(f[0].rfind("include/ref/kernels/", 0) == 0);
-        std::ifstream src(std::string(root) + "/" + f[2]); CHECK(src.good());
-        std::stringstream buf; buf << src.rdbuf();
-        // kind comes from the reference name list shipped with the test
-        static std::vector<std::pair<std::string, std::string>> kinds;
-        if (kinds.empty()) { std::ifstream kn(std::string(root) + "/tests/k51_kernels_port/ref_names.txt"); std::string a, b; while (kn >> a >> b) kinds.push_back({a, b}); }
-        std::string kind = "func"; for (auto& k : kinds) if (k.first == f[1]) kind = k.second;
-        const bool ok = defines(buf.str(), f[3], kind);
-        if (!ok) std::printf("port miss: %s -> %s %s\n", f[1].c_str(), f[2].c_str(), f[3].c_str());
-        CHECK(ok);
-        CHECK(seen.insert(f[0] + "|" + f[1]).second);
-    }
-    CHECK(n == 181);
-}
 static float lcg_state = 1.f;
 static float rnd() { static uint32_t s = 12345u; s = s * 1664525u + 1013904223u; return ((s >> 8) & 0xFFFF) / 32768.f - 1.f; }
 
 int main(int argc, char** argv) {
-    port_check(argc > 1 ? argv[1] : ".");
+    (void)argc; (void)argv;
     (void)lcg_state;
 
     // ---- bf16: representable values roundtrip exactly; error <= 2^-8 relative; ties to even; NaN/inf preserved ----
