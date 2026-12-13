@@ -1,6 +1,6 @@
 #!/bin/bash
-# Unit p74b6dab221: port table (8 rows, each name defined in the file it names), traits/backend + native-expert surface
-# invariants (tests k31, k53, k20), and mutation self-tests proving the tests can fail.
+# Unit p74b6dab221: traits/backend + native-expert surface invariants (tests k31, k53, k20),
+# and mutation self-tests proving the tests can fail. Port table is checked by the kernel.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
@@ -15,27 +15,6 @@ F="-std=c++17 -O1 -Wall -Wextra -ffp-contract=off -pthread"
 ISA512="-mavx512bw -mavx512dq -mavx512f -mavx512vbmi -mavx512vl -mavx512vnni -mf16c -mfma"
 SRCS="src/cpu/native_expert.cpp src/cpu/expert_q2.cpp src/cpu/iq_rows_avx512.cpp"
 rc=0
-
-echo "== port table =="
-python3 - .einsteinOS/port/p74b6dab221.tsv <<'PY' || rc=1
-import re, sys
-want = {"init_once","native_down_rows","native_experts_available","native_fmt","native_gu_rows","native_quant_act","native_quant_h","traits"}
-bad = 0; seen = set()
-for line in open(sys.argv[1]):
-    f = line.rstrip("\r\n").split("\t")
-    if len(f) != 4 or not f[0]: print("port: malformed row", repr(line)); bad += 1; continue
-    seen.add(f[1])
-    if f[0] != "src/kernels/cpu/native_expert.cpp": print("port: unexpected reference file", f[0]); bad += 1
-    try: t = open(f[2], errors="ignore").read()
-    except OSError: print("port: missing file", f[2]); bad += 1; continue
-    t = re.sub(r"//[^\n]*", "", t); t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
-    esc = re.escape(f[3])
-    if f[3] == "traits": ok = re.search(r"struct\s+traits\b", t)
-    else: ok = re.search(r"\b" + esc + r"\s*\(", t)
-    if not ok: print("port: %s not defined in %s" % (f[3], f[2])); bad += 1
-if seen != want: print("port table names differ from the 8 required:", sorted(seen ^ want)); bad += 1
-sys.exit(1 if bad else 0)
-PY
 
 build_run() {  # build_run <root> <test.cpp> <exe> <logname>
   local R="$1" T="$2" E="$3" L="$4"
