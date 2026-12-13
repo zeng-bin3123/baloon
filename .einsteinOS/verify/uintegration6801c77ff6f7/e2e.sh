@@ -11,5 +11,5 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"; cd "$ROOT"
 if [ -x build/generate_model ]; then            # a real model backend, when one exists, is built under this name
   exec build/generate_model --model "$MODEL_DIR" --bench
 fi
-echo "e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s"
+echo "e2e: no real-model backend in this tree (only the synthetic generate backend)"
 exit 3

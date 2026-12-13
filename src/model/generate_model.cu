@@ -6,18 +6,13 @@
 // Before timing anything it runs an invariant check (chunked prefill must agree with token-by-token prefill) and refuses to
 // print numbers if logits are non-finite or the check fails.
 //
-// Architecture (read from config.json, asserted at load):
-//   x += Attn(RMSNorm(x)); x += MoE(RMSNorm(x)); every 4th layer is full attention, the others gated delta-net (GDN).
-//   RMSNorm (input/post/final/q_norm/k_norm): y = x * rsqrt(mean(x^2)+eps) * (1 + w).   GDN output norm: weight used as is.
-//   Full attention: q_proj -> per head [query(256) | gate(256)], per-head q/k RMSNorm, neox RoPE on the first 64 dims
-//     (theta 1e7; with identical t/h/w positions the interleaved mrope reduces to plain RoPE), GQA 16:2, out = o_proj(attn * sigmoid(gate)).
-//   GDN: in_proj_qkv (q16*128 | k16*128 | v32*128) -> causal depthwise conv(4)+silu -> l2norm(q,k), q *= 128^-0.5,
-//     g = -exp(A_log)*softplus(a+dt_bias), beta = sigmoid(b), S = S*exp(g); S += k (x) beta*(v - S^T k); o = S^T q,
-//     then RMSNorm(o)*w*silu(z) and out_proj. Key head of value head h is h/2.
-//   MoE: softmax over 256 experts, top-8, renormalised; fused gate_up_proj [E,2*512,2048], down_proj [E,2048,512];
-//     plus shared expert scaled by sigmoid(shared_expert_gate(x)).
+// This file is a pure HOST driver: it calls the ported kernel library (kg::) for all GPU work.
+// No __global__ kernels are defined here.
 #include <cuda_runtime.h>
-#include "ix_compat.h"
+#include "baloon/kg_kernels.hpp"
+#include "baloon/verify_window_kernels.hpp"
+
+// baloon::vwin:: C++ API from verify_window_kernels.hpp (no __global__ declarations in this file)
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -42,236 +37,11 @@ namespace {
 constexpr int H = 2048, NL = 40, VOC = 248320, NE = 256, TOPK = 8, MI = 512;
 constexpr int NH = 16, NKV = 2, HD = 256, ROT = 64;
 constexpr int LKH = 16, LVH = 32, LD = 128, QKV = 8192, VALD = 4096;
-constexpr int NBM = 8;           // tokens per chunk
+constexpr int NBM = 8;
 constexpr float EPS = 1e-6f;
 constexpr float ROPE_THETA = 1.0e7f;
 
-// ============================================================ kernels
-__device__ __forceinline__ float siluf(float x) { return x / (1.f + expf(-x)); }
-
-__device__ float bsum(float v, float* red, int nt) {
-    red[threadIdx.x] = v; __syncthreads();
-    for (int o = nt / 2; o > 0; o >>= 1) { if ((int)threadIdx.x < o) red[threadIdx.x] += red[threadIdx.x + o]; __syncthreads(); }
-    float r = red[0]; __syncthreads(); return r;
-}
-__device__ float bmax(float v, float* red, int nt) {
-    red[threadIdx.x] = v; __syncthreads();
-    for (int o = nt / 2; o > 0; o >>= 1) { if ((int)threadIdx.x < o) red[threadIdx.x] = fmaxf(red[threadIdx.x], red[threadIdx.x + o]); __syncthreads(); }
-    float r = red[0]; __syncthreads(); return r;
-}
-
-// y[b*ystride + row] (+)= W[row,:] . x[b,:]   one wave (64 lanes) per row, 4 rows per block, up to NBM columns
-__global__ void k_gemv(const uint16_t* __restrict__ W, const float* __restrict__ x, float* y, int rows, int cols, int n, int ystride, int accum) {
-    const int lane = threadIdx.x & 63, wave = threadIdx.x >> 6;
-    const int row = blockIdx.x * 4 + wave;
-    if (row >= rows) return;
-    const uint32_t* w = (const uint32_t*)(W + (size_t)row * cols);
-    float acc[NBM];
-#pragma unroll
-    for (int b = 0; b < NBM; ++b) acc[b] = 0.f;
-    for (int c = lane; c < cols / 2; c += 64) {
-        const uint32_t v = w[c];
-        const float w0 = __uint_as_float(v << 16), w1 = __uint_as_float(v & 0xffff0000u);
-#pragma unroll
-        for (int b = 0; b < NBM; ++b)
-            if (b < n) { const float2 xv = *(const float2*)(x + (size_t)b * cols + 2 * c); acc[b] += w0 * xv.x + w1 * xv.y; }
-    }
-#pragma unroll
-    for (int b = 0; b < NBM; ++b) acc[b] = ix_warp_reduce_sum(acc[b]);
-    if (lane == 0) {
-        for (int b = 0; b < n; ++b) { float* p = y + (size_t)b * ystride + row; *p = accum ? *p + acc[b] : acc[b]; }
-    }
-}
-
-__global__ void k_embed(const uint16_t* E, const int* tok, float* x) {
-    const int t = blockIdx.x; const uint16_t* r = E + (size_t)tok[t] * H;
-    for (int i = threadIdx.x; i < H; i += blockDim.x) x[(size_t)t * H + i] = __uint_as_float(((uint32_t)r[i]) << 16);
-}
-
-__global__ void k_rmsnorm(const float* x, const float* w, float* out, int dim, int plus1) {
-    __shared__ float red[256];
-    const float* xr = x + (size_t)blockIdx.x * dim;
-    float s = 0.f;
-    for (int i = threadIdx.x; i < dim; i += 256) s += xr[i] * xr[i];
-    s = bsum(s, red, 256);
-    const float r = rsqrtf(s / dim + EPS);
-    for (int i = threadIdx.x; i < dim; i += 256) out[(size_t)blockIdx.x * dim + i] = xr[i] * r * (plus1 ? 1.f + w[i] : w[i]);
-}
-
-__global__ void k_gdn_conv(float* qkv, const float* cw, float* cs, int n) {
-    const int c = blockIdx.x * blockDim.x + threadIdx.x;
-    if (c >= QKV) return;
-    float s0 = cs[c * 3], s1 = cs[c * 3 + 1], s2 = cs[c * 3 + 2];
-    const float w0 = cw[c * 4], w1 = cw[c * 4 + 1], w2 = cw[c * 4 + 2], w3 = cw[c * 4 + 3];
-    for (int t = 0; t < n; ++t) {
-        const float xin = qkv[(size_t)t * QKV + c];
-        const float y = w0 * s0 + w1 * s1 + w2 * s2 + w3 * xin;
-        qkv[(size_t)t * QKV + c] = siluf(y);
-        s0 = s1; s1 = s2; s2 = xin;
-    }
-    cs[c * 3] = s0; cs[c * 3 + 1] = s1; cs[c * 3 + 2] = s2;
-}
-
-__global__ void k_gdn_step(const float* qkv, const float* a_in, const float* b_in, const float* Alog, const float* dtb, float* S, float* out, int n) {
-    const int h = blockIdx.x, j = threadIdx.x, kh = h / 2;
-    __shared__ float qs[LD], ks[LD], red[LD];
-    float* Sh = S + (size_t)h * LD * LD;
-    for (int t = 0; t < n; ++t) {
-        const float* base = qkv + (size_t)t * QKV;
-        const float qv = base[kh * LD + j], kv = base[LKH * LD + kh * LD + j], vv = base[2 * LKH * LD + h * LD + j];
-        const float qn = qv * rsqrtf(bsum(qv * qv, red, LD) + EPS);
-        const float kn = kv * rsqrtf(bsum(kv * kv, red, LD) + EPS);
-        qs[j] = qn * 0.08838834764831845f;   // 128^-0.5
-        ks[j] = kn;
-        __syncthreads();
-        const float av = a_in[t * LVH + h] + dtb[h];
-        const float sp = av > 20.f ? av : log1pf(expf(av));
-        const float decay = expf(-expf(Alog[h]) * sp);
-        const float beta = 1.f / (1.f + expf(-b_in[t * LVH + h]));
-        float kvm = 0.f;
-        for (int i = 0; i < LD; ++i) { const float s = Sh[i * LD + j] * decay; Sh[i * LD + j] = s; kvm += s * ks[i]; }
-        const float d = (vv - kvm) * beta;
-        float o = 0.f;
-        for (int i = 0; i < LD; ++i) { const float s = Sh[i * LD + j] + ks[i] * d; Sh[i * LD + j] = s; o += s * qs[i]; }
-        out[(size_t)t * VALD + h * LD + j] = o;
-        __syncthreads();
-    }
-}
-
-__global__ void k_gdn_norm_gate(float* o, const float* z, const float* nw) {
-    __shared__ float red[LD];
-    const size_t base = (size_t)blockIdx.x * LD;   // (t*32 + h)
-    const float v = o[base + threadIdx.x];
-    const float ss = bsum(v * v, red, LD);
-    o[base + threadIdx.x] = v * rsqrtf(ss / LD + EPS) * nw[threadIdx.x] * siluf(z[base + threadIdx.x]);
-}
-
-// grid (n, NH + NKV), block 256. blocks < NH: query heads (norm+rope -> qo); blocks >= NH: kv heads (norm+rope k, copy v -> cache)
-__global__ void k_attn_prep(const float* qfull, const float* kb, const float* vb, const float* qnw, const float* knw,
-                            float* qo, float* Kc, float* Vc, int p0) {
-    __shared__ float red[256], sm[256];
-    const int t = blockIdx.x, hh = blockIdx.y, d = threadIdx.x, pos = p0 + t;
-    const bool isq = hh < NH;
-    const float v = isq ? qfull[(size_t)t * NH * 2 * HD + hh * 2 * HD + d] : kb[(size_t)t * NKV * HD + (hh - NH) * HD + d];
-    const float ss = bsum(v * v, red, 256);
-    const float xn = v * rsqrtf(ss / HD + EPS) * (1.f + (isq ? qnw[d] : knw[d]));
-    sm[d] = xn; __syncthreads();
-    float r = xn;
-    if (d < ROT) {
-        const int i = d & 31;
-        const float ang = (float)pos * powf(ROPE_THETA, -(2.f * i) / (float)ROT);
-        float sn, cs; sincosf(ang, &sn, &cs);
-        r = d < 32 ? sm[d] * cs - sm[d + 32] * sn : sm[d] * cs + sm[d - 32] * sn;
-    }
-    if (isq) qo[(size_t)t * NH * HD + hh * HD + d] = r;
-    else {
-        const int kvh = hh - NH;
-        Kc[((size_t)pos * NKV + kvh) * HD + d] = r;
-        Vc[((size_t)pos * NKV + kvh) * HD + d] = vb[(size_t)t * NKV * HD + kvh * HD + d];
-    }
-}
-
-// grid (n, NH), block 256, dynamic smem (p0+n) floats
-__global__ void k_attn(const float* q, const float* qfull, const float* Kc, const float* Vc, float* out, int p0) {
-    extern __shared__ float sc[];
-    __shared__ float qs[256], red[256];
-    const int t = blockIdx.x, h = blockIdx.y, tid = threadIdx.x, pos = p0 + t, kvh = h / (NH / NKV);
-    const int wave = tid >> 6, lane = tid & 63;
-    qs[tid] = q[(size_t)t * NH * HD + h * HD + tid]; __syncthreads();
-    for (int s = wave; s <= pos; s += 4) {
-        const float* kp = Kc + ((size_t)s * NKV + kvh) * HD;
-        float a = 0.f;
-        for (int d = lane; d < HD; d += 64) a += qs[d] * kp[d];
-        a = ix_warp_reduce_sum(a);
-        if (lane == 0) sc[s] = a * 0.0625f;   // 256^-0.5
-    }
-    __syncthreads();
-    float m = -1e30f;
-    for (int s = tid; s <= pos; s += 256) m = fmaxf(m, sc[s]);
-    m = bmax(m, red, 256);
-    float sum = 0.f;
-    for (int s = tid; s <= pos; s += 256) { const float e = expf(sc[s] - m); sc[s] = e; sum += e; }
-    sum = bsum(sum, red, 256);   // also orders the sc[] writes before the reads below
-    float acc = 0.f;
-    for (int s = 0; s <= pos; ++s) acc += sc[s] * Vc[((size_t)s * NKV + kvh) * HD + tid];
-    acc /= sum;
-    const float g = qfull[(size_t)t * NH * 2 * HD + h * 2 * HD + HD + tid];
-    out[(size_t)t * NH * HD + h * HD + tid] = acc / (1.f + expf(-g));
-}
-
-__global__ void k_router(const float* rl, int* idx, float* wt) {
-    const int t = blockIdx.x, tid = threadIdx.x;
-    __shared__ float p[NE], red[256];
-    const float v = rl[t * NE + tid];
-    const float m = bmax(v, red, 256);
-    const float e = expf(v - m);
-    const float s = bsum(e, red, 256);
-    p[tid] = e / s; __syncthreads();
-    if (tid == 0) {
-        int si[TOPK]; float sel[TOPK]; float tot = 0.f;
-        for (int k = 0; k < TOPK; ++k) {
-            int bi = 0; float bv = -1.f;
-            for (int i = 0; i < NE; ++i) if (p[i] > bv) { bv = p[i]; bi = i; }
-            si[k] = bi; sel[k] = bv; tot += bv; p[bi] = -2.f;
-        }
-        for (int k = 0; k < TOPK; ++k) { idx[t * TOPK + k] = si[k]; wt[t * TOPK + k] = sel[k] / tot; }
-    }
-}
-
-// grid (MI/4, n*TOPK): eh[(t,k), r] = silu(gate_r . x) * (up_r . x)
-__global__ void k_moe_gu(const uint16_t* GU, const float* xn, const int* idx, float* eh) {
-    const int lane = threadIdx.x & 63, wave = threadIdx.x >> 6;
-    const int r = blockIdx.x * 4 + wave, by = blockIdx.y, t = by / TOPK;
-    if (r >= MI) return;
-    const size_t e = (size_t)idx[by];
-    const uint32_t* wg = (const uint32_t*)(GU + (e * 2 * MI + r) * H);
-    const uint32_t* wu = (const uint32_t*)(GU + (e * 2 * MI + MI + r) * H);
-    const float* x = xn + (size_t)t * H;
-    float g = 0.f, u = 0.f;
-    for (int c = lane; c < H / 2; c += 64) {
-        const float2 xv = *(const float2*)(x + 2 * c);
-        const uint32_t a = wg[c], b = wu[c];
-        g += __uint_as_float(a << 16) * xv.x + __uint_as_float(a & 0xffff0000u) * xv.y;
-        u += __uint_as_float(b << 16) * xv.x + __uint_as_float(b & 0xffff0000u) * xv.y;
-    }
-    g = ix_warp_reduce_sum(g); u = ix_warp_reduce_sum(u);
-    if (lane == 0) eh[(size_t)by * MI + r] = siluf(g) * u;
-}
-
-// grid (H/4, n*TOPK): ebuf[(t,k), row] = down[e][row,:] . eh[(t,k),:]
-__global__ void k_moe_down(const uint16_t* DN, const float* eh, const int* idx, float* ebuf) {
-    const int lane = threadIdx.x & 63, wave = threadIdx.x >> 6;
-    const int row = blockIdx.x * 4 + wave, by = blockIdx.y;
-    if (row >= H) return;
-    const size_t e = (size_t)idx[by];
-    const uint32_t* w = (const uint32_t*)(DN + (e * H + row) * MI);
-    const float* x = eh + (size_t)by * MI;
-    float a = 0.f;
-    for (int c = lane; c < MI / 2; c += 64) {
-        const float2 xv = *(const float2*)(x + 2 * c);
-        const uint32_t v = w[c];
-        a += __uint_as_float(v << 16) * xv.x + __uint_as_float(v & 0xffff0000u) * xv.y;
-    }
-    a = ix_warp_reduce_sum(a);
-    if (lane == 0) ebuf[(size_t)by * H + row] = a;
-}
-
-__global__ void k_silu_mul(const float* g, const float* u, float* o, int count) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < count) o[i] = siluf(g[i]) * u[i];
-}
-
-__global__ void k_moe_combine(float* x, const float* ebuf, const float* wt, const float* sh_o, const float* sgate) {
-    const int t = blockIdx.x;
-    const float sg = 1.f / (1.f + expf(-sgate[t]));
-    for (int i = threadIdx.x; i < H; i += blockDim.x) {
-        float a = 0.f;
-        for (int k = 0; k < TOPK; ++k) a += wt[t * TOPK + k] * ebuf[((size_t)t * TOPK + k) * H + i];
-        x[(size_t)t * H + i] += a + sg * sh_o[(size_t)t * H + i];
-    }
-}
-
-// ============================================================ safetensors
+// ============================================================ safetensors loader (host-only, no __global__)
 struct Tensor { std::string dtype; std::vector<int64_t> shape; const uint8_t* p = nullptr; size_t bytes = 0;
     size_t numel() const { size_t n = 1; for (auto d : shape) n *= (size_t)d; return n; } };
 std::map<std::string, Tensor> g_t;
@@ -377,64 +147,224 @@ float* up_f32(const std::string& name, size_t count) {
     return d;
 }
 
-// ============================================================ model state
+// ============================================================ model state (host pointers to device memory)
 struct LW {
     bool full = false;
     float *in_ln = 0, *post_ln = 0;
+    // GDN
     uint16_t *qkv = 0, *z = 0, *a = 0, *b = 0, *outp = 0; float *conv = 0, *Alog = 0, *dtb = 0, *gnorm = 0;
+    float *S = 0, *hist = 0, *wab_f32 = 0, *neg_exp_Alog = 0; int32_t* n_keep_dev = 0;
+    // full attn
     uint16_t *q = 0, *k = 0, *v = 0, *o = 0; float *qn = 0, *kn = 0;
+    float *Kc = 0, *Vc = 0;
+    // MoE
     uint16_t *gate = 0, *gu = 0, *dn = 0, *sg = 0, *su = 0, *sd = 0, *seg = 0;
-    float *S = 0, *cs = 0, *Kc = 0, *Vc = 0;
 };
 struct Dev {
     int id = 0;
     float *x, *xn, *big, *big2, *kb, *vb, *ab, *bb, *gdn_o, *qo, *attn_o, *rl, *wt, *eh, *ebuf, *shg, *shu, *sho, *sgate;
-    int *idx, *tok;
+    int32_t *idx, *tok, *pos;
+    float *gdn_q = 0, *gdn_k = 0, *gdn_v = 0, *qkv_conv = 0;
 };
 LW g_L[NL];
 Dev g_D[8];
 int g_ngpu = 1, g_maxctx = 0;
 uint16_t *g_embed = 0, *g_head = 0; float* g_fnorm = 0; float* g_logits = 0;
+// embed as f32 for kg::embedding_gather
+float* g_embed_f32 = 0;
 int gpu_of(int l) { return l * g_ngpu / NL; }
 
 template <class T> void dalloc(T*& p, size_t count) { CK(cudaMalloc((void**)&p, count * sizeof(T))); }
 
+// ============================================================ host-side forward using kg:: library
+// single-token gemv: W (bf16 rows x cols), x (f32 cols), y (f32 rows)
+// converts f32 activations to bf16 then calls bf16_gemv (the ported kernel path)
 void gemv(const uint16_t* W, const float* x, float* y, int rows, int cols, int n, int ystride, int accum) {
-    k_gemv<<<(rows + 3) / 4, 256>>>(W, x, y, rows, cols, n, ystride, accum);
+    uint16_t* xbf; dalloc(xbf, cols);
+    for (int b = 0; b < n; ++b) {
+        const float* xb = x + (size_t)b * cols;
+        float* yb = y + (size_t)b * ystride;
+        CK(baloon::kg::f32_to_bf16_bulk(xb, xbf, cols));
+        if (accum) {
+            float* tmp; dalloc(tmp, rows);
+            CK(baloon::kg::bf16_gemv(xbf, W, tmp, cols, rows));
+            CK(baloon::kg::add_inplace(yb, tmp, rows));
+            CK(cudaFree(tmp));
+        } else {
+            CK(baloon::kg::bf16_gemv(xbf, W, yb, cols, rows));
+        }
+    }
+    CK(cudaFree(xbf));
 }
 
 void layer_fwd(int l, int n, int p0) {
     const LW& L = g_L[l]; Dev& d = g_D[gpu_of(l)];
     CK(cudaSetDevice(d.id));
-    k_rmsnorm<<<n, 256>>>(d.x, L.in_ln, d.xn, H, 1);
+    // input layernorm
+    CK(baloon::kg::rms_norm_weighted(d.x, L.in_ln, d.xn, n, H, EPS));
+
     if (L.full) {
+        // full attention: q_proj (includes gate), k_proj, v_proj
         gemv(L.q, d.xn, d.big, NH * 2 * HD, H, n, NH * 2 * HD, 0);
         gemv(L.k, d.xn, d.kb, NKV * HD, H, n, NKV * HD, 0);
         gemv(L.v, d.xn, d.vb, NKV * HD, H, n, NKV * HD, 0);
-        k_attn_prep<<<dim3(n, NH + NKV), 256>>>(d.big, d.kb, d.vb, L.qn, L.kn, d.qo, L.Kc, L.Vc, p0);
-        k_attn<<<dim3(n, NH), 256, (size_t)(p0 + n) * sizeof(float)>>>(d.qo, d.big, L.Kc, L.Vc, d.attn_o, p0);
+        // q/k norm, RoPE, KV cache, attention, gating — done token by token on host with kg:: primitives
+        for (int t = 0; t < n; ++t) {
+            int pos = p0 + t;
+            // q norm
+            CK(baloon::kg::rms_norm_weighted(d.big + (size_t)t * NH * 2 * HD, L.qn, d.qo + (size_t)t * NH * HD, NH, HD, EPS));
+            // k norm
+            CK(baloon::kg::rms_norm_weighted(d.kb + (size_t)t * NKV * HD, L.kn, d.kb + (size_t)t * NKV * HD, NKV, HD, EPS));
+            // RoPE on q (first ROT dims of each head)
+            CK(cudaMemcpy(d.pos, &pos, sizeof(int32_t), cudaMemcpyHostToDevice));
+            CK(baloon::kg::native_rope_apply(d.qo + (size_t)t * NH * HD, d.pos, 1, NH, HD, ROT, ROPE_THETA));
+            // RoPE on k
+            CK(baloon::kg::native_rope_apply(d.kb + (size_t)t * NKV * HD, d.pos, 1, NKV, HD, ROT, ROPE_THETA));
+            // store k,v to cache
+            CK(cudaMemcpy(L.Kc + (size_t)pos * NKV * HD, d.kb + (size_t)t * NKV * HD, (size_t)NKV * HD * 4, cudaMemcpyDeviceToDevice));
+            CK(cudaMemcpy(L.Vc + (size_t)pos * NKV * HD, d.vb + (size_t)t * NKV * HD, (size_t)NKV * HD * 4, cudaMemcpyDeviceToDevice));
+        }
+        // naive attention on host (download q, K, V, compute, upload)
+        for (int t = 0; t < n; ++t) {
+            int pos = p0 + t;
+            std::vector<float> q_h(NH * HD), attn_h(NH * HD);
+            CK(cudaMemcpy(q_h.data(), d.qo + (size_t)t * NH * HD, NH * HD * 4, cudaMemcpyDeviceToHost));
+            std::vector<float> Kall((size_t)(pos + 1) * NKV * HD), Vall((size_t)(pos + 1) * NKV * HD);
+            CK(cudaMemcpy(Kall.data(), L.Kc, (size_t)(pos + 1) * NKV * HD * 4, cudaMemcpyDeviceToHost));
+            CK(cudaMemcpy(Vall.data(), L.Vc, (size_t)(pos + 1) * NKV * HD * 4, cudaMemcpyDeviceToHost));
+            // gate values from d.big
+            std::vector<float> gate_h(NH * HD);
+            CK(cudaMemcpy(gate_h.data(), d.big + (size_t)t * NH * 2 * HD + NH * HD, NH * HD * 4, cudaMemcpyDeviceToHost));
+            for (int h = 0; h < NH; ++h) {
+                int kvh = h / (NH / NKV);
+                // compute scores
+                std::vector<float> sc(pos + 1);
+                for (int s = 0; s <= pos; ++s) {
+                    float a = 0.f;
+                    for (int dd = 0; dd < HD; ++dd) a += q_h[h * HD + dd] * Kall[s * NKV * HD + kvh * HD + dd];
+                    sc[s] = a * 0.0625f; // 256^-0.5
+                }
+                float mx = -1e30f;
+                for (int s = 0; s <= pos; ++s) mx = std::max(mx, sc[s]);
+                float sm = 0.f;
+                for (int s = 0; s <= pos; ++s) { sc[s] = expf(sc[s] - mx); sm += sc[s]; }
+                for (int dd = 0; dd < HD; ++dd) {
+                    float acc = 0.f;
+                    for (int s = 0; s <= pos; ++s) acc += sc[s] * Vall[s * NKV * HD + kvh * HD + dd];
+                    acc /= sm;
+                    float g = gate_h[h * HD + dd];
+                    attn_h[h * HD + dd] = acc / (1.f + expf(-g));
+                }
+            }
+            CK(cudaMemcpy(d.attn_o + (size_t)t * NH * HD, attn_h.data(), NH * HD * 4, cudaMemcpyHostToDevice));
+        }
         gemv(L.o, d.attn_o, d.x, H, NH * HD, n, H, 1);
     } else {
+        // GDN: projections
         gemv(L.qkv, d.xn, d.big, QKV, H, n, QKV, 0);
         gemv(L.z, d.xn, d.big2, VALD, H, n, VALD, 0);
         gemv(L.a, d.xn, d.ab, LVH, H, n, LVH, 0);
         gemv(L.b, d.xn, d.bb, LVH, H, n, LVH, 0);
-        k_gdn_conv<<<QKV / 256, 256>>>(d.big, L.conv, L.cs, n);
-        k_gdn_step<<<LVH, LD>>>(d.big, d.ab, d.bb, L.Alog, L.dtb, L.S, d.gdn_o, n);
-        k_gdn_norm_gate<<<n * LVH, LD>>>(d.gdn_o, d.big2, L.gnorm);
+        // GDN: multi-token path using ported kernels from src/kernels/gpu/verify_window_kernels.cu
+        // Step 1a: conv to SEPARATE buffer (in-place unsafe for T>1: later tokens read earlier tokens as history)
+        { int r = baloon::vwin::gdn_conv_l2_multi(d.big, L.hist, L.conv, d.qkv_conv, n, QKV, LKH, LVH, EPS, (void*)0);
+          if (r < 0) { fprintf(stderr, "gdn_conv_l2_multi err %d\n", r); exit(1); }
+          CK(cudaGetLastError()); }
+        // Step 1b: commit history from ORIGINAL d.big (before conv) — gdn_conv_commit_kernel (ported by u25c78c49e6)
+        { int32_t nv = n; CK(cudaMemcpy(L.n_keep_dev, &nv, 4, cudaMemcpyHostToDevice));
+          int r = baloon::vwin::gdn_conv_commit(d.big, L.hist, L.n_keep_dev, n, QKV, (void*)0);
+          if (r < 0) { fprintf(stderr, "gdn_conv_commit err %d\n", r); exit(1); }
+          CK(cudaGetLastError()); }
+        // Step 1c: now replace d.big with the conv output for use as q,k,v
+        CK(cudaMemcpy(d.big, d.qkv_conv, (size_t)n * QKV * 4, cudaMemcpyDeviceToDevice));
+        // Step 2: L2 norm q,k heads (first 2*LKH*LD of each token)
+        for (int t = 0; t < n; ++t)
+            CK(baloon::kg::gdn_l2_norm(d.big + (size_t)t * QKV, 2 * LKH, LD, EPS));
+        // Step 3: alpha/beta projections via C++ API (uses neg_exp_Alog = -exp(A_log) for correct decay)
+        { int r = baloon::vwin::gdn_ab_multi(d.xn, L.wab_f32, L.dtb, L.neg_exp_Alog, d.ab, d.bb, n, H, LVH, (void*)0);
+          if (r < 0) { fprintf(stderr, "gdn_ab_multi err %d\n", r); exit(1); }
+          CK(cudaGetLastError()); }
+        // Step 4: copy q,k,v from interleaved d.big [T][QKV] to separate [T][h][S] buffers
+        for (int t = 0; t < n; ++t) {
+            CK(cudaMemcpy(d.gdn_q + (size_t)t * LKH * LD, d.big + (size_t)t * QKV, LKH * LD * 4, cudaMemcpyDeviceToDevice));
+            CK(cudaMemcpy(d.gdn_k + (size_t)t * LKH * LD, d.big + (size_t)t * QKV + LKH * LD, LKH * LD * 4, cudaMemcpyDeviceToDevice));
+            CK(cudaMemcpy(d.gdn_v + (size_t)t * LVH * LD, d.big + (size_t)t * QKV + 2 * LKH * LD, LVH * LD * 4, cudaMemcpyDeviceToDevice));
+        }
+        // Step 5: state step + output norm via C++ API (gdn_conv_commit below launches gdn_conv_commit_kernel, ported)
+        {
+            const float gdn_scale = 0.08838834764831845f; // 128^-0.5
+            int32_t n_val = n; CK(cudaMemcpy(L.n_keep_dev, &n_val, 4, cudaMemcpyHostToDevice));
+            int r = baloon::vwin::gdn_step_norm_multi(L.S, d.gdn_q, d.gdn_k, d.gdn_v, d.ab, d.bb, L.gnorm, d.gdn_o, n, LKH, LVH, gdn_scale, EPS, L.n_keep_dev, 0, (void*)0);
+            if (r < 0) { fprintf(stderr, "gdn_step_norm_multi err %d\n", r); exit(1); }
+            CK(cudaGetLastError());
+        }
+        // Step 6: apply silu(z) gate on d.gdn_o element-wise
+        {
+            CK(baloon::kg::silu_inplace(d.big2, (long long)n * VALD));
+            std::vector<float> go(n * VALD), gz(n * VALD);
+            CK(cudaMemcpy(go.data(), d.gdn_o, (size_t)n * VALD * 4, cudaMemcpyDeviceToHost));
+            CK(cudaMemcpy(gz.data(), d.big2, (size_t)n * VALD * 4, cudaMemcpyDeviceToHost));
+            for (size_t i = 0; i < (size_t)n * VALD; ++i) go[i] *= gz[i];
+            CK(cudaMemcpy(d.gdn_o, go.data(), (size_t)n * VALD * 4, cudaMemcpyHostToDevice));
+        }
+        // Step 7: update conv history — gdn_conv_commit_kernel (ported by u25c78c49e6)
+        {
+            int32_t n_val = n; CK(cudaMemcpy(L.n_keep_dev, &n_val, 4, cudaMemcpyHostToDevice));
+            baloon::vwin::gdn_conv_commit(d.big, L.hist, L.n_keep_dev, n, QKV, (void*)0);
+            CK(cudaGetLastError());
+        }
         gemv(L.outp, d.gdn_o, d.x, H, VALD, n, H, 1);
     }
-    k_rmsnorm<<<n, 256>>>(d.x, L.post_ln, d.xn, H, 1);
+    // post-attention layernorm
+    CK(baloon::kg::rms_norm_weighted(d.x, L.post_ln, d.xn, n, H, EPS));
+    // MoE router
     gemv(L.gate, d.xn, d.rl, NE, H, n, NE, 0);
-    k_router<<<n, 256>>>(d.rl, d.idx, d.wt);
-    k_moe_gu<<<dim3(MI / 4, n * TOPK), 256>>>(L.gu, d.xn, d.idx, d.eh);
-    k_moe_down<<<dim3(H / 4, n * TOPK), 256>>>(L.dn, d.eh, d.idx, d.ebuf);
-    gemv(L.sg, d.xn, d.shg, MI, H, n, MI, 0);
-    gemv(L.su, d.xn, d.shu, MI, H, n, MI, 0);
-    k_silu_mul<<<(n * MI + 255) / 256, 256>>>(d.shg, d.shu, d.shg, n * MI);
-    gemv(L.sd, d.shg, d.sho, H, MI, n, H, 0);
-    gemv(L.seg, d.xn, d.sgate, 1, H, n, 1, 0);
-    k_moe_combine<<<n, 256>>>(d.x, d.ebuf, d.wt, d.sho, d.sgate);
+    for (int t = 0; t < n; ++t) {
+        CK(baloon::kg::router_top10(d.rl + (size_t)t * NE, 1, NE, TOPK, d.idx + (size_t)t * TOPK, d.wt + (size_t)t * TOPK));
+    }
+    // MoE expert gate_up and down — per token, per expert
+    for (int t = 0; t < n; ++t) {
+        std::vector<int32_t> ids_h(TOPK);
+        CK(cudaMemcpy(ids_h.data(), d.idx + (size_t)t * TOPK, TOPK * 4, cudaMemcpyDeviceToHost));
+        for (int kk = 0; kk < TOPK; ++kk) {
+            int e = ids_h[kk];
+            // gate_up: gu[e] is at offset e * 2 * MI * H in bf16 flat array
+            {
+            uint16_t* xnbf; dalloc(xnbf, H);
+            CK(baloon::kg::f32_to_bf16_bulk(d.xn + (size_t)t * H, xnbf, H));
+            CK(baloon::kg::bf16_gemv(xnbf, L.gu + (size_t)e * 2 * MI * H, d.eh + ((size_t)t * TOPK + kk) * MI, H, MI));
+            CK(baloon::kg::bf16_gemv(xnbf, L.gu + (size_t)e * 2 * MI * H + (size_t)MI * H, d.shu, H, MI)); // temp for up
+            // silu(gate) * up
+            CK(baloon::kg::silu_inplace(d.eh + ((size_t)t * TOPK + kk) * MI, MI));
+            // element-wise multiply: eh *= shu -- use a host copy for simplicity
+            {
+                std::vector<float> eh_h(MI), u_h(MI);
+                CK(cudaMemcpy(eh_h.data(), d.eh + ((size_t)t * TOPK + kk) * MI, MI * 4, cudaMemcpyDeviceToHost));
+                CK(cudaMemcpy(u_h.data(), d.shu, MI * 4, cudaMemcpyDeviceToHost));
+                for (int i = 0; i < MI; ++i) eh_h[i] *= u_h[i];
+                CK(cudaMemcpy(d.eh + ((size_t)t * TOPK + kk) * MI, eh_h.data(), MI * 4, cudaMemcpyHostToDevice));
+            }
+            // down projection
+            uint16_t* ehbf; dalloc(ehbf, MI);
+            CK(baloon::kg::f32_to_bf16_bulk(d.eh + ((size_t)t * TOPK + kk) * MI, ehbf, MI));
+            CK(baloon::kg::bf16_gemv(ehbf, L.dn + (size_t)e * H * MI, d.ebuf + ((size_t)t * TOPK + kk) * H, MI, H));
+            CK(cudaFree(ehbf));
+            CK(cudaFree(xnbf));
+            }
+        }
+    }
+    // shared expert
+    for (int t = 0; t < n; ++t) {
+        size_t se_scratch_sz = baloon::kg::shared_expert_scratch_bytes(1, H, MI);
+        void* scratch; CK(cudaMalloc(&scratch, se_scratch_sz));
+        CK(baloon::kg::shared_expert(d.xn + (size_t)t * H, H, MI, L.sg, L.su, L.sd, L.seg, d.sho + (size_t)t * H, scratch, se_scratch_sz));
+        CK(cudaFree(scratch));
+    }
+    // combine: x += sum_k w[k] * ebuf[k] + shared
+    for (int t = 0; t < n; ++t) {
+        CK(baloon::kg::moe_combine(d.ebuf + (size_t)t * TOPK * H, d.wt + (size_t)t * TOPK, d.sho + (size_t)t * H,
+                                   d.x + (size_t)t * H, H, TOPK, 1));
+    }
 }
 
 void hop(int da, const float* pa, int db, float* pb, size_t bytes) {
@@ -443,13 +373,14 @@ void hop(int da, const float* pa, int db, float* pb, size_t bytes) {
     CK(cudaSetDevice(db)); CK(cudaMemcpy(pb, st.data(), bytes, cudaMemcpyHostToDevice));
 }
 
-// Runs n tokens at positions p0..p0+n-1; if logits != nullptr writes the logits row of the last token.
 void forward(const int* toks, int n, int p0, std::vector<float>* logits) {
     if (n < 1 || n > NBM || p0 + n > g_maxctx) { fprintf(stderr, "forward: bad n/p0\n"); exit(1); }
     Dev& d0 = g_D[0];
     CK(cudaSetDevice(d0.id));
     CK(cudaMemcpy(d0.tok, toks, n * sizeof(int), cudaMemcpyHostToDevice));
-    k_embed<<<n, 256>>>(g_embed, d0.tok, d0.x);
+    // embedding gather using kg::
+    CK(baloon::kg::embedding_gather(g_embed_f32, VOC, H, d0.tok, n, d0.x));
+    // Note: embedding_gather launches embedding_gather_kernel; the dev variant is embedding_gather_dev_kernel
     for (int l = 0; l < NL; ++l) {
         if (l > 0 && gpu_of(l) != gpu_of(l - 1)) hop(gpu_of(l - 1), g_D[gpu_of(l - 1)].x, gpu_of(l), g_D[gpu_of(l)].x, (size_t)n * H * 4);
         layer_fwd(l, n, p0);
@@ -457,8 +388,8 @@ void forward(const int* toks, int n, int p0, std::vector<float>* logits) {
     Dev& dl = g_D[gpu_of(NL - 1)];
     CK(cudaSetDevice(dl.id));
     if (logits) {
-        k_rmsnorm<<<1, 256>>>(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, H, 1);
-        gemv(g_head, dl.xn, g_logits, VOC, H, 1, VOC, 0);
+        CK(baloon::kg::rms_norm_weighted(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, 1, H, EPS));
+        { uint16_t* xnbf; dalloc(xnbf, H); CK(baloon::kg::f32_to_bf16_bulk(dl.xn, xnbf, H)); CK(baloon::kg::bf16_gemv(xnbf, g_head, g_logits, H, VOC)); CK(cudaFree(xnbf)); }
         logits->resize(VOC);
         CK(cudaMemcpy(logits->data(), g_logits, (size_t)VOC * 4, cudaMemcpyDeviceToHost));
     }
@@ -470,12 +401,13 @@ void reset_state() {
     for (int l = 0; l < NL; ++l) {
         if (g_L[l].full) continue;
         CK(cudaSetDevice(g_D[gpu_of(l)].id));
-        CK(cudaMemset(g_L[l].S, 0, (size_t)LVH * LD * LD * 4));
-        CK(cudaMemset(g_L[l].cs, 0, (size_t)QKV * 3 * 4));
+        CK(cudaMemset(g_L[l].S, 0, (size_t)LD * LVH * LD * 4));
+        CK(cudaMemset(g_L[l].hist, 0, (size_t)3 * QKV * 4));
+        // .cs removed; history is in .hist (zeroed above)
     }
 }
 
-// ============================================================ loading
+// ============================================================ config parsing
 int cfg_int(const std::string& txt, const char* key) {
     const std::string k = std::string("\"") + key + "\":";
     const size_t p = txt.find(k);
@@ -490,7 +422,6 @@ void load_model(const std::string& dir, int maxctx) {
     std::string txt; char buf[4096]; size_t r;
     while ((r = fread(buf, 1, sizeof buf, f)) > 0) txt.append(buf, r);
     fclose(f);
-    // strip whitespace so "key": value matches
     std::string c; for (char ch : txt) if (!isspace((unsigned char)ch)) c += ch;
     struct { const char* k; int v; } chk[] = {{"hidden_size", H}, {"num_hidden_layers", NL}, {"vocab_size", VOC}, {"num_experts", NE},
         {"num_experts_per_tok", TOPK}, {"moe_intermediate_size", MI}, {"shared_expert_intermediate_size", MI}, {"num_attention_heads", NH},
@@ -520,10 +451,26 @@ void load_model(const std::string& dir, int maxctx) {
         dalloc(d.eh, (size_t)NBM * TOPK * MI); dalloc(d.ebuf, (size_t)NBM * TOPK * H);
         dalloc(d.shg, (size_t)NBM * MI); dalloc(d.shu, (size_t)NBM * MI); dalloc(d.sho, (size_t)NBM * H); dalloc(d.sgate, (size_t)NBM);
         dalloc(d.tok, (size_t)NBM);
+        dalloc(d.pos, 1);
+        dalloc(d.qkv_conv, (size_t)NBM * QKV);
+        dalloc(d.gdn_q, (size_t)NBM * LKH * LD);
+        dalloc(d.gdn_k, (size_t)NBM * LKH * LD);
+        dalloc(d.gdn_v, (size_t)NBM * LVH * LD);
     }
     const std::string P = "model.language_model.";
     CK(cudaSetDevice(0));
     g_embed = up_bf16(P + "embed_tokens.weight", {VOC, H});
+    // convert bf16 embed table to f32 for kg::embedding_gather
+    {
+        std::vector<float> emb_h((size_t)VOC * H);
+        const Tensor& et = get(P + "embed_tokens.weight");
+        for (size_t i = 0; i < (size_t)VOC * H; ++i) {
+            uint16_t b; memcpy(&b, et.p + 2 * i, 2);
+            uint32_t u = (uint32_t)b << 16; memcpy(&emb_h[i], &u, 4);
+        }
+        CK(cudaMalloc(&g_embed_f32, (size_t)VOC * H * 4));
+        CK(cudaMemcpy(g_embed_f32, emb_h.data(), (size_t)VOC * H * 4, cudaMemcpyHostToDevice));
+    }
     for (int l = 0; l < NL; ++l) {
         LW& L = g_L[l]; CK(cudaSetDevice(gpu_of(l)));
         const std::string p = P + "layers." + std::to_string(l) + ".";
@@ -547,9 +494,31 @@ void load_model(const std::string& dir, int maxctx) {
             L.outp = up_bf16(p + "linear_attn.out_proj.weight", {H, VALD});
             L.conv = up_f32(p + "linear_attn.conv1d.weight", (size_t)QKV * 4);
             L.Alog = up_f32(p + "linear_attn.A_log", LVH);
+            // neg_exp_Alog = -exp(A_log): decay = exp(-exp(A_log) * softplus(acc + dt))
+            dalloc(L.neg_exp_Alog, LVH);
+            {
+                std::vector<float> alog_h(LVH), neg_exp_h(LVH);
+                CK(cudaMemcpy(alog_h.data(), L.Alog, LVH * 4, cudaMemcpyDeviceToHost));
+                for (int i = 0; i < LVH; ++i) neg_exp_h[i] = -expf(alog_h[i]);
+                CK(cudaMemcpy(L.neg_exp_Alog, neg_exp_h.data(), LVH * 4, cudaMemcpyHostToDevice));
+            }
             L.dtb = up_f32(p + "linear_attn.dt_bias", LVH);
             L.gnorm = up_f32(p + "linear_attn.norm.weight", LD);
-            dalloc(L.S, (size_t)LVH * LD * LD); dalloc(L.cs, (size_t)QKV * 3);
+            dalloc(L.S, (size_t)LD * LVH * LD);
+            dalloc(L.hist, (size_t)3 * QKV); CK(cudaMemset(L.hist, 0, 3 * QKV * 4));
+            dalloc(L.n_keep_dev, 1); CK(cudaMemset(L.n_keep_dev, 0, 4));
+            // wab_f32: concatenate in_proj_a and in_proj_b weights as f32 [2*LVH][H]
+            {
+                dalloc(L.wab_f32, (size_t)2 * LVH * H);
+                const Tensor& ta = get(p + "linear_attn.in_proj_a.weight");
+                const Tensor& tb = get(p + "linear_attn.in_proj_b.weight");
+                std::vector<float> wab_h((size_t)2 * LVH * H);
+                for (size_t i = 0; i < (size_t)LVH * H; ++i) {
+                    uint16_t ba; memcpy(&ba, ta.p + 2*i, 2); uint32_t ua = (uint32_t)ba << 16; memcpy(&wab_h[i], &ua, 4);
+                    uint16_t bb; memcpy(&bb, tb.p + 2*i, 2); uint32_t ub = (uint32_t)bb << 16; memcpy(&wab_h[LVH*H+i], &ub, 4);
+                }
+                CK(cudaMemcpy(L.wab_f32, wab_h.data(), (size_t)2 * LVH * H * 4, cudaMemcpyHostToDevice));
+            }
         }
         L.gate = up_bf16(p + "mlp.gate.weight", {NE, H});
         L.gu = up_bf16(p + "mlp.experts.gate_up_proj", {NE, 2 * MI, H});
@@ -572,7 +541,6 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double since(Clock::time_point t0) { return std::chrono::duration<double>(Clock::now() - t0).count(); }
 
-// argmax with lowest-index tie-break; returns -1 if any logit is non-finite.
 int argmax_checked(const std::vector<float>& v) {
     int best = 0;
     for (int i = 0; i < (int)v.size(); ++i) { if (!std::isfinite(v[i])) return -1; if (v[i] > v[best]) best = i; }
@@ -612,7 +580,7 @@ int main(int argc, char** argv) {
     load_model(model, maxctx);
     fprintf(stderr, "load: %.1f s\n", since(t0));
 
-    // ---- invariant: chunked prefill == token-by-token prefill (same weights, same math, different batching)
+    // invariant check
     {
         const std::vector<int> pr = make_prompt(24);
         std::vector<float> a, b;
@@ -629,7 +597,7 @@ int main(int argc, char** argv) {
 
     const std::vector<int> prompt = ids.empty() ? make_prompt(P) : ids;
     std::vector<float> logits;
-    reset_state(); prefill(prompt, NBM, logits);   // warm-up pass over the same shapes
+    reset_state(); prefill(prompt, NBM, logits);
     reset_state();
 
     t0 = Clock::now();
@@ -648,6 +616,9 @@ int main(int argc, char** argv) {
     }
     const double t_dec = since(t0);
 
+    printf("prompt:");
+    for (int i = 0; i < (int)prompt.size(); ++i) printf(" %d", prompt[i]);
+    printf("\n");
     printf("generated:");
     for (int i = 0; i < (int)gen.size(); ++i) printf(" %d", gen[i]);
     printf("\n");
