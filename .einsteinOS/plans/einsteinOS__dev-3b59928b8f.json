@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T21:57:41.223518144Z"
+    "renewed": "2026-12-13T22:04:33.943177663Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -935,7 +935,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "uintegration6801c77ff6f7": 1
+    "uintegration6801c77ff6f7": 2
   },
   "fail_history": {
     "pf7b804cf95": [
@@ -989,7 +989,8 @@
       "kernel_unported"
     ],
     "uintegration6801c77ff6f7": [
-      "integration_e2e_failed"
+      "integration_e2e_failed",
+      "kernel_unported"
     ]
   },
   "last_failure": {
@@ -1089,17 +1090,10 @@
       "base_ref": ""
     },
     "uintegration6801c77ff6f7": {
-      "kind": "integration_e2e_failed",
-      "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
-    }
-  },
-  "in_progress": {
-    "uintegration6801c77ff6f7": {
       "kind": "kernel_unported",
       "text": "kernel_unported: 1 file(s) outside the test files define __global__ kernels for which no row of the unit's port map .einsteinOS/port/uintegration6801c77ff6f7.tsv counts — a row counts for the kernel its column 4 names, when its columns 1 and 2 are a reference kernel's file and name that another unit's port map ports as a kernel, or its column 1 is missing:\u003cgroup\u003e of a group on the model's text path or own:\u003cmodule\u003e of a module the judge measures (no end-to-end run measured yet), the end-to-end runner launching the kernel and the module giving what the implementation's gives: src/kernels/gpu/gdn_model_wrappers.cu (gdn_ab_multi_kernel gdn_conv_l2_multi_kernel gdn_step_norm_multi_kernel); 3 of these 3 kernel(s) no process of test.sh launched, of the 127 distinct kernels its probe saw launched: src/kernels/gpu/gdn_model_wrappers.cu (gdn_ab_multi_kernel gdn_conv_l2_multi_kernel gdn_step_norm_multi_kernel)",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7-cont",
-      "base_sha": "5bd54e745960c54830efedde43c053ee5746fe16"
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7",
+      "base_sha": "318f5079cb16390ca88a44b4a913f11be6d12faa"
     }
   },
   "infra_fails": 0,
