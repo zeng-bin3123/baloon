@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-13T00:35:15.532641379Z"
+    "renewed": "2026-12-13T00:35:55.035768576Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -551,7 +551,7 @@
     },
     "BlockStagePrefix.lean": {
       "hash": "6e32429b6ccf",
-      "pass": true,
+      "pass": false,
       "unit_id": "u41e2bf114f"
     },
     "ByteLevelBpeTokenizer.lean": {
@@ -746,12 +746,12 @@
     },
     "PrefillChunking.lean": {
       "hash": "55989bb7793d",
-      "pass": true,
+      "pass": false,
       "unit_id": "u41e2bf114f"
     },
     "PrefillKernels.lean": {
       "hash": "b7ccf6410e7a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u41e2bf114f"
     },
     "Q2Avx2Rows.lean": {
@@ -884,6 +884,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
+    "u41e2bf114f": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -1021,6 +1022,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "u41e2bf114f": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/u41e2bf114f.tsv",
+      "base_ref": ""
+    },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
@@ -1055,11 +1061,6 @@
     "u293ad55355": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/u293ad55355.tsv",
-      "base_ref": ""
-    },
-    "u41e2bf114f": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/u41e2bf114f.tsv",
       "base_ref": ""
     },
     "ucbadf2af54": {
