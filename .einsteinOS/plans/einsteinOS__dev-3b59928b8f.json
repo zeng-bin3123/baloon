@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T19:13:01.267111177Z"
+    "renewed": "2026-12-13T19:13:28.436789637Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1085,6 +1085,14 @@
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
+    }
+  },
+  "in_progress": {
+    "uc783aa6221": {
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 2 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/uc783aa6221.tsv writes a counterpart into: src/kernels/cuda/native_qsa_indexer.cu (append); src/kernels/cuda/sampler.cu (sampler_greedy_kernel sampler_kernel); 1 of these 3 kernel(s) no process of test.sh launched, of the 2 distinct kernels its probe saw launched: src/kernels/cuda/sampler.cu (sampler_kernel)",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-uc783aa6221",
+      "base_sha": "c1d363c16ef9bace33b9b4f4950d13fa14dadff3"
     }
   },
   "infra_fails": 0,
