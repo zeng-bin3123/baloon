@@ -4,12 +4,12 @@
     "build/generate_model [port]": {
       "key": "build/generate_model [port]",
       "first_at": "2026-12-13T20:17:42.966096873Z",
-      "last_at": "2026-12-13T20:17:42.966096873Z",
-      "verifications": 1,
+      "last_at": "2026-12-13T20:32:39.698216651Z",
+      "verifications": 2,
       "last_gate": "integration_e2e_not_port",
-      "budget": 3,
+      "budget": 6,
       "best_took_permille": 1000,
-      "best_units": 9,
+      "best_units": 10,
       "best_tokens": 0,
       "last": {
         "TookPermille": 0,
