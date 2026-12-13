@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <algorithm>
+#include <vector>
 
 #include "baloon/qsa_native_kernels.hpp"
 
@@ -412,6 +413,137 @@ static void test_gpu_smoke() {
 }
 
 // ============================================================
+// § GPU result verification: compare kernel outputs against CPU reference
+// ============================================================
+static void test_gpu_result_check() {
+    const int N = ple_native::kN, H = ple_native::kH, D = ple_native::kD;
+
+    // Host input buffers with non-trivial data
+    std::vector<float> h_normed(D), h_gate_w(D), h_value(N), h_hidden(D), h_hist(9 * D);
+    std::vector<uint16_t> h_conv_w(4 * D);
+
+    // Seed deterministic pattern: normed[i] = sin-like, value[i] = cos-like
+    for (int i = 0; i < D; ++i) {
+        h_normed[i] = 0.1f * ((i % 97) - 48) / 48.0f;
+        h_gate_w[i] = 0.05f * ((i % 73) - 36) / 36.0f;
+        h_hidden[i] = 0.2f * ((i % 61) - 30) / 30.0f;
+    }
+    for (int i = 0; i < N; ++i)
+        h_value[i] = 0.3f * ((i % 53) - 26) / 26.0f;
+    for (int i = 0; i < 9 * D; ++i)
+        h_hist[i] = 0.02f * ((i % 89) - 44) / 44.0f;
+
+    // Conv weights as fp16 bits: encode small float values
+    for (int i = 0; i < 4 * D; ++i) {
+        float w = 0.01f * ((i % 41) - 20) / 20.0f;
+        // Simplified f32->f16: use the sign+exp+mantissa path for small values
+        uint32_t bits;
+        std::memcpy(&bits, &w, 4);
+        uint32_t sign = (bits >> 16) & 0x8000u;
+        int exp = (int)((bits >> 23) & 0xFFu) - 127 + 15;
+        uint32_t man = (bits >> 13) & 0x3FFu;
+        if (exp <= 0) h_conv_w[i] = (uint16_t)sign;
+        else if (exp >= 31) h_conv_w[i] = (uint16_t)(sign | 0x7C00u);
+        else h_conv_w[i] = (uint16_t)(sign | ((uint32_t)exp << 10) | man);
+    }
+
+    // CPU reference computation
+    // 1. Gate: per-stream dot of gate_w with normed, then gate_of
+    std::vector<float> ref_gate(H);
+    for (int s = 0; s < H; ++s) {
+        float sum = 0.0f;
+        for (int d = 0; d < N; ++d)
+            sum += h_gate_w[s * N + d] * h_normed[s * N + d];
+        ref_gate[s] = ple_native::gate_of(sum);
+    }
+
+    // 2. Broadcast: gated[i] = value[i % N] * gate[i / N]
+    std::vector<float> ref_gated(D);
+    for (int i = 0; i < D; ++i)
+        ref_gated[i] = h_value[i % N] * ref_gate[i / N];
+
+    // 3. Conv + residual: for each channel c, conv = sum of taps * weights, then silu
+    std::vector<float> ref_resid(D);
+    for (int c = 0; c < D; ++c) {
+        float conv_sum = 0.0f;
+        for (int k = 0; k < 4; ++k) {
+            float tap_val;
+            if (k < 3) {
+                int row = ple_native::hist_row(k);
+                tap_val = h_hist[ple_native::hist_index(row, c)];
+            } else {
+                tap_val = h_normed[c];
+            }
+            float w = ple_native::half_to_float(h_conv_w[ple_native::weight_index(c, k)]);
+            conv_sum += tap_val * w;
+        }
+        ref_resid[c] = h_hidden[c] + (ref_gated[c] + ple_native::silu(conv_sum));
+    }
+
+    // Upload to GPU
+    float *d_normed, *d_gate_w, *d_value, *d_hist, *d_hidden, *d_gate, *d_gated, *d_resid;
+    uint16_t *d_conv_w;
+    cudaMalloc(&d_normed, D * sizeof(float));
+    cudaMalloc(&d_gate_w, D * sizeof(float));
+    cudaMalloc(&d_value, N * sizeof(float));
+    cudaMalloc(&d_conv_w, 4 * D * sizeof(uint16_t));
+    cudaMalloc(&d_hist, 9 * D * sizeof(float));
+    cudaMalloc(&d_hidden, D * sizeof(float));
+    cudaMalloc(&d_gate, H * sizeof(float));
+    cudaMalloc(&d_gated, D * sizeof(float));
+    cudaMalloc(&d_resid, D * sizeof(float));
+
+    cudaMemcpy(d_normed, h_normed.data(), D * sizeof(float), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_gate_w, h_gate_w.data(), D * sizeof(float), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_value, h_value.data(), N * sizeof(float), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_conv_w, h_conv_w.data(), 4 * D * sizeof(uint16_t), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_hist, h_hist.data(), 9 * D * sizeof(float), cudaMemcpyHostToDevice);
+    cudaMemcpy(d_hidden, h_hidden.data(), D * sizeof(float), cudaMemcpyHostToDevice);
+
+    ple_native::Args args;
+    args.normed = d_normed; args.gate_w = d_gate_w; args.value = d_value;
+    args.conv_w = d_conv_w; args.hist = d_hist; args.hidden = d_hidden;
+    args.gate = d_gate; args.gated = d_gated; args.resid = d_resid;
+
+    cudaError_t err = ple_native::native_ple_postops(args, 0);
+    CHECK(err == cudaSuccess, "result_check_launch");
+    err = cudaDeviceSynchronize();
+    CHECK(err == cudaSuccess, "result_check_sync");
+
+    // Read back and compare gate values
+    float gpu_gate[4];
+    cudaMemcpy(gpu_gate, d_gate, H * sizeof(float), cudaMemcpyDeviceToHost);
+    for (int s = 0; s < H; ++s) {
+        float diff = fabsf(gpu_gate[s] - ref_gate[s]);
+        CHECK(diff < 1e-4f, "gate_kernel result mismatch");
+    }
+
+    // Read back and compare gated (broadcast) values
+    std::vector<float> gpu_gated(D);
+    cudaMemcpy(gpu_gated.data(), d_gated, D * sizeof(float), cudaMemcpyDeviceToHost);
+    float max_bcast_err = 0.0f;
+    for (int i = 0; i < D; ++i) {
+        float diff = fabsf(gpu_gated[i] - ref_gated[i]);
+        if (diff > max_bcast_err) max_bcast_err = diff;
+    }
+    CHECK(max_bcast_err < 1e-4f, "broadcast_kernel result mismatch");
+
+    // Read back and compare residual (conv_residual) values
+    std::vector<float> gpu_resid(D);
+    cudaMemcpy(gpu_resid.data(), d_resid, D * sizeof(float), cudaMemcpyDeviceToHost);
+    float max_resid_err = 0.0f;
+    for (int i = 0; i < D; ++i) {
+        float diff = fabsf(gpu_resid[i] - ref_resid[i]);
+        if (diff > max_resid_err) max_resid_err = diff;
+    }
+    CHECK(max_resid_err < 1e-3f, "conv_residual_kernel result mismatch");
+
+    cudaFree(d_normed); cudaFree(d_gate_w); cudaFree(d_value); cudaFree(d_conv_w);
+    cudaFree(d_hist); cudaFree(d_hidden); cudaFree(d_gate); cudaFree(d_gated); cudaFree(d_resid);
+    printf("  gpu_result_check OK (gate_err<1e-4 bcast_err=%.2e resid_err=%.2e)\n", max_bcast_err, max_resid_err);
+}
+
+// ============================================================
 // § GPU smoke: QSA block scores and topk on device
 // ============================================================
 static void test_gpu_qsa_smoke() {
@@ -489,6 +621,7 @@ int main() {
 
     printf("== GPU smoke tests ==\n");
     test_gpu_smoke();
+    test_gpu_result_check();
     test_gpu_qsa_smoke();
 
     printf("== Device-side invariant checks ==\n");
