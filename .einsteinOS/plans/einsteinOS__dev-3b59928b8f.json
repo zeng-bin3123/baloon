@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T16:15:30.448966331Z"
+    "renewed": "2026-12-13T16:55:00.653050928Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -445,7 +445,7 @@
         "NativeQsaScoreTiles.lean"
       ],
       "reason": "initial plan",
-      "conv": "526c5f7b-750b-452c-ade5-dae4376cc5a1"
+      "conv": "b640121b-56a4-4cf6-885b-4db1a37fa735"
     },
     {
       "id": "u25c78c49e6",
@@ -906,7 +906,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u293ad55355": 1,
+    "u293ad55355": 2,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -919,7 +919,8 @@
       "build_toolchain_dependence_unmeasured"
     ],
     "u293ad55355": [
-      "review_fail"
+      "review_fail",
+      "existing_code_fails"
     ],
     "u2e9aa362e3": [
       "review_fail",
@@ -1051,22 +1052,15 @@
       "base_ref": ""
     },
     "u293ad55355": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/u293ad55355.tsv",
-      "base_ref": ""
+      "kind": "existing_code_fails",
+      "text": "the conversation wrote no file, and the code already on the branch for this unit fails on the real machine:\nport_count_in_script: .einsteinOS/verify/u293ad55355/build.sh (line 42), .einsteinOS/verify/u293ad55355/test.sh (line 18) read the port map — the kernel checks .einsteinOS/port/u293ad55355.tsv against the 87 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 3 line(s) of .einsteinOS/port/u293ad55355.tsv name no definition this unit ports — the map holds exactly the 87 the kernel measured from the reference:\n  src/kernels/cuda/native_qsa_score.cu __launch_bounds__ → src/kernels/gpu/qsa_score_native.cu:__launch_bounds__: the line names no definition this unit ports\n  src/kernels/cuda/qsa_decode_attn.cu __launch_bounds__ → src/qsa_decode_attn.cu:__launch_bounds__: the line names no definition this unit ports\n  src/kernels/cuda/qsa_select.cu __launch_bounds__ → src/kernels/gpu/qsa_select_native.cu:__launch_bounds__: the line names no definition this unit ports\nport_name_foreign: 3 line(s) of .einsteinOS/port/u293ad55355.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/native_qsa_score.cu __launch_bounds__ → src/kernels/gpu/qsa_score_native.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/native_qsa_score.cu defines\n  src/kernels/cuda/qsa_decode_attn.cu __launch_bounds__ → src/qsa_decode_attn.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/qsa_decode_attn.cu defines\n  src/kernels/cuda/qsa_select.cu __launch_bounds__ → src/kernels/gpu/qsa_select_native.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/qsa_select.cu defines\nport_incomplete: 5 of the 87 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/u293ad55355.tsv",
+      "base_ref": "einsteinOS/dev-3b59928b8f",
+      "base_sha": "270d88eb5ba43d53305c307e4f64f65d3c1f934e"
     },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
-    }
-  },
-  "in_progress": {
-    "u293ad55355": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u293ad55355/build.sh (line 42), .einsteinOS/verify/u293ad55355/test.sh (line 18) read the port map — the kernel checks .einsteinOS/port/u293ad55355.tsv against the 87 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 3 line(s) of .einsteinOS/port/u293ad55355.tsv name no definition this unit ports — the map holds exactly the 87 the kernel measured from the reference:\n  src/kernels/cuda/native_qsa_score.cu __launch_bounds__ → src/kernels/gpu/qsa_score_native.cu:__launch_bounds__: the line names no definition this unit ports\n  src/kernels/cuda/qsa_decode_attn.cu __launch_bounds__ → src/qsa_decode_attn.cu:__launch_bounds__: the line names no definition this unit ports\n  src/kernels/cuda/qsa_select.cu __launch_bounds__ → src/kernels/gpu/qsa_select_native.cu:__launch_bounds__: the line names no definition this unit ports\nport_name_foreign: 3 line(s) of .einsteinOS/port/u293ad55355.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/native_qsa_score.cu __launch_bounds__ → src/kernels/gpu/qsa_score_native.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/native_qsa_score.cu defines\n  src/kernels/cuda/qsa_decode_attn.cu __launch_bounds__ → src/qsa_decode_attn.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/qsa_decode_attn.cu defines\n  src/kernels/cuda/qsa_select.cu __launch_bounds__ → src/kernels/gpu/qsa_select_native.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/qsa_select.cu defines\nport_incomplete: 5 of the 87 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/u293ad55355.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/u293ad55355.tsv",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u293ad55355",
-      "base_sha": "55f813a6db2d10383210f5d3b74c030e1f93e830"
     }
   },
   "infra_fails": 0,
