@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T15:59:01.851819548Z"
+    "renewed": "2026-12-13T16:03:33.933219856Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -598,27 +598,27 @@
     },
     "ExpertGeometry.lean": {
       "hash": "2107cb1fd9f8",
-      "pass": false,
+      "pass": true,
       "unit_id": "u1de28c5d58"
     },
     "ExpertLayoutTable.lean": {
       "hash": "75277343dccd",
-      "pass": false,
+      "pass": true,
       "unit_id": "u1de28c5d58"
     },
     "ExpertPoolContract.lean": {
       "hash": "27b11f311ac4",
-      "pass": false,
+      "pass": true,
       "unit_id": "u1de28c5d58"
     },
     "ExpertPoolScheduling.lean": {
       "hash": "3ffea6cb73f5",
-      "pass": false,
+      "pass": true,
       "unit_id": "u1de28c5d58"
     },
     "ExpertResidencyCache.lean": {
       "hash": "09ebdacf6077",
-      "pass": false,
+      "pass": true,
       "unit_id": "u1de28c5d58"
     },
     "ExpertRowDot.lean": {
@@ -906,7 +906,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u1de28c5d58": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -1050,49 +1049,13 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u1de28c5d58": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 2 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/s2_expert_grouped.cu kernel down_grouped_kernel: no line in .einsteinOS/port/u1de28c5d58.tsv\n  src/kernels/cuda/s2_expert_grouped.cu kernel gu_grouped_kernel: no line in .einsteinOS/port/u1de28c5d58.tsv",
-      "base_ref": ""
-    },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "passed_pushed": {
-    "u1de28c5d58": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "270d88eb5ba43d53305c307e4f64f65d3c1f934e",
-      "kernel": "executable 8051c100b971",
-      "at": "2026-12-13T14:45:35.507703491Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "4b995198-1367-4bcc-8eda-d3675faa20f2",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "14 distinct (activation_correction_kernel add_hits_kernel cpu_order_projection_kernel cpu_order_quantize_kernel cpu_order_swiglu_kernel down_grouped_kernel down_kernel group_resident_kernel gu_grouped_kernel gu_kernel hit_select_multi_kernel slot_checksum_kernel swiglu_kernel table_lookup_kernel) in 37 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u1de28c5d58.tsv",
-        ".einsteinOS/verify/u1de28c5d58/_local_test.sh",
-        ".einsteinOS/verify/u1de28c5d58/build.sh",
-        ".einsteinOS/verify/u1de28c5d58/test.sh",
-        "src/cpu/expert_q2.cpp",
-        "src/cu/s2_expert_grouped.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u1de28c5d58": {
-      "compile": "pass",
-      "dev_conv": "4b995198-1367-4bcc-8eda-d3675faa20f2",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
