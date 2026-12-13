@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T13:45:09.855955084Z"
+    "renewed": "2026-12-13T13:47:25.784346992Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -658,7 +658,7 @@
     },
     "GenerateDriver.lean": {
       "hash": "c49456240576",
-      "pass": false,
+      "pass": true,
       "unit_id": "ucbadf2af54"
     },
     "GgufReaderGeometry.lean": {
@@ -698,7 +698,7 @@
     },
     "MoeSplitProtocol.lean": {
       "hash": "cf178a3409bf",
-      "pass": false,
+      "pass": true,
       "unit_id": "ucbadf2af54"
     },
     "MtpDraftBlockQuantizer.lean": {
@@ -803,7 +803,7 @@
     },
     "RouterTop10Selection.lean": {
       "hash": "97452907fbdd",
-      "pass": false,
+      "pass": true,
       "unit_id": "ucbadf2af54"
     },
     "S2ExpertGroupedHits.lean": {
@@ -823,7 +823,7 @@
     },
     "SamplerChain.lean": {
       "hash": "7d662d334ab5",
-      "pass": false,
+      "pass": true,
       "unit_id": "ucbadf2af54"
     },
     "ScalarDequantizers.lean": {
@@ -833,17 +833,17 @@
     },
     "ServeFrontend.lean": {
       "hash": "ae6325bf7cfe",
-      "pass": false,
+      "pass": true,
       "unit_id": "ucbadf2af54"
     },
     "SessionSchedule.lean": {
       "hash": "d6191bb1821b",
-      "pass": false,
+      "pass": true,
       "unit_id": "ucbadf2af54"
     },
     "SharedExpertCombine.lean": {
       "hash": "555ab6b6f2b5",
-      "pass": false,
+      "pass": true,
       "unit_id": "ucbadf2af54"
     },
     "SpecController.lean": {
@@ -906,7 +906,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "ucbadf2af54": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -1050,45 +1049,13 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "ucbadf2af54": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ucbadf2af54/build.sh, .einsteinOS/verify/ucbadf2af54/test.sh read the port map — the kernel checks .einsteinOS/port/ucbadf2af54.tsv against the 19 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "passed_pushed": {
-    "ucbadf2af54": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "eb3040c07fb385589502926997135f088e00ca2f",
-      "kernel": "executable 8051c100b971",
-      "at": "2026-12-13T13:03:46.255016984Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "43fc41e4-079d-444d-85a2-0819bbe08879",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "216 distinct (moe_combine_kernel native_scalar_sigmoid_kernel native_swiglu_kernel route router_top10_kernel rows_dot_kernel sampler_greedy_kernel sampler_kernel scalar_gate_kernel scale_rows_kernel swiglu_kernel to_f16_kernel (+204 unnamed)) in 34 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/ucbadf2af54/build.sh",
-        ".einsteinOS/verify/ucbadf2af54/test.sh"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "ucbadf2af54": {
-      "compile": "pass",
-      "dev_conv": "43fc41e4-079d-444d-85a2-0819bbe08879",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
