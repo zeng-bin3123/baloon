@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T07:49:49.815476362Z"
+    "renewed": "2026-12-13T08:00:49.040482179Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -551,7 +551,8 @@
         "PrefillKernels.lean",
         "PrefillChunking.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "9c2be9af-28ef-4b1d-ab0f-5cfe5a37fc66"
     }
   ],
   "state": {
@@ -906,6 +907,7 @@
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
     "u25c78c49e6": 1,
+    "u4a7e1aef92": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -928,6 +930,9 @@
       "review_fail",
       "existing_code_fails",
       "test_mutates_missing"
+    ],
+    "u4a7e1aef92": [
+      "missing"
     ],
     "u4decb4e657": [
       "review_fail",
@@ -1050,6 +1055,12 @@
       "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u25c78c49e6.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u25c78c49e6.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u25c78c49e6.tsv",
       "base_ref": ""
     },
+    "u4a7e1aef92": {
+      "kind": "missing",
+      "text": "no build.sh was written; the unit cannot be verified",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4a7e1aef92",
+      "base_sha": "b1d7f653e05b2f5dc40665d0e09778f89a7fe966"
+    },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
@@ -1062,12 +1073,6 @@
       "text": "test_mutates_missing: .einsteinOS/verify/u25c78c49e6/test.sh mutates include/baloon/mtp_draft_layer.hpp, include/baloon/mtp_drafter.hpp, include/baloon/mtp_expert_quantizer.hpp, src/core/mtp.cpp, src/core/verify.cpp, which is not among the 9 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/u25c78c49e6.tsv .einsteinOS/verify/u25c78c49e6/build.sh .einsteinOS/verify/u25c78c49e6/test.sh src/kernels/gpu/verify_window_kernels.cu include/baloon/spec_controller.hpp include/baloon/verify_window_kernels.hpp tests/k49_u25c/invariants.hpp tests/k49_u25c/test_host_u25c.cpp (+1 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u25c78c49e6/build.sh (line 36), .einsteinOS/verify/u25c78c49e6/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/u25c78c49e6.tsv against the 124 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 1 line(s) of .einsteinOS/port/u25c78c49e6.tsv name no definition this unit ports — the map holds exactly the 124 the kernel measured from the reference:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: the line names no definition this unit ports\nport_name_foreign: 1 line(s) of .einsteinOS/port/u25c78c49e6.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/verify_kernels.cu defines",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u25c78c49e6",
       "base_sha": "e2639c17daf3d2f98f0db82938e928782bcf5806"
-    },
-    "u4a7e1aef92": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4a7e1aef92",
-      "base_sha": "d5040fe1f08c1a22e41e66a59a9cf0572a465f3b"
     }
   },
   "infra_fails": 0,
