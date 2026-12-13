@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T11:15:19.9659745Z"
+    "renewed": "2026-12-13T11:22:58.320648978Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1070,10 +1070,10 @@
   },
   "in_progress": {
     "u4a7e1aef92": {
-      "kind": "",
-      "text": "",
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/u4a7e1aef92/test.sh mutates include/baloon/core_prefill.hpp, src/prefill/prefill_host.cpp, which is not among the 5 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/u4a7e1aef92/build.sh .einsteinOS/verify/u4a7e1aef92/test.sh .einsteinOS/port/u4a7e1aef92.tsv tests/k50_u4a7/test_u4a7_gpu.cu tests/k50_u4a7/test_u4a7_host.cpp). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u4a7e1aef92/build.sh (line 39), .einsteinOS/verify/u4a7e1aef92/test.sh (line 19) read the port map — the kernel checks .einsteinOS/port/u4a7e1aef92.tsv against the 20 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-u4a7e1aef92-cont",
-      "base_sha": "5718fa323c0eac7605c86877acb49dbfdb3003f7"
+      "base_sha": "b90b4dd239e6e205d470440209ae95c1dd51e8d5"
     },
     "ucbadf2af54": {
       "kind": "port_count_in_script",
