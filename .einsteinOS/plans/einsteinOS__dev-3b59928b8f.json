@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T07:08:09.794582138Z"
+    "renewed": "2026-12-13T07:21:54.185295921Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -413,7 +413,7 @@
         "BlockStagePrefix.lean"
       ],
       "reason": "initial plan",
-      "conv": "5f3ab3b9-65eb-4341-9c42-b3d68905e1e9"
+      "conv": "4144b818-0366-4168-abde-e2010a209947"
     },
     {
       "id": "u4decb4e657",
@@ -884,7 +884,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
-    "u41e2bf114f": 2,
+    "u41e2bf114f": 3,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -905,7 +905,8 @@
     ],
     "u41e2bf114f": [
       "review_fail",
-      "existing_code_fails"
+      "existing_code_fails",
+      "test_mutates_missing"
     ],
     "u4decb4e657": [
       "review_fail",
@@ -1024,22 +1025,15 @@
       "base_ref": ""
     },
     "u41e2bf114f": {
-      "kind": "existing_code_fails",
-      "text": "the conversation wrote no file, and the code already on the branch for this unit fails on the real machine:\ntest_mutates_missing: .einsteinOS/verify/u41e2bf114f/test.sh mutates include/baloon/core_layer.hpp, src/core/layer.cpp, which is not among the 11 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/u41e2bf114f.tsv .einsteinOS/verify/u41e2bf114f/build.sh .einsteinOS/verify/u41e2bf114f/test.sh include/baloon/core_prefill.hpp include/baloon/layer_compose.hpp include/baloon/prefill_kernels_api.hpp src/prefill/kernels.cu src/prefill/prefill_host.cpp (+3 more)). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u41e2bf114f"
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/u41e2bf114f/test.sh mutates include/baloon/core_layer.hpp, src/core/layer.cpp, which is not among the 11 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (include/baloon/layer_compose.hpp tests/k46_u41e/test_u41e_host.cpp .einsteinOS/port/u41e2bf114f.tsv .einsteinOS/verify/u41e2bf114f/build.sh .einsteinOS/verify/u41e2bf114f/test.sh include/baloon/core_prefill.hpp include/baloon/prefill_kernels_api.hpp src/prefill/kernels.cu (+3 more)). Mutate the files this unit wrote, or add that file to the unit.",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u41e2bf114f",
+      "base_sha": "a82cd7badfeb58ae73b368657caec7d750cecafd"
     },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
-    }
-  },
-  "in_progress": {
-    "u41e2bf114f": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/u41e2bf114f/test.sh mutates include/baloon/core_layer.hpp, src/core/layer.cpp, which is not among the 11 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (include/baloon/layer_compose.hpp tests/k46_u41e/test_u41e_host.cpp .einsteinOS/port/u41e2bf114f.tsv .einsteinOS/verify/u41e2bf114f/build.sh .einsteinOS/verify/u41e2bf114f/test.sh include/baloon/core_prefill.hpp include/baloon/prefill_kernels_api.hpp src/prefill/kernels.cu (+3 more)). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-u41e2bf114f-cont",
-      "base_sha": "ad2c5f6e28fea3014c60c79e8e41a86f55efad90"
     }
   },
   "infra_fails": 0,
