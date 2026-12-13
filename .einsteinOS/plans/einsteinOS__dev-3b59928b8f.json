@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T21:32:08.46698691Z"
+    "renewed": "2026-12-13T21:43:11.835280969Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1096,10 +1096,10 @@
   },
   "in_progress": {
     "uintegration6801c77ff6f7": {
-      "kind": "port_ref_file_unknown",
-      "text": "port_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/uintegration6801c77ff6f7.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/verify_kernels.cu gdn_conv_l2_multi_kernel → src/kernels/gpu/gdn_model_wrappers.cu:gdn_conv_l2_multi_kernel: src/kernels/cuda/verify_kernels.cu is not one of the unit's reference files\nthe unit's reference files: src/core/device_main.cpp src/kernels/bf16_gemv_parity.cpp src/kernels/cpu/expert_multi_test.cpp src/kernels/cpu/expert_parity.cpp src/kernels/cpu/pool_test.cpp src/kernels/dequant_s2_parity.cpp src/kernels/elementwise_parity.cpp src/kernels/gdn_parity.cpp src/kernels/gr_parity.cpp src/kernels/kv_q8_parity.cpp src/kernels/ple_parity.cpp src/kernels/qsa_parity.cpp (+13 more)",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) outside the test files define __global__ kernels for which no row of the unit's port map .einsteinOS/port/uintegration6801c77ff6f7.tsv counts — a row counts for the kernel its column 4 names, when its columns 1 and 2 are a reference kernel's file and name that another unit's port map ports as a kernel, or its column 1 is missing:\u003cgroup\u003e of a group on the model's text path or own:\u003cmodule\u003e of a module the judge measures (no end-to-end run measured yet), the end-to-end runner launching the kernel and the module giving what the implementation's gives: src/kernels/gpu/gdn_model_wrappers.cu (gdn_ab_multi_kernel gdn_conv_l2_multi_kernel gdn_step_norm_multi_kernel); 3 of these 3 kernel(s) no process of test.sh launched, of the 127 distinct kernels its probe saw launched: src/kernels/gpu/gdn_model_wrappers.cu (gdn_ab_multi_kernel gdn_conv_l2_multi_kernel gdn_step_norm_multi_kernel)\n[THE END-TO-END RUN, MEASURED WHILE kernel_unported FAIL — the unit does not pass on it]\n.einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh ran 26s; the most of the model a process of it took in: 66.97 GiB of 66.97 GiB\nno rate measured; the evaluation would fail integration_e2e_failed: integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 5 running the model at /tmp/model; output: loading 1045 tensors from 26 shards onto 4 GPU(s)\n  layer 8/40 loaded\n  layer 16/40 loaded\n  layer 24/40 loaded\n  layer 32/40 loaded\n  layer 40/40 loaded\nload: 14.9 s\nselfcheck: chunked vs sequential prefill rel L2 = 1.409e+00, argmax 70642 vs 94034\nselfcheck FAILED\nno program of the theory is known to print the rate it generates tokens at: the theory's program facts, as read when the planner was asked, name none",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7-cont",
-      "base_sha": "fc92d7b97a20285709e26b4706066c6744fcd65a"
+      "base_sha": "5341756e691429784d3906b238b8b17185816d2b"
     }
   },
   "infra_fails": 0,
