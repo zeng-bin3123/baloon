@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T19:15:56.316267701Z"
+    "renewed": "2026-12-13T19:20:31.842754235Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -741,8 +741,8 @@
     },
     "NativeFlashAttnStep.lean": {
       "hash": "929f08f6bfe6",
-      "pass": false,
-      "unit_id": "u293ad55355"
+      "pass": true,
+      "unit_id": "uc783aa6221"
     },
     "NativeGdnPreprocess.lean": {
       "hash": "3b2766307575",
@@ -766,13 +766,13 @@
     },
     "NativeQsaIndexerAppend.lean": {
       "hash": "187180370aa8",
-      "pass": false,
-      "unit_id": "u293ad55355"
+      "pass": true,
+      "unit_id": "uc783aa6221"
     },
     "NativeQsaScoreTiles.lean": {
       "hash": "971435ff8e37",
-      "pass": false,
-      "unit_id": "u293ad55355"
+      "pass": true,
+      "unit_id": "uc783aa6221"
     },
     "NgramHashIq4nl.lean": {
       "hash": "354b54e53f28",
@@ -816,8 +816,8 @@
     },
     "QsaDecodeChunking.lean": {
       "hash": "04049f55dbad",
-      "pass": false,
-      "unit_id": "u293ad55355"
+      "pass": true,
+      "unit_id": "uc783aa6221"
     },
     "QsaStepGeometry.lean": {
       "hash": "8a5c778e5bca",
@@ -1088,38 +1088,7 @@
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
     }
   },
-  "passed_pushed": {
-    "uc783aa6221": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "337105c407b1b4a83b86a1f3777044da52abbeb3",
-      "kernel": "executable 8051c100b971",
-      "at": "2026-12-13T19:15:19.407435855Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "edd1640b-9423-4a89-91bd-3275d4e31839",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "3 distinct (append sampler_greedy_kernel sampler_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/uc783aa6221.tsv",
-        ".einsteinOS/verify/uc783aa6221/build.sh",
-        ".einsteinOS/verify/uc783aa6221/test.sh",
-        "src/kernels/cuda/native_qsa_indexer.cu",
-        "src/kernels/cuda/sampler.cu",
-        "tests/gpu_unit_uc783aa6221/test_uc783aa6221_gpu.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "uc783aa6221": {
-      "compile": "pass",
-      "dev_conv": "edd1640b-9423-4a89-91bd-3275d4e31839",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
