@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T18:41:41.064347026Z"
+    "renewed": "2026-12-13T18:54:36.671792329Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1096,10 +1096,10 @@
   },
   "in_progress": {
     "ud9607db478": {
-      "kind": "compile_fail",
-      "text": "…/test_ple_qsa_postops.cu:293:45: warning: result of comparison of constant 4294967296 with expression of type 'uint32_t' (aka 'unsigned int') is always true [-Wtautological-constant-out-of-range-compare]\n        CHECK(qsa_native::order_key_bits(b) \u003c 4294967296ULL, \"key_lt_lo\");\n              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ^ ~~~~~~~~~~~~~\ntests/gpu_unit_ud9607/test_ple_qsa_postops.cu:19:37: note: expanded from macro 'CHECK'\n#define CHECK(cond, msg) do { if (!(cond)) { fprintf(stderr, \"FAIL: %s\\n\", msg); ++g_fail; } } while(0)\n                                    ^~~~\ntests/gpu_unit_ud9607/test_ple_qsa_postops.cu:295:55: warning: result of comparison of constant 4294967296 with expression of type 'uint32_t' (aka 'unsigned int') is always true [-Wtautological-constant-out-of-range-compare]\n        CHECK(qsa_native::order_key_bits((uint32_t)b) \u003c 4294967296ULL, \"key_lt_hi\");\n              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ^ ~~~~~~~~~~~~~\ntests/gpu_unit_ud9607/test_ple_qsa_postops.cu:19:37: note: expanded from macro 'CHECK'\n#define CHECK(cond, msg) do { if (!(cond)) { fprintf(stderr, \"FAIL: %s\\n\", msg); ++g_fail; } } while(0)\n                                    ^~~~\n2 warnings generated when compiling for ivcore10.\ntests/gpu_unit_ud9607/test_ple_qsa_postops.cu:293:45: warning: result of comparison of constant 4294967296 with expression of type 'uint32_t' (aka 'unsigned int') is always true [-Wtautological-constant-out-of-range-compare]\n        CHECK(qsa_native::order_key_bits(b) \u003c 4294967296ULL, \"key_lt_lo\");\n              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ^ ~~~~~~~~~~~~~\ntests/gpu_unit_ud9607/test_ple_qsa_postops.cu:19:37: note: expanded from macro 'CHECK'\n#define CHECK(cond, msg) do { if (!(cond)) { fprintf(stderr, \"FAIL: %s\\n\", msg); ++g_fail; } } while(0)\n                                    ^~~~\ntests/gpu_unit_ud9607/test_ple_qsa_postops.cu:295:55: warning: result of comparison of constant 4294967296 with expression of type 'uint32_t' (aka 'unsigned int') is always true [-Wtautological-constant-out-of-range-compare]\n        CHECK(qsa_native::order_key_bits((uint32_t)b) \u003c 4294967296ULL, \"key_lt_hi\");\n              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ^ ~~~~~~~~~~~~~\ntests/gpu_unit_ud9607/test_ple_qsa_postops.cu:19:37: note: expanded from macro 'CHECK'\n#define CHECK(cond, msg) do { if (!(cond)) { fprintf(stderr, \"FAIL: %s\\n\", msg); ++g_fail; } } while(0)\n                                    ^~~~\n2 warnings generated when compiling for host.\n[cuda] tests/gpu_unit_verify_attn/test_verify_attn_gpu.cu\n[cuda] tests/pk_unit3/test_prefill_kernels.cu\n[link] /tmp/baloon_unit_ud9607_build/test_ilu_gdn\n[link] /tmp/baloon_unit_ud9607_build/test_ilu_qsa\n[link] /tmp/baloon_unit_ud9607_build/test_prefill_gpu\n[link] /tmp/baloon_unit_ud9607_build/test_prefill_kernels\n[link] /tmp/baloon_unit_ud9607_build/test_unit7_gpu\n[link] /tmp/baloon_unit_ud9607_build/test_encode_top_gpu\nmissing object /tmp/baloon_unit_ud9607_build/tests__gpu_unit_ud9607__ple_qsa_invariants.cu.o",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/ud9607db478/test.sh still exits 0 with the body of broadcast_kernel conv_residual_kernel gate_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud9607db478-cont",
-      "base_sha": "d9c522b74b91cf8dd3dab675ea1039970f37ab79"
+      "base_sha": "d298d49feea658432d3cabf4b0606b8e208959e6"
     }
   },
   "infra_fails": 0,
