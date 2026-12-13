@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T18:24:23.843439996Z"
+    "renewed": "2026-12-13T18:34:10.19259648Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1092,6 +1092,14 @@
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
+    }
+  },
+  "in_progress": {
+    "ud9607db478": {
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_ple_postops.cu) but it wrote no .cu/.cuh file\nport_ref_file_unknown: 3 reference file(s) in .einsteinOS/port/ud9607db478.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/ple.cu check_scratch_layout → src/kernels/gpu/ple_qsa_invariants.cu:check_scratch_layout: src/kernels/cuda/ple.cu is not one of the unit's reference files\n  src/kernels/cuda/qsa.cu check_qsa_step → src/kernels/gpu/ple_qsa_invariants.cu:check_qsa_step: src/kernels/cuda/qsa.cu is not one of the unit's reference files\n  src/kernels/cuda/qsa_select.cu check_qsa_topk → src/kernels/gpu/ple_qsa_invariants.cu:check_qsa_topk: src/kernels/cuda/qsa_select.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cuda/native_ple_postops.cu\nport_extra: 3 line(s) of .einsteinOS/port/ud9607db478.tsv name no definition this unit ports — the map holds exactly the 10 the kernel measured from the reference:\n  src/kernels/cuda/native_ple_postops.cu check_gate_geometry → src/kernels/gpu/ple_qsa_invariants.cu:check_gate_geometry: the line names no definition this unit ports\n  src/kernels/cuda/native_ple_postops.cu check_broadcast_split → src/kernels/gpu/ple_qsa_invariants.cu:check_broadcast_split: the line names no definition this unit ports\n  src/kernels/cuda/native_ple_postops.cu check_conv_taps → src/kernels/gpu/ple_qsa_invariants.cu:check_conv_taps: the line names no definition this unit ports\nport_name_foreign: 6 line(s) of .einsteinOS/port/ud9607db478.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/native_ple_postops.cu check_gate_geometry → src/kernels/gpu/ple_qsa_invariants.cu:check_gate_geometry: check_gate_geometry is not a name src/kernels/cuda/native_ple_postops.cu defines\n  src/kernels/cuda/native_ple_postops.cu check_broadcast_split → src/kernels/gpu/ple_qsa_invariants.cu:check_broadcast_split: check_broadcast_split is not a name src/kernels/cuda/native_ple_postops.cu defines\n  src/kernels/cuda/native_ple_postops.cu check_conv_taps → src/kernels/gpu/ple_qsa_invariants.cu:check_conv_taps: check_conv_taps is not a name src/kernels/cuda/native_ple_postops.cu defines\n  src/kernels/cuda/ple.cu check_scratch_layout → src/kernels/gpu/ple_qsa_invariants.cu:check_scratch_layout: check_scratch_layout is not a name src/kernels/cuda/ple.cu defines\n  src/kernels/cuda/qsa.cu check_qsa_step → src/kernels/gpu/ple_qsa_invariants.cu:check_qsa_step: check_qsa_step is not a name src/kernels/cuda/qsa.cu defines\n  src/kernels/cuda/qsa_select.cu check_qsa_topk → src/kernels/gpu/ple_qsa_invariants.cu:check_qsa_topk: check_qsa_topk is not a name src/kernels/cuda/qsa_select.cu defines",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud9607db478-cont",
+      "base_sha": "4fbb7558d74b834919e6c9c1c289ab3808aed7a7"
     }
   },
   "infra_fails": 0,
