@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 19487,
     "started": "2026-12-13T06:13:03.613609191Z",
-    "renewed": "2026-12-13T11:43:06.449529911Z"
+    "renewed": "2026-12-13T11:46:43.880094228Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1063,10 +1063,10 @@
   },
   "in_progress": {
     "ucbadf2af54": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ucbadf2af54/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ucbadf2af54.tsv against the 19 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "gpu_unused",
+      "text": "gpu_unused: test.sh exited 0 but none of its 0 process(es) opened a GPU device (^/dev/(iluvatar|nvidia)[0-9]+$); executables that ran: none seen\ngpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (moe_combine_kernel native_scalar_sigmoid_kernel native_swiglu_kernel router_top10_kernel scalar_gate_kernel scale_kernel scale_rows_kernel swiglu_kernel to_f16_kernel); kernels its processes launched: none; executables the launch probe was in: /usr/bin/bash — a test that opens the device and checks on the CPU proves nothing about the kernels",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-ucbadf2af54",
-      "base_sha": "3d9c0e7e24f13f3796328af91d689bfa6d2cd2ff"
+      "base_sha": "671cc776d0555c90c3ffc92a22b9cada81e0ecde"
     }
   },
   "infra_fails": 0,
