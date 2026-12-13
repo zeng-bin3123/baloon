@@ -5,8 +5,10 @@
 #include <vector>
 #include "baloon/core_layer.hpp"
 #include "baloon/core_prefill.hpp"
+#include "baloon/layer_compose.hpp"
 #include "check.hpp"
 using namespace baloon::core;
+namespace lc = baloon::layer_compose;
 
 // independent oracle of the theory's runStage (written as a table of the five stages)
 static bool oracle_run(int sp, int half, int i) {
@@ -26,10 +28,12 @@ static void test_stage_selection() {
     for (int k = 1; k <= 5; ++k) for (int half = 0; half < 3; ++half)       // prefix k: first k stages, downward closed
         for (int i = 0; i < 4; ++i) CHECK(!stage_runs(k, half, i + 1) || stage_runs(k, half, i));
     CHECK(!stage_runs(0, 0, 5) && !stage_runs(0, 0, -1));
-    // PLE
+    // PLE (through layer_compose and cross-check with core_layer)
     for (int layer = 0; layer < 48; ++layer) for (int half = 0; half < 3; ++half) {
-        CHECK(!ple_applies(false, layer, half));
-        CHECK(ple_applies(true, layer, half) == (layer == 1 && half != 2));
+        CHECK(!lc::ple_applies(false, layer, half));
+        CHECK(lc::ple_applies(true, layer, half) == (layer == 1 && half != 2));
+        CHECK(ple_applies(false, layer, half) == lc::ple_applies(false, layer, half));
+        CHECK(ple_applies(true, layer, half) == lc::ple_applies(true, layer, half));
     }
     // fused path only for the whole call
     layer_set_fused_gr(true);
@@ -37,11 +41,20 @@ static void test_stage_selection() {
         CHECK(layer_fused_gr(sp, half, sup) == (sp == 0 && half == 0 && sup));
     layer_set_fused_gr(false);
     CHECK(!layer_fused_gr(0, 0, true));
-    // R write
-    for (int l = 0; l < 48; ++l) { CHECK(post_writes_r(false, l, 48)); CHECK(post_writes_r(true, l, 48) == (l == 47)); }
-    // layer kinds
+    // R write (through layer_compose and cross-check)
+    for (int l = 0; l < 48; ++l) {
+        CHECK(lc::post_writes_r(false, l, 48));
+        CHECK(lc::post_writes_r(true, l, 48) == (l == 47));
+        CHECK(post_writes_r(false, l, 48) == lc::post_writes_r(false, l, 48));
+        CHECK(post_writes_r(true, l, 48) == lc::post_writes_r(true, l, 48));
+    }
+    // layer kinds (through layer_compose and cross-check)
     int q = 0, g = 0;
-    for (int l = 0; l < 48; ++l) { (is_qsa_layer(l) ? q : g)++; CHECK(is_qsa_layer(l) == (l % 4 == 3)); }
+    for (int l = 0; l < 48; ++l) {
+        (lc::is_qsa_layer(l) ? q : g)++;
+        CHECK(lc::is_qsa_layer(l) == (l % 4 == 3));
+        CHECK(is_qsa_layer(l) == lc::is_qsa_layer(l));
+    }
     CHECK(q == 12 && g == 36);
 }
 
