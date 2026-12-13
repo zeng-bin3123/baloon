@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 46127,
     "started": "2026-12-12T20:10:42.61990622Z",
-    "renewed": "2026-12-13T00:02:33.828997773Z"
+    "renewed": "2026-12-13T00:05:45.34191526Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1035,33 +1035,7 @@
       "base_sha": "94a9cdcde6ab47bbf53b526477f230befb4ca123"
     }
   },
-  "passed_pushed": {
-    "p29442642b2": {
-      "pushed": "einsteinOS/dev-3b59928b8f",
-      "sha": "634470eedd26c729dd407d8cb2fda33e39ca1f5e",
-      "kernel": "executable 028b5bd63e6b",
-      "at": "2026-12-12T23:53:55.544024566Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "0ec23eef-6b2d-45ff-98db-0169d2e1fbe0",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p29442642b2/build.sh",
-        ".einsteinOS/verify/p29442642b2/test.sh",
-        "tests/k53_native_port/test_native_port.cpp"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "p29442642b2": {
-      "compile": "pass",
-      "dev_conv": "0ec23eef-6b2d-45ff-98db-0169d2e1fbe0",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p5a693eb464": {
       "kind": "port_count_in_script",
@@ -1391,6 +1365,7 @@
     "p11b3c1e15c": true,
     "p150f8257d5": true,
     "p17652417b0": true,
+    "p29442642b2": true,
     "p3798e66f3c": true,
     "p3ff4aef2d0": true,
     "p42b0ab780a": true,
