@@ -29,6 +29,15 @@ constexpr bool run_stage(uint64_t i, uint64_t pfx, uint64_t half) {
     return pfx > 0 ? i < pfx : (i <= 2 ? (half == 0 || half == 1) : (half == 0 || half == 2));
 }
 
+// BlockStagePrefix: layer kind, PLE and fused post-R predicates.
+constexpr bool is_qsa_layer(int l) { return l % 4 == 3; }
+constexpr bool ple_applies(bool ready, int layer, int half) {
+    return ready && layer == 1 && (half == 0 || half == 1);
+}
+constexpr bool post_writes_r(bool fused_on, int layer, int n_layers) {
+    return !fused_on || layer + 1 == n_layers;
+}
+
 constexpr bool rope_row_ok(int64_t pos_base, int64_t pos, int64_t max_cells) {
     return pos_base >= 0 && pos >= 0 && pos_base + pos < max_cells;
 }
