@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 14045,
     "started": "2026-12-13T12:41:27.023581522Z",
-    "renewed": "2026-12-13T17:30:30.060310883Z"
+    "renewed": "2026-12-13T18:24:23.843439996Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -567,7 +567,8 @@
         "QsaStepGeometry.lean",
         "QsaTopkOrderKey.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "7ffa9dd9-5bf3-4293-8354-e5e8c7c32c69"
     },
     {
       "id": "uc783aa6221",
@@ -932,6 +933,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "pfd5ae1e7e0": 1,
+    "ud9607db478": 1,
     "uintegration6801c77ff6f7": 1
   },
   "fail_history": {
@@ -981,6 +983,9 @@
     "u8d6745405d": [
       "existing_code_fails",
       "port_count_in_script"
+    ],
+    "ud9607db478": [
+      "kernel_unported"
     ],
     "uintegration6801c77ff6f7": [
       "integration_e2e_failed"
@@ -1077,18 +1082,16 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfd5ae1e7e0/test.sh read the port map — the kernel checks .einsteinOS/port/pfd5ae1e7e0.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "ud9607db478": {
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ud9607db478.tsv writes a counterpart into: src/kernels/gpu/ple_qsa_invariants.cu (check_broadcast_split check_conv_taps check_gate_geometry check_qsa_step check_qsa_topk check_scratch_layout)",
+      "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud9607db478",
+      "base_sha": "b2ba94618f489b5c3eb0f326703300b5635f3ab5"
+    },
     "uintegration6801c77ff6f7": {
       "kind": "integration_e2e_failed",
       "text": "integration_e2e_failed: .einsteinOS/verify/uintegration6801c77ff6f7/e2e.sh exited 3 running the model at /tmp/model; output: e2e: no real-model backend in this tree (only the synthetic generate backend); not reporting any tok/s",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7"
-    }
-  },
-  "in_progress": {
-    "ud9607db478": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nsrc/kernels/gpu/ple_qsa_invariants.cu:123:33: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(a) \u003e qsa_native::order_key_bits(b)) ok = 0;\n                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:123:65: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(a) \u003e qsa_native::order_key_bits(b)) ok = 0;\n                                                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:126:33: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(b) \u003e qsa_native::order_key_bits(a)) ok = 0;\n                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:126:65: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(b) \u003e qsa_native::order_key_bits(a)) ok = 0;\n                                                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:129:33: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(neg) \u003e= qsa_native::order_key_bits(nn)) ok = 0;\n                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:129:68: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(neg) \u003e= qsa_native::order_key_bits(nn)) ok = 0;\n                                                                   ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:133:37: error: reference to __host__ function 'sel_count' in __global__ function\n                    if (qsa_native::sel_count(gt, eq, width) != width) ok = 0;\n                                    ^\ninclude/baloon/qsa_native_kernels.hpp:103:17: note: 'sel_count' declared here\ninline uint32_t sel_count(uint32_t gt, uint32_t eq, uint32_t width) { return gt + (eq \u003c width - gt ? eq : width - gt); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:137:36: error: reference to __host__ function 'block_weight' in __global__ function\n                sum += qsa_native::block_weight(nKv, nBid, b);\n                                   ^\ninclude/baloon/qsa_native_kernels.hpp:105:17: note: 'block_weight' declared here\ninline uint32_t block_weight(uint32_t n_kv, uint32_t n_bid, uint32_t b) { return b \u003c n_bid ? (uint32_t)kR : n_kv - n_bid * kR; }\n                ^\n[THE END OF build.sh'S OUTPUT]\n…oon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:126:33: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(b) \u003e qsa_native::order_key_bits(a)) ok = 0;\n                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:126:65: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(b) \u003e qsa_native::order_key_bits(a)) ok = 0;\n                                                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:129:33: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(neg) \u003e= qsa_native::order_key_bits(nn)) ok = 0;\n                                ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:129:68: error: reference to __host__ function 'order_key_bits' in __global__ function\n                if (qsa_native::order_key_bits(neg) \u003e= qsa_native::order_key_bits(nn)) ok = 0;\n                                                                   ^\ninclude/baloon/qsa_native_kernels.hpp:94:17: note: 'order_key_bits' declared here\ninline uint32_t order_key_bits(uint32_t b) { return (b \u0026 0x80000000u) ? ~b : (b | 0x80000000u); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:133:37: error: reference to __host__ function 'sel_count' in __global__ function\n                    if (qsa_native::sel_count(gt, eq, width) != width) ok = 0;\n                                    ^\ninclude/baloon/qsa_native_kernels.hpp:103:17: note: 'sel_count' declared here\ninline uint32_t sel_count(uint32_t gt, uint32_t eq, uint32_t width) { return gt + (eq \u003c width - gt ? eq : width - gt); }\n                ^\nsrc/kernels/gpu/ple_qsa_invariants.cu:137:36: error: reference to __host__ function 'block_weight' in __global__ function\n                sum += qsa_native::block_weight(nKv, nBid, b);\n                                   ^\ninclude/baloon/qsa_native_kernels.hpp:105:17: note: 'block_weight' declared here\ninline uint32_t block_weight(uint32_t n_kv, uint32_t n_bid, uint32_t b) { return b \u003c n_bid ? (uint32_t)kR : n_kv - n_bid * kR; }\n                ^\n8 errors generated when compiling for ivcore10.",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-ud9607db478",
-      "base_sha": "ea9b90d8c89c7a12624a6cda81237837e670b92c"
     }
   },
   "infra_fails": 0,
