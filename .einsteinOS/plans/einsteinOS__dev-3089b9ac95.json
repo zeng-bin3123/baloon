@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T20:28:43.378631219Z"
+    "renewed": "2026-12-14T20:31:05.918131662Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1022,6 +1022,25 @@
       "text": "lean_copied: 5 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf4e/SharedExpertBlock.lean: def tokensOk\n  lean/uf4e/SharedExpertBlock.lean: def nativeProjection\n  lean/uf4e/SharedExpertBlock.lean: def dotAcc\n  lean/uf4e/SharedExpertBlock.lean: def combine\n  lean/uf4e/SharedExpertBlock.lean: def kOk",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf4e6ff5513",
       "base_sha": "d4d5324d629a58498ef558e7e79af436662021c3"
+    }
+  },
+  "passed_pushed": {
+    "padfc8bbf73": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "4edef35d50ca8304d44c7f5ecc57d796debb0723",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T20:26:56.928011919Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "4ca530d4-64de-44a3-8b09-1cc79cd69471",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/padfc8bbf73/build.sh",
+        ".einsteinOS/verify/padfc8bbf73/test.sh",
+        "tests/k82_port_padfc8bbf73/test_padf.cpp"
+      ]
     }
   },
   "infra_fails": 0,
