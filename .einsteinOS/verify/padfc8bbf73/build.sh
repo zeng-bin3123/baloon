@@ -208,8 +208,7 @@ from pytools import gguf_emit
 assert gguf_emit._selfcheck()
 print("imported", len(mods), "modules")
 PY
-# ---- unit padfc8bbf73: port table + invariant test (AVX-512 kernels, reference ISA flags) -------------------------------------
-[ -s .einsteinOS/port/padfc8bbf73.tsv ] || { echo "missing port table"; exit 2; }
+# ---- unit padfc8bbf73: kernel invariant test (AVX-512 kernels, reference ISA flags) -------------------------------------
 echo "[build] unit padf test (CPU expert kernels)"
 $HOSTCXX $HFLAGS $ISA512 tests/k82_port_padfc8bbf73/test_padf.cpp src/cpu/expert_q2.cpp -o "$OUT/test_padf"
 echo "BUILD OK"

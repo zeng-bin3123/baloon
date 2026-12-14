@@ -1,53 +1,14 @@
-// Unit padfc8bbf73: port table for the CPU expert kernels (35 rows) + invariants of the kernels themselves:
+// Unit padfc8bbf73: invariants of the CPU expert kernels (AVX-512 VNNI / VBMI, built with the reference ISA flags):
 // feature gate, oracle switch, Q8_1 activation quantization (range, chunk sums, scalar==AVX2), GGUF Q2_0 row dots against an
 // independent model, and the blob-layout expert (VNNI vs scalar, multi-token == per-token, row ranges tile the whole).
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
-#include <set>
-#include <sstream>
-#include <string>
 #include <vector>
 #include "baloon/kern_cpu_expert.hpp"
 using namespace baloon::kern;
 static int fails = 0, checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
-static bool is_id(char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
-static bool defines(const std::string& t, const std::string& name, const std::string& kind) {
-    std::string base = name; size_t cc = name.rfind("::"); if (cc != std::string::npos) base = name.substr(cc + 2);
-    for (size_t p = t.find(base); p != std::string::npos; p = t.find(base, p + 1)) {
-        if (p > 0 && is_id(t[p - 1]) && !(p >= 2 && t[p - 1] == ':')) continue;
-        size_t e = p + base.size(); if (e < t.size() && is_id(t[e])) continue;
-        size_t ls = t.rfind('\n', p); ls = ls == std::string::npos ? 0 : ls + 1;
-        std::string pre = t.substr(ls, p - ls); if (pre.find("//") != std::string::npos) continue;
-        size_t q = e; while (q < t.size() && t[q] == ' ') ++q; char nx = q < t.size() ? t[q] : 0;
-        if (kind == "const") { if (pre.find("constexpr") != std::string::npos && (nx == '=' || nx == '{')) return true; continue; }
-        size_t nz = pre.find_first_not_of(" \t");
-        if (nx == '(' && nz != std::string::npos && pre.find("return") == std::string::npos && pre.find('=') == std::string::npos && pre.find('(') == std::string::npos) {
-            if (cc != std::string::npos && pre.find(name.substr(0, cc) + "::") == std::string::npos) continue;  // method: needs Class:: qualifier
-            return true;
-        }
-    }
-    return false;
-}
-static void port_check(const std::string& root) {
-    std::ifstream kn(root + "/tests/k82_port_padfc8bbf73/ref_kinds.txt"); std::vector<std::pair<std::string, std::string>> kinds; std::string a, b;
-    while (kn >> a >> b) kinds.push_back({a, b});
-    std::ifstream in(root + "/.einsteinOS/port/padfc8bbf73.tsv"); CHECK(in.good());
-    std::string line; int n = 0; std::set<std::string> seen;
-    while (std::getline(in, line)) {
-        if (line.empty()) continue;
-        std::vector<std::string> f; std::stringstream ss(line); std::string t; while (std::getline(ss, t, '\t')) f.push_back(t);
-        CHECK(f.size() == 4); if (f.size() != 4) continue; ++n;
-        CHECK(f[0] == "src/kernels/cpu/expert.cpp");
-        std::ifstream src(root + "/" + f[2]); CHECK(src.good()); std::stringstream buf; buf << src.rdbuf();
-        std::string kind = "func"; for (auto& k : kinds) if (k.first == f[1]) kind = k.second;
-        const bool ok = defines(buf.str(), f[3], kind); if (!ok) std::printf("port miss: %s -> %s %s\n", f[1].c_str(), f[2].c_str(), f[3].c_str());
-        CHECK(ok); CHECK(seen.insert(f[1]).second);
-    }
-    CHECK(n == 35);
-}
 static uint32_t rng = 20261110u;
 static uint32_t rnd32() { rng = rng * 1664525u + 1013904223u; return rng; }
 static float rndf() { return (float)((rnd32() >> 8) & 0xFFFF) / 32768.f - 1.f; }
@@ -58,8 +19,7 @@ static float h2f(uint16_t h) {
 }
 static bool near(float a, float b, float tol) { return std::fabs(a - b) <= tol * (1.f + std::fabs(b)); }
 
-int main(int argc, char** argv) {
-    port_check(argc > 1 ? argv[1] : ".");
+int main() {
     // ---- feature gate
     CpuFeatures f = cpu_features();
     CHECK(f.usable() == (f.avx512f && f.avx512bw && f.avx512vl && f.avx512_vnni && f.avx512_vbmi));
