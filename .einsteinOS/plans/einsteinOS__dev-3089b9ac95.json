@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:10:56.645931313Z"
+    "renewed": "2026-12-14T23:12:14.162228785Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1043,12 +1043,6 @@
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-p3199202ac2",
       "base_sha": "fdf2cd8c2eb28bb767a0d08086477f5042f48c3e"
     },
-    "padfc8bbf73": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/padfc8bbf73/test.sh mutates src/core/layer.cpp, which is not among the 6 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/padfc8bbf73/build.sh .einsteinOS/verify/padfc8bbf73/test.sh tests/k82_port_padfc8bbf73/test_padf.cpp .einsteinOS/port/padfc8bbf73.tsv src/cpu/expert_q2.cpp tests/k82_port_padfc8bbf73/ref_kinds.txt). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/padfc8bbf73/test.sh (line 17, 29, 30) read the port map — the kernel checks .einsteinOS/port/padfc8bbf73.tsv against the 35 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-padfc8bbf73",
-      "base_sha": "ebb21d34e77b7ee60d7371da487afafb745dfa2f"
-    },
     "u2726a197a5": {
       "kind": "lean_copied",
       "text": "lean_copied: 39 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u272/NativeGdnPreprocess.lean: def countOk\n  lean/u272/NativeGdnPreprocess.lean: theorem grid_bounds\n  lean/u272/NativeGdnPreprocess.lean: theorem grid_covers\n  lean/u272/NativeGdnPreprocess.lean: theorem norm_warps\n  lean/u272/NativeGdnPreprocess.lean: theorem norm_threads_cover\n  lean/u272/NativeGdnPreprocess.lean: theorem hist_inj\n  lean/u272/NativeGdnPreprocess.lean: theorem weight_inj\n  lean/u272/NativeGdnPreprocess.lean: theorem hist_last_lt\n  lean/u272/NativeGdnPreprocess.lean: theorem weight_last_lt\n  lean/u272/NativeGdnPreprocess.lean: def convHistoryNext\n  lean/u272/NativeGdnPreprocess.lean: theorem history_shift\n  lean/u272/NativeGdnPreprocess.lean: def convSum\n  lean/u272/NativeGdnPreprocess.lean: theorem zero_bias_identity\n  lean/u272/NativeGdnPreprocess.lean: def softplusBranchLarge\n  lean/u272/NativeGdnPreprocess.lean: theorem softplus_large_iff\n  lean/u272/NativeGdnPreprocess.lean: theorem norm_bytes\n  lean/u272/NativeGdnPreprocess.lean: theorem gamma_bytes\n  lean/u272/NativeGdnPreprocess.lean: def overlap\n  lean/u272/NativeGdnPreprocess.lean: theorem overlap_symm\n  lean/u272/NativeGdnPreprocess.lean: theorem adjacent_disjoint\n  lean/u272/NativeGdnPreprocess.lean: theorem layout_disjoint3\n  lean/u272/NativeGdnStep.lean: theorem z_blocks\n  lean/u272/NativeGdnStep.lean: theorem col_cover\n  lean/u272/NativeGdnStep.lean: theorem col_unique\n  lean/u272/NativeGdnStep.lean: theorem row_cover\n  lean/u272/NativeGdnStep.lean: theorem row_unique\n  lean/u272/NativeGdnStep.lean: theorem block_threads\n  lean/u272/NativeGdnStep.lean: theorem q_head_lt\n  lean/u272/NativeGdnStep.lean: theorem state_bytes\n  lean/u272/NativeGdnStep.lean: theorem output_bytes\n  lean/u272/NativeGdnStep.lean: def overlap\n  lean/u272/NativeGdnStep.lean: theorem overlap_symm\n  lean/u272/NativeGdnStep.lean: theorem overlap_empty_inside\n  lean/u272/NativeGdnStep.lean: theorem disjoint_of_le\n  lean/u272/NativeGdnStep.lean: theorem overlap_self\n  lean/u272/NativeGdnStep.lean: def validSpan\n  lean/u272/NativeGdnStep.lean: theorem validSpan_end\n  lean/u272/NativeGdnStep.lean: theorem grid_x_ok\n  lean/u272/NativeGdnStep.lean: theorem divisible_pairing\nport_count_in_script: .einsteinOS/verify/u2726a197a5/build.sh (line 30) read the port map — the kernel checks .einsteinOS/port/u2726a197a5.tsv against the 28 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1063,6 +1057,23 @@
     }
   },
   "passed_pushed": {
+    "padfc8bbf73": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "4da5642b108f6523794dead34f88aca0739638b5",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T22:29:31.367391665Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "1ef25f23-d599-42a1-820f-9ea661800cea",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/padfc8bbf73/build.sh",
+        ".einsteinOS/verify/padfc8bbf73/test.sh",
+        "tests/k82_port_padfc8bbf73/test_padf.cpp"
+      ]
+    },
     "pb01fed7fa5": {
       "pushed": "einsteinOS/dev-3089b9ac95",
       "sha": "245f9aee9fde29bd3204d511e6dbee8d3502cf28",
