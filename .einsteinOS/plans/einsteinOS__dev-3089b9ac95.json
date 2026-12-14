@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:20:14.012289024Z"
+    "renewed": "2026-12-14T23:24:23.637279443Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -981,7 +981,7 @@
     "padfc8bbf73": {
       "kind": "review_fail",
       "text": "einsteinOS/dev-3089b9ac95 still holds the pre-fix scripts (build.sh:212, test.sh mutants, test_padf.cpp port_check, ref_kinds.txt); fix commit 2dd7976b was never pushed",
-      "base_ref": "einsteinOS/dev-3089b9ac95",
+      "base_ref": "",
       "copies": "definitions on einsteinOS/dev-3089b9ac95 of names the verdict says, in more than one file (measured by the kernel):\n  port_check: tests/k50_core_port/test_core_port.cpp, tests/k51_kernels_port/test_kernels_port.cpp, tests/k53_native_port/test_native_port.cpp, tests/k70_core_surface/test_core_surface.cpp, tests/k71_port_pb61/test_port.cpp, tests/k72_port_pb03/test_port.cpp, tests/k81_port_p810/test_p810.cpp\n"
     },
     "pb01fed7fa5": {
@@ -1073,33 +1073,9 @@
       "changed": [
         ".einsteinOS/verify/p42de699ebc/test.sh"
       ]
-    },
-    "padfc8bbf73": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "4da5642b108f6523794dead34f88aca0739638b5",
-      "kernel": "executable eb3fba850cb1",
-      "at": "2026-12-14T22:29:31.367391665Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "1ef25f23-d599-42a1-820f-9ea661800cea",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/padfc8bbf73/build.sh",
-        ".einsteinOS/verify/padfc8bbf73/test.sh",
-        "tests/k82_port_padfc8bbf73/test_padf.cpp"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p42de699ebc": {
-      "compile": "pass",
-      "dev_conv": "a3a7ac47-6db8-4222-bea7-5489840ee9f0",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
@@ -1613,6 +1589,7 @@
     "p64a6211069": true,
     "p7a60e039c0": true,
     "p81030368e8": true,
+    "padfc8bbf73": true,
     "pb01fed7fa5": true,
     "pb03f48e330": true,
     "pb61a53ee92": true,
