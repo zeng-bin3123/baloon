@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T19:58:55.464911997Z"
+    "renewed": "2026-12-14T20:01:55.394596875Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -820,7 +820,7 @@
     },
     "SharedExpertBlock.lean": {
       "hash": "16bf51f6b698",
-      "pass": true,
+      "pass": false,
       "unit_id": "uf4e6ff5513"
     },
     "SpecDraftController.lean": {
@@ -880,7 +880,8 @@
     "pb01fed7fa5": 1,
     "pb03f48e330": 1,
     "u0063babba8": 1,
-    "ube4f27df84": 1
+    "ube4f27df84": 1,
+    "uf4e6ff5513": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -942,6 +943,11 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "uf4e6ff5513": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/uf4e6ff5513/build.sh (line 25) read the port map — the kernel checks .einsteinOS/port/uf4e6ff5513.tsv against the 44 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     }
   },
   "infra_fails": 0,
@@ -1135,11 +1141,6 @@
       "kind": "review_fail",
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "uf4e6ff5513": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/uf4e6ff5513/build.sh (line 25) read the port map — the kernel checks .einsteinOS/port/uf4e6ff5513.tsv against the 44 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
     },
     "uf9f69c2c43": {
       "kind": "port_incomplete",
