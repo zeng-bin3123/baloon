@@ -86,7 +86,7 @@ int run_real_model(const Options& o) {
     const auto t1 = Clock::now();
     for (uint64_t k = 0; k < steps; ++k) {
         const int pos = (int)baloon::gen_opts::decode_position((uint64_t)np, k);
-        lg = mdl::decode(cur, pos);
+        lg = mdl::decode(cur, pos);  // model_layers.hpp: decode(token, pos) runs one token at position np + k
         if (!lg) { std::fprintf(stderr, "error: model decode failed at position %d\n", pos); return 1; }
         GC_CK(cudaSetDevice(mdl::logits_device()));
         if (int rc = greedy_pick(lg, vocab, ws, out, cur)) return rc;
@@ -96,7 +96,7 @@ int run_real_model(const Options& o) {
 
     GC_CK(cudaFree(ws));
     GC_CK(cudaFree(out));
-    mdl::shutdown();
+    mdl::shutdown();  // model_layers.hpp: frees the device memory of the model
 
     std::printf("prompt:");
     for (int64_t t : o.prompt) std::printf(" %lld", (long long)t);
