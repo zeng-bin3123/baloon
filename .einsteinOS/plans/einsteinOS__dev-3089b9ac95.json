@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T22:49:09.104994499Z"
+    "renewed": "2026-12-14T22:58:57.733702468Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1056,6 +1056,27 @@
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u61716a9a8a.tsv writes a counterpart into: src/kernels/cuda/verify_commit_dev.cu (accept_prefix_kernel commit_rows_kernel)\nlean_copied: 103 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u617/MtpDrafter.lean: def align256\n  lean/u617/MtpDrafter.lean: theorem align256_ge\n  lean/u617/MtpDrafter.lean: theorem align256_mod\n  lean/u617/MtpDrafter.lean: theorem align256_lt\n  lean/u617/MtpDrafter.lean: def bump\n  lean/u617/MtpDrafter.lean: theorem bump_aligned\n  lean/u617/MtpDrafter.lean: theorem bump_ge\n  lean/u617/MtpDrafter.lean: def capRound\n  lean/u617/MtpDrafter.lean: theorem capRound_ge\n  lean/u617/MtpDrafter.lean: theorem capRound_mod\n  lean/u617/MtpDrafter.lean: theorem capRound_lt\n  lean/u617/MtpDrafter.lean: def ra\n  lean/u617/MtpDrafter.lean: def chainRow\n  lean/u617/MtpDrafter.lean: theorem ra_lt\n  lean/u617/MtpDrafter.lean: theorem chainRow_between\n  lean/u617/MtpDrafter.lean: theorem catchup_disjoint\n  lean/u617/MtpDrafter.lean: theorem step_row_bytes\n  lean/u617/MtpDrafter.lean: theorem kv_only_row0\n  lean/u617/MtpDrafter.lean: theorem kv_only_row0_prefill\n  lean/u617/MtpDrafter.lean: def draftCount\n  lean/u617/MtpDrafter.lean: theorem draftCount_le\n  lean/u617/MtpDrafter.lean: theorem fill_range\n  lean/u617/MtpDrafter.lean: theorem skipped_chunk_cells\n  lean/u617/MtpDrafter.lean: theorem skipped_cell_outside_window\n  lean/u617/MtpDrafter.lean: theorem step_pool_field\n  lean/u617/SuffixDrafter.lean: def maxMatch\n  lean/u617/SuffixDrafter.lean: theorem minMatch_ge_three\n  lean/u617/SuffixDrafter.lean: theorem maxMatch_ge_lo\n  lean/u617/SuffixDrafter.lean: def capFor\n  lean/u617/SuffixDrafter.lean: theorem capFor_ge\n  lean/u617/SuffixDrafter.lean: theorem keyOf_ne_zero\n  lean/u617/SuffixDrafter.lean: theorem probe_lt\n  lean/u617/SuffixDrafter.lean: def shiftIn\n  lean/u617/SuffixDrafter.lean: theorem shiftIn_length_le\n  lean/u617/SuffixDrafter.lean: theorem shiftIn_head\n  lean/u617/SuffixDrafter.lean: def nNext\n  lean/u617/SuffixDrafter.lean: theorem nNext_le\n  lean/u617/SuffixDrafter.lean: theorem nNext_ge\n  lean/u617/SuffixDrafter.lean: def matchAux\n  lean/u617/SuffixDrafter.lean: theorem matchAux_bounds\n  (+63 more)\nport_count_in_script: .einsteinOS/verify/u61716a9a8a/build.sh (line 24) read the port map — the kernel checks .einsteinOS/port/u61716a9a8a.tsv against the 73 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 1 line(s) of .einsteinOS/port/u61716a9a8a.tsv name no definition this unit ports — the map holds exactly the 73 the kernel measured from the reference:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: the line names no definition this unit ports\nport_name_foreign: 1 line(s) of .einsteinOS/port/u61716a9a8a.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/verify_kernels.cu defines",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u61716a9a8a",
       "base_sha": "68a7dca32c007bb540de07a3efc8581d4507f7c3"
+    }
+  },
+  "passed_pushed": {
+    "pb01fed7fa5": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "245f9aee9fde29bd3204d511e6dbee8d3502cf28",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T22:24:05.575600863Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "16cdd7ff-c385-46a4-ad21-ddc7274c3b1a",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "4 distinct (gate norm s2_gemv_fast_kernel weighted_rms_norm) in 3 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pb01fed7fa5/build.sh",
+        ".einsteinOS/verify/pb01fed7fa5/test.sh",
+        "tests/k83_port_pb01fed7fa5/test_pb01.cu"
+      ]
     }
   },
   "infra_fails": 0,
