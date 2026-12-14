@@ -4,11 +4,55 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <set>
+#include <sstream>
+#include <string>
 #include <vector>
 #include "baloon/kern_cpu_expert.hpp"
 using namespace baloon::kern;
 static int fails = 0, checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
+
+static bool is_id(char c) { return std::isalnum((unsigned char)c) || c == '_'; }
+static bool defines(const std::string& t, const std::string& name, const std::string& kind) {
+    for (size_t p = t.find(name); p != std::string::npos; p = t.find(name, p + 1)) {
+        if (p > 0 && is_id(t[p - 1])) continue;
+        size_t e = p + name.size();
+        if (e < t.size() && is_id(t[e])) continue;
+        size_t ls = t.rfind('\n', p); ls = ls == std::string::npos ? 0 : ls + 1;
+        std::string pre = t.substr(ls, p - ls);
+        if (pre.find("//") != std::string::npos) continue;
+        size_t q = e; while (q < t.size() && t[q] == ' ') ++q;
+        char nx = q < t.size() ? t[q] : 0;
+        if (kind == "const") { if (pre.find("constexpr") != std::string::npos && (nx == '=' || nx == '{')) return true; continue; }
+        if (nx == '(' && !pre.empty() && pre.find("return") == std::string::npos && pre.find('=') == std::string::npos &&
+            pre.find('.') == std::string::npos && pre.find("->") == std::string::npos && pre.find('(') == std::string::npos) return true;
+    }
+    return false;
+}
+static void port_check(const char* root) {
+    std::vector<std::pair<std::string, std::string>> kinds;
+    { std::ifstream kn(std::string(root) + "/tests/k82_port_padfc8bbf73/ref_kinds.txt"); std::string a, b; while (kn >> a >> b) kinds.push_back({a, b}); }
+    std::ifstream in(std::string(root) + "/.einsteinOS/port/padfc8bbf73.tsv");
+    CHECK(in.good());
+    std::string line; int n = 0; std::set<std::string> seen;
+    while (std::getline(in, line)) {
+        if (line.empty()) continue;
+        std::vector<std::string> f; std::stringstream ss(line); std::string tok;
+        while (std::getline(ss, tok, '\t')) f.push_back(tok);
+        CHECK(f.size() == 4); if (f.size() != 4) continue; ++n;
+        CHECK(f[0].rfind("src/kernels/cpu/", 0) == 0);
+        std::ifstream src(std::string(root) + "/" + f[2]); CHECK(src.good());
+        std::stringstream buf; buf << src.rdbuf();
+        std::string kind = "func"; for (auto& k : kinds) if (k.first == f[1]) kind = k.second;
+        const bool ok = defines(buf.str(), f[3], kind);
+        if (!ok) std::printf("port miss: %s -> %s %s\n", f[1].c_str(), f[2].c_str(), f[3].c_str());
+        CHECK(ok);
+        CHECK(seen.insert(f[0] + "|" + f[1]).second);
+    }
+    CHECK(n == 35);
+}
 static uint32_t rng = 20261110u;
 static uint32_t rnd32() { rng = rng * 1664525u + 1013904223u; return rng; }
 static float rndf() { return (float)((rnd32() >> 8) & 0xFFFF) / 32768.f - 1.f; }
@@ -19,7 +63,8 @@ static float h2f(uint16_t h) {
 }
 static bool near(float a, float b, float tol) { return std::fabs(a - b) <= tol * (1.f + std::fabs(b)); }
 
-int main() {
+int main(int argc, char** argv) {
+    port_check(argc > 1 ? argv[1] : ".");
     // ---- feature gate
     CpuFeatures f = cpu_features();
     CHECK(f.usable() == (f.avx512f && f.avx512bw && f.avx512vl && f.avx512_vnni && f.avx512_vbmi));

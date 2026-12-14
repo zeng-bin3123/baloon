@@ -209,6 +209,6 @@ assert gguf_emit._selfcheck()
 print("imported", len(mods), "modules")
 PY
 # ---- unit padfc8bbf73: kernel invariant test (AVX-512 kernels, reference ISA flags) -------------------------------------
-echo "[build] unit padf test (CPU expert kernels)"
+echo "[build] unit padf port check + invariant test"
 $HOSTCXX $HFLAGS $ISA512 tests/k82_port_padfc8bbf73/test_padf.cpp src/cpu/expert_q2.cpp -o "$OUT/test_padf"
 echo "BUILD OK"
