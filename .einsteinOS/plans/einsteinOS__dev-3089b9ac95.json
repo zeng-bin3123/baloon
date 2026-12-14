@@ -1,9 +1,9 @@
 {
   "holder": {
-    "host": "cc-9cdb0db1-bd86-4754-8571-54e663a9f23c-0",
-    "pid": 14366,
-    "started": "2026-11-10T13:17:55.785685582Z",
-    "renewed": "2026-11-11T01:05:48.968451196Z"
+    "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
+    "pid": 30854,
+    "started": "2026-12-14T18:37:43.173855876Z",
+    "renewed": "2026-12-14T19:58:36.188707193Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -966,15 +966,40 @@
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "u1af344a465": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 29 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu bf → src/prefill/kernels.cu:bf: not defined in that file\n  src/prefill/kernels.cu blob_dequant_kernel → src/prefill/kernels.cu:blob_dequant_kernel: not defined in that file\n  src/prefill/kernels.cu block_sum → src/prefill/kernels.cu:block_sum: not defined in that file\n  src/prefill/kernels.cu check → src/prefill/kernels.cu:check: not defined in that file\n  src/prefill/kernels.cu gate_attn_kernel → src/prefill/kernels.cu:gate_attn_kernel: not defined in that file\n  src/prefill/kernels.cu gather_rows16_kernel → src/prefill/kernels.cu:gather_rows16_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_conv_kernel → src/prefill/kernels.cu:gdn_conv_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_gates_kernel → src/prefill/kernels.cu:gdn_gates_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_l2_kernel → src/prefill/kernels.cu:gdn_l2_kernel: not defined in that file\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/u1af344a465.tsv\n  src/prefill/kernels.cu gr_broadcast_kernel → src/prefill/kernels.cu:gr_broadcast_kernel: not defined in that file\n  src/prefill/kernels.cu gr_mix_kernel → src/prefill/kernels.cu:gr_mix_kernel: not defined in that file\n  src/prefill/kernels.cu gr_norm_kernel → src/prefill/kernels.cu:gr_norm_kernel: not defined in that file\n  src/prefill/kernels.cu gr_silu_kernel → src/prefill/kernels.cu:gr_silu_kernel: not defined in that file\n  src/prefill/kernels.cu gr_write_kernel → src/prefill/kernels.cu:gr_write_kernel: not defined in that file\n  src/prefill/kernels.cu hf → src/prefill/kernels.cu:hf: not defined in that file\n  src/prefill/kernels.cu kv_append_kernel → src/prefill/kernels.cu:kv_append_kernel: not defined in that file\n  src/prefill/kernels.cu moe_combine_kernel → src/prefill/kernels.cu:moe_combine_kernel: not defined in that file\n  src/prefill/kernels.cu rms_rows_kernel → src/prefill/kernels.cu:rms_rows_kernel: not defined in that file\n  src/prefill/kernels.cu rope_kernel → src/prefill/kernels.cu:rope_kernel: not defined in that file\n  src/prefill/kernels.cu route_kernel → src/prefill/kernels.cu:route_kernel: not defined in that file\n  src/prefill/kernels.cu sigm → src/prefill/kernels.cu:sigm: not defined in that file\n  src/prefill/kernels.cu split_q_kernel → src/prefill/kernels.cu:split_q_kernel: not defined in that file\n  src/prefill/kernels.cu swiglu_il_kernel → src/prefill/kernels.cu:swiglu_il_kernel: not defined in that file\n  src/prefill/kernels.cu swiglu_pair_kernel → src/prefill/kernels.cu:swiglu_pair_kernel: not defined in that file\n  src/prefill/kernels.cu to_bf16_kernel → src/prefill/kernels.cu:to_bf16_kernel: not defined in that file\n  src/prefill/kernels.cu to_f16_kernel → src/prefill/kernels.cu:to_f16_kernel: not defined in that file\n  src/prefill/kernels.cu warp_max → src/prefill/kernels.cu:warp_max: not defined in that file\n  src/prefill/kernels.cu warp_sum → src/prefill/kernels.cu:warp_sum: not defined in that file",
+      "base_ref": ""
+    },
     "u25c78c49e6": {
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "u2726a197a5": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u2726a197a5.tsv",
+      "base_ref": ""
+    },
+    "u61716a9a8a": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv",
+      "base_ref": ""
+    },
     "u649794726a": {
       "kind": "review_fail",
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "ua9684a588f": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 8 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv",
+      "base_ref": ""
+    },
+    "uae9dca27a5": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 16 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/iq_kernels.cu kernel mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/iq_kernels.cu kernel native_down_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/iq_kernels.cu kernel native_gu_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_iq4_xs_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_mmvq_multi_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q2_0_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q3_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q4_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q5_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q6_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_quantize_q8_1_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_small_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/s2_expert_grouped.cu kernel down_grouped_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/s2_expert_grouped.cu kernel gu_grouped_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv",
+      "base_ref": ""
     },
     "ub6cd72ef49": {
       "kind": "review_fail",
@@ -986,6 +1011,11 @@
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "ucc74f228b9": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 4 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv",
+      "base_ref": ""
+    },
     "ud77a0d7726": {
       "kind": "review_fail",
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
@@ -995,6 +1025,11 @@
       "kind": "review_fail",
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "uf9f69c2c43": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_router.cu kernel route: no line in .einsteinOS/port/uf9f69c2c43.tsv",
+      "base_ref": ""
     }
   },
   "reopen_count": {
@@ -1003,15 +1038,20 @@
     "pe1f7ca5c00": 1,
     "u0063babba8": 1,
     "u02c65ed515": 1,
+    "u1af344a465": 1,
     "u25c78c49e6": 1,
+    "u2726a197a5": 1,
+    "u61716a9a8a": 1,
     "u649794726a": 1,
-    "ua9684a588f": 1,
+    "ua9684a588f": 2,
+    "uae9dca27a5": 1,
     "ub6cd72ef49": 1,
     "uc81136f4d9": 1,
+    "ucc74f228b9": 1,
     "ud77a0d7726": 1,
     "uebd9b81357": 1,
     "uf4e6ff5513": 1,
-    "uf9f69c2c43": 1
+    "uf9f69c2c43": 2
   },
   "port_units": [
     {
