@@ -30,6 +30,37 @@
       },
       "best_rate": 0.329220975052505,
       "closed_at": "0001-01-01T00:00:00Z"
+    },
+    "src/driver/generate_cli.cpp [port]": {
+      "key": "src/driver/generate_cli.cpp [port]",
+      "first_at": "2026-12-14T12:34:13.020844899Z",
+      "last_at": "2026-12-14T12:34:13.020844899Z",
+      "verifications": 1,
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 5,
+      "best_tokens": 64,
+      "best_groups": 15,
+      "last": {
+        "TookPermille": 1000,
+        "Units": 5,
+        "UnitsOf": 5,
+        "Tokens": 64,
+        "Groups": 15,
+        "GroupsOf": 15,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false,
+        "ModulesOffered": false,
+        "Rate": 2.8443001044310114
+      },
+      "last_measured": true,
+      "best_rate": 2.8443001044310114,
+      "closed_at": "0001-01-01T00:00:00Z"
     }
   }
 }
