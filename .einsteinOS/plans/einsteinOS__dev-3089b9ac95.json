@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:26:32.772414402Z"
+    "renewed": "2026-12-14T23:33:04.363546336Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1037,12 +1037,6 @@
     }
   },
   "in_progress": {
-    "p3199202ac2": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p3199202ac2/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3199202ac2.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-p3199202ac2",
-      "base_sha": "fdf2cd8c2eb28bb767a0d08086477f5042f48c3e"
-    },
     "u2726a197a5": {
       "kind": "lean_copied",
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u272/NativeGdnStep.lean: theorem row_unique",
@@ -1057,6 +1051,22 @@
     }
   },
   "passed_pushed": {
+    "p3199202ac2": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "ee4b822905166c3f65ac4949af9b52ace2fa2065",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T22:46:42.653418292Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "7f2220b3-6a9a-46f7-96f1-aa69c2d6528f",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/p3199202ac2.tsv",
+        ".einsteinOS/verify/p3199202ac2/test.sh"
+      ]
+    },
     "p42de699ebc": {
       "pushed": "einsteinOS/dev-3089b9ac95",
       "sha": "b6088a2227a8d87359b0b8b0ce6b1111ab41917c",
