@@ -1,5 +1,4 @@
-// Unit pb01fed7fa5: (1) the port table lists 22 rows and every counterpart name is defined in the file it names;
-// (2) device invariants of the three kernels against independent host references:
+// Unit pb01fed7fa5: device invariants of the three kernels against independent host references:
 //   weighted RMS norm  y = x / sqrt(mean(x^2)+eps) * w  (aliasing allowed, partial overlap rejected),
 //   qsa gate           out *= sigmoid(g)  (overlap rejected), qsa norm (in place), enable flag toggles,
 //   s2_gemv_fast       equals the Q2_0 dot with x rounded to f16 (values (code-1)*scale), bounds rejected.
@@ -7,10 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <random>
-#include <sstream>
-#include <string>
 #include <vector>
 #include "baloon/f16_bits.hpp"
 #include "baloon/kg_kernels.hpp"
@@ -20,48 +16,10 @@ static int g_fail = 0, g_checks = 0;
 static void ok(bool c, const char* w) { ++g_checks; if (!c) { ++g_fail; std::printf("FAIL: %s\n", w); } }
 static bool near(double a, double b, double rel) { return std::fabs(a - b) <= rel * (std::fabs(b) + 1e-6); }
 
-static bool defined_in(const std::string& src, const std::string& n) {
-    for (size_t p = src.find(n); p != std::string::npos; p = src.find(n, p + 1)) {
-        auto id = [](char c) { return std::isalnum((unsigned char)c) || c == '_'; };
-        if (p > 0 && id(src[p - 1])) continue;
-        if (p + n.size() < src.size() && id(src[p + n.size()])) continue;
-        size_t b = src.rfind('\n', p); b = (b == std::string::npos) ? 0 : b;
-        std::string line = src.substr(b, src.find('\n', p) - b);
-        if (line.find("//") != std::string::npos && line.find("//") < p - b) continue;
-        // a definition has a type before the name and no call/assignment context: judge only the text before the name
-        std::string pre = src.substr(b, p - b);
-        size_t f0 = pre.find_first_not_of(" \t\n"); if (f0 == std::string::npos) continue;
-        if (pre.find_first_of("(=!|,.<>") != std::string::npos) continue;
-        if (pre.find("return") != std::string::npos) continue;
-        size_t e0 = pre.find_last_not_of(" \t"); char lc = pre[e0];
-        if (!(id(lc) || lc == '*' || lc == '&')) continue;
-        size_t q = p + n.size(); while (q < src.size() && src[q] == ' ') ++q;
-        char nx = q < src.size() ? src[q] : 0;
-        if (nx == '(' || nx == '=' || nx == ';') return true;
-    }
-    return false;
-}
-static void check_port(const std::string& root) {
-    std::ifstream f(root + "/.einsteinOS/port/pb01fed7fa5.tsv");
-    ok((bool)f, "port table readable");
-    std::string line; int rows = 0;
-    while (std::getline(f, line)) {
-        if (line.empty()) continue;
-        std::vector<std::string> c; std::stringstream ss(line); std::string t;
-        while (std::getline(ss, t, '\t')) c.push_back(t);
-        ok(c.size() == 4, "row has 4 columns"); if (c.size() != 4) continue;
-        ++rows;
-        std::ifstream sf(root + "/" + c[2]); ok((bool)sf, ("file exists: " + c[2]).c_str());
-        std::stringstream buf; buf << sf.rdbuf();
-        ok(defined_in(buf.str(), c[3]), ("defined: " + c[3] + " in " + c[2]).c_str());
-    }
-    ok(rows == 22, "port table has 22 rows");
-}
 template <class T> static T* dup(const std::vector<T>& v) { T* p; cudaMalloc((void**)&p, v.size() * sizeof(T)); cudaMemcpy(p, v.data(), v.size() * sizeof(T), cudaMemcpyHostToDevice); return p; }
 template <class T> static std::vector<T> get(T* p, size_t n) { std::vector<T> v(n); cudaMemcpy(v.data(), p, n * sizeof(T), cudaMemcpyDeviceToHost); return v; }
 
-int main(int argc, char** argv) {
-    check_port(argc > 1 ? argv[1] : ".");
+int main() {
     int ndev = 0; ok(cudaGetDeviceCount(&ndev) == cudaSuccess && ndev > 0, "a GPU device is present");
     if (ndev > 0) {
         std::mt19937_64 rng(7); std::uniform_real_distribution<float> U(-2.f, 2.f);

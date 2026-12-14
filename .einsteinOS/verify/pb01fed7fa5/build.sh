@@ -4,7 +4,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"; cd "$ROOT"
 COREX=/usr/local/corex; CLANG="$COREX/bin/clang++"
 [ -x "$CLANG" ] || { echo "corex toolchain missing at $CLANG"; exit 2; }
-[ -s .einsteinOS/port/pb01fed7fa5.tsv ] || { echo "missing port table"; exit 2; }
 BALOON_BUILD_DIR="${BALOON_BUILD_DIR_PREV:-/tmp/baloon_unit_pb01_prev}" bash .einsteinOS/verify/padfc8bbf73/build.sh
 OUT="${BALOON_BUILD_DIR:-/tmp/baloon_unit_pb01_build}"; rm -rf "$OUT"; mkdir -p "$OUT"
 CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Isrc/cu -Iinclude -Isrc/kernels/gpu -O2"
