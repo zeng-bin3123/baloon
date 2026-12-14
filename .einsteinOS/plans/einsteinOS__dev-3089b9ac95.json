@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T19:58:36.188707193Z"
+    "renewed": "2026-12-14T19:58:55.464911997Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -946,20 +946,125 @@
   },
   "infra_fails": 0,
   "reopen": {
+    "p150f8257d5": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p150f8257d5/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p150f8257d5.tsv against the 34 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p17652417b0": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh (line 25) read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p3199202ac2": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p3199202ac2/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3199202ac2.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p3798e66f3c": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p3798e66f3c/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3798e66f3c.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p3ff4aef2d0": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p3ff4aef2d0/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3ff4aef2d0.tsv against the 30 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p42de699ebc": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p42de699ebc/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p42de699ebc.tsv against the 7 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p4fde6588a6": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p4fde6588a6/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p4fde6588a6.tsv against the 3 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "p67ab651d04": {
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "p7a60e039c0": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p7a60e039c0/build.sh (line 29), .einsteinOS/verify/p7a60e039c0/test.sh (line 30) read the port map — the kernel checks .einsteinOS/port/p7a60e039c0.tsv against the 96 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p81030368e8": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p81030368e8/test.sh (line 13, 29, 30) read the port map — the kernel checks .einsteinOS/port/p81030368e8.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "p984d0d954f": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p984d0d954f/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p984d0d954f.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "padfc8bbf73": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/padfc8bbf73/build.sh (line 212), .einsteinOS/verify/padfc8bbf73/test.sh (line 13, 14, 23, 24, 25) read the port map — the kernel checks .einsteinOS/port/padfc8bbf73.tsv against the 35 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "pb01fed7fa5": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pb01fed7fa5/build.sh (line 7), .einsteinOS/verify/pb01fed7fa5/test.sh (line 10, 11, 21, 22, 23) read the port map — the kernel checks .einsteinOS/port/pb01fed7fa5.tsv against the 22 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "pb03f48e330": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pb03f48e330/test.sh (line 28, 54, 55) read the port map — the kernel checks .einsteinOS/port/pb03f48e330.tsv against the 9 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "pb61a53ee92": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pb61a53ee92/test.sh (line 26, 44, 45) read the port map — the kernel checks .einsteinOS/port/pb61a53ee92.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "pc4b51f94e7": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pc4b51f94e7/test.sh (line 26) read the port map — the kernel checks .einsteinOS/port/pc4b51f94e7.tsv against the 17 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "pcd027bc02f": {
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "pd8e380f419": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pd8e380f419/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pd8e380f419.tsv against the 6 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "pe1f7ca5c00": {
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "pe66b5ae2b1": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pe66b5ae2b1/test.sh (line 14) read the port map — the kernel checks .einsteinOS/port/pe66b5ae2b1.tsv against the 15 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "pea19e6d264": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pea19e6d264/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pea19e6d264.tsv against the 1 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "pf7b804cf95": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pf7b804cf95/test.sh (line 13) read the port map — the kernel checks .einsteinOS/port/pf7b804cf95.tsv against the 25 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "pfcccb31b26": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pfcccb31b26/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/pfcccb31b26.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
+    "u0063babba8": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u0063babba8/build.sh (line 66), .einsteinOS/verify/u0063babba8/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/u0063babba8.tsv against the 265 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "u02c65ed515": {
       "kind": "review_fail",
@@ -1021,10 +1126,20 @@
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "ue063fb297c": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/ue063fb297c/build.sh (line 20), .einsteinOS/verify/ue063fb297c/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ue063fb297c.tsv against the 32 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "uebd9b81357": {
       "kind": "review_fail",
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "uf4e6ff5513": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/uf4e6ff5513/build.sh (line 25) read the port map — the kernel checks .einsteinOS/port/uf4e6ff5513.tsv against the 44 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "uf9f69c2c43": {
       "kind": "port_incomplete",
@@ -1033,10 +1148,30 @@
     }
   },
   "reopen_count": {
+    "p150f8257d5": 1,
+    "p17652417b0": 1,
+    "p3199202ac2": 1,
+    "p3798e66f3c": 1,
+    "p3ff4aef2d0": 1,
+    "p42de699ebc": 1,
+    "p4fde6588a6": 1,
     "p67ab651d04": 1,
+    "p7a60e039c0": 1,
+    "p81030368e8": 1,
+    "p984d0d954f": 1,
+    "padfc8bbf73": 1,
+    "pb01fed7fa5": 1,
+    "pb03f48e330": 1,
+    "pb61a53ee92": 1,
+    "pc4b51f94e7": 1,
     "pcd027bc02f": 1,
+    "pd8e380f419": 1,
     "pe1f7ca5c00": 1,
-    "u0063babba8": 1,
+    "pe66b5ae2b1": 1,
+    "pea19e6d264": 1,
+    "pf7b804cf95": 1,
+    "pfcccb31b26": 1,
+    "u0063babba8": 2,
     "u02c65ed515": 1,
     "u1af344a465": 1,
     "u25c78c49e6": 1,
@@ -1049,8 +1184,9 @@
     "uc81136f4d9": 1,
     "ucc74f228b9": 1,
     "ud77a0d7726": 1,
+    "ue063fb297c": 1,
     "uebd9b81357": 1,
-    "uf4e6ff5513": 1,
+    "uf4e6ff5513": 2,
     "uf9f69c2c43": 2
   },
   "port_units": [
