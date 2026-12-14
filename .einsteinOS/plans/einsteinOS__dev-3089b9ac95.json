@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:50:15.268403783Z"
+    "renewed": "2026-12-14T23:52:05.460974556Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1043,12 +1043,6 @@
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-p150f8257d5",
       "base_sha": "590825eb3b3bb61b130535f3d149dd20cfb41024"
     },
-    "p984d0d954f": {
-      "kind": "port_name_foreign",
-      "text": "port_name_foreign: 3 line(s) of .einsteinOS/port/p984d0d954f.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  ref/load.py _bf16_to_f32 → include/baloon/gguf_file_loader.hpp:bf16_to_f32: bf16_to_f32 is not a name ref/load.py defines\n  ref/load.py _dequant_flat → include/baloon/gguf_file_loader.hpp:dequant_flat: dequant_flat is not a name ref/load.py defines\n  ref/load.py _discover_shards → include/baloon/gguf_file_loader.hpp:discover_shards: discover_shards is not a name ref/load.py defines",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-p984d0d954f",
-      "base_sha": "489efa2b72ec24dfedbf82b6a550d5d23172a5c8"
-    },
     "u2726a197a5": {
       "kind": "lean_copied",
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u272/NativeGdnStep.lean: theorem row_unique",
@@ -1078,6 +1072,24 @@
       },
       "changed": [
         ".einsteinOS/verify/p42de699ebc/test.sh"
+      ]
+    },
+    "p984d0d954f": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "fab61fe925bacf8797cbc016d800d142cc3e599a",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T23:45:46.021383335Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "4ec93208-d513-42d9-be58-a89510257b8a",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/p984d0d954f.tsv",
+        ".einsteinOS/verify/p984d0d954f/test.sh",
+        "include/baloon/gguf_file_loader.hpp",
+        "tests/k26_gguf_file/test_gguf_file.cpp"
       ]
     }
   },
