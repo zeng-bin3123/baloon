@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 64794,
-    "started": "2026-12-14T14:35:15.096589335Z",
-    "renewed": "2026-12-14T18:01:48.424388399Z"
+    "pid": 30854,
+    "started": "2026-12-14T18:37:43.173855876Z",
+    "renewed": "2026-12-14T18:54:23.093698598Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1099,7 +1099,7 @@
   "in_progress": {
     "uintegration6801c77ff6f7": {
       "kind": "integration_below_best",
-      "text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 3.0192853009862297 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower (the build's runs in this verification: 3.0192853009862297, 2.857358608892897 tok/s, the fastest compared)",
+      "text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 2.8768568454047347 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower\nthis run's rate was measured over the 22.2 s its runner's process was seen running, the loading of the model among them — it wrote no kind of token line twice with a time, so no time between its tokens was measured; the kept run's measured as no record of it says; the unit's 0 run(s) whose tokens agreed measured over their runner's life ran 0.00 to 0.00 tok/s, 0.0% apart, the share taken as the bound",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7-best",
       "base_sha": "74e3519a377c083b09b9bfbc53a58b6d4c2f9997"
     }
