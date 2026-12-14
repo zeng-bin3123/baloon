@@ -178,5 +178,5 @@ src/kernels/cuda/verify_kernels.cu	gdn_conv_l2_multi_kernel	src/kernels/gpu/gdn_
 src/kernels/cuda/verify_kernels.cu	gdn_step_norm_multi_kernel	src/kernels/gpu/gdn_model_wrappers.cu	state_from_hist_kernel
 src/kernels/cuda/rope.cu	rope_neox_kernel	src/kernels/gpu/gqa_attn.cu	split_q_gate_kernel
 src/kernels/cuda/elementwise.cu	rms_norm_weighted_kernel	src/kernels/gpu/gqa_attn.cu	gqa_attn_kernel
-src/kernels/cuda/shared_expert.cu	native_swiglu_kernel	src/kernels/gpu/moe_expert.cu	expert_gate_up_kernel
+missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	expert_gate_up_kernel	src/kernels/gpu/moe_expert.cu	expert_gate_up_kernel
 src/kernels/cuda/shared_expert.cu	scalar_gate_kernel	src/kernels/gpu/shared_expert_k.cu	rows_dot_kernel

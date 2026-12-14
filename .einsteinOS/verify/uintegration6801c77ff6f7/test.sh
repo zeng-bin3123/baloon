@@ -48,6 +48,13 @@ run s_gemv_q8k_parity "$B" ./s_gemv_q8k_parity --selftest
 run sampler_parity "$B" ./sampler_parity --selftest
 run shared_expert_parity "$B" ./shared_expert_parity --selftest
 run suffix_drafter_test "$B" ./suffix_drafter_test
+# Window-path prefill: a prompt longer than MDL_NBM (8) exercises the GDN multi kernels
+# (gdn_ab_multi_kernel, gdn_conv_l2_multi_kernel, gdn_step_norm_multi_kernel, gdn_conv_commit_kernel).
+MODEL_DIR="${MODEL_DIR:-/tmp/model}"
+if [ -x "$B/generate_cli" ] && [ -d "$MODEL_DIR" ] && [ -f "$MODEL_DIR/config.json" ]; then
+  WINDOW_PROMPT="$(awk 'BEGIN{s=99; for(i=0;i<16;i++){s=(s*1664525+1013904223)%4294967296; printf "%s%d",(i?",":""),1000+int(s/256)%100000}}')"
+  run gdn_window_prefill "$B" ./generate_cli --model "$MODEL_DIR" --prompt-ids "$WINDOW_PROMPT" --max-new 1 --max-context 8192
+fi
 echo "passed=$pass failed=$fail"
 [ $rc -eq 0 ] && echo "ALL INTEGRATION TESTS PASSED" || echo "INTEGRATION TESTS FAILED"
 exit $rc

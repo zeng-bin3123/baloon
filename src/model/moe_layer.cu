@@ -79,22 +79,17 @@ void model_moe_forward(int l, int n, int p0) {
 
     // bf16 copy of xn: the input of every expert gemv
     MOE_CK(baloon::kg::f32_to_bf16_bulk(d.xn, d.xbf, (long long)n * MDL_H));
+    // gate/up of every selected expert of every token in one launch (expert_gate_up_kernel): the ids are read on the
+    // device from d.idx, and d.eh[slot][MI] = bf16(silu(gate . x) * (up . x)), 0 for an id outside [0, NE)
+    MOE_CK(baloon::kg::expert_gate_up(L.gu, d.xbf, d.idx, d.eh, n, MDL_TOPK, MDL_MI, MDL_H, MDL_NE, 0));
 
     for (int t = 0; t < n; ++t) {
-        const uint16_t* xt = d.xbf + (size_t)t * MDL_H;
         for (int kk = 0; kk < MDL_TOPK; ++kk) {
             const int e = ids_h[(size_t)t * MDL_TOPK + kk];
             const size_t slot = (size_t)t * MDL_TOPK + kk;
             float* part = d.ebuf + slot * MDL_H;
             if (e < 0 || e >= MDL_NE) { MOE_CK(cudaMemset(part, 0, (size_t)MDL_H * 4)); continue; }
-            // gate_up_proj [NE][2*MI][H]: rows 0..MI-1 of expert e are its gate rows, rows MI..2MI-1 its up rows
-            const uint16_t* wgate = L.gu + (size_t)e * 2 * MDL_MI * MDL_H;
-            const uint16_t* wup   = wgate + (size_t)MDL_MI * MDL_H;
-            float* h = d.eh + slot * MDL_MI;
-            MOE_CK(baloon::kg::bf16_gemv(xt, wgate, h, MDL_H, MDL_MI));
-            MOE_CK(baloon::kg::bf16_gemv(xt, wup, d.shu, MDL_H, MDL_MI));
-            // h = silu(gate) * up, rounded to bf16 precision
-            MOE_CK(baloon::kg::swiglu_bf16(h, d.shu, MDL_MI, 0));
+            const float* h = d.eh + slot * MDL_MI;  // written by expert_gate_up above
             // down_proj [NE][H][MI]: part = down_proj[e] . h
             MOE_CK(baloon::kg::f32_to_bf16_bulk(h, d.ehbf, MDL_MI));
             MOE_CK(baloon::kg::bf16_gemv(d.ehbf, L.dn + (size_t)e * MDL_H * MDL_MI, part, MDL_MI, MDL_H));
