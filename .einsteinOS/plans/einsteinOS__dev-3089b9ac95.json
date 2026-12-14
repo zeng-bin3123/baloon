@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T20:35:55.655404262Z"
+    "renewed": "2026-12-14T20:43:27.301595576Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -883,7 +883,7 @@
     "p4fde6588a6": 1,
     "p7a60e039c0": 1,
     "p984d0d954f": 1,
-    "padfc8bbf73": 1,
+    "padfc8bbf73": 2,
     "pb01fed7fa5": 1,
     "pb03f48e330": 1,
     "pe66b5ae2b1": 1,
@@ -899,6 +899,9 @@
       "review_fail"
     ],
     "p3ff4aef2d0": [
+      "review_fail"
+    ],
+    "padfc8bbf73": [
       "review_fail"
     ],
     "pb01fed7fa5": [
@@ -966,9 +969,10 @@
       "base_ref": ""
     },
     "padfc8bbf73": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/padfc8bbf73/build.sh (line 212), .einsteinOS/verify/padfc8bbf73/test.sh (line 13, 14, 23, 24, 25) read the port map — the kernel checks .einsteinOS/port/padfc8bbf73.tsv against the 35 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "review_fail",
+      "text": "einsteinOS/dev-3089b9ac95 still holds the pre-fix scripts (build.sh:212, test.sh mutants, test_padf.cpp port_check, ref_kinds.txt); fix commit 2dd7976b was never pushed",
+      "base_ref": "einsteinOS/dev-3089b9ac95",
+      "copies": "definitions on einsteinOS/dev-3089b9ac95 of names the verdict says, in more than one file (measured by the kernel):\n  port_check: tests/k50_core_port/test_core_port.cpp, tests/k51_kernels_port/test_kernels_port.cpp, tests/k53_native_port/test_native_port.cpp, tests/k70_core_surface/test_core_surface.cpp, tests/k71_port_pb61/test_port.cpp, tests/k72_port_pb03/test_port.cpp, tests/k81_port_p810/test_p810.cpp\n"
     },
     "pb01fed7fa5": {
       "kind": "review_fail",
@@ -1028,25 +1032,6 @@
       "text": "lean_copied: 5 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf4e/SharedExpertBlock.lean: def tokensOk\n  lean/uf4e/SharedExpertBlock.lean: def nativeProjection\n  lean/uf4e/SharedExpertBlock.lean: def dotAcc\n  lean/uf4e/SharedExpertBlock.lean: def combine\n  lean/uf4e/SharedExpertBlock.lean: def kOk",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf4e6ff5513",
       "base_sha": "d4d5324d629a58498ef558e7e79af436662021c3"
-    }
-  },
-  "passed_pushed": {
-    "padfc8bbf73": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "4edef35d50ca8304d44c7f5ecc57d796debb0723",
-      "kernel": "executable eb3fba850cb1",
-      "at": "2026-12-14T20:26:56.928011919Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "4ca530d4-64de-44a3-8b09-1cc79cd69471",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/padfc8bbf73/build.sh",
-        ".einsteinOS/verify/padfc8bbf73/test.sh",
-        "tests/k82_port_padfc8bbf73/test_padf.cpp"
-      ]
     }
   },
   "infra_fails": 0,
