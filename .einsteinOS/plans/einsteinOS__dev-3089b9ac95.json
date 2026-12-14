@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:46:35.316872085Z"
+    "renewed": "2026-12-14T23:47:08.225297737Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1037,6 +1037,12 @@
     }
   },
   "in_progress": {
+    "p150f8257d5": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/p150f8257d5/test.sh mutates include/baloon/ple_ngram_hash.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p150f8257d5/test.sh .einsteinOS/port/p150f8257d5.tsv .einsteinOS/verify/p150f8257d5/build.sh tests/k55_ple_oracle/test_ple_oracle.cpp). Mutate the files this unit wrote, or add that file to the unit.",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-p150f8257d5",
+      "base_sha": "590825eb3b3bb61b130535f3d149dd20cfb41024"
+    },
     "p984d0d954f": {
       "kind": "port_name_foreign",
       "text": "port_name_foreign: 3 line(s) of .einsteinOS/port/p984d0d954f.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  ref/load.py _bf16_to_f32 → include/baloon/gguf_file_loader.hpp:bf16_to_f32: bf16_to_f32 is not a name ref/load.py defines\n  ref/load.py _dequant_flat → include/baloon/gguf_file_loader.hpp:dequant_flat: dequant_flat is not a name ref/load.py defines\n  ref/load.py _discover_shards → include/baloon/gguf_file_loader.hpp:discover_shards: discover_shards is not a name ref/load.py defines",
