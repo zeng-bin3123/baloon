@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:52:31.12849999Z"
+    "renewed": "2026-12-14T23:53:58.668177577Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1037,12 +1037,6 @@
     }
   },
   "in_progress": {
-    "p150f8257d5": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/p150f8257d5/test.sh mutates include/baloon/ple_ngram_hash.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p150f8257d5/test.sh .einsteinOS/port/p150f8257d5.tsv .einsteinOS/verify/p150f8257d5/build.sh tests/k55_ple_oracle/test_ple_oracle.cpp). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-p150f8257d5",
-      "base_sha": "590825eb3b3bb61b130535f3d149dd20cfb41024"
-    },
     "u2726a197a5": {
       "kind": "lean_copied",
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u272/NativeGdnStep.lean: theorem row_unique",
@@ -1057,6 +1051,21 @@
     }
   },
   "passed_pushed": {
+    "p150f8257d5": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "a447fbec85b214080745f7a6c94fc435775c9879",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T23:48:16.518046862Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "7a851ae2-8dfe-44e3-926b-f2c6d39e7080",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p150f8257d5/test.sh"
+      ]
+    },
     "p42de699ebc": {
       "pushed": "einsteinOS/dev-3089b9ac95",
       "sha": "b6088a2227a8d87359b0b8b0ce6b1111ab41917c",
@@ -1094,13 +1103,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p984d0d954f": {
-      "compile": "pass",
-      "dev_conv": "4ec93208-d513-42d9-be58-a89510257b8a",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
