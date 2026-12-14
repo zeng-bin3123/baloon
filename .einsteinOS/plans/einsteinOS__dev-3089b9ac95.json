@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T21:47:23.75488259Z"
+    "renewed": "2026-12-14T21:50:03.116417777Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1026,27 +1026,6 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "passed_pushed": {
-    "p3ff4aef2d0": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "7d87ee862b25c4c069afe61a1249a3f95f2f6dde",
-      "kernel": "executable eb3fba850cb1",
-      "at": "2026-12-14T20:42:49.520642181Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "64e0567a-0589-47b4-9522-548c7ec8ecfa",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p3ff4aef2d0.tsv",
-        ".einsteinOS/verify/p3ff4aef2d0/test.sh",
-        "include/baloon/serve_chat.hpp",
-        "include/baloon/serve_http.hpp",
-        "include/baloon/serve_server.hpp"
-      ]
-    }
-  },
   "infra_fails": 0,
   "reopen": {
     "p42de699ebc": {
@@ -1566,6 +1545,7 @@
     "p17652417b0": true,
     "p3798e66f3c": true,
     "p3f4ca94d9c": true,
+    "p3ff4aef2d0": true,
     "p42de699ebc": true,
     "p4fde6588a6": true,
     "p64a6211069": true,
