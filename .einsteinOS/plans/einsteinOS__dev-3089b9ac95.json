@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T22:59:41.606318016Z"
+    "renewed": "2026-12-14T23:10:56.645931313Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -887,7 +887,7 @@
     "padfc8bbf73": 2,
     "pb01fed7fa5": 1,
     "pb03f48e330": 1,
-    "pe66b5ae2b1": 1,
+    "pe66b5ae2b1": 2,
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
@@ -911,6 +911,9 @@
     ],
     "pb03f48e330": [
       "review_fail"
+    ],
+    "pe66b5ae2b1": [
+      "test_mutates_missing"
     ],
     "u0063babba8": [
       "review_fail"
@@ -992,9 +995,10 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "pe66b5ae2b1": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/pe66b5ae2b1/test.sh (line 14) read the port map — the kernel checks .einsteinOS/port/pe66b5ae2b1.tsv against the 15 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/pe66b5ae2b1/test.sh mutates include/baloon/rt_device.hpp, src/rt/concurrent_main.cpp, src/rt/device.cu, src/rt/device_main.cpp, src/rt/load_main.cpp, src/rt/overlap_main.cpp, which is not among the 5 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pe66b5ae2b1/test.sh .einsteinOS/port/pe66b5ae2b1.tsv .einsteinOS/verify/pe66b5ae2b1/build.sh .einsteinOS/verify/pe66b5ae2b1/lib.sh tests/k62_rt_dev/test_rt_dev.cu). Mutate the files this unit wrote, or add that file to the unit.\nport_name_foreign: 4 line(s) of .einsteinOS/port/pe66b5ae2b1.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/core/device.cu DeviceArena::DeviceArena → src/rt/device.cu:DevArena::DevArena: DevArena::DevArena is not a name src/core/device.cu defines\n  src/core/device.cu DeviceArena::~DeviceArena → src/rt/device.cu:DevArena::~DevArena: DevArena::~DevArena is not a name src/core/device.cu defines\n  src/core/device.cu check → src/rt/device.cu:cuda_ok: cuda_ok is not a name src/core/device.cu defines\n  src/core/device.cu device_info → src/rt/device.cu:query_device: query_device is not a name src/core/device.cu defines",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-pe66b5ae2b1",
+      "base_sha": "331927394716d78715906862f14459ed5a4b3a2d"
     },
     "pea19e6d264": {
       "kind": "port_count_in_script",
@@ -1080,13 +1084,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "pb01fed7fa5": {
-      "compile": "pass",
-      "dev_conv": "16cdd7ff-c385-46a4-ad21-ddc7274c3b1a",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
