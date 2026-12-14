@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:39:42.49083703Z"
+    "renewed": "2026-12-14T23:43:20.283023433Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1037,6 +1037,12 @@
     }
   },
   "in_progress": {
+    "p984d0d954f": {
+      "kind": "port_name_foreign",
+      "text": "port_name_foreign: 3 line(s) of .einsteinOS/port/p984d0d954f.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  ref/load.py _bf16_to_f32 → include/baloon/gguf_file_loader.hpp:bf16_to_f32: bf16_to_f32 is not a name ref/load.py defines\n  ref/load.py _dequant_flat → include/baloon/gguf_file_loader.hpp:dequant_flat: dequant_flat is not a name ref/load.py defines\n  ref/load.py _discover_shards → include/baloon/gguf_file_loader.hpp:discover_shards: discover_shards is not a name ref/load.py defines",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-p984d0d954f",
+      "base_sha": "489efa2b72ec24dfedbf82b6a550d5d23172a5c8"
+    },
     "u2726a197a5": {
       "kind": "lean_copied",
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u272/NativeGdnStep.lean: theorem row_unique",
