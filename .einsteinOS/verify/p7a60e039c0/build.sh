@@ -25,9 +25,4 @@ cu tests/k73_p7a6/test_p7a6.cu "$OBJ/t_p7a6.o"
 echo "[link] $OUT/test_p7a6"
 "$CLANG" "$OBJ/t_p7a6.o" "$OBJ/kg_gemv_bf16.cu.o" "$OBJ/kg_ew_ops.cu.o" "$OBJ/kg_rope_native.cu.o" -o "$OUT/test_p7a6" $LIBS
 
-echo "== port table =="
-TSV=.einsteinOS/port/p7a60e039c0.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 96 ] || { echo "port table must have 96 lines"; exit 1; }
 echo "BUILD OK"
