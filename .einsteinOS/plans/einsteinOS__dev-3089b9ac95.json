@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T20:14:52.793413512Z"
+    "renewed": "2026-12-14T20:18:15.386409181Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1022,6 +1022,23 @@
       "text": "lean_copied: 22 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf4e/SharedExpertBlock.lean: def align16\n  lean/uf4e/SharedExpertBlock.lean: theorem align16_mod\n  lean/uf4e/SharedExpertBlock.lean: theorem align16_ge\n  lean/uf4e/SharedExpertBlock.lean: def scratchBytes\n  lean/uf4e/SharedExpertBlock.lean: def offUp\n  lean/uf4e/SharedExpertBlock.lean: def offQ80\n  lean/uf4e/SharedExpertBlock.lean: def offQ8k\n  lean/uf4e/SharedExpertBlock.lean: def offG\n  lean/uf4e/SharedExpertBlock.lean: theorem offsets_aligned\n  lean/uf4e/SharedExpertBlock.lean: theorem scratch_end\n  lean/uf4e/SharedExpertBlock.lean: theorem scratch_640\n  lean/uf4e/SharedExpertBlock.lean: theorem down_q8k_impossible_640\n  lean/uf4e/SharedExpertBlock.lean: def tokensOk\n  lean/uf4e/SharedExpertBlock.lean: theorem tokensOk_iff\n  lean/uf4e/SharedExpertBlock.lean: def nativeProjection\n  lean/uf4e/SharedExpertBlock.lean: theorem legacy_when_none\n  lean/uf4e/SharedExpertBlock.lean: def dotAcc\n  lean/uf4e/SharedExpertBlock.lean: theorem dotAcc_shift\n  lean/uf4e/SharedExpertBlock.lean: def combine\n  lean/uf4e/SharedExpertBlock.lean: theorem combine_eq\n  lean/uf4e/SharedExpertBlock.lean: theorem combine_nil\n  lean/uf4e/SharedExpertBlock.lean: def kOk",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf4e6ff5513",
       "base_sha": "ca6c01566f243a38ea89fe6d55ed663cef491b72"
+    }
+  },
+  "passed_pushed": {
+    "pfcccb31b26": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "6fc675af2c79db95086ccf91155c98055d9d9ad3",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T20:08:26.736084925Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "0ded985b-7e60-4297-b565-5c7345752807",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pfcccb31b26/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
