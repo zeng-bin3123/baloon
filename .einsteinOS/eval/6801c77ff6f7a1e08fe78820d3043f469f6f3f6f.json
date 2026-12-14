@@ -26,25 +26,418 @@
   "exit": 0,
   "metrics": [
    {
-    "label": "prefill",
-    "value": 57.54,
-    "unit": "tok/s",
-    "better": "higher"
-   },
-   {
-    "label": "decode",
-    "value": 11.2,
+    "label": "end-to-end generated, measured by the kernel",
+    "value": 3.1609179980050506,
     "unit": "tok/s",
     "better": "higher"
    }
   ],
-  "tail": "loading 1045 tensors from 26 shards onto 4 GPU(s)\n  layer 8/40 loaded\n  layer 16/40 loaded\n  layer 24/40 loaded\n  layer 32/40 loaded\n  layer 40/40 loaded\nload: 11.1 s\nselfcheck: chunked vs sequential prefill rel L2 = 0.000e+00, argmax 44784 vs 44784\ngenerated: 220 248046 198 248045 248068 271 248069 271 1919 7701 310 381 264 47739 466 25766 7658 886 314 1414 11 4222 12571 494 264 795 8427 1412 11 264 59026 303 264 1970 6238 11 466 449 4621 310 1454 49850 344 2144 13 1049 5435 33358 314 15019 15005 318 28514 11 12654 11 351 58730 7622 11 4831 23618 10597 3665\nprefill: 57.54 tok/s\ndecode: 11.20 tok/s",
+  "tail": "loading 1045 tensors from 26 shard(s) (prefix model.language_model.) onto 4 GPU(s)\n  layer 8/40 loaded\n  layer 16/40 loaded\n  layer 24/40 loaded\n  layer 32/40 loaded\n  layer 40/40 loaded\nload: 13.2 s\nprompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706\ngenerated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15\nprefill: 27.91 tok/s\ndecode: 13.19 tok/s",
   "devices": [
    "/dev/iluvatar0",
    "/dev/iluvatar1",
    "/dev/iluvatar2",
    "/dev/iluvatar3"
-  ]
+  ],
+  "kernels": [
+   "add_kernel",
+   "bf16_gemv_naive_kernel",
+   "bf16_gemv_warp_kernel",
+   "bf16_to_f32_kernel",
+   "build_table_kernel",
+   "conv_silu",
+   "embedding_gather_kernel",
+   "gate_z_kernel",
+   "gdn_ab_kernel",
+   "gdn_ab_multi_kernel",
+   "gdn_conv_commit_kernel",
+   "gdn_conv_l2_multi_kernel",
+   "gdn_step_norm_kernel",
+   "gdn_step_norm_multi_kernel",
+   "gqa_attn_kernel",
+   "hist_from_state_kernel",
+   "moe_combine_kernel",
+   "native_swiglu_kernel",
+   "neg_exp_kernel",
+   "rms_norm_weighted_kernel",
+   "rope_neox_kernel",
+   "router_top10_kernel",
+   "rows_dot_kernel",
+   "sampler_greedy_kernel",
+   "scalar_gate_kernel",
+   "scale_rows_kernel",
+   "set_i32_kernel",
+   "split_q_gate_kernel",
+   "split_qkv_kernel",
+   "state_from_hist_kernel",
+   "swiglu_kernel",
+   "to_bf16_kernel",
+   "to_f16_kernel"
+  ],
+  "programs": {
+   "build/generate_cli": "9a38661a89592e0341b82a73d74e256befccb54e9994d0928e341215b9b48790"
+  },
+  "prompt_ids": [
+   43300,
+   78626,
+   13642,
+   52922,
+   68761,
+   87793,
+   20643,
+   100767,
+   1900,
+   45116,
+   69644,
+   79913,
+   4592,
+   36936,
+   38456,
+   23454,
+   52889,
+   99095,
+   14651,
+   85730,
+   72156,
+   36047,
+   96010,
+   88343,
+   20843,
+   2835,
+   30968,
+   6563,
+   90300,
+   6696,
+   28153,
+   19625,
+   63266,
+   94544,
+   14081,
+   45325,
+   60466,
+   83121,
+   71877,
+   88756,
+   23039,
+   75246,
+   95800,
+   23040,
+   60189,
+   6316,
+   88110,
+   76215,
+   69312,
+   75886,
+   67227,
+   57309,
+   65564,
+   75543,
+   28916,
+   56532,
+   67366,
+   73006,
+   42091,
+   42498,
+   71025,
+   30708,
+   53911,
+   97706
+  ],
+  "weights": [
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00001-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00002-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00003-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00004-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00005-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00006-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00007-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00008-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00009-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00010-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00011-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00012-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00013-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00014-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00015-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00016-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00017-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00018-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00019-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00020-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00021-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00022-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00023-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00024-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00025-of-00026.safetensors",
+   "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00026-of-00026.safetensors"
+  ],
+  "generated_ids": [
+   220,
+   16,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15
+  ],
+  "tokens_by": {
+   "47637": [
+    "prompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706",
+    "generated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15"
+   ]
+  },
+  "tokens_at": {
+   "47637": [
+    580176027065270,
+    580176027100213
+   ]
+  },
+  "runner_kernels": [
+   "add_kernel",
+   "bf16_gemv_naive_kernel",
+   "bf16_gemv_warp_kernel",
+   "bf16_to_f32_kernel",
+   "build_table_kernel",
+   "conv_silu",
+   "embedding_gather_kernel",
+   "gate_z_kernel",
+   "gdn_ab_kernel",
+   "gdn_ab_multi_kernel",
+   "gdn_conv_commit_kernel",
+   "gdn_conv_l2_multi_kernel",
+   "gdn_step_norm_kernel",
+   "gdn_step_norm_multi_kernel",
+   "gqa_attn_kernel",
+   "hist_from_state_kernel",
+   "moe_combine_kernel",
+   "native_swiglu_kernel",
+   "neg_exp_kernel",
+   "rms_norm_weighted_kernel",
+   "rope_neox_kernel",
+   "router_top10_kernel",
+   "rows_dot_kernel",
+   "sampler_greedy_kernel",
+   "scalar_gate_kernel",
+   "scale_rows_kernel",
+   "set_i32_kernel",
+   "split_q_gate_kernel",
+   "split_qkv_kernel",
+   "state_from_hist_kernel",
+   "swiglu_kernel",
+   "to_bf16_kernel",
+   "to_f16_kernel"
+  ],
+  "runner_all_units": true,
+  "runner_groups": {
+   "lm_head.weight": [
+    "bf16_gemv_warp_kernel",
+    "sampler_greedy_kernel"
+   ],
+   "model.language_model.embed_tokens.weight": [
+    "embedding_gather_kernel"
+   ],
+   "model.language_model.layers.{i}.linear_attn.conv1d.weight": [
+    "conv_silu",
+    "gdn_conv_commit_kernel",
+    "gdn_conv_l2_kernel",
+    "gdn_conv_l2_multi_kernel"
+   ],
+   "model.language_model.layers.{i}.linear_attn.dt_bias": [
+    "gate_softplus",
+    "gdn_ab_multi_kernel"
+   ],
+   "model.language_model.layers.{i}.linear_attn.in_proj_a.weight": [
+    "gdn_ab_kernel",
+    "gdn_ab_multi_kernel"
+   ],
+   "model.language_model.layers.{i}.linear_attn.in_proj_b.weight": [
+    "beta_sigmoid",
+    "gdn_ab_kernel",
+    "gdn_ab_multi_kernel"
+   ],
+   "model.language_model.layers.{i}.linear_attn.in_proj_z.weight": [
+    "bf16_gemv_warp_kernel",
+    "gdn_step_norm_kernel",
+    "gdn_step_norm_multi_kernel"
+   ],
+   "model.language_model.layers.{i}.linear_attn.norm.weight": [
+    "gdn_step_norm_kernel",
+    "gdn_step_norm_multi_kernel"
+   ],
+   "model.language_model.layers.{i}.linear_attn.out_proj.weight": [
+    "bf16_gemv_warp_kernel"
+   ],
+   "model.language_model.layers.{i}.mlp.experts.down_proj": [
+    "bf16_gemv_warp_kernel",
+    "moe_combine_kernel"
+   ],
+   "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight": [
+    "bf16_gemv_warp_kernel"
+   ],
+   "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight": [
+    "bf16_gemv_warp_kernel",
+    "native_swiglu_kernel"
+   ],
+   "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight": [
+    "bf16_gemv_warp_kernel"
+   ],
+   "model.language_model.layers.{i}.mlp.shared_expert_gate.weight": [
+    "scalar_gate_kernel",
+    "scale_rows_kernel"
+   ],
+   "model.language_model.layers.{i}.self_attn.o_proj.weight": [
+    "bf16_gemv_warp_kernel"
+   ]
+  },
+  "loaders": [
+   {
+    "pid": 47637,
+    "exe": "/tmp/einsteinos_verify_uintegration6801c77ff6f7/build/generate_cli",
+    "cmdline": "build/generate_cli --model /tmp/model --prompt-ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454,52889,99095,14651,85730,72156,36047,96010,88343,20843,...",
+    "port": true,
+    "weights": 26,
+    "weight_files": [
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00001-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00002-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00003-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00004-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00005-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00006-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00007-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00008-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00009-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00010-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00011-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00012-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00013-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00014-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00015-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00016-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00017-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00018-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00019-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00020-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00021-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00022-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00023-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00024-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00025-of-00026.safetensors",
+     "/root/public-storage/models/Qwen/Qwen3.6-35B-A3B/model-00026-of-00026.safetensors"
+    ],
+    "port_kernels": [
+     "add_kernel",
+     "bf16_gemv_naive_kernel",
+     "bf16_gemv_warp_kernel",
+     "bf16_to_f32_kernel",
+     "build_table_kernel",
+     "conv_silu",
+     "embedding_gather_kernel",
+     "gate_z_kernel",
+     "gdn_ab_kernel",
+     "gdn_ab_multi_kernel",
+     "gdn_conv_commit_kernel",
+     "gdn_conv_l2_multi_kernel",
+     "gdn_step_norm_kernel",
+     "gdn_step_norm_multi_kernel",
+     "gqa_attn_kernel",
+     "hist_from_state_kernel",
+     "moe_combine_kernel",
+     "native_swiglu_kernel",
+     "neg_exp_kernel",
+     "rms_norm_weighted_kernel",
+     "rope_neox_kernel",
+     "router_top10_kernel",
+     "rows_dot_kernel",
+     "sampler_greedy_kernel",
+     "scalar_gate_kernel",
+     "scale_rows_kernel",
+     "set_i32_kernel",
+     "split_q_gate_kernel",
+     "split_qkv_kernel",
+     "state_from_hist_kernel",
+     "swiglu_kernel",
+     "to_bf16_kernel",
+     "to_f16_kernel"
+    ],
+    "built": true,
+    "seconds": 20.247282606,
+    "took_bytes": 71903776776
+   }
+  ],
+  "printed": [
+   {
+    "label": "prefill",
+    "value": 27.91,
+    "unit": "tok/s",
+    "better": "higher"
+   },
+   {
+    "label": "decode",
+    "value": 13.19,
+    "unit": "tok/s",
+    "better": "higher"
+   }
+  ],
+  "rate_how": "over the 20.2 s its process was seen running, its loading of the model among them — it wrote 2 token line(s) with a time, fewer than 2 of one kind, so no time between its tokens was measured",
+  "started": "2026-12-14T15:40:04.578904773Z",
+  "model_bytes": 71903776776
  },
  "external": null,
  "clues": [
@@ -797,7 +1190,35 @@
    }
   }
  ],
- "compared": null,
+ "compared": [
+  {
+   "clue": {
+    "repo": "",
+    "sha": "",
+    "file": "",
+    "metric": {
+     "label": "",
+     "value": 0,
+     "unit": "",
+     "better": ""
+    }
+   },
+   "port": {
+    "label": "end-to-end generated, measured by the kernel",
+    "value": 3.1609179980050506,
+    "unit": "tok/s",
+    "better": "higher"
+   },
+   "worse": true,
+   "source": "the unit's fastest end-to-end run whose tokens were the implementation's, at the verification of 12/14 08:36:52",
+   "other": {
+    "label": "end-to-end generated, measured by the kernel",
+    "value": 3.307721024761706,
+    "unit": "tok/s",
+    "better": "higher"
+   }
+  }
+ ],
  "conditions": {
   "model_dir": "/tmp/model",
   "model_name": "Qwen3.6-35B-A3B",
@@ -839,11 +1260,42 @@
     "memory_mib": 32768
    }
   ],
-  "host_mem_kib": 527921112,
+  "host_mem_kib": 527921108,
   "ref_repo": "Niko1221/Strata",
   "ref_sha": "6801c77ff6f7a1e08fe78820d3043f469f6f3f6f"
  },
- "gate": "",
- "gate_text": "",
- "when": "2026-11-09T06:36:57.039541513Z"
+ "discover": {
+  "asked": 3,
+  "named": [
+   "Deep-Spark/DeepSparkInference",
+   "InternLM/lmdeploy",
+   "ikawrakow/ik_llama.cpp",
+   "ggml-org/llama.cpp",
+   "ModelTC/LightLLM",
+   "InfiniTensor/InfiniLM",
+   "kvcache-ai/ktransformers",
+   "zhihu/ZhiLight"
+  ],
+  "taken": null,
+  "not_taken": [
+   "Deep-Spark/DeepSparkInference: does not clone (directly: killed after 2m0s: Cloning into bare repository '/tmp/eval_Deep-Spark_DeepSparkInference.git'...; through socks5h://127.0.0.1:1080: killed after 2m0s: Cloning into bare repository '/tmp/eval_Deep-Spark_DeepSparkInference.git'...)",
+   "InternLM/lmdeploy: does not clone (directly: killed after 2m0s: Cloning into bare repository '/tmp/eval_InternLM_lmdeploy.git'...; through socks5h://127.0.0.1:1080: killed after 2m0s: Cloning into bare repository '/tmp/eval_InternLM_lmdeploy.git'...)",
+   "ikawrakow/ik_llama.cpp: its size could not be read from GitHub (directly: Get \"https://api.github.com/repos/ikawrakow/ik_llama.cpp\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); through socks5h://127.0.0.1:1080: Get \"https://api.github.com/repos/ikawrakow/ik_llama.cpp\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)), so it is not cloned",
+   "ggml-org/llama.cpp: its size could not be read from GitHub (directly: Get \"https://api.github.com/repos/ggml-org/llama.cpp\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); through socks5h://127.0.0.1:1080: Get \"https://api.github.com/repos/ggml-org/llama.cpp\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)), so it is not cloned",
+   "ModelTC/LightLLM: does not clone (directly: killed after 2m0s: Cloning into bare repository '/tmp/eval_ModelTC_LightLLM.git'...; through socks5h://127.0.0.1:1080: killed after 2m0s: Cloning into bare repository '/tmp/eval_ModelTC_LightLLM.git'...)",
+   "InfiniTensor/InfiniLM: does not clone (directly: killed after 2m0s: Cloning into bare repository '/tmp/eval_InfiniTensor_InfiniLM.git'...; through socks5h://127.0.0.1:1080: killed after 2m0s: Cloning into bare repository '/tmp/eval_InfiniTensor_InfiniLM.git'...)",
+   "kvcache-ai/ktransformers: its size could not be read from GitHub (directly: Get \"https://api.github.com/repos/kvcache-ai/ktransformers\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); through socks5h://127.0.0.1:1080: Get \"https://api.github.com/repos/kvcache-ai/ktransformers\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)), so it is not cloned",
+   "zhihu/ZhiLight: its size could not be read from GitHub (directly: Get \"https://api.github.com/repos/zhihu/ZhiLight\": context deadline exceeded (Client.Timeout exceeded while awaiting headers); through socks5h://127.0.0.1:1080: Get \"https://api.github.com/repos/zhihu/ZhiLight\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)), so it is not cloned"
+  ]
+ },
+ "compare": {
+  "published": 68,
+  "port_rates": 1,
+  "asked": true,
+  "named": 0,
+  "ignored": null
+ },
+ "gate": "integration_below_best",
+ "gate_text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 3.1609179980050506 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower",
+ "when": "2026-12-14T15:40:04.262400961Z"
 }
