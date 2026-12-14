@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T22:36:56.959542547Z"
+    "renewed": "2026-12-14T22:43:16.012242063Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1035,9 +1035,9 @@
   "in_progress": {
     "p3199202ac2": {
       "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p3199202ac2/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3199202ac2.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/p3199202ac2.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/platform/direct_file.cpp DirectFile → include/baloon/platform_io.hpp:DirectFile: src/platform/direct_file.cpp is not one of the unit's reference files\nthe unit's reference files: src/platform/memory.cpp",
+      "text": "port_count_in_script: .einsteinOS/verify/p3199202ac2/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3199202ac2.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-p3199202ac2",
-      "base_sha": "01cbb616354e36857e9b5185affb74f6bda1f597"
+      "base_sha": "fdf2cd8c2eb28bb767a0d08086477f5042f48c3e"
     },
     "padfc8bbf73": {
       "kind": "test_mutates_missing",
