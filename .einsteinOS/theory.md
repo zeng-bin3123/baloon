@@ -2107,6 +2107,9 @@ end Ref.WeightPackLoader
 /-!
 # MODULE: generate_driver
 SOURCES: src/program/generate.cpp
+PROGRAM FACT (the kernel read it from theory conversation e0cc29e0-a583-4657-830e-5211420f32e8): this module's program prints the rate it generates tokens at
+PROGRAM FACT (the kernel read it from theory conversation e0cc29e0-a583-4657-830e-5211420f32e8): this module's program reads the model from files the programs of module ref_pack_builder write
+PROGRAM FACT (the kernel read it from theory conversation e0cc29e0-a583-4657-830e-5211420f32e8): this module's program reads the model from files the programs of module iq_pack_layout write
 The `ref generate` driver: option validation, the per-token decode loop with teacher forcing, the
 speculative verify-window loop, the VRAM expert-cache sizing, the routing trace, and the M-RoPE position
 table used by the vision path of `--serve`.
