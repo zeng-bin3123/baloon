@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T20:06:52.150733166Z"
+    "renewed": "2026-12-14T20:07:14.616097025Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -877,6 +877,7 @@
   "fix_attempts": {
     "p150f8257d5": 1,
     "p17652417b0": 1,
+    "p3199202ac2": 1,
     "p3798e66f3c": 1,
     "p3ff4aef2d0": 1,
     "p4fde6588a6": 1,
@@ -932,6 +933,11 @@
       "kind": "review_fail",
       "text": "pytools/layer_pack.py blob_offsets/build put gu_scales (819200) before d_codes (921600), contradicting the pack_layer_blob spec and q2_blob_geometry.hpp (d_codes 819200, gu_scales 1228800); the test pins the wrong order",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "p3199202ac2": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p3199202ac2/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3199202ac2.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "p3798e66f3c": {
       "kind": "port_count_in_script",
@@ -1009,11 +1015,6 @@
     "p17652417b0": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh (line 25) read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "p3199202ac2": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p3199202ac2/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p3199202ac2.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "p42de699ebc": {
@@ -1546,7 +1547,6 @@
     "p009a09077e": true,
     "p11b3c1e15c": true,
     "p17652417b0": true,
-    "p3199202ac2": true,
     "p3f4ca94d9c": true,
     "p42de699ebc": true,
     "p64a6211069": true,
