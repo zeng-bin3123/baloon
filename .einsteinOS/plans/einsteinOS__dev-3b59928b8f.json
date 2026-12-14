@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 64794,
     "started": "2026-12-14T14:35:15.096589335Z",
-    "renewed": "2026-12-14T17:17:04.726250498Z"
+    "renewed": "2026-12-14T17:31:46.598863757Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1099,7 +1099,7 @@
   "in_progress": {
     "uintegration6801c77ff6f7": {
       "kind": "integration_below_best",
-      "text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 2.8574541373535625 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower",
+      "text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 2.8574841711256047 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7-best",
       "base_sha": "74e3519a377c083b09b9bfbc53a58b6d4c2f9997"
     }
