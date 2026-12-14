@@ -27,12 +27,12 @@
   "metrics": [
    {
     "label": "end-to-end generated, measured by the kernel",
-    "value": 2.8574841711256047,
+    "value": 3.0192853009862297,
     "unit": "tok/s",
     "better": "higher"
    }
   ],
-  "tail": "loading 1045 tensors from 26 shard(s) (prefix model.language_model.) onto 4 GPU(s)\n  layer 8/40 loaded\n  layer 16/40 loaded\n  layer 24/40 loaded\n  layer 32/40 loaded\n  layer 40/40 loaded\nload: 15.4 s\nprompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706\ngenerated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15\nprefill: 26.09 tok/s\ndecode: 13.65 tok/s",
+  "tail": "loading 1045 tensors from 26 shard(s) (prefix model.language_model.) onto 4 GPU(s)\n  layer 8/40 loaded\n  layer 16/40 loaded\n  layer 24/40 loaded\n  layer 32/40 loaded\n  layer 40/40 loaded\nload: 14.4 s\nprompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706\ngenerated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15\nprefill: 27.60 tok/s\ndecode: 13.88 tok/s",
   "devices": [
    "/dev/iluvatar0",
    "/dev/iluvatar1",
@@ -47,6 +47,7 @@
    "build_table_kernel",
    "conv_silu",
    "embedding_gather_kernel",
+   "expert_gate_up_kernel",
    "gate_z_kernel",
    "gdn_ab_kernel",
    "gdn_ab_multi_kernel",
@@ -75,7 +76,7 @@
    "to_f16_kernel"
   ],
   "programs": {
-   "build/generate_cli": "8ecf1cf0697d8cd6a53e4b337c47a377fa97c9706c52e300951711ca020414f2"
+   "build/generate_cli": "b77357627b10e9859cd419baea9cc98d24c94e7fdc2969e623baf67d06ebf5b8"
   },
   "prompt_ids": [
    43300,
@@ -238,15 +239,15 @@
    15
   ],
   "tokens_by": {
-   "57509": [
+   "15149": [
     "prompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706",
     "generated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15"
    ]
   },
   "tokens_at": {
-   "57509": [
-    586781668555918,
-    586781668596309
+   "15149": [
+    588592341591139,
+    588592341633350
    ]
   },
   "runner_kernels": [
@@ -257,6 +258,7 @@
    "build_table_kernel",
    "conv_silu",
    "embedding_gather_kernel",
+   "expert_gate_up_kernel",
    "gate_z_kernel",
    "gdn_ab_kernel",
    "gdn_ab_multi_kernel",
@@ -348,7 +350,7 @@
   },
   "loaders": [
    {
-    "pid": 57509,
+    "pid": 15149,
     "exe": "/tmp/einsteinos_verify_uintegration6801c77ff6f7/build/generate_cli",
     "cmdline": "build/generate_cli --model /tmp/model --prompt-ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454,52889,99095,14651,85730,72156,36047,96010,88343,20843,...",
     "port": true,
@@ -389,6 +391,7 @@
      "build_table_kernel",
      "conv_silu",
      "embedding_gather_kernel",
+     "expert_gate_up_kernel",
      "gate_z_kernel",
      "gdn_ab_kernel",
      "gdn_ab_multi_kernel",
@@ -417,26 +420,26 @@
      "to_f16_kernel"
     ],
     "built": true,
-    "seconds": 22.397324418,
+    "seconds": 21.197069379,
     "took_bytes": 71903776776
    }
   ],
   "printed": [
    {
     "label": "prefill",
-    "value": 26.09,
+    "value": 27.6,
     "unit": "tok/s",
     "better": "higher"
    },
    {
     "label": "decode",
-    "value": 13.65,
+    "value": 13.88,
     "unit": "tok/s",
     "better": "higher"
    }
   ],
-  "rate_how": "over the 22.4 s its process was seen running, its loading of the model among them — it wrote 2 token line(s) with a time, fewer than 2 of one kind, so no time between its tokens was measured",
-  "started": "2026-12-14T17:30:08.069111236Z",
+  "rate_how": "over the 21.2 s its process was seen running, its loading of the model among them — it wrote 2 token line(s) with a time, fewer than 2 of one kind, so no time between its tokens was measured",
+  "started": "2026-12-14T18:00:19.953921079Z",
   "model_bytes": 71903776776
  },
  "external": null,
@@ -1205,7 +1208,7 @@
    },
    "port": {
     "label": "end-to-end generated, measured by the kernel",
-    "value": 2.8574841711256047,
+    "value": 3.0192853009862297,
     "unit": "tok/s",
     "better": "higher"
    },
@@ -1297,6 +1300,6 @@
   "ignored": null
  },
  "gate": "integration_below_best",
- "gate_text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 2.8574841711256047 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower",
- "when": "2026-12-14T17:30:07.749673848Z"
+ "gate_text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 3.0192853009862297 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower (the build's runs in this verification: 3.0192853009862297, 2.857358608892897 tok/s, the fastest compared)",
+ "when": "2026-12-14T18:00:19.64584264Z"
 }
