@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T21:29:35.921813386Z"
+    "renewed": "2026-12-14T21:33:14.900758378Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -820,7 +820,7 @@
     },
     "SharedExpertBlock.lean": {
       "hash": "16bf51f6b698",
-      "pass": false,
+      "pass": true,
       "unit_id": "uf4e6ff5513"
     },
     "SpecDraftController.lean": {
@@ -891,8 +891,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
-    "ube4f27df84": 1,
-    "uf4e6ff5513": 1
+    "ube4f27df84": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1013,11 +1012,6 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "uf4e6ff5513": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/uf4e6ff5513/build.sh (line 25) read the port map — the kernel checks .einsteinOS/port/uf4e6ff5513.tsv against the 44 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
     }
   },
   "in_progress": {
@@ -1043,34 +1037,9 @@
       "changed": [
         ".einsteinOS/verify/p3798e66f3c/test.sh"
       ]
-    },
-    "uf4e6ff5513": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "e22dbb7fc4a69b38acb4223c6bb619b53e2d60ed",
-      "kernel": "executable eb3fba850cb1",
-      "at": "2026-12-14T20:33:54.822343771Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "528f0190-4e17-4e30-ba8b-ffd5a08c003f",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "10 distinct (moe_combine_kernel moe_combine_rows_kernel native_scalar_sigmoid_kernel native_swiglu_kernel rows_dot_kernel scalar_gate_kernel scale_kernel scale_rows_kernel swiglu_kernel to_f16_kernel) in 4 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/uf4e6ff5513/build.sh",
-        "lean/uf4e/SharedExpertBlock.lean"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p3798e66f3c": {
-      "compile": "pass",
-      "dev_conv": "d3b4c2c2-65f1-42cb-bf35-f5bbde2d560f",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p42de699ebc": {
       "kind": "port_count_in_script",
