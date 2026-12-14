@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T19:45:38.465909142Z"
+    "renewed": "2026-12-14T19:46:39.136144914Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1096,12 +1096,30 @@
       "base_sha": "318f5079cb16390ca88a44b4a913f11be6d12faa"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "uintegration6801c77ff6f7": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7-best",
-      "base_sha": "5a46db2f93a6f406385d9114c2d754694b7da5da"
+      "pushed": "einsteinOS/dev-3b59928b8f",
+      "sha": "1b8e8dbd00de8c57f195ccf7d5e14040e63c2167",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T19:28:50.827582159Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "e75fe569-8175-4754-947f-d015cf8be261",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "218 distinct (activation_correction_kernel add3_kernel add_hits_kernel add_kernel append apply bcast_kernel beta_sigmoid bf16_f32_mmvf_kernel bf16_gemv_kernel bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel bf16_to_f32_kernel block_score_kernel block_select_kernel broadcast_kernel build_table_kernel chunk_merge chunk_partial combine conv_kernel conv_residual_kernel conv_silu cpu_order_projection_kernel cpu_order_quantize_kernel cpu_order_swiglu_kernel dequant_flat_kernel dequant_gu_kernel dequant_kernel dequant_q8_0_kernel dequant_q8_K_kernel dequant_s2_kernel doorbell_publish_kernel doorbell_ring_kernel doorbell_wait_kernel down_grouped_kernel down_kernel down_silu embed_rows_kernel embedding_gather_kernel expert_gate_up_kernel finish gate gate_kernel gate_softplus gate_z_kernel gdn_ab_kernel gdn_ab_multi_kernel gdn_beta_gate_kernel gdn_conv_commit_kernel gdn_conv_kernel gdn_conv_l2_kernel gdn_conv_l2_multi_kernel gdn_gate_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel gdn_step_norm_kernel gdn_step_norm_multi_kernel gnorm_kernel gqa_attn_kernel gr_down_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_norm_multi_kernel gr_up_kernel gr_up_multi_kernel gr_write_kernel group_resident_kernel gu_grouped_kernel gu_kernel hist_from_state_kernel history_advance_kernel hit_select_kernel hit_select_multi_kernel indexer_key_append_kernel iq_mmvq_kernel k_dec k_enc kv_append_kernel kv_append_q8_kernel kv_gather_kernel kv_gather_q8_kernel l2_norm mma_score_kernel mmvq_kernel moe_combine_kernel native_gdn_step_kernel native_quantize_q8_1_kernel native_scalar_sigmoid_kernel native_swiglu_kernel neg_exp_kernel norm out_norm poison_kernel pool_append_kernel post pre_gated qsa_attend_kernel qsa_gate_apply_f32_kernel qsa_gate_apply_kernel qsa_index_kernel qsa_step_fill_kernel quantize_q8_0_kernel quantize_q8_0_rule_kernel quantize_q8_0_scaled_kernel quantize_q8_1_kernel quantize_q8_K_kernel quantize_q8_k_kernel rms_norm_weighted_kernel rope_neox_kernel route router_top10_kernel rows_dot_kernel s2_gemv_fast_kernel s2_gemv_kernel s2_gemv_q8_kernel s2_gemv_quads_kernel s_gemv_kernel s_gemv_q8_split_kernel s_gemv_q8k_kernel s_gemv_split_kernel sampler_greedy_kernel sampler_kernel scalar_gate_kernel scale_kernel scale_rows_kernel set_i32_kernel silu_kernel split_q_gate_kernel split_qkv_kernel state_from_hist_kernel swiglu_entries_kernel swiglu_kernel to_bf16_kernel to_f16_kernel topk_kernel weighted_rms_norm) in 29 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/uintegration6801c77ff6f7.tsv",
+        ".einsteinOS/verify/uintegration6801c77ff6f7/build.sh",
+        ".einsteinOS/verify/uintegration6801c77ff6f7/test.sh",
+        "include/baloon/generate_model.hpp",
+        "src/kernels/gpu/gdn_model_wrappers.cu",
+        "src/model/attn_moe_model.cu",
+        "src/model/generate_model.cu",
+        "src/model/moe_layer.cu"
+      ]
     }
   },
   "infra_fails": 0,
