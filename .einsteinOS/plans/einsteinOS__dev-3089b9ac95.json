@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T22:43:16.012242063Z"
+    "renewed": "2026-12-14T22:46:24.34477539Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1045,12 +1045,6 @@
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-padfc8bbf73",
       "base_sha": "ebb21d34e77b7ee60d7371da487afafb745dfa2f"
     },
-    "pea19e6d264": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/pea19e6d264/test.sh mutates src/artifact/dequant.cpp, which is not among the 3 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pea19e6d264/test.sh .einsteinOS/port/pea19e6d264.tsv .einsteinOS/verify/pea19e6d264/build.sh). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-pea19e6d264",
-      "base_sha": "05a06daedc4cf2c55de7c34630f74c40bec81981"
-    },
     "u2726a197a5": {
       "kind": "lean_copied",
       "text": "lean_copied: 39 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u272/NativeGdnPreprocess.lean: def countOk\n  lean/u272/NativeGdnPreprocess.lean: theorem grid_bounds\n  lean/u272/NativeGdnPreprocess.lean: theorem grid_covers\n  lean/u272/NativeGdnPreprocess.lean: theorem norm_warps\n  lean/u272/NativeGdnPreprocess.lean: theorem norm_threads_cover\n  lean/u272/NativeGdnPreprocess.lean: theorem hist_inj\n  lean/u272/NativeGdnPreprocess.lean: theorem weight_inj\n  lean/u272/NativeGdnPreprocess.lean: theorem hist_last_lt\n  lean/u272/NativeGdnPreprocess.lean: theorem weight_last_lt\n  lean/u272/NativeGdnPreprocess.lean: def convHistoryNext\n  lean/u272/NativeGdnPreprocess.lean: theorem history_shift\n  lean/u272/NativeGdnPreprocess.lean: def convSum\n  lean/u272/NativeGdnPreprocess.lean: theorem zero_bias_identity\n  lean/u272/NativeGdnPreprocess.lean: def softplusBranchLarge\n  lean/u272/NativeGdnPreprocess.lean: theorem softplus_large_iff\n  lean/u272/NativeGdnPreprocess.lean: theorem norm_bytes\n  lean/u272/NativeGdnPreprocess.lean: theorem gamma_bytes\n  lean/u272/NativeGdnPreprocess.lean: def overlap\n  lean/u272/NativeGdnPreprocess.lean: theorem overlap_symm\n  lean/u272/NativeGdnPreprocess.lean: theorem adjacent_disjoint\n  lean/u272/NativeGdnPreprocess.lean: theorem layout_disjoint3\n  lean/u272/NativeGdnStep.lean: theorem z_blocks\n  lean/u272/NativeGdnStep.lean: theorem col_cover\n  lean/u272/NativeGdnStep.lean: theorem col_unique\n  lean/u272/NativeGdnStep.lean: theorem row_cover\n  lean/u272/NativeGdnStep.lean: theorem row_unique\n  lean/u272/NativeGdnStep.lean: theorem block_threads\n  lean/u272/NativeGdnStep.lean: theorem q_head_lt\n  lean/u272/NativeGdnStep.lean: theorem state_bytes\n  lean/u272/NativeGdnStep.lean: theorem output_bytes\n  lean/u272/NativeGdnStep.lean: def overlap\n  lean/u272/NativeGdnStep.lean: theorem overlap_symm\n  lean/u272/NativeGdnStep.lean: theorem overlap_empty_inside\n  lean/u272/NativeGdnStep.lean: theorem disjoint_of_le\n  lean/u272/NativeGdnStep.lean: theorem overlap_self\n  lean/u272/NativeGdnStep.lean: def validSpan\n  lean/u272/NativeGdnStep.lean: theorem validSpan_end\n  lean/u272/NativeGdnStep.lean: theorem grid_x_ok\n  lean/u272/NativeGdnStep.lean: theorem divisible_pairing\nport_count_in_script: .einsteinOS/verify/u2726a197a5/build.sh (line 30) read the port map — the kernel checks .einsteinOS/port/u2726a197a5.tsv against the 28 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1062,6 +1056,24 @@
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u61716a9a8a.tsv writes a counterpart into: src/kernels/cuda/verify_commit_dev.cu (accept_prefix_kernel commit_rows_kernel)\nlean_copied: 103 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u617/MtpDrafter.lean: def align256\n  lean/u617/MtpDrafter.lean: theorem align256_ge\n  lean/u617/MtpDrafter.lean: theorem align256_mod\n  lean/u617/MtpDrafter.lean: theorem align256_lt\n  lean/u617/MtpDrafter.lean: def bump\n  lean/u617/MtpDrafter.lean: theorem bump_aligned\n  lean/u617/MtpDrafter.lean: theorem bump_ge\n  lean/u617/MtpDrafter.lean: def capRound\n  lean/u617/MtpDrafter.lean: theorem capRound_ge\n  lean/u617/MtpDrafter.lean: theorem capRound_mod\n  lean/u617/MtpDrafter.lean: theorem capRound_lt\n  lean/u617/MtpDrafter.lean: def ra\n  lean/u617/MtpDrafter.lean: def chainRow\n  lean/u617/MtpDrafter.lean: theorem ra_lt\n  lean/u617/MtpDrafter.lean: theorem chainRow_between\n  lean/u617/MtpDrafter.lean: theorem catchup_disjoint\n  lean/u617/MtpDrafter.lean: theorem step_row_bytes\n  lean/u617/MtpDrafter.lean: theorem kv_only_row0\n  lean/u617/MtpDrafter.lean: theorem kv_only_row0_prefill\n  lean/u617/MtpDrafter.lean: def draftCount\n  lean/u617/MtpDrafter.lean: theorem draftCount_le\n  lean/u617/MtpDrafter.lean: theorem fill_range\n  lean/u617/MtpDrafter.lean: theorem skipped_chunk_cells\n  lean/u617/MtpDrafter.lean: theorem skipped_cell_outside_window\n  lean/u617/MtpDrafter.lean: theorem step_pool_field\n  lean/u617/SuffixDrafter.lean: def maxMatch\n  lean/u617/SuffixDrafter.lean: theorem minMatch_ge_three\n  lean/u617/SuffixDrafter.lean: theorem maxMatch_ge_lo\n  lean/u617/SuffixDrafter.lean: def capFor\n  lean/u617/SuffixDrafter.lean: theorem capFor_ge\n  lean/u617/SuffixDrafter.lean: theorem keyOf_ne_zero\n  lean/u617/SuffixDrafter.lean: theorem probe_lt\n  lean/u617/SuffixDrafter.lean: def shiftIn\n  lean/u617/SuffixDrafter.lean: theorem shiftIn_length_le\n  lean/u617/SuffixDrafter.lean: theorem shiftIn_head\n  lean/u617/SuffixDrafter.lean: def nNext\n  lean/u617/SuffixDrafter.lean: theorem nNext_le\n  lean/u617/SuffixDrafter.lean: theorem nNext_ge\n  lean/u617/SuffixDrafter.lean: def matchAux\n  lean/u617/SuffixDrafter.lean: theorem matchAux_bounds\n  (+63 more)\nport_count_in_script: .einsteinOS/verify/u61716a9a8a/build.sh (line 24) read the port map — the kernel checks .einsteinOS/port/u61716a9a8a.tsv against the 73 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 1 line(s) of .einsteinOS/port/u61716a9a8a.tsv name no definition this unit ports — the map holds exactly the 73 the kernel measured from the reference:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: the line names no definition this unit ports\nport_name_foreign: 1 line(s) of .einsteinOS/port/u61716a9a8a.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/verify_kernels.cu __launch_bounds__ → src/kernels/gpu/verify_window_kernels.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/verify_kernels.cu defines",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u61716a9a8a",
       "base_sha": "68a7dca32c007bb540de07a3efc8581d4507f7c3"
+    }
+  },
+  "passed_pushed": {
+    "pea19e6d264": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "f7713d39bc5792c7faed4cc017424742760f4f2a",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T22:19:15.62775397Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "69d10a08-681a-4c69-8712-db6eb960bb4e",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pea19e6d264/test.sh",
+        "src/artifact/dequant.cpp"
+      ]
     }
   },
   "infra_fails": 0,
