@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T22:12:43.397960442Z"
+    "renewed": "2026-12-14T22:13:44.614023216Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1034,26 +1034,6 @@
       "base_sha": "01cbb616354e36857e9b5185affb74f6bda1f597"
     }
   },
-  "passed_pushed": {
-    "p7a60e039c0": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "c881aba04330a0dbc545cb7f192b1187680439e9",
-      "kernel": "executable eb3fba850cb1",
-      "at": "2026-12-14T20:52:46.549923858Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "de316ec7-41ab-4d96-9fa2-b6a17f202f6f",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "15 distinct (add_kernel apply bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel doorbell_publish_kernel doorbell_ring_kernel doorbell_wait_kernel embedding_gather_kernel gdn_gate_kernel rms_norm_weighted_kernel scale_kernel silu_kernel to_bf16_kernel to_f16_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p7a60e039c0/build.sh",
-        ".einsteinOS/verify/p7a60e039c0/test.sh"
-      ]
-    }
-  },
   "infra_fails": 0,
   "reopen": {
     "p42de699ebc": {
@@ -1577,6 +1557,7 @@
     "p42de699ebc": true,
     "p4fde6588a6": true,
     "p64a6211069": true,
+    "p7a60e039c0": true,
     "p81030368e8": true,
     "pb01fed7fa5": true,
     "pb03f48e330": true,
