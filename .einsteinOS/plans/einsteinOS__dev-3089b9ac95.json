@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T20:07:37.58060474Z"
+    "renewed": "2026-12-14T20:08:02.496682184Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -883,6 +883,7 @@
     "p4fde6588a6": 1,
     "p7a60e039c0": 1,
     "p984d0d954f": 1,
+    "padfc8bbf73": 1,
     "pb01fed7fa5": 1,
     "pb03f48e330": 1,
     "pe66b5ae2b1": 1,
@@ -964,6 +965,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/p984d0d954f/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p984d0d954f.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "padfc8bbf73": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/padfc8bbf73/build.sh (line 212), .einsteinOS/verify/padfc8bbf73/test.sh (line 13, 14, 23, 24, 25) read the port map — the kernel checks .einsteinOS/port/padfc8bbf73.tsv against the 35 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "pb01fed7fa5": {
       "kind": "review_fail",
       "text": "s2_gemv_fast MAX_SHARED_HALVES=24576 contradicts theory s2_gemv_fast_experiment (maxSharedHalves=4096), and 24576 halves plus the 4 KiB static LUT exceeds 48 KiB shared; the test enshrines the wrong limit",
@@ -1025,11 +1031,6 @@
     "p81030368e8": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p81030368e8/test.sh (line 13, 29, 30) read the port map — the kernel checks .einsteinOS/port/p81030368e8.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "padfc8bbf73": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/padfc8bbf73/build.sh (line 212), .einsteinOS/verify/padfc8bbf73/test.sh (line 13, 14, 23, 24, 25) read the port map — the kernel checks .einsteinOS/port/padfc8bbf73.tsv against the 35 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "pb01fed7fa5": {
@@ -1545,7 +1546,6 @@
     "p42de699ebc": true,
     "p64a6211069": true,
     "p81030368e8": true,
-    "padfc8bbf73": true,
     "pb01fed7fa5": true,
     "pb03f48e330": true,
     "pb61a53ee92": true,
