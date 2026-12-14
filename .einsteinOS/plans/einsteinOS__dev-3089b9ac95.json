@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T22:15:48.970209823Z"
+    "renewed": "2026-12-14T22:19:34.821390421Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1038,6 +1038,24 @@
       "text": "test_mutates_missing: .einsteinOS/verify/pea19e6d264/test.sh mutates src/artifact/dequant.cpp, which is not among the 3 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pea19e6d264/test.sh .einsteinOS/port/pea19e6d264.tsv .einsteinOS/verify/pea19e6d264/build.sh). Mutate the files this unit wrote, or add that file to the unit.",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-pea19e6d264",
       "base_sha": "05a06daedc4cf2c55de7c34630f74c40bec81981"
+    }
+  },
+  "passed_pushed": {
+    "pf7b804cf95": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "6d5a10e0110cfe52efe76fcdc23e799743a5adcf",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T20:56:48.064350103Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "b71dab38-e4b0-4ec0-a0df-1cb36cb86f08",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pf7b804cf95/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
