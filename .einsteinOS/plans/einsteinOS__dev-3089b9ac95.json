@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T20:01:55.394596875Z"
+    "renewed": "2026-12-14T20:02:24.591083982Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -879,6 +879,7 @@
     "p3ff4aef2d0": 1,
     "pb01fed7fa5": 1,
     "pb03f48e330": 1,
+    "pfcccb31b26": 1,
     "u0063babba8": 1,
     "ube4f27df84": 1,
     "uf4e6ff5513": 1
@@ -933,6 +934,11 @@
       "kind": "review_fail",
       "text": "native_quant_act/native_quant_h (via act_quant_q8_1) round ties to even, but theory module activation_quant_contract requires round-half-away-from-zero, and the unit test asserts the wrong tie behaviour",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "pfcccb31b26": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/pfcccb31b26/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/pfcccb31b26.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "u0063babba8": {
       "kind": "review_fail",
@@ -1060,11 +1066,6 @@
     "pf7b804cf95": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pf7b804cf95/test.sh (line 13) read the port map — the kernel checks .einsteinOS/port/pf7b804cf95.tsv against the 25 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
-    "pfcccb31b26": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/pfcccb31b26/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/pfcccb31b26.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "u0063babba8": {
@@ -1563,7 +1564,6 @@
     "pea19e6d264": true,
     "pf4e4cd455a": true,
     "pf7b804cf95": true,
-    "pfcccb31b26": true,
     "pfd53c8dce4": true,
     "pfd5ae1e7e0": true,
     "uintegratione5509707730d": true
