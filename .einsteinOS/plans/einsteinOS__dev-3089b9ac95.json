@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:54:43.425588004Z"
+    "renewed": "2026-12-14T23:58:11.955589926Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1082,34 +1082,9 @@
       "changed": [
         ".einsteinOS/verify/p42de699ebc/test.sh"
       ]
-    },
-    "p984d0d954f": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "fab61fe925bacf8797cbc016d800d142cc3e599a",
-      "kernel": "executable eb3fba850cb1",
-      "at": "2026-12-14T23:45:46.021383335Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "4ec93208-d513-42d9-be58-a89510257b8a",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p984d0d954f.tsv",
-        ".einsteinOS/verify/p984d0d954f/test.sh",
-        "include/baloon/gguf_file_loader.hpp",
-        "tests/k26_gguf_file/test_gguf_file.cpp"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p150f8257d5": {
-      "compile": "pass",
-      "dev_conv": "7a851ae2-8dfe-44e3-926b-f2c6d39e7080",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
@@ -1624,6 +1599,7 @@
     "p64a6211069": true,
     "p7a60e039c0": true,
     "p81030368e8": true,
+    "p984d0d954f": true,
     "padfc8bbf73": true,
     "pb01fed7fa5": true,
     "pb03f48e330": true,
