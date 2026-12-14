@@ -100,9 +100,17 @@ for f in src/model/*.cu; do
 done
 
 # generate_cli: full CUDA build with the real-model backend.
+# Compile the preferred single definitions of sample_tokens and native_qsa_indexer_* from src/kernels/cuda/
+# (not src/cu/sampler.cu or src/kernels/gpu/qsa_indexer_native.cu) so exactly one definition of each is linked.
 case " $KG " in *gdn_model_wrappers.cu.o*) ;; *) echo "src/kernels/gpu/gdn_model_wrappers.cu missing from kg"; exit 1;; esac
+cuobj src/kernels/cuda/sampler.cu "$OBJ/cuda_sampler.o"
+cuobj src/kernels/cuda/native_qsa_indexer.cu "$OBJ/cuda_native_qsa_indexer.o"
+# Filter $KG: drop qsa_indexer_native.cu.o (replaced by cuda_native_qsa_indexer.o)
+KG_CLI=""; for o in $KG; do case "$o" in *qsa_indexer_native.cu.o) ;; *) KG_CLI="$KG_CLI $o";; esac; done
+# Filter $CU: drop sampler.cu.o (replaced by cuda_sampler.o)
+CU_CLI=""; for o in $CU; do case "$o" in *sampler.cu.o) ;; *) CU_CLI="$CU_CLI $o";; esac; done
 cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli.o" -DBALOON_REAL_MODEL
-link "$OUT/generate_cli" "$OBJ/generate_cli.o" $MODEL $KG $CU $ILU "$OBJ/expert_q2.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli.o" $MODEL $KG_CLI $CU_CLI $ILU "$OBJ/expert_q2.o" "$OBJ/cuda_sampler.o" "$OBJ/cuda_native_qsa_indexer.o"
 echo "[ok] generate_cli built with BALOON_REAL_MODEL"
 
 # the standalone model bench (only when a model source has main)

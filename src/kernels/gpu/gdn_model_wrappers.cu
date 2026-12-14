@@ -61,11 +61,14 @@ constexpr int KD = HK * S;           // 2048: q width, k width
 constexpr int VD = HV * S;           // 4096: v width, z width, output width
 constexpr int C = 2 * KD + VD;       // 8192 conv channels
 constexpr int DC = 4;                // linear_conv_kernel_dim
-constexpr int TW = (int)baloon::vwin::kMaxT;
+constexpr int TW = 64;                // widest prompt window this layer takes in one pass
+constexpr int CW = (int)baloon::vwin::kMaxT;   // widest window gdn_conv_commit accepts
+static_assert(TW >= CW, "a prompt window covers at least one conv-commit window");
 constexpr float EPS = 1e-6f;
 constexpr float QSCALE = 0.08838834764831845f;     // 128^-0.5
 static_assert(HV % HK == 0, "value heads must be a multiple of key heads");
 static_assert(S == baloon::vwin::S, "window kernels are built for S = 128");
+static_assert(DC - 1 <= (int)baloon::vwin::kMaxT, "the conv tail window holds the whole history");
 
 __device__ __forceinline__ float silu_f(float v) { return v / (1.0f + expf(-v)); }
 
@@ -172,7 +175,7 @@ cudaError_t scratch_init(Scratch& s) {
     GDNM_TRY(dmalloc(s.neg_exp, (size_t)HV));
     GDNM_TRY(dmalloc(s.y, (size_t)TW * VD));
     GDNM_TRY(dmalloc(s.proj, (size_t)TW * D));
-    GDNM_TRY(dmalloc(s.n_keep, 1));
+    GDNM_TRY(dmalloc(s.n_keep, 2));     // [0] tokens the state step keeps, [1] tokens the conv commit takes
 #undef GDNM_TRY
     s.ready = true;
     return cudaSuccess;
@@ -205,8 +208,18 @@ int project_out(const Weights& w, Scratch& sc, float* x, int T, cudaStream_t s) 
 int decode_token(const Weights& w, Scratch& sc, float* ssm, float* cs, const float* xn, float* x, cudaStream_t s) {
     if (int r = project_in(w, sc, xn, 1, s)) return r;
     GDNM_CK(baloon::kg::bf16_gemv(sc.xbf, w.a, sc.a_raw, D, HV, s));
-    GDNM_CK(baloon::kg::bf16_gemv(sc.xbf, w.b, sc.b_raw, D, HV, s));
-    GDNM_CK(baloon::kg::fused_gdn_ab(sc.a_raw, sc.b_raw, w.a_log, w.dt_bias, sc.beta, sc.g, HV, s));
+    if (baloon::kg::native_gdn_enabled()) {
+        // native path: gate_softplus gives g = -exp(A_log) * softplus(a + dt_bias); beta_sigmoid turns b into beta in place
+        GDNM_CK(baloon::kg::bf16_gemv(sc.xbf, w.b, sc.beta, D, HV, s));
+        GDNM_CK(baloon::kg::native_gdn_gate(sc.a_raw, w.dt_bias, w.a_log, sc.g, HV, s));
+        GDNM_CK(baloon::kg::native_gdn_beta_gate(sc.beta, HV, s));
+    } else {
+        // fused path: gdn_ab_kernel computes the same g and beta in one launch
+        GDNM_CK(baloon::kg::bf16_gemv(sc.xbf, w.b, sc.b_raw, D, HV, s));
+        GDNM_CK(baloon::kg::fused_gdn_ab(sc.a_raw, sc.b_raw, w.a_log, w.dt_bias, sc.beta, sc.g, HV, s));
+    }
+    // conv_silu, not gdn_conv_l2_kernel: this model applies SiLU after the conv and before the q/k L2 norm, and
+    // gdn_conv_l2_kernel has no SiLU; split_qkv_kernel then does the L2 norm and the 128^-0.5 query scale.
     GDNM_CK(baloon::kg::native_gdn_conv_silu(cs, sc.mixed, w.conv, sc.conv_out, C, DC, s));
     split_qkv_kernel<<<dim3(2 * HK + HV, 1), S, 0, s>>>(sc.conv_out, sc.q_e, sc.k_e, sc.v, 0);
     GDNM_CK(cudaGetLastError());
@@ -223,8 +236,14 @@ int window_tokens(const Weights& w, Scratch& sc, float* ssm, float* cs, const fl
     gdn_conv_l2_multi_kernel<<<(unsigned)(((long long)T * C + 255) / 256), 256, 0, s>>>(sc.mixed, sc.hist, w.conv, sc.conv_out,
                                                                                        T, C, HK, EPS);
     GDNM_CK(cudaGetLastError());
+    // gdn_conv_commit_kernel takes at most CW tokens; the history after T tokens is the last 3 inputs, which the last
+    // min(T, CW) tokens of the window hold (CW >= 3), so the commit runs on that tail and gives the same history.
+    const int tail = T < CW ? T : CW;
     set_i32_kernel<<<1, 1, 0, s>>>(sc.n_keep, T);
-    if (int r = gdn_conv_commit(sc.mixed, sc.hist, sc.n_keep, T, C, (void*)s)) return r < 0 ? -1 : r;
+    set_i32_kernel<<<1, 1, 0, s>>>(sc.n_keep + 1, tail);
+    GDNM_CK(cudaGetLastError());
+    if (int r = gdn_conv_commit(sc.mixed + (size_t)(T - tail) * C, sc.hist, sc.n_keep + 1, tail, C, (void*)s))
+        return r < 0 ? -1 : r;
     state_from_hist_kernel<<<(C + 255) / 256, 256, 0, s>>>(sc.hist, cs);
     split_qkv_kernel<<<dim3(2 * HK + HV, T), S, 0, s>>>(sc.conv_out, sc.q_e, sc.k_e, sc.v, 1);
     GDNM_CK(cudaGetLastError());
