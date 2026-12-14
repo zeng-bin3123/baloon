@@ -27,12 +27,12 @@
   "metrics": [
    {
     "label": "end-to-end generated, measured by the kernel",
-    "value": 5.3791485026532255,
+    "value": 5.4946545370098105,
     "unit": "tok/s",
     "better": "higher"
    }
   ],
-  "tail": "loading 1045 tensors from 26 shard(s) (prefix model.language_model.) onto 4 GPU(s)\n  layer 32/40 loaded\n  layer 24/40 loaded\n  layer 16/40 loaded\n  layer 8/40 loaded\n  layer 40/40 loaded\nload: 6.4 s\nprompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706\ngenerated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15\nprefill: 39.77 tok/s\ndecode: 16.35 tok/s",
+  "tail": "loading 1045 tensors from 26 shard(s) (prefix model.language_model.) onto 4 GPU(s)\n  layer 32/40 loaded\n  layer 24/40 loaded\n  layer 16/40 loaded\n  layer 8/40 loaded\n  layer 40/40 loaded\nload: 6.2 s\nprompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706\ngenerated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15\nprefill: 39.75 tok/s\ndecode: 16.37 tok/s",
   "devices": [
    "/dev/iluvatar0",
    "/dev/iluvatar1",
@@ -76,7 +76,7 @@
    "to_f16_kernel"
   ],
   "programs": {
-   "build/generate_cli": "54557a0c00b8c07e574f399fee2d4dfefd888a3c75359f4f72bf755a243d5246"
+   "build/generate_cli": "ec1765a2f4650cb2de93260b7ef40409e8f4de6ef2372ad4042a614cfb6f7dda"
   },
   "prompt_ids": [
    43300,
@@ -239,15 +239,15 @@
    15
   ],
   "tokens_by": {
-   "10992": [
+   "23412": [
     "prompt: 43300 78626 13642 52922 68761 87793 20643 100767 1900 45116 69644 79913 4592 36936 38456 23454 52889 99095 14651 85730 72156 36047 96010 88343 20843 2835 30968 6563 90300 6696 28153 19625 63266 94544 14081 45325 60466 83121 71877 88756 23039 75246 95800 23040 60189 6316 88110 76215 69312 75886 67227 57309 65564 75543 28916 56532 67366 73006 42091 42498 71025 30708 53911 97706",
     "generated: 220 16 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15 15"
    ]
   },
   "tokens_at": {
-   "10992": [
-    594338254726389,
-    594338254763288
+   "23412": [
+    594814045918249,
+    594814045952840
    ]
   },
   "runner_kernels": [
@@ -350,8 +350,8 @@
   },
   "loaders": [
    {
-    "pid": 10992,
-    "exe": "/tmp/einsteinos_verify_uintegration6801c77ff6f7/build/generate_cli",
+    "pid": 23412,
+    "exe": "/tmp/einsteinos_verify_173050864/build/generate_cli",
     "cmdline": "build/generate_cli --model /tmp/model --prompt-ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454,52889,99095,14651,85730,72156,36047,96010,88343,20843,...",
     "port": true,
     "weights": 26,
@@ -420,27 +420,27 @@
      "to_f16_kernel"
     ],
     "built": true,
-    "seconds": 11.897793855,
+    "seconds": 11.647684048,
     "took_bytes": 71903776776
    }
   ],
   "printed": [
    {
     "label": "prefill",
-    "value": 39.77,
+    "value": 39.75,
     "unit": "tok/s",
     "better": "higher"
    },
    {
     "label": "decode",
-    "value": 16.35,
+    "value": 16.37,
     "unit": "tok/s",
     "better": "higher"
    }
   ],
-  "rate_how": "over the 11.9 s its process was seen running, its loading of the model among them — it wrote 2 token line(s) with a time, fewer than 2 of one kind, so no time between its tokens was measured",
-  "RateLife": 11.897793855,
-  "started": "2026-12-14T19:36:15.169247608Z",
+  "rate_how": "over the 11.6 s its process was seen running, its loading of the model among them — it wrote 2 token line(s) with a time, fewer than 2 of one kind, so no time between its tokens was measured",
+  "RateLife": 11.647684048,
+  "started": "2026-12-14T19:44:11.196863226Z",
   "model_bytes": 71903776776
  },
  "external": null,
@@ -1209,7 +1209,7 @@
    },
    "port": {
     "label": "end-to-end generated, measured by the kernel",
-    "value": 5.3791485026532255,
+    "value": 5.4946545370098105,
     "unit": "tok/s",
     "better": "higher"
    },
@@ -1302,5 +1302,5 @@
  },
  "gate": "",
  "gate_text": "",
- "when": "2026-12-14T19:36:14.859738775Z"
+ "when": "2026-12-14T19:44:10.880363514Z"
 }
