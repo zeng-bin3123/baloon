@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T21:34:57.143401229Z"
+    "renewed": "2026-12-14T21:35:14.710997189Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -680,12 +680,12 @@
     },
     "NativeGdnPreprocess.lean": {
       "hash": "5eea93d59fa9",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2726a197a5"
     },
     "NativeGdnStep.lean": {
       "hash": "e1d1d0e3fe33",
-      "pass": true,
+      "pass": false,
       "unit_id": "u2726a197a5"
     },
     "NativeMmvqKernels.lean": {
@@ -891,6 +891,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
+    "u2726a197a5": 1,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -1007,6 +1008,11 @@
       "kind": "review_fail",
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "u2726a197a5": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u2726a197a5.tsv",
+      "base_ref": ""
     },
     "ube4f27df84": {
       "kind": "review_fail",
@@ -1126,11 +1132,6 @@
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "u2726a197a5": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u2726a197a5.tsv",
-      "base_ref": ""
     },
     "u61716a9a8a": {
       "kind": "port_incomplete",
