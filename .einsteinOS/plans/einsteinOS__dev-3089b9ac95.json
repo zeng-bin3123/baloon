@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T21:35:14.710997189Z"
+    "renewed": "2026-12-14T21:35:45.636570174Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -665,7 +665,7 @@
     },
     "MtpDrafter.lean": {
       "hash": "76f23ad3d92e",
-      "pass": true,
+      "pass": false,
       "unit_id": "u61716a9a8a"
     },
     "MtpPackQuant.lean": {
@@ -845,17 +845,17 @@
     },
     "SuffixDrafter.lean": {
       "hash": "13ce51305fc5",
-      "pass": true,
+      "pass": false,
       "unit_id": "u61716a9a8a"
     },
     "VerifyWindow.lean": {
       "hash": "f1e0de0e7a84",
-      "pass": true,
+      "pass": false,
       "unit_id": "u61716a9a8a"
     },
     "VerifyWindowKernels.lean": {
       "hash": "9b759594e188",
-      "pass": true,
+      "pass": false,
       "unit_id": "u61716a9a8a"
     },
     "VisionBuildConfig.lean": {
@@ -892,6 +892,7 @@
     "pfcccb31b26": 1,
     "u0063babba8": 1,
     "u2726a197a5": 1,
+    "u61716a9a8a": 1,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -1014,6 +1015,11 @@
       "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u2726a197a5.tsv",
       "base_ref": ""
     },
+    "u61716a9a8a": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv",
+      "base_ref": ""
+    },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
@@ -1132,11 +1138,6 @@
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "u61716a9a8a": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv",
-      "base_ref": ""
     },
     "u649794726a": {
       "kind": "review_fail",
