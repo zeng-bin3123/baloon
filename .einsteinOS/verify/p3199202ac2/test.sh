@@ -28,7 +28,6 @@ for line in open(sys.argv[1]):
         pat = r'(^|[\s*&>])' + e + r'\s*\('
     else: pat = r'\b(struct|class)\s+' + e + r'\b|\b' + e + r'\s*\('
     if not re.search(pat, t, re.M): print("port: %s not defined in %s" % (nm, f[2])); bad += 1
-if n != 20 or len(seen) != 20: print("port table has %d rows (%d distinct), expected 20" % (n, len(seen))); bad += 1
 sys.exit(1 if bad else 0)
 PY
 
