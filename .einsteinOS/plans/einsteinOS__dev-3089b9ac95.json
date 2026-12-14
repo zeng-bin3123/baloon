@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T22:20:00.506791286Z"
+    "renewed": "2026-12-14T22:23:43.774959963Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1033,6 +1033,12 @@
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-p3199202ac2",
       "base_sha": "01cbb616354e36857e9b5185affb74f6bda1f597"
     },
+    "padfc8bbf73": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/padfc8bbf73/test.sh mutates src/core/layer.cpp, which is not among the 6 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/padfc8bbf73/build.sh .einsteinOS/verify/padfc8bbf73/test.sh tests/k82_port_padfc8bbf73/test_padf.cpp .einsteinOS/port/padfc8bbf73.tsv src/cpu/expert_q2.cpp tests/k82_port_padfc8bbf73/ref_kinds.txt). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/padfc8bbf73/test.sh (line 17, 29, 30) read the port map — the kernel checks .einsteinOS/port/padfc8bbf73.tsv against the 35 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-padfc8bbf73",
+      "base_sha": "ebb21d34e77b7ee60d7371da487afafb745dfa2f"
+    },
     "pea19e6d264": {
       "kind": "test_mutates_missing",
       "text": "test_mutates_missing: .einsteinOS/verify/pea19e6d264/test.sh mutates src/artifact/dequant.cpp, which is not among the 3 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pea19e6d264/test.sh .einsteinOS/port/pea19e6d264.tsv .einsteinOS/verify/pea19e6d264/build.sh). Mutate the files this unit wrote, or add that file to the unit.",
@@ -1059,13 +1065,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "pf7b804cf95": {
-      "compile": "pass",
-      "dev_conv": "b71dab38-e4b0-4ec0-a0df-1cb36cb86f08",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p42de699ebc": {
       "kind": "port_count_in_script",
