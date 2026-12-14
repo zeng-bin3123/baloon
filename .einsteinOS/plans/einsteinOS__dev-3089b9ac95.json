@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T20:43:27.301595576Z"
+    "renewed": "2026-12-14T21:25:58.597315502Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1026,12 +1026,26 @@
       "text": "test_mutates_missing: .einsteinOS/verify/p3ff4aef2d0/test.sh mutates include/baloon/serve_server.hpp, which is not among the 7 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p3ff4aef2d0/test.sh .einsteinOS/port/p3ff4aef2d0.tsv .einsteinOS/verify/p3ff4aef2d0/build.sh include/baloon/serve_chat.hpp include/baloon/serve_frontend.hpp include/baloon/serve_http.hpp tests/k27_serve/test_serve_api.cpp). Mutate the files this unit wrote, or add that file to the unit.\nport_name_foreign: 29 line(s) of .einsteinOS/port/p3ff4aef2d0.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  serve/frontend.py Event → include/baloon/serve_chat.hpp:ChatEvent: ChatEvent is not a name serve/frontend.py defines\n  serve/frontend.py OutputParser → include/baloon/serve_chat.hpp:ReplyParser: ReplyParser is not a name serve/frontend.py defines\n  serve/frontend.py ToolCall → include/baloon/serve_chat.hpp:ToolInvocation: ToolInvocation is not a name serve/frontend.py defines\n  serve/frontend.py _has_image → include/baloon/serve_chat.hpp:has_image: has_image is not a name serve/frontend.py defines\n  serve/frontend.py _image_source → include/baloon/serve_chat.hpp:image_source: image_source is not a name serve/frontend.py defines\n  serve/frontend.py _parts_of → include/baloon/serve_chat.hpp:parts_of: parts_of is not a name serve/frontend.py defines\n  serve/frontend.py _text_of → include/baloon/serve_chat.hpp:text_of: text_of is not a name serve/frontend.py defines\n  serve/frontend.py anthropic_to_messages → include/baloon/serve_chat.hpp:from_anthropic: from_anthropic is not a name serve/frontend.py defines\n  serve/frontend.py budget_effort → include/baloon/serve_chat.hpp:budget_effort_name: budget_effort_name is not a name serve/frontend.py defines\n  serve/frontend.py effort_kwargs → include/baloon/serve_chat.hpp:template_kwargs: template_kwargs is not a name serve/frontend.py defines\n  serve/frontend.py images_of → include/baloon/serve_chat.hpp:collect_images: collect_images is not a name serve/frontend.py defines\n  serve/frontend.py openai_to_messages → include/baloon/serve_chat.hpp:from_openai: from_openai is not a name serve/frontend.py defines\n  serve/frontend.py parse_tool_call → include/baloon/serve_chat.hpp:decode_tool_call: decode_tool_call is not a name serve/frontend.py defines\n  serve/server.py ByteTokenizer → include/baloon/serve_http.hpp:ByteCodec: ByteCodec is not a name serve/server.py defines\n  serve/server.py Detokenizer → include/baloon/serve_http.hpp:StreamDecoder: StreamDecoder is not a name serve/server.py defines\n  serve/server.py Engine → include/baloon/serve_http.hpp:GenEngine: GenEngine is not a name serve/server.py defines\n  serve/server.py MockEngine → include/baloon/serve_http.hpp:ScriptedEngine: ScriptedEngine is not a name serve/server.py defines\n  serve/server.py Server → include/baloon/serve_http.hpp:HttpServer: HttpServer is not a name serve/server.py defines\n  serve/server.py Service → include/baloon/serve_http.hpp:ChatService: ChatService is not a name serve/server.py defines\n  serve/server.py RefEngine → include/baloon/serve_http.hpp:LineEngine: LineEngine is not a name serve/server.py defines\n  serve/server.py Vision → include/baloon/serve_http.hpp:ImageEmbedder: ImageEmbedder is not a name serve/server.py defines\n  serve/server.py anthropic_collect → include/baloon/serve_http.hpp:anthropic_body: anthropic_body is not a name serve/server.py defines\n  serve/server.py anthropic_events → include/baloon/serve_http.hpp:anthropic_stream: anthropic_stream is not a name serve/server.py defines\n  serve/server.py child_env → include/baloon/serve_http.hpp:worker_env: worker_env is not a name serve/server.py defines\n  serve/server.py main → include/baloon/serve_http.hpp:serve_main: serve_main is not a name serve/server.py defines\n  serve/server.py make_handler → include/baloon/serve_http.hpp:build_handler: build_handler is not a name serve/server.py defines\n  serve/server.py openai_chunks → include/baloon/serve_http.hpp:openai_stream: openai_stream is not a name serve/server.py defines\n  serve/server.py openai_collect → include/baloon/serve_http.hpp:openai_body: openai_body is not a name serve/server.py defines\n  serve/server.py serve → include/baloon/serve_http.hpp:run_requests: run_requests is not a name serve/server.py defines",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-p3ff4aef2d0",
       "base_sha": "024bc39abde3777fa8ab85e9cb5f6d1b081fd129"
-    },
+    }
+  },
+  "passed_pushed": {
     "uf4e6ff5513": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 5 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf4e/SharedExpertBlock.lean: def tokensOk\n  lean/uf4e/SharedExpertBlock.lean: def nativeProjection\n  lean/uf4e/SharedExpertBlock.lean: def dotAcc\n  lean/uf4e/SharedExpertBlock.lean: def combine\n  lean/uf4e/SharedExpertBlock.lean: def kOk",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf4e6ff5513",
-      "base_sha": "d4d5324d629a58498ef558e7e79af436662021c3"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "e22dbb7fc4a69b38acb4223c6bb619b53e2d60ed",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T20:33:54.822343771Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "528f0190-4e17-4e30-ba8b-ffd5a08c003f",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "10 distinct (moe_combine_kernel moe_combine_rows_kernel native_scalar_sigmoid_kernel native_swiglu_kernel rows_dot_kernel scalar_gate_kernel scale_kernel scale_rows_kernel swiglu_kernel to_f16_kernel) in 4 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/uf4e6ff5513/build.sh",
+        "lean/uf4e/SharedExpertBlock.lean"
+      ]
     }
   },
   "infra_fails": 0,
