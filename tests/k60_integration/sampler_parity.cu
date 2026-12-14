@@ -32,10 +32,14 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/sampler_chain_contracts.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
 IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
@@ -49,18 +53,17 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/sampler_chain_contracts.hpp"
-static const int ig_hist_len = 64;
+static const int hist_len = 64;
 // Reference cut: smallest prefix of the (descending) probabilities whose mass reaches top_p, never fewer than min_keep.
-static size_t ig_reference_cut(const std::vector<double>& p, double top_p, size_t min_keep) {
+static size_t reference_cut(const std::vector<double>& p, double top_p, size_t min_keep) {
     double c = 0; size_t cut = p.size();
     for (size_t i = 0; i < p.size(); ++i) { c += p[i]; if (c >= top_p) { cut = i + 1; break; } }
     return baloon::sampler::cut_after(cut, min_keep, p.size());
 }
-// Reference greedy pick after repetition / frequency / presence penalties over the last ig_hist_len tokens.
-static uint32_t ig_reference_pick(const std::vector<float>& logits, const std::vector<uint32_t>& hist, float rep, float freq, float pres) {
+// Reference greedy pick after repetition / frequency / presence penalties over the last hist_len tokens.
+static uint32_t reference_pick(const std::vector<float>& logits, const std::vector<uint32_t>& hist, float rep, float freq, float pres) {
     std::vector<uint32_t> cnt(logits.size(), 0);
-    const size_t start = hist.size() > (size_t)ig_hist_len ? hist.size() - ig_hist_len : 0;
+    const size_t start = hist.size() > (size_t)hist_len ? hist.size() - hist_len : 0;
     for (size_t i = start; i < hist.size(); ++i) if (hist[i] < cnt.size()) ++cnt[hist[i]];
     uint32_t best = 0; float bv = -INFINITY;
     for (uint32_t t = 0; t < logits.size(); ++t) {
@@ -77,20 +80,21 @@ static void ig_run_one(unsigned seed) {
     std::vector<uint32_t> hist(100); for (auto& t : hist) t = rng() % V;
     const float rep = 1.3f, freq = 0.2f, pres = 0.4f;
     std::vector<uint32_t> cnt(V, 0);
-    const size_t st = sp::window_start(ig_hist_len, hist.size());
+    const size_t st = sp::window_start(hist_len, hist.size());
     for (size_t i = st; i < hist.size(); ++i) ++cnt[hist[i]];
     std::vector<float> pen(V); for (uint32_t t = 0; t < V; ++t) pen[t] = sp::apply_penalties(lg[t], cnt[t], rep, freq, pres);
-    ig_check(sp::greedy_argmax(pen.data(), V) == ig_reference_pick(lg, hist, rep, freq, pres), "penalised greedy pick matches the reference");
-    ig_check(sp::window_len(ig_hist_len, hist.size()) == (size_t)ig_hist_len && sp::window_len(ig_hist_len, 10) == 10, "history window length");
+    check(sp::greedy_argmax(pen.data(), V) == reference_pick(lg, hist, rep, freq, pres), "penalised greedy pick matches the reference");
+    check(sp::window_len(hist_len, hist.size()) == (size_t)hist_len && sp::window_len(hist_len, 10) == 10, "history window length");
 }
-static void ig_run() {
+static void run() {
     namespace sp = baloon::sampler;
     for (unsigned s = 0; s < 16; ++s) ig_run_one(70u + s);
-    std::vector<float> tie(50, 1.f); ig_check(sp::greedy_argmax(tie.data(), 50) == 0, "greedy ties go to the lowest index");
-    ig_check(sp::apply_penalties(2.f, 0, 1.5f, 1.f, 1.f) == 2.f, "count 0 leaves the logit alone");
-    ig_check(sp::apply_penalties(2.f, 1, 2.f, 0.f, 0.f) == 1.f && sp::apply_penalties(-2.f, 1, 2.f, 0.f, 0.f) == -4.f, "repetition divides positives and multiplies non-positives");
+    std::vector<float> tie(50, 1.f); check(sp::greedy_argmax(tie.data(), 50) == 0, "greedy ties go to the lowest index");
+    check(sp::apply_penalties(2.f, 0, 1.5f, 1.f, 1.f) == 2.f, "count 0 leaves the logit alone");
+    check(sp::apply_penalties(2.f, 1, 2.f, 0.f, 0.f) == 1.f && sp::apply_penalties(-2.f, 1, 2.f, 0.f, 0.f) == -4.f, "repetition divides positives and multiplies non-positives");
     std::vector<double> p = {0.5, 0.25, 0.15, 0.07, 0.03};
-    ig_check(ig_reference_cut(p, 0.7, 1) == 2 && ig_reference_cut(p, 0.7, 4) == 4 && ig_reference_cut(p, 2.0, 1) == 5, "top-p cut honours min_keep and the table size");
-    ig_check(sp::effective_top_k(1000) == sp::kMaxTopK && sp::effective_top_k(5) == 5, "top-k clamps to the kernel maximum");
+    check(reference_cut(p, 0.7, 1) == 2 && reference_cut(p, 0.7, 4) == 4 && reference_cut(p, 2.0, 1) == 5, "top-p cut honours min_keep and the table size");
+    check(sp::effective_top_k(1000) == sp::kMaxTopK && sp::effective_top_k(5) == 5, "top-k clamps to the kernel maximum");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("sampler_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::run(); return port::ig_finish("sampler_parity", rc); }

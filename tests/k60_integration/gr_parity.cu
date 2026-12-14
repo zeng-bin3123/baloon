@@ -32,10 +32,16 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/port_kernels_ref.hpp"
+#include "baloon/gr_gated_residual.hpp"
+#include "baloon/f16_bits.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
 IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
@@ -49,39 +55,37 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/port_kernels_ref.hpp"
-#include "baloon/gr_gated_residual.hpp"
-#include "baloon/f16_bits.hpp"
 enum IgActMode { IG_ACT_FP32 = 0, IG_ACT_BF16 = 1 };
-struct IgOpts { bool selftest = true; bool fp32 = false; int n = 256, hc = 4; };
-static IgOpts ig_parse(int argc, char** argv) {
-    IgOpts o; for (int i = 1; i < argc; ++i) { if (!std::strcmp(argv[i], "--fp32")) o.fp32 = true; else if (!std::strcmp(argv[i], "--selftest")) o.selftest = true; }
+struct Opts { bool selftest = true; bool fp32 = false; int n = 256, hc = 4; };
+static Opts ig_parse(int argc, char** argv) {
+    Opts o; for (int i = 1; i < argc; ++i) { if (!std::strcmp(argv[i], "--fp32")) o.fp32 = true; else if (!std::strcmp(argv[i], "--selftest")) o.selftest = true; }
     return o;
 }
-static IgActMode ig_select_activation_mode(const IgOpts& o) { return o.fp32 || baloon::refk::gr_fp32_flag().load() ? IG_ACT_FP32 : IG_ACT_BF16; }
-static const char* ig_activation_mode_name(IgActMode m) { return m == IG_ACT_FP32 ? "fp32" : "bf16"; }
-static uint16_t ig_bf16_bits(float f) { return baloon::f16bits::round_f32_to_bf16_bits(f); }
-static float ig_to_bf16(float f) { uint32_t b = (uint32_t)ig_bf16_bits(f) << 16; float r; std::memcpy(&r, &b, 4); return r; }
+static IgActMode select_activation_mode(const Opts& o) { return o.fp32 || baloon::refk::gr_fp32_flag().load() ? IG_ACT_FP32 : IG_ACT_BF16; }
+static const char* activation_mode_name(IgActMode m) { return m == IG_ACT_FP32 ? "fp32" : "bf16"; }
+static uint16_t bf16_bits(float f) { return baloon::f16bits::round_f32_to_bf16_bits(f); }
+static float to_bf16(float f) { uint32_t b = (uint32_t)bf16_bits(f) << 16; float r; std::memcpy(&r, &b, 4); return r; }
 // The scalar contract of the activation path: bf16 mode rounds every activation to bf16 first, fp32 mode is the identity.
-static float ig_scalar_activation_contract(float x, IgActMode m) { return m == IG_ACT_BF16 ? ig_to_bf16(x) : x; }
-static double ig_rel_terms(double a, double b, double* num, double* den) { *num = std::fabs(a - b); *den = std::fabs(b); return *den; }
-static double ig_rel_diff(double a, double b) { double nu, de; ig_rel_terms(a, b, &nu, &de); return de > 0 ? nu / de : nu; }
+static float scalar_activation_contract(float x, IgActMode m) { return m == IG_ACT_BF16 ? to_bf16(x) : x; }
+static double rel_terms(double a, double b, double* num, double* den) { *num = std::fabs(a - b); *den = std::fabs(b); return *den; }
+static double rel_diff(double a, double b) { double nu, de; rel_terms(a, b, &nu, &de); return de > 0 ? nu / de : nu; }
 // Gated residual write, via the layout helper: out[s][c] = R[s][c] + w[s] * block[c].
-static void ig_reference(const float* R, const float* block, const float* w, float* out, int n, int hc) { baloon::gr::write(R, block, w, out, n, hc); }
-static void ig_run(const IgOpts& o) {
-    const IgActMode mode = ig_select_activation_mode(o);
-    std::printf("gr_parity: activation mode %s\n", ig_activation_mode_name(mode));
-    ig_check(!std::strcmp(ig_activation_mode_name(IG_ACT_FP32), "fp32") && !std::strcmp(ig_activation_mode_name(IG_ACT_BF16), "bf16"), "mode names");
-    ig_check(ig_scalar_activation_contract(1.2345678f, IG_ACT_FP32) == 1.2345678f, "fp32 contract is the identity");
-    ig_check(ig_scalar_activation_contract(1.f, IG_ACT_BF16) == 1.f && ig_scalar_activation_contract(1.0000001f, IG_ACT_BF16) == 1.f, "bf16 contract rounds to 8 bits of mantissa");
-    ig_check(ig_bf16_bits(1.f) == 0x3F80 && ig_bf16_bits(-2.f) == 0xC000, "bf16 bit patterns");
-    ig_check(ig_rel_diff(1.1, 1.0) > 0.0999 && ig_rel_diff(1.1, 1.0) < 0.1001 && ig_rel_diff(0.0, 0.0) == 0.0, "relative difference");
+static void reference(const float* R, const float* block, const float* w, float* out, int n, int hc) { baloon::gr::write(R, block, w, out, n, hc); }
+static void ig_run(const Opts& o) {
+    const IgActMode mode = select_activation_mode(o);
+    std::printf("gr_parity: activation mode %s\n", activation_mode_name(mode));
+    check(!std::strcmp(activation_mode_name(IG_ACT_FP32), "fp32") && !std::strcmp(activation_mode_name(IG_ACT_BF16), "bf16"), "mode names");
+    check(scalar_activation_contract(1.2345678f, IG_ACT_FP32) == 1.2345678f, "fp32 contract is the identity");
+    check(scalar_activation_contract(1.f, IG_ACT_BF16) == 1.f && scalar_activation_contract(1.0000001f, IG_ACT_BF16) == 1.f, "bf16 contract rounds to 8 bits of mantissa");
+    check(bf16_bits(1.f) == 0x3F80 && bf16_bits(-2.f) == 0xC000, "bf16 bit patterns");
+    check(rel_diff(1.1, 1.0) > 0.0999 && rel_diff(1.1, 1.0) < 0.1001 && rel_diff(0.0, 0.0) == 0.0, "relative difference");
     std::mt19937 rng(13); std::uniform_real_distribution<float> U(-1.f, 1.f);
     const int n = o.n, hc = o.hc;
     std::vector<float> R((size_t)hc * n), blk(n), w(hc), a((size_t)hc * n), b((size_t)hc * n);
     for (auto& v : R) v = U(rng); for (auto& v : blk) v = U(rng); for (auto& v : w) v = U(rng);
-    ig_reference(R.data(), blk.data(), w.data(), a.data(), n, hc);
+    reference(R.data(), blk.data(), w.data(), a.data(), n, hc);
     baloon::refk::gr_write(R.data(), blk.data(), w.data(), b.data(), n, hc);
-    ig_check(ig_rel_l1(a.data(), b.data(), a.size()) < 1e-6, "gated residual write agrees with the library");
+    check(ig_rel_l1(a.data(), b.data(), a.size()) < 1e-6, "gated residual write agrees with the library");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); const IgOpts o = ig_parse(argc, argv); ig_run(o); return ig_finish("gr_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); const port::Opts o = port::ig_parse(argc, argv); port::ig_run(o); return port::ig_finish("gr_parity", rc); }

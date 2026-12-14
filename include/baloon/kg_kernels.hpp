@@ -37,6 +37,16 @@ cudaError_t dequant_s2(const uint8_t* blocks, float* out, long long n_blocks, cu
 cudaError_t add_inplace(float* y, const float* x, long long n, cudaStream_t s = 0);
 cudaError_t scale_inplace(float* y, float a, long long n, cudaStream_t s = 0);
 cudaError_t silu_inplace(float* y, long long n, cudaStream_t s = 0);
+// Routed experts' gate/up (src/kernels/gpu/moe_expert.cu): for every token t and slot k, expert e = ids[t*topk+k] (read on
+// the device) of gate_up [n_experts][2*mi][hid] bf16 gives h[(t*topk+k)*mi + r] = bf16(silu(gate_r.x_t) * up_r.x_t).
+cudaError_t expert_gate_up(const uint16_t* gate_up, const uint16_t* xbf, const int32_t* ids, float* h, int n_tok, int topk,
+                           int mi, int hid, int n_experts, cudaStream_t s = 0);
+// Gated grouped-query attention of the full-attention layers (src/kernels/gpu/gqa_attn.cu).
+// raw [n_tok][n_head][2*head_dim] (query | gate per head) -> q, gate [n_tok][n_head][head_dim].
+cudaError_t split_q_gate(const float* raw, float* q, float* gate, int n_tok, int n_head, int head_dim, cudaStream_t s = 0);
+// out[t][h] = softmax(q[t][h] . K[0..p0+t][h / (n_head / n_kv_head)] * scale) V * sigmoid(gate[t][h]); caches f32 [pos][n_kv_head][head_dim].
+cudaError_t gqa_attn(const float* q, const float* gate, const float* k_cache, const float* v_cache, float* out, int n_tok,
+                     int p0, int n_head, int n_kv_head, int head_dim, float scale, cudaStream_t s = 0);
 cudaError_t f32_to_bf16_bulk(const float* x, uint16_t* y, long long n, cudaStream_t s = 0);
 cudaError_t f32_to_f16_bulk(const float* x, uint16_t* y, long long n, cudaStream_t s = 0);
 cudaError_t copy_from_mapped(const float* src, float* dst, long long n, cudaStream_t s = 0);

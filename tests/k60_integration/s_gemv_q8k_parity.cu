@@ -32,10 +32,14 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/scalar_dequantizers.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
 IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
@@ -49,20 +53,19 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/scalar_dequantizers.hpp"
-struct IgCase { int n_in, n_out; unsigned seed; };
-static const int8_t ig_kIq4Nl[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
+struct Case { int n_in, n_out; unsigned seed; };
+static const int8_t kIq4Nl[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
 static const int ig_Q8K_BYTES = 292;   // float d + int8 q[256] + int16 bsums[16]
 // Code of element i of an array of Q8_K blocks.
-static int ig_q8k_at(const uint8_t* blocks, int64_t i) { return (int)(int8_t)blocks[(i / 256) * ig_Q8K_BYTES + 4 + (i % 256)]; }
+static int q8k_at(const uint8_t* blocks, int64_t i) { return (int)(int8_t)blocks[(i / 256) * ig_Q8K_BYTES + 4 + (i % 256)]; }
 static float ig_q8k_scale(const uint8_t* blocks, int64_t i) { float d; std::memcpy(&d, blocks + (i / 256) * ig_Q8K_BYTES, 4); return d; }
 // Weight at element i of an IQ4_NL row (18-byte blocks of 32: low nibbles are elements 0..15, high nibbles 16..31).
-static float ig_weight_at(const uint8_t* row, int64_t i) {
+static float weight_at(const uint8_t* row, int64_t i) {
     const uint8_t* b = row + (i / 32) * 18; const int j = (int)(i % 32);
     const float d = baloon::sdq::rd_f16(b); const uint8_t q = b[2 + (j % 16)];
-    return d * (float)ig_kIq4Nl[j < 16 ? (q & 0xF) : (q >> 4)];
+    return d * (float)kIq4Nl[j < 16 ? (q & 0xF) : (q >> 4)];
 }
-static void ig_run_case(const IgCase& c) {
+static void ig_run_case(const Case& c) {
     std::mt19937 rng(c.seed); std::uniform_real_distribution<float> U(-1.f, 1.f);
     const int nb = c.n_in / 32;
     std::vector<uint8_t> W((size_t)c.n_out * nb * 18);
@@ -72,16 +75,17 @@ static void ig_run_case(const IgCase& c) {
     std::vector<float> ya(c.n_out), yb(c.n_out);
     for (int r = 0; r < c.n_out; ++r) {
         const uint8_t* row = W.data() + (size_t)r * nb * 18; double a = 0, bq = 0;
-        for (int i = 0; i < c.n_in; ++i) a += (double)ig_weight_at(row, i) * ig_q8k_at(A.data(), i) * ig_q8k_scale(A.data(), i);
+        for (int i = 0; i < c.n_in; ++i) a += (double)weight_at(row, i) * q8k_at(A.data(), i) * ig_q8k_scale(A.data(), i);
         std::vector<float> deq(c.n_in); for (int b = 0; b < nb; ++b) baloon::sdq::deq_iq4_nl(row + (size_t)b * 18, deq.data() + b * 32);
-        for (int i = 0; i < c.n_in; ++i) bq += (double)deq[i] * ig_q8k_at(A.data(), i) * ig_q8k_scale(A.data(), i);
+        for (int i = 0; i < c.n_in; ++i) bq += (double)deq[i] * q8k_at(A.data(), i) * ig_q8k_scale(A.data(), i);
         ya[r] = (float)a; yb[r] = (float)bq;
     }
-    ig_check(ig_rel_l1(ya.data(), yb.data(), c.n_out) < 1e-6, "element accessors agree with the block dequantiser");
+    check(ig_rel_l1(ya.data(), yb.data(), c.n_out) < 1e-6, "element accessors agree with the block dequantiser");
 }
 static void ig_run() {
-    for (int i = 0; i < 16; ++i) ig_check(ig_kIq4Nl[i] == baloon::sdq::kIq4nl[i], "IQ4_NL table matches the library table");
-    ig_check(ig_Q8K_BYTES == 4 + 256 + 32, "Q8_K block bytes");
-    for (const IgCase& c : {IgCase{256, 4, 1}, IgCase{512, 8, 2}, IgCase{2048, 5, 3}}) ig_run_case(c);
+    for (int i = 0; i < 16; ++i) check(kIq4Nl[i] == baloon::sdq::kIq4nl[i], "IQ4_NL table matches the library table");
+    check(ig_Q8K_BYTES == 4 + 256 + 32, "Q8_K block bytes");
+    for (const Case& c : {Case{256, 4, 1}, Case{512, 8, 2}, Case{2048, 5, 3}}) ig_run_case(c);
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s_gemv_q8k_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("s_gemv_q8k_parity", rc); }

@@ -26,6 +26,9 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
@@ -43,15 +46,16 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-static const int ig_c = 8;   // experts in the grouped call
-static std::vector<uint8_t> ig_make_blob(size_t n, uint32_t seed) { std::mt19937 rng(seed); std::vector<uint8_t> b(n); for (auto& v : b) v = (uint8_t)(rng() & 255); return b; }
-static double ig_now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static const int c = 8;   // experts in the grouped call
+static std::vector<uint8_t> make_blob(size_t n, uint32_t seed) { std::mt19937 rng(seed); std::vector<uint8_t> b(n); for (auto& v : b) v = (uint8_t)(rng() & 255); return b; }
+static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static void ig_run() {
-    const double t0 = ig_now_ms(); const auto a = ig_make_blob(4096, 1), b = ig_make_blob(4096, 1), c = ig_make_blob(4096, 2);
-    ig_check(a == b && a != c && a.size() == 4096, "blobs are deterministic in the seed");
-    std::vector<std::vector<uint8_t>> ex; for (int i = 0; i < ig_c; ++i) ex.push_back(ig_make_blob(1024, 100 + i));
-    bool distinct = true; for (int i = 1; i < ig_c; ++i) if (ex[i] == ex[0]) distinct = false;
-    ig_check(distinct && (int)ex.size() == ig_c, "each expert gets its own blob");
-    ig_check(ig_now_ms() >= t0, "the clock is monotonic");
+    const double t0 = now_ms(); const auto a = make_blob(4096, 1), b = make_blob(4096, 1), other = make_blob(4096, 2);
+    ig_check(a == b && a != other && a.size() == 4096, "blobs are deterministic in the seed");
+    std::vector<std::vector<uint8_t>> ex; for (int i = 0; i < c; ++i) ex.push_back(make_blob(1024, 100 + i));
+    bool distinct = true; for (int i = 1; i < c; ++i) if (ex[i] == ex[0]) distinct = false;
+    ig_check(distinct && (int)ex.size() == c, "each expert gets its own blob");
+    ig_check(now_ms() >= t0, "the clock is monotonic");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_multi_test", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("expert_multi_test", rc); }

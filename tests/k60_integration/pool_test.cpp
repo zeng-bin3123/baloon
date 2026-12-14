@@ -26,6 +26,10 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include <thread>
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
@@ -43,22 +47,22 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include <thread>
-static const unsigned ig_cpu = std::thread::hardware_concurrency();
-static double ig_now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
-static std::vector<uint8_t> ig_read_blob(const std::string& path) { std::ifstream f(path, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>()); }
+static const unsigned cpu = std::thread::hardware_concurrency();
+static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static std::vector<uint8_t> read_blob(const std::string& path) { std::ifstream f(path, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>()); }
 static void ig_run() {
-    ig_check(ig_cpu >= 1, "at least one hardware thread");
+    ig_check(cpu >= 1, "at least one hardware thread");
     // A work pool must run every task exactly once: split a sum across threads and compare with the serial sum.
-    const unsigned T = std::max(2u, std::min(ig_cpu, 16u)); std::vector<uint64_t> part(T, 0); const uint64_t N = 1000000;
-    const double t0 = ig_now_ms(); std::vector<std::thread> th;
+    const unsigned T = std::max(2u, std::min(cpu, 16u)); std::vector<uint64_t> part(T, 0); const uint64_t N = 1000000;
+    const double t0 = now_ms(); std::vector<std::thread> th;
     for (unsigned t = 0; t < T; ++t) th.emplace_back([&, t] { for (uint64_t i = t; i < N; i += T) part[t] += i; });
     for (auto& x : th) x.join();
     uint64_t s = 0; for (auto v : part) s += v;
     ig_check(s == N * (N - 1) / 2, "every index is visited exactly once across the threads");
-    ig_check(ig_now_ms() >= t0, "the clock is monotonic");
+    ig_check(now_ms() >= t0, "the clock is monotonic");
     const std::string p = "/tmp/ig_pool_blob_" + std::to_string((long)T); { std::ofstream f(p, std::ios::binary); f.write("abcdefgh", 8); }
-    const auto b = ig_read_blob(p); std::remove(p.c_str()); ig_check(b.size() == 8 && b[7] == 'h', "blob read");
-    ig_check(ig_read_blob("/nonexistent/ig").empty(), "a missing file reads as empty");
+    const auto b = read_blob(p); std::remove(p.c_str()); ig_check(b.size() == 8 && b[7] == 'h', "blob read");
+    ig_check(read_blob("/nonexistent/ig").empty(), "a missing file reads as empty");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("pool_test", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("pool_test", rc); }

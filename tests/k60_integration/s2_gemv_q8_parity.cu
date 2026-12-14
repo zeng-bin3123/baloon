@@ -32,10 +32,14 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/port_kernels_ref.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
 IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
@@ -49,7 +53,6 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/port_kernels_ref.hpp"
 static void ig_run() {
     namespace rk = baloon::refk;
     std::mt19937 rng(21); std::uniform_real_distribution<float> U(-1.f, 1.f);
@@ -66,10 +69,11 @@ static void ig_run() {
     rk::Codebook cb; std::vector<float> yq(n_out), yf(n_out), yx(n_out);
     rk::s2_gemv_q8(codes.data(), sc.data(), cb, xq.data(), xs.data(), yq.data(), n_in, n_out);
     rk::s2_gemv(codes.data(), sc.data(), cb, xd.data(), yf.data(), n_in, n_out);
-    ig_check(ig_rel_l1(yq.data(), yf.data(), n_out) < 1e-4, "integer-activation gemv equals the float gemv on the dequantised activation");
+    check(ig_rel_l1(yq.data(), yf.data(), n_out) < 1e-4, "integer-activation gemv equals the float gemv on the dequantised activation");
     rk::s2_gemv(codes.data(), sc.data(), cb, x.data(), yx.data(), n_in, n_out);
-    ig_check(ig_rel_l1(yq.data(), yx.data(), n_out) < 0.05, "quantisation error against the exact activation stays small");
+    check(ig_rel_l1(yq.data(), yx.data(), n_out) < 0.05, "quantisation error against the exact activation stays small");
     bool inr = true; for (auto q : xq) if (q < -127) inr = false;
-    ig_check(inr, "activation codes stay in [-127, 127]");
+    check(inr, "activation codes stay in [-127, 127]");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s2_gemv_q8_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("s2_gemv_q8_parity", rc); }

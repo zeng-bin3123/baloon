@@ -32,10 +32,14 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/port_kernels_ref.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
 IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
@@ -49,10 +53,9 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/port_kernels_ref.hpp"
-static const double ig_RENORM_CLAMP = 1.0 / 16384.0;
+static const double RENORM_CLAMP = 1.0 / 16384.0;
 // Independent reference: double softmax, order by (prob desc, index asc), renormalise over the selected ten.
-static int ig_reference(const float* logits, int n, int* idx, float* w) {
+static int reference(const float* logits, int n, int* idx, float* w) {
     if (n < 1) return 0;
     const int k = std::min(10, n);
     double mx = -1e300; for (int i = 0; i < n; ++i) mx = std::max(mx, (double)logits[i]);
@@ -61,27 +64,28 @@ static int ig_reference(const float* logits, int n, int* idx, float* w) {
     std::vector<int> o(n); std::iota(o.begin(), o.end(), 0);
     std::sort(o.begin(), o.end(), [&](int a, int b) { return p[a] > p[b] || (p[a] == p[b] && a < b); });
     double sel = 0; for (int j = 0; j < k; ++j) sel += p[o[j]];
-    sel = std::max(sel, ig_RENORM_CLAMP);
+    sel = std::max(sel, RENORM_CLAMP);
     for (int j = 0; j < k; ++j) { idx[j] = o[j]; w[j] = (float)(p[o[j]] / sel); }
     return k;
 }
-static void ig_run_case(int n, unsigned seed, bool ties) {
+static void run_case(int n, unsigned seed, bool ties) {
     std::mt19937 rng(seed); std::uniform_real_distribution<float> U(-4.f, 4.f);
     std::vector<float> lg(n); for (auto& v : lg) v = ties ? 1.f : U(rng);
     int ia[10], ib[10]; float wa[10], wb[10];
-    const int ka = ig_reference(lg.data(), n, ia, wa);
+    const int ka = reference(lg.data(), n, ia, wa);
     const int kb = baloon::refk::native_router_top10(lg.data(), n, ib, wb);
-    ig_check(ka == kb && ka == std::min(10, n), "selected count is min(10, n)");
+    check(ka == kb && ka == std::min(10, n), "selected count is min(10, n)");
     bool same = ka == kb; for (int j = 0; j < std::min(ka, kb); ++j) same = same && ia[j] == ib[j];
-    ig_check(same, "selected indices match (ties go to the lower index)");
+    check(same, "selected indices match (ties go to the lower index)");
     double sum = 0; bool mono = true; for (int j = 0; j < kb; ++j) { sum += wb[j]; if (j && wb[j] > wb[j - 1] * (1 + 1e-6f)) mono = false; }
-    ig_check(std::fabs(sum - 1.0) < 1e-4, "routing weights sum to one");
-    ig_check(mono, "routing weights are non-increasing");
-    ig_check(ig_rel_l1(wa, wb, std::min(ka, kb)) < 1e-4, "weights match the double reference");
-    if (ties) { bool lowest = true; for (int j = 0; j < kb; ++j) lowest = lowest && ib[j] == j; ig_check(lowest, "all-equal logits select experts 0..9"); }
+    check(std::fabs(sum - 1.0) < 1e-4, "routing weights sum to one");
+    check(mono, "routing weights are non-increasing");
+    check(ig_rel_l1(wa, wb, std::min(ka, kb)) < 1e-4, "weights match the double reference");
+    if (ties) { bool lowest = true; for (int j = 0; j < kb; ++j) lowest = lowest && ib[j] == j; check(lowest, "all-equal logits select experts 0..9"); }
 }
 static void ig_run() {
-    for (int n : {1, 7, 10, 11, 64, 256}) ig_run_case(n, 100u + (unsigned)n, false);
-    ig_run_case(64, 1, true);
+    for (int n : {1, 7, 10, 11, 64, 256}) run_case(n, 100u + (unsigned)n, false);
+    run_case(64, 1, true);
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("router_top10_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("router_top10_parity", rc); }
