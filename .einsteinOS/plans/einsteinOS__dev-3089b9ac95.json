@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T23:13:00.520632635Z"
+    "renewed": "2026-12-14T23:19:51.900827321Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1057,6 +1057,23 @@
     }
   },
   "passed_pushed": {
+    "p42de699ebc": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "b6088a2227a8d87359b0b8b0ce6b1111ab41917c",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T22:31:35.958582135Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "a3a7ac47-6db8-4222-bea7-5489840ee9f0",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "63 distinct (f16 gemm_tile_kernel to_half_kernel (+52 unnamed)) in 16 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p42de699ebc/test.sh"
+      ]
+    },
     "padfc8bbf73": {
       "pushed": "einsteinOS/dev-3089b9ac95",
       "sha": "4da5642b108f6523794dead34f88aca0739638b5",
@@ -1076,13 +1093,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "padfc8bbf73": {
-      "compile": "pass",
-      "dev_conv": "1ef25f23-d599-42a1-820f-9ea661800cea",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
