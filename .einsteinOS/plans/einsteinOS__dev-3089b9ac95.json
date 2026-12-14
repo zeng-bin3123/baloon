@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-14T21:33:14.900758378Z"
+    "renewed": "2026-12-14T21:34:57.143401229Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1023,6 +1023,22 @@
     }
   },
   "passed_pushed": {
+    "p17652417b0": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "47e0f9ff65c67dda28605837040a1dee213961be",
+      "kernel": "executable eb3fba850cb1",
+      "at": "2026-12-14T20:35:14.178306571Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "fc2c6861-e98b-4071-b7b2-8cee48f70962",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p17652417b0/test.sh",
+        "tests/k37_pytools/test_pytools.py"
+      ]
+    },
     "p3798e66f3c": {
       "pushed": "einsteinOS/dev-3089b9ac95",
       "sha": "57edecb31c6d9d6449ecbba53e3b01d9ca1fa219",
