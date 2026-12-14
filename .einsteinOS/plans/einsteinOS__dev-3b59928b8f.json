@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 64794,
     "started": "2026-12-14T14:35:15.096589335Z",
-    "renewed": "2026-12-14T17:31:46.598863757Z"
+    "renewed": "2026-12-14T17:51:30.258690578Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1098,8 +1098,8 @@
   },
   "in_progress": {
     "uintegration6801c77ff6f7": {
-      "kind": "integration_below_best",
-      "text": "integration_below_best: \"end-to-end generated, measured by the kernel\": the port 2.8574841711256047 tok/s, the unit's fastest run whose tokens were the implementation's (the verification of 12/14 08:36:52) 3.307721024761706 tok/s — more than 2% slower",
+      "kind": "compile_fail",
+      "text": "…ests/k60_integration/../test_shared_expert.cu:26:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        printf(\"gate N=%d gpu=%.9g ref=%.9g |d|=%.3g %s\\n\", N, g, ref, d, b ? \"FAIL\" : \"ok\");\n                                                ~~~~                   ^\n                                                %.3f\ntests/k60_integration/../test_shared_expert.cu:39:131: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"swiglu: %d beyond 1e-6 rel, max|d|=%.3g (exp() device vs host may differ in last ulp; bit-exact not required)\\n\", sb, sm); bad += sb;\n                                               ~~~~                                                                               ^~\n                                               %.3f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_uintegration6801c77ff6f7/build/shared_expert_parity\n[cuda] src/rt/device.cu\n[cuda] src/rt/pinned.cu\n[cuda] src/rt/kernels.cu\n[cuda] src/rt/graph.cpp\n[cuda] src/rt/layout_check.cpp\n[cuda] src/rt/dense_bank.cpp\n[cuda] src/rt/embed_head.cpp\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/core/weights.cpp\n[link] /tmp/einsteinos_verify_uintegration6801c77ff6f7/build/ref-device\n[cuda] tests/k39_integration/pinned_capture.cu\n[link] /tmp/einsteinos_verify_uintegration6801c77ff6f7/build/pinned_capture\n[cuda] src/model/full_attn_layer.cu\n[cuda] src/model/gdn_layer.cu\n[cuda] src/model/generate_model.cu\n[cuda] src/model/moe_layer.cu\nsrc/model/moe_layer.cu:27:73: error: redefinition of default argument\n                           int mi, int hid, int n_experts, cudaStream_t s = 0);\n                                                                        ^   ~\ninclude/baloon/kg_kernels.hpp:43:73: note: previous definition is here\n                           int mi, int hid, int n_experts, cudaStream_t s = 0);\n                                                                        ^   ~\nsrc/model/moe_layer.cu:50:26: warning: magnitude of floating-point constant too large for type 'float'; maximum is 3.40282347E+38 [-Wliteral-range]\n            double mx = -1e300, z = 0;\n                         ^\n1 warning and 1 error generated when compiling for ivcore10.",
       "base_ref": "einsteinOS/dev-3b59928b8f-wip-uintegration6801c77ff6f7-best",
       "base_sha": "74e3519a377c083b09b9bfbc53a58b6d4c2f9997"
     }
