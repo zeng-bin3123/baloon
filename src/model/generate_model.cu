@@ -17,7 +17,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <map>
+#include <mutex>
+#include <thread>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -47,9 +50,12 @@ namespace {
 std::vector<std::pair<int, void*>> g_allocs;  // (device, pointer) of every allocation of this part, freed by shutdown
 std::vector<std::pair<void*, size_t>> g_maps; // mmapped shards
 
+std::mutex g_alloc_mu;  // the loader's per-device threads allocate concurrently
+
 template <class T> void dal(T*& p, size_t count) {
     mdl_dalloc(p, count);
     int dev = 0; CK(cudaGetDevice(&dev));
+    std::lock_guard<std::mutex> lk(g_alloc_mu);
     g_allocs.push_back({dev, (void*)p});
 }
 
@@ -350,9 +356,13 @@ void load_model(const std::string& dir, int maxctx, const std::vector<int>& gpus
     fprintf(stderr, "loading %zu tensors from %zu shard(s) (prefix %s) onto %d GPU(s)\n", g_t.size(), shards.size(),
             P.c_str(), g_ngpu);
 
+    // one host thread per device (and one for the embedding table): each copies its own layers' tensors from the mapped
+    // shards, so the pageable host->device copies of the devices overlap instead of running one after another
+    std::vector<std::exception_ptr> errs((size_t)g_ngpu + 1);
+    std::vector<std::thread> workers;
     // embed_tokens.weight, widened to the f32 table embedding_gather_kernel reads
-    CK(cudaSetDevice(g_D[gpu_of(0)].id));
-    {
+    workers.emplace_back([&]() { try {
+        CK(cudaSetDevice(g_D[gpu_of(0)].id));
         const Tensor& et = tget(P + "embed_tokens.weight");
         if (et.shape != std::vector<int64_t>{MDL_VOC, MDL_H} || et.dtype != "BF16") fail("embed_tokens.weight: unexpected shape/dtype");
         dal(g_embed_f32, (size_t)MDL_VOC * MDL_H);
@@ -363,9 +373,11 @@ void load_model(const std::string& dir, int maxctx, const std::vector<int>& gpus
             for (size_t i = 0; i < nr * MDL_H; ++i) { uint16_t b; memcpy(&b, et.p + 2 * (r0 * MDL_H + i), 2); h[i] = bf2f(b); }
             CK(cudaMemcpy(g_embed_f32 + r0 * MDL_H, h.data(), nr * MDL_H * sizeof(float), cudaMemcpyHostToDevice));
         }
-    }
-    // every text-path tensor of the 40 layers (the visual and mtp groups are not loaded)
+    } catch (...) { errs[(size_t)g_ngpu] = std::current_exception(); } });
+    // every text-path tensor of the 40 layers (the visual and mtp groups are not loaded), on its device's thread
+    for (int g = 0; g < g_ngpu; ++g) workers.emplace_back([&, g]() { try {
     for (int l = 0; l < MDL_NL; ++l) {
+        if (gpu_of(l) != g) continue;
         LW& L = g_L[l]; L = LW{};
         CK(cudaSetDevice(g_D[gpu_of(l)].id));
         const std::string p = P + "layers." + std::to_string(l) + ".";
@@ -405,6 +417,9 @@ void load_model(const std::string& dir, int maxctx, const std::vector<int>& gpus
         L.seg  = up_bf16(p + "mlp.shared_expert_gate.weight", {1, MDL_H});
         if (l % 8 == 7) fprintf(stderr, "  layer %d/%d loaded\n", l + 1, MDL_NL);
     }
+    } catch (...) { errs[(size_t)g] = std::current_exception(); } });
+    for (auto& w : workers) w.join();
+    for (auto& e : errs) if (e) std::rethrow_exception(e);
     // final norm (1+w folded), lm_head.weight and the logits on the last layer's device
     CK(cudaSetDevice(g_D[gpu_of(MDL_NL - 1)].id));
     g_fnorm = up_f32(P + "norm.weight", MDL_H, 1.f);
