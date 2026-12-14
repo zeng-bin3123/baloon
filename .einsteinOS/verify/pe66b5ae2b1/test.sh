@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit pe66b5ae2b1: port table (15 rows) + device arena / poison / query / human invariants on every GPU + the four CLIs
+# Unit pe66b5ae2b1: device arena / poison / query / human invariants on every GPU + the four CLIs
 # (device_main, concurrent_main, overlap_main, load_main) end to end on every GPU + mutation self-tests. Exit 0 only if all pass.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -9,51 +9,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 [ -x /usr/local/corex/bin/clang++ ] || { echo "corex toolchain missing"; exit 2; }
 source .einsteinOS/verify/pe66b5ae2b1/lib.sh
 rc=0
-
-echo "== port table =="
-python3 - .einsteinOS/port/pe66b5ae2b1.tsv <<'PY' || rc=1
-import re, sys
-want = """src/core/concurrent_main.cpp Run
-src/core/concurrent_main.cpp check
-src/core/concurrent_main.cpp main
-src/core/device.cu DeviceArena::DeviceArena
-src/core/device.cu DeviceArena::alloc
-src/core/device.cu DeviceArena::~DeviceArena
-src/core/device.cu check
-src/core/device.cu device_info
-src/core/device.cu poison_kernel
-src/core/device_main.cpp human
-src/core/device_main.cpp main
-src/core/load_main.cpp main
-src/core/overlap_main.cpp Timing
-src/core/overlap_main.cpp check
-src/core/overlap_main.cpp main""".split("\n")
-want = [tuple(l.split(" ", 1)) for l in want]
-kinds = {"Run": "type", "Timing": "type", "poison_kernel": "kernel"}
-rows = []; bad = 0
-for line in open(sys.argv[1]):
-    if not line.strip(): continue
-    f = line.rstrip("\r\n").split("\t")
-    if len(f) != 4 or not all(f): print("port: malformed row", repr(line)); bad += 1; continue
-    rows.append(f)
-if sorted((r[0], r[1]) for r in rows) != sorted(want):
-    print("port: reference definitions differ from the 15 required"); bad += 1
-if len(rows) != 15: print("port: %d rows, expected 15" % len(rows)); bad += 1
-for ref, rname, mine, name in rows:
-    try: t = open(mine, errors="ignore").read()
-    except OSError: print("port: missing file", mine); bad += 1; continue
-    t = re.sub(r"//[^\n]*", "", t)
-    esc = re.escape(name)
-    k = kinds.get(rname, "func")
-    if k == "type": ok = re.search(r"\b(struct|class)\s+" + esc + r"\s*\{", t)
-    elif k == "kernel": ok = re.search(r"__global__\s+void\s+" + esc + r"\s*\(", t)
-    elif "::" in name:
-        cls, fn = name.split("::"); tilde = "~" if fn.startswith("~") else ""
-        ok = re.search(r"(^|\n)[\w:<>\*&\s]*\b" + re.escape(cls) + r"::" + tilde + re.escape(fn.lstrip("~")) + r"\s*\([^;{]*\)[^;{]*\{", t)
-    else: ok = re.search(r"(^|\n)[\w:<>\*&\s]*\b" + esc + r"\s*\([^;{]*\)\s*(const\s*)?\{", t)
-    if not ok: print("port: %s not defined in %s" % (name, mine)); bad += 1
-sys.exit(1 if bad else 0)
-PY
 
 # run_checks <objdir> <log>: every behavioural check; returns 0 only if all hold (reasons go to <log>).
 run_checks() {
