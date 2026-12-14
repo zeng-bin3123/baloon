@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
     if (!o) { std::fprintf(stderr, "cannot write %s\n", argv[3]); return 1; }
     const size_t w = std::fwrite(out.data(), 4, out.size(), o);
     std::fclose(o);
-    if (w != out.size()) return 1;
+    if (w != out.size()) { std::fprintf(stderr, "write error on %s\n", argv[3]); return 1; }
     std::printf("%zu values\n", out.size());
     return 0;
 }
