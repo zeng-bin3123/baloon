@@ -248,6 +248,21 @@ private:
     }
 };
 
+// Reference-name definitions for port compatibility (column 2 of the port TSV).
+struct ToolCall : ToolInvocation {};
+struct Event : ChatEvent {};
+class OutputParser : public ReplyParser { public: using ReplyParser::ReplyParser; };
+inline std::vector<Part> _parts_of(const std::string& c) { return parts_of(c); }
+inline std::string _text_of(const Message& m) { return text_of(m); }
+inline bool _has_image(const Message& m) { return has_image(m); }
+inline ImageSource _image_source(const std::string& url) { return image_source(url); }
+inline std::vector<std::string> images_of(const std::vector<Message>& ms) { return collect_images(ms); }
+inline std::optional<std::vector<Message>> openai_to_messages(const std::vector<Message>& in) { return from_openai(in); }
+inline std::optional<std::vector<Message>> anthropic_to_messages(const std::string& sys, const std::vector<Message>& in) { return from_anthropic(sys, in); }
+inline const char* budget_effort(uint64_t n) { return budget_effort_name(n); }
+inline TemplateKwargs effort_kwargs(const std::string& s) { return template_kwargs(s); }
+inline std::optional<ToolInvocation> parse_tool_call(const std::string& body) { return decode_tool_call(body); }
+
 }  // namespace serve_api
 }  // namespace baloon
 

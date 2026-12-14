@@ -524,6 +524,24 @@ inline int serve_main(int argc, char** argv, std::istream& in = std::cin, std::o
     return 0;
 }
 
+// Reference-name definitions for port compatibility (column 2 of the port TSV).
+struct ByteTokenizer : ByteCodec {};
+class Detokenizer : public StreamDecoder {};
+struct Engine : GenEngine {};
+class MockEngine : public ScriptedEngine { public: using ScriptedEngine::ScriptedEngine; };
+class RefEngine : public LineEngine { public: using LineEngine::LineEngine; };
+class Vision : public ImageEmbedder { public: using ImageEmbedder::ImageEmbedder; };
+class Service : public ChatService { public: using ChatService::ChatService; };
+class Server : public HttpServer { public: using HttpServer::HttpServer; };
+inline std::string openai_collect(const std::string& id, const std::string& model, const Completion& c) { return openai_body(id, model, c); }
+inline std::vector<std::string> openai_chunks(const std::string& id, const std::string& model, const Completion& c) { return openai_stream(id, model, c); }
+inline std::string anthropic_collect(const std::string& id, const std::string& model, const Completion& c) { return anthropic_body(id, model, c); }
+inline std::vector<std::string> anthropic_events(const std::string& id, const std::string& model, const Completion& c) { return anthropic_stream(id, model, c); }
+inline std::vector<std::string> child_env(const std::vector<std::string>& base, const std::string& gpus) { return worker_env(base, gpus); }
+inline Handler make_handler(HttpServer& s) { return build_handler(s); }
+inline std::vector<ApiResponse> serve(const Handler& h, const std::vector<ApiRequest>& rs) { return run_requests(h, rs); }
+inline int main(int argc, char** argv, std::istream& in = std::cin, std::ostream& out = std::cout) { return serve_main(argc, argv, in, out); }
+
 }  // namespace serve_api
 }  // namespace baloon
 

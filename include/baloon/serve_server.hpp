@@ -1,4 +1,4 @@
-// serve_server.hpp - contracts of the HTTP serving layer: never-truncate context guard, incremental detokenisation
+// serve_server.hpp - contracts of the HTTP serving layer (unit p3ff4aef2d0 mutation target): never-truncate context guard, incremental detokenisation
 // length model, token accounting up to the stop token, finish-reason mapping for both API dialects, the 64-entry
 // image-embedding cache bound, max-token defaulting and API-key authorisation.
 #pragma once
