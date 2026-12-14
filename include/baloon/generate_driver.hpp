@@ -41,5 +41,12 @@ inline int64_t draft_cell(int64_t p, int64_t a, int64_t j) { return p + a + j; }
 inline int64_t draft_cell_slack(int64_t S) { return S; }
 inline bool serve_admit(int64_t n, int64_t max_new, int64_t ctx) { return n + max_new + 8 <= ctx; }
 
+// Real-model run: the checkpoint directory read when --model is given without a value elsewhere, and the rates the
+// driver prints. A rate over a zero or negative interval is reported as 0 rather than inf/NaN.
+constexpr const char* kDefaultModelDir = "/tmp/model";
+inline double tok_per_s(int64_t tokens, double seconds) { return tokens > 0 && seconds > 0 ? (double)tokens / seconds : 0.0; }
+// Device context the real backend is opened with: prompt + max_new cells plus the speculative slack of 8 cells.
+inline int64_t model_context(int64_t np, int64_t max_new) { return np + max_new + 8; }
+
 }  // namespace gdrv
 }  // namespace baloon
