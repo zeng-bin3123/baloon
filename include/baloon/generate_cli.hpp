@@ -88,6 +88,7 @@ struct Options {
     int64_t vocab = 257;             // --vocab (synthetic backend)
     int64_t workers = 1;             // --workers
     std::vector<int64_t> gpus;       // --gpus
+    std::string model;               // --model DIR (HF safetensors checkpoint; empty = synthetic backend)
     bool help = false;               // --help
 };
 
@@ -119,6 +120,7 @@ inline std::string usage(const char* prog) {
     s += "  --vocab V              synthetic backend vocabulary (default 257)\n";
     s += "  --workers N            worker threads for the request pool (default 1)\n";
     s += "  --gpus a,b             device list\n";
+    s += "  --model DIR            run the real-model backend on the safetensors checkpoint in DIR (builds with BALOON_REAL_MODEL)\n";
     s += "  -h, --help             this text\n";
     return s;
 }
@@ -148,6 +150,9 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
         } else if (a == "--gpus") {
             if (!val(v)) return false;
             if (!parse_i64_list(v, o.gpus)) { err = "bad list for --gpus: " + v; return false; }
+        } else if (a == "--model") {
+            if (!val(o.model)) return false;
+            if (o.model.empty()) { err = "empty value for --model"; return false; }
         } else if (a == "--max-new") { if (!num(o.max_new)) return false; }
         else if (a == "--max-context") { if (!num(o.max_context)) return false; }
         else if (a == "--prefill-until") { if (!num(o.prefill_until)) return false; }
@@ -190,6 +195,12 @@ inline std::string validate(const Options& o) {
     if (o.workers < 1) return "--workers must be >= 1";
     if (o.expert_cache < 0) return "--expert-cache must be >= 0";
     for (int64_t t : o.prompt) if (t < 0) return "prompt ids must be >= 0";
+    if (!o.model.empty()) {
+        if (o.serve) return "--serve runs the synthetic backend only; drop --model";
+        if (o.spec != 0) return "--spec needs a draft source the real-model backend does not have";
+        for (int64_t t : o.prompt) if (t > 2147483647LL) return "prompt ids must fit int32 for the real-model backend";
+        if (o.max_context > 2147483647LL - 8) return "--max-context must leave int32 positions";
+    }
     return "";
 }
 

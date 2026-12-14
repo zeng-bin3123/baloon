@@ -32,11 +32,15 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/port_kernels_ref.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static double rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
@@ -49,19 +53,19 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/port_kernels_ref.hpp"
 static void ig_run() {
     namespace rk = baloon::refk;
     std::vector<float> xs; for (int i = -40; i <= 40; ++i) xs.push_back(0.25f * (float)i);
     const size_t n = xs.size();
     std::vector<float> a(n), b(n), c(n), d(n);
     for (size_t i = 0; i < n; ++i) { a[i] = rk::sigmoid(xs[i]) + rk::sigmoid(-xs[i]); b[i] = 1.f; }
-    ig_check(ig_rel_l1(a.data(), b.data(), n) < 1e-6, "sigmoid(x)+sigmoid(-x)=1");
+    check(rel_l1(a.data(), b.data(), n) < 1e-6, "sigmoid(x)+sigmoid(-x)=1");
     for (size_t i = 0; i < n; ++i) { a[i] = rk::silu(xs[i]); b[i] = xs[i] * rk::sigmoid(xs[i]); }
-    ig_check(ig_rel_l1(a.data(), b.data(), n) < 1e-6, "silu(x)=x*sigmoid(x)");
+    check(rel_l1(a.data(), b.data(), n) < 1e-6, "silu(x)=x*sigmoid(x)");
     for (size_t i = 0; i < n; ++i) { c[i] = rk::softplus(xs[i]) - rk::softplus(-xs[i]); d[i] = xs[i]; }
-    ig_check(ig_rel_l1(c.data(), d.data(), n) < 1e-4, "softplus(x)-softplus(-x)=x");
-    ig_check(std::fabs(rk::gelu_tanh(0.f)) == 0.f, "gelu(0)=0");
-    ig_check(rk::gelu_tanh(6.f) > 5.99f && rk::gelu_tanh(-6.f) > -1e-3f, "gelu saturates to identity / zero");
+    check(rel_l1(c.data(), d.data(), n) < 1e-4, "softplus(x)-softplus(-x)=x");
+    check(std::fabs(rk::gelu_tanh(0.f)) == 0.f, "gelu(0)=0");
+    check(rk::gelu_tanh(6.f) > 5.99f && rk::gelu_tanh(-6.f) > -1e-3f, "gelu saturates to identity / zero");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("elementwise_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("elementwise_parity", rc); }

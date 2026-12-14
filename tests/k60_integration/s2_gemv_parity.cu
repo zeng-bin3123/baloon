@@ -32,10 +32,14 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/port_kernels_ref.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
 IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
@@ -49,29 +53,29 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/port_kernels_ref.hpp"
-static const int ig_QK = baloon::refk::kS2Group;
-static const int ig_kScales = 40;
+static const int QK = baloon::refk::kS2Group;
+static const int kScales = 40;
 static void ig_run() {
     namespace rk = baloon::refk;
     std::mt19937 rng(9); std::uniform_real_distribution<float> U(-1.f, 1.f);
-    const int n_in = ig_kScales * ig_QK, n_out = 6;
+    const int n_in = kScales * QK, n_out = 6;
     std::vector<uint8_t> codes((size_t)n_out * rk::s2_row_bytes(n_in)); for (auto& b : codes) b = (uint8_t)(rng() & 255);
-    std::vector<float> sc((size_t)n_out * ig_kScales); for (auto& s : sc) s = 0.05f + 0.5f * std::fabs(U(rng));
+    std::vector<float> sc((size_t)n_out * kScales); for (auto& s : sc) s = 0.05f + 0.5f * std::fabs(U(rng));
     std::vector<float> x(n_in); for (auto& v : x) v = U(rng);
     rk::Codebook cb;
     std::vector<float> y0(n_out), y1(n_out), y2(n_out), yd(n_out);
     rk::s2_gemv(codes.data(), sc.data(), cb, x.data(), y0.data(), n_in, n_out);
     rk::s2_gemv_fast(codes.data(), sc.data(), cb, x.data(), y1.data(), n_in, n_out);
     rk::s2_gemv_quads(codes.data(), sc.data(), cb, x.data(), y2.data(), n_in, n_out);
-    ig_check(std::memcmp(y0.data(), y1.data(), n_out * sizeof(float)) == 0, "table variant has identical summation order to the reference");
-    ig_check(ig_rel_l1(y2.data(), y0.data(), n_out) < 1e-4, "quad variant agrees up to fp32 reassociation");
+    check(std::memcmp(y0.data(), y1.data(), n_out * sizeof(float)) == 0, "table variant has identical summation order to the reference");
+    check(ig_rel_l1(y2.data(), y0.data(), n_out) < 1e-4, "quad variant agrees up to fp32 reassociation");
     for (int r = 0; r < n_out; ++r) {
         std::vector<float> row(n_in); const uint8_t* cr = codes.data() + (size_t)r * rk::s2_row_bytes(n_in);
-        std::vector<float> rs(sc.begin() + (size_t)r * ig_kScales, sc.begin() + (size_t)(r + 1) * ig_kScales);
+        std::vector<float> rs(sc.begin() + (size_t)r * kScales, sc.begin() + (size_t)(r + 1) * kScales);
         rk::dequant_s2(cr, rs.data(), cb, row.data(), n_in);
         double a = 0; for (int i = 0; i < n_in; ++i) a += (double)row[i] * x[i]; yd[r] = (float)a;
     }
-    ig_check(ig_rel_l1(y0.data(), yd.data(), n_out) < 1e-4, "gemv equals dot of the dequantised rows");
+    check(ig_rel_l1(y0.data(), yd.data(), n_out) < 1e-4, "gemv equals dot of the dequantised rows");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s2_gemv_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("s2_gemv_parity", rc); }

@@ -26,6 +26,11 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include <unistd.h>
+#include <stdlib.h>
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
@@ -43,8 +48,6 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include <unistd.h>
-#include <stdlib.h>
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -58,4 +61,5 @@ static void ig_run() {
     if (p) { ig_check(((uintptr_t)p & 4095) == 0, "allocation is page aligned"); std::memset(p, 0xA5, 1 << 20); ig_check(((unsigned char*)p)[(1 << 20) - 1] == 0xA5, "buffer is writable end to end"); free(p); }
     ig_check(sysconf(_SC_PHYS_PAGES) > 0, "physical memory is reported");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("platform_memory_test", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("platform_memory_test", rc); }

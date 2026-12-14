@@ -33,10 +33,14 @@ static int legacy_main(int argc, char** argv) {
 #include <chrono>
 #include <fstream>
 #include <numeric>
+#include "baloon/port_kernels_ref.hpp"
+// The integration layer lives in namespace port, so its definitions carry the reference test names without
+// colliding with the legacy body included above.
+namespace port {
 #define IG_UNUSED [[maybe_unused]]
 IG_UNUSED static long ig_checks = 0;
 IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+IG_UNUSED static void check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
 IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
@@ -50,26 +54,26 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
     if (legacy_rc != 0) return legacy_rc;
     std::printf("%s: port layer PASS\n", tag); return 0;
 }
-#include "baloon/port_kernels_ref.hpp"
-static const int ig_QK = baloon::refk::kS2Group;   // values per scale group
-static const int ig_kScales = 40;                  // scale groups of a 2560-wide row
+static const int QK = baloon::refk::kS2Group;   // values per scale group
+static const int kScales = 40;                  // scale groups of a 2560-wide row
 static void ig_run() {
     namespace rk = baloon::refk;
     std::mt19937 rng(3); std::uniform_real_distribution<float> U(0.01f, 2.f);
-    const int n = ig_kScales * ig_QK;
-    ig_check(n == 2560 && rk::s2_row_bytes(n) == 640, "a 2560-wide S2 row is 640 code bytes + 40 scales");
+    const int n = kScales * QK;
+    check(n == 2560 && rk::s2_row_bytes(n) == 640, "a 2560-wide S2 row is 640 code bytes + 40 scales");
     std::vector<uint8_t> codes(rk::s2_row_bytes(n)); for (auto& b : codes) b = (uint8_t)(rng() & 255);
-    std::vector<float> sc(ig_kScales); for (auto& s : sc) s = U(rng);
+    std::vector<float> sc(kScales); for (auto& s : sc) s = U(rng);
     rk::Codebook cb; std::vector<float> out(n);
     rk::dequant_s2(codes.data(), sc.data(), cb, out.data(), n);
     bool ok = true;
     for (int e = 0; e < n; ++e) {
         const int c = (codes[e >> 2] >> ((e & 3) * 2)) & 3;
         const float lv = c == 0 ? -3.f : c == 1 ? -1.f : c == 2 ? 1.f : 3.f;
-        if (out[e] != lv * sc[e / ig_QK]) ok = false;
+        if (out[e] != lv * sc[e / QK]) ok = false;
     }
-    ig_check(ok, "every value is level[code] * scale[group]");
-    bool in_set = true; for (int e = 0; e < n; ++e) { const float a = std::fabs(out[e]) / sc[e / ig_QK]; if (std::fabs(a - 1.f) > 1e-5f && std::fabs(a - 3.f) > 1e-5f) in_set = false; }
-    ig_check(in_set, "magnitudes are 1 or 3 times the group scale");
+    check(ok, "every value is level[code] * scale[group]");
+    bool in_set = true; for (int e = 0; e < n; ++e) { const float a = std::fabs(out[e]) / sc[e / QK]; if (std::fabs(a - 1.f) > 1e-5f && std::fabs(a - 3.f) > 1e-5f) in_set = false; }
+    check(in_set, "magnitudes are 1 or 3 times the group scale");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("dequant_s2_parity", rc); }
+}  // namespace port
+int main(int argc, char** argv) { int rc = port::ig_legacy([&] { return legacy_main(argc, argv); }); port::ig_run(); return port::ig_finish("dequant_s2_parity", rc); }

@@ -136,5 +136,11 @@ cudaError_t moe_combine(const float* parts, const float* weights, const float* s
     moe_combine_kernel<<<(unsigned)shared_expert::grid_blocks_128((uint64_t)n_embd), 128, 0, s>>>(parts, weights, shared, y, n_embd, k, has_shared);
     return cudaGetLastError();
 }
+cudaError_t swiglu_bf16(float* gate, const float* up, long long n, cudaStream_t s) {
+    if (!gate || !up || n < 0) return cudaErrorInvalidValue;
+    if (n == 0) return cudaSuccess;
+    native_swiglu_kernel<<<(unsigned)((n + 255) / 256), 256, 0, s>>>(gate, up, n);
+    return cudaGetLastError();
+}
 }  // namespace kg
 }  // namespace baloon

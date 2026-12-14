@@ -34,5 +34,11 @@ constexpr uint64_t trace_layer(uint64_t layers_after) { return layers_after - 1;
 // Slots lent to the prompt path: k = ceil(need / blob); k * blob >= need.
 constexpr uint64_t ceil_div(uint64_t need, uint64_t blob) { return (need + blob - 1) / blob; }
 
+// Greedy decode on the real model: the token after position p is the argmax of position p's logits row; the first
+// generated token comes from the last prompt position, so max_new tokens need max_new - 1 decode steps after prefill.
+constexpr uint64_t decode_steps(uint64_t max_new) { return max_new == 0 ? 0 : max_new - 1; }
+// Position of the k-th decode step (k = 0 feeds the first generated token): np + k.
+constexpr uint64_t decode_position(uint64_t np, uint64_t k) { return np + k; }
+
 }  // namespace gen_opts
 }  // namespace baloon

@@ -83,8 +83,43 @@ cuobj $T39/pinned_capture.cu "$OBJ/pinned_capture.o" -DRT_DEVICE_MAIN_DISABLED
 link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OBJ/core_weights.o" $RT
 
 # ---- real-model backend (loads the HF safetensors checkpoint and runs it on the GPUs) ---------------------------------------
-cuobj src/model/generate_model.cu "$OBJ/generate_model.o"
-link "$OUT/generate_model" "$OBJ/generate_model.o"
+# Every .cu of src/model (model, full attention, GDN, MoE parts) is compiled; src/kernels/gpu/gdn_model_wrappers.cu is in $KG
+# (the src/kernels/gpu loop above) and src/cu/sampler.cu (sampler_greedy_kernel) is in $CU. A model source that still carries
+# its own standalone main has it renamed in the library object, so generate_cli's main is the only one in the link.
+# Each src/model/*.cu is compiled individually. Compilation failures are FATAL (no fallback).
+MODEL=""; MODEL_MAIN=""
+for f in src/model/*.cu; do
+  o="$OBJ/model__$(basename "$f").o"
+  if grep -Eq '^[[:space:]]*int[[:space:]]*main[[:space:]]*\(' "$f"; then
+    cuobj "$f" "$o" -Dmain=baloon_model_standalone_main
+    MODEL_MAIN="$MODEL_MAIN $f"
+  else
+    cuobj "$f" "$o"
+  fi
+  MODEL="$MODEL $o"
+done
+
+# generate_cli: full CUDA build with the real-model backend.
+# Compile the preferred single definitions of sample_tokens and native_qsa_indexer_* from src/kernels/cuda/
+# (not src/cu/sampler.cu or src/kernels/gpu/qsa_indexer_native.cu) so exactly one definition of each is linked.
+case " $KG " in *gdn_model_wrappers.cu.o*) ;; *) echo "src/kernels/gpu/gdn_model_wrappers.cu missing from kg"; exit 1;; esac
+cuobj src/kernels/cuda/sampler.cu "$OBJ/cuda_sampler.o"
+cuobj src/kernels/cuda/native_qsa_indexer.cu "$OBJ/cuda_native_qsa_indexer.o"
+# Filter $KG: drop qsa_indexer_native.cu.o (replaced by cuda_native_qsa_indexer.o)
+KG_CLI=""; for o in $KG; do case "$o" in *qsa_indexer_native.cu.o) ;; *) KG_CLI="$KG_CLI $o";; esac; done
+# Filter $CU: drop sampler.cu.o (replaced by cuda_sampler.o)
+CU_CLI=""; for o in $CU; do case "$o" in *sampler.cu.o) ;; *) CU_CLI="$CU_CLI $o";; esac; done
+cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli.o" -DBALOON_REAL_MODEL
+link "$OUT/generate_cli" "$OBJ/generate_cli.o" $MODEL $KG_CLI $CU_CLI $ILU "$OBJ/expert_q2.o" "$OBJ/cuda_sampler.o" "$OBJ/cuda_native_qsa_indexer.o"
+echo "[ok] generate_cli built with BALOON_REAL_MODEL"
+
+# the standalone model bench (only when a model source has main)
+for f in $MODEL_MAIN; do
+  b="$(basename "$f" .cu)"
+  cuobj "$f" "$OBJ/${b}_main.o"
+  rest=""; for o in $MODEL; do [ "$o" = "$OBJ/model__$(basename "$f").o" ] || rest="$rest $o"; done
+  link "$OUT/$b" "$OBJ/${b}_main.o" $rest $KG $CU $ILU "$OBJ/expert_q2.o"
+done
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"
