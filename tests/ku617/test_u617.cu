@@ -239,13 +239,18 @@ void test_device() {
             }
             CHECK(ok);
         }
-    // dense_steps: [c, c+1, (c+1)/4, c+1]
+    // dense_steps: [c, c+1, (c+1)/4, c+1] — output pre-poisoned so a stub is detected
     for (int c0 : {0, 1, 3, 4, 1000}) {
         const int T = 8;
         Dev<int32_t> ds(4 * T);
+        // Poison with 0xAA (not 0) so a do-nothing kernel leaves non-zero garbage that fails the checks.
+        cudaMemset(ds.p, 0xAA, (size_t)4 * T * sizeof(int32_t));
         CHECK(vw::dense_steps(ds.p, c0, T, nullptr) == 0 && synced());
+        // CPU reference: same logic as dense_steps_kernel
+        std::vector<int32_t> ref(4 * T);
+        for (int t = 0; t < T; ++t) { int c = c0 + t; ref[4*t]=c; ref[4*t+1]=c+1; ref[4*t+2]=(c+1)/4; ref[4*t+3]=c+1; }
         const auto g = ds.get();
-        for (int t = 0; t < T; ++t) { const int c = c0 + t; CHECK(g[4 * t] == c && g[4 * t + 1] == c + 1 && g[4 * t + 2] == (c + 1) / 4 && g[4 * t + 3] == c + 1); }
+        CHECK(g == ref);
     }
     // window ids: clipped to the last `window` cells, width = min(n_kv, window)
     for (int nkv : {1, 5, 64, 100, 300}) for (int window : {1, 8, 64, 128}) {
@@ -301,9 +306,18 @@ void test_device() {
     {
         std::vector<int32_t> map = {10, 11, 12, 13}, ids = {0, 3, 4, -1, 2};
         Dev<int32_t> dm(map), di(ids), dout(ids.size());
+        // Poison output so a do-nothing kernel leaves 0xAA values that will not match map[*].
+        cudaMemset(dout.p, 0xAA, ids.size() * sizeof(int32_t));
         CHECK(vw::map_ids(di.p, dm.p, dout.p, (int)ids.size(), (int)map.size(), nullptr) == 0 && synced());
-        const auto g = dout.get();
-        for (size_t i = 0; i < ids.size(); ++i) CHECK(g[i] == (ids[i] >= 0 && ids[i] < 4 ? map[ids[i]] : -1));
+        // CPU reference: same logic as map_ids_kernel
+        std::vector<int32_t> ref_map(ids.size());
+        for (size_t i = 0; i < ids.size(); ++i) ref_map[i] = (ids[i] >= 0 && ids[i] < 4 ? map[ids[i]] : -1);
+        CHECK(dout.get() == ref_map);
+        // ident_hits — deterministic: id[i] == i for all 10 elements → want = 10 (never 0)
+        std::vector<int32_t> idet(10); for (int i = 0; i < 10; ++i) idet[i] = i;
+        Dev<int32_t> ddet(idet), hdet(1);
+        CHECK(vw::ident_hits(ddet.p, 10, hdet.p, nullptr) == 0 && synced() && hdet.get()[0] == 10);
+        // ident_hits — random stream (additionally verify the random case as before)
         std::vector<int32_t> id2(300);
         int want = 0;
         for (int i = 0; i < 300; ++i) { id2[i] = r.below(2) ? i : (int)r.below(300); want += id2[i] == i; }

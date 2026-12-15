@@ -32,11 +32,12 @@ theorem bump_aligned : ∀ (parts : List Nat) (s : Nat), s % 256 = 0 → bump pa
       omega
 
 theorem bump_ge : ∀ (parts : List Nat) (s : Nat), s ≤ bump parts s
-  | [], s => le_refl s
+  | [], s => Nat.le_refl s
   | p :: ps, s => by
       simp only [bump]
       have := bump_ge ps (s + align256 p)
-      linarith [align256_ge p]
+      have := align256_ge p
+      omega
 
 -- § attention capacity (64-cell rounding)
 
@@ -54,32 +55,49 @@ theorem capRound_lt (w : Nat) : capRound w < w + 64 := by
 
 -- § step-row layout
 
-/-- Full-layer row: last of 2*maxT rows (2*max_t_-1). -/
-def ra (maxT : Nat) : Nat := Nat.pred (2 * maxT)
+/-- `MtpDrafter::step_rows`: the staging vector `staged_` holds `2 * max_t` rows. -/
+def stepRows (maxT : Nat) : Nat := maxT + maxT
+
+/-- `mtp_draft_layer::staged_row`: the full-layer row is the last staged row. -/
+def stagedRow (maxT : Nat) : Nat := stepRows maxT - 1
 
 /-- Chain-step row for draft j (max_t_+j-1). -/
 def chainRow (maxT j : Nat) : Nat := j + maxT - 1
 
-theorem ra_lt (maxT : Nat) (h : 1 ≤ maxT) : ra maxT < 2 * maxT := by
-  simp only [ra]; omega
+theorem stagedRow_lt (maxT : Nat) (h : 1 ≤ maxT) : stagedRow maxT < stepRows maxT := by
+  simp only [stagedRow, stepRows]; omega
 
 theorem chainRow_between (maxT j : Nat) (h1 : 1 ≤ j) (h2 : j + 2 ≤ maxT) :
-    maxT ≤ chainRow maxT j ∧ chainRow maxT j < ra maxT := by
-  simp only [chainRow, ra]; omega
+    maxT ≤ chainRow maxT j ∧ chainRow maxT j < stagedRow maxT := by
+  simp only [chainRow, stagedRow, stepRows]; omega
+
+/-- `mtp_draft_layer::rows_disjoint` holds for every chain step `capture_round` stages (`j + 2 ≤ max_t`). -/
+theorem rows_disjoint_holds (maxT j : Nat) (h1 : 1 ≤ j) (h2 : j + 2 ≤ maxT) :
+    maxT - 1 < chainRow maxT j ∧ chainRow maxT j < stagedRow maxT ∧ stagedRow maxT < 2 * maxT := by
+  simp only [chainRow, stagedRow, stepRows]; omega
 
 theorem catchup_disjoint (maxT T j : Nat) (hT : T ≤ maxT) (h1 : 1 ≤ j) :
     ∀ t, t < T → t ≠ chainRow maxT j := by
   intro t ht; simp only [chainRow]; omega
 
-/-- Four int32 fields per step row fit in R2*4*4 bytes. -/
-theorem step_row_bytes (row R2 : Nat) (h : row < R2) : (row * 4 + 3) * 4 + 4 ≤ R2 * 4 * 4 := by
-  linarith [Nat.mul_le_mul_right 16 h]
+/-- `record_forward` rejects `row >= 2 * max_t`; every row the drafter itself records passes:
+catch-up rows `r < T ≤ max_t`, chain rows of `capture_step`, and the full-layer row. -/
+theorem recorded_rows_accepted (maxT T r j : Nat) (hT : T ≤ maxT) (hr : r < T)
+    (h1 : 1 ≤ j) (h2 : j + 2 ≤ maxT) :
+    r < stepRows maxT ∧ chainRow maxT j < stepRows maxT ∧ stagedRow maxT < stepRows maxT := by
+  simp only [stepRows, chainRow, stagedRow]; omega
 
-/-- K/V-only: negative step_row0 gives non-negative first row. -/
-theorem kv_only_row0 (s : Int) (h : s < 0) : 0 ≤ -1 - s := by linarith
+/-- `prefill` chunk length `T = min(max_t, n - c)`. -/
+def chunkLen (maxT n c : Nat) : Nat := min maxT (n - c)
+
+/-- While `c < n`, the chunk length is one of the `max_t` K/V-only graphs `capture_prefill` captured
+(lengths `1..max_t`), and the chunk stays inside the prompt. -/
+theorem chunkLen_captured (maxT n c : Nat) (hm : 1 ≤ maxT) (hc : c < n) :
+    1 ≤ chunkLen maxT n c ∧ chunkLen maxT n c ≤ maxT ∧ c + chunkLen maxT n c ≤ n := by
+  simp only [chunkLen]; omega
 
 /-- step_row0 = -1 maps to row 0. -/
-theorem kv_only_row0_prefill : (-1 : Int) - (-1) = 0 := by norm_num
+theorem kv_only_row0_prefill : (-1 : Int) - (-1) = 0 := by omega
 
 -- § draft chain length
 
@@ -95,13 +113,45 @@ theorem fill_range (n maxT j : Nat) (h : n ≤ j) (hj : j < maxT - 1) : n ≤ j 
 
 -- § prefill chunk skipping
 
-theorem skipped_chunk_cells (cell0 c T firstNeeded : Int) (h : cell0 + c + T ≤ firstNeeded) :
-    ∀ t : Int, 0 ≤ t → t < T → cell0 + c + t < firstNeeded := by
-  intro t _ ht; linarith
+/-- `prefill`'s skip test: `below = cell0 + c + T <= first_needed`. -/
+def below (cell0 : Int) (c T : Nat) (firstNeeded : Int) : Bool := decide (cell0 + c + T ≤ firstNeeded)
 
-theorem skipped_cell_outside_window (cell promptLen window firstNeeded : Int)
-    (hf : firstNeeded = promptLen - window - 64) (h : cell < firstNeeded) :
-    cell + window + 64 < promptLen := by linarith
+/-- A skipped chunk holds no cell at or past `first_needed` (the k49 invariant on skipped batches). -/
+theorem below_cells_unneeded (cell0 firstNeeded : Int) (c T : Nat)
+    (h : below cell0 c T firstNeeded = true) : ∀ t : Nat, t < T → cell0 + c + t < firstNeeded := by
+  simp only [below, decide_eq_true_eq] at h
+  intro t ht; omega
+
+/-- The `prefill` loop: `chunks_run_` as the start cells of the chunks it does not skip. -/
+def prefillRun (maxT : Nat) (cell0 firstNeeded : Int) (n : Nat) : Nat → Nat → List Nat
+  | 0, _ => []
+  | f + 1, c =>
+    if c < n then
+      let T := chunkLen maxT n c
+      (if below cell0 c T firstNeeded then [] else [c]) ++ prefillRun maxT cell0 firstNeeded n f (c + T)
+    else []
+
+/-- Every chunk `prefill` runs starts inside the prompt and is not wholly below `first_needed`. -/
+theorem prefillRun_sound (maxT n : Nat) (cell0 firstNeeded : Int) (hm : 1 ≤ maxT) :
+    ∀ f c x, x ∈ prefillRun maxT cell0 firstNeeded n f c →
+      c ≤ x ∧ x < n ∧ below cell0 x (chunkLen maxT n x) firstNeeded = false := by
+  intro f
+  induction f with
+  | zero => intro c x hx; simp [prefillRun] at hx
+  | succ f ih =>
+    intro c x hx
+    simp only [prefillRun] at hx
+    split at hx
+    · rename_i hc
+      rcases List.mem_append.mp hx with h | h
+      · split at h
+        · simp at h
+        · rename_i hb
+          simp only [List.mem_singleton] at h; subst h
+          exact ⟨Nat.le_refl _, hc, by simpa using hb⟩
+      · have hx' := ih _ x h
+        exact ⟨by omega, hx'.2.1, hx'.2.2⟩
+    · simp at hx
 
 /-- KV-block count field never exceeds step index. -/
 theorem step_pool_field (cell : Nat) : (cell + 1) / 4 ≤ cell + 1 := Nat.div_le_self (cell + 1) 4

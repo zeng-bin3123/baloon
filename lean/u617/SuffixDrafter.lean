@@ -7,16 +7,21 @@ namespace SuffixDrafter
 -- § constructor-clamped parameters
 
 /-- min_match_ after clamping to at least 3. -/
-def minMatch (m : Nat) : Nat := Nat.max 3 m
+def minMatch (m : Nat) : Nat := if 3 < m then m else 3  -- min_match_of: std::max<uint64_t>(3, a)
 
 theorem minMatch_ge_three (m : Nat) : 3 ≤ minMatch m := by
-  simp only [minMatch]; omega
+  simp only [minMatch]; split <;> omega
 
-/-- max_match_ after clamping: at least lo. -/
-def maxMatch (lo hi : Nat) : Nat := Nat.max lo hi
+/-- `suffix_drafter::max_match_of`: the constructor clamps `max_match_` against the RAW
+`min_match` argument, not against the clamped `min_match_`. -/
+def maxMatchOf (rawMin hi : Nat) : Nat := if rawMin < hi then hi else rawMin  -- std::max(a, b)
 
-theorem maxMatch_ge_lo (lo hi : Nat) : lo ≤ maxMatch lo hi := by
-  simp only [maxMatch]; omega
+theorem maxMatchOf_ge_raw (rawMin hi : Nat) : rawMin ≤ maxMatchOf rawMin hi := by
+  simp only [maxMatchOf]; split <;> omega
+
+/-- With both arguments below 3, `max_match_ < min_match_`: the degenerate pair the header warns about. -/
+theorem degenerate_pair (a b : Nat) (ha : a < 3) (hb : b < 3) : maxMatchOf a b < minMatch a := by
+  simp only [maxMatchOf, minMatch]; split <;> split <;> omega
 
 -- § table capacity (next power of two, load ≤ ½)
 
@@ -25,14 +30,17 @@ def capFor (t : Nat) : Nat := Nat.nextPowerOfTwo (2 * t)
 theorem capFor_ge (t : Nat) : t * 2 ≤ capFor t := by
   simp only [capFor]
   have := Nat.le_nextPowerOfTwo (2 * t)
-  linarith [Nat.mul_comm t 2]
+  omega
 
 -- § key encoding (| 1 so key ≠ 0)
 
 def keyOf (x : Nat) : Nat := 1 ||| x
 
 theorem keyOf_ne_zero (x : Nat) : keyOf x ≠ 0 := by
-  simp only [keyOf]; omega
+  simp only [keyOf]
+  intro h
+  have := (Nat.or_eq_zero_iff.mp h).1
+  omega
 
 theorem probe_lt (i cap : Nat) (h : 0 < cap) : (i + 1) % cap < cap :=
   Nat.mod_lt (i + 1) h
@@ -74,14 +82,14 @@ theorem matchAux_bounds (hist : Nat → Int) (maxm p cur : Nat) (f : Nat) :
   | zero =>
     intro len h1 h2
     simp only [matchAux]
-    exact ⟨le_refl _, h1, h2⟩
+    exact ⟨Nat.le_refl _, h1, h2⟩
   | succ f ih =>
     intro len h1 h2
     simp only [matchAux]
     split
-    · exact ⟨le_refl _, h1, h2⟩
+    · exact ⟨Nat.le_refl _, h1, h2⟩
     · rename_i hc
-      push_neg at hc
+      simp only [not_or, Decidable.not_not] at hc
       obtain ⟨c1, c2, _⟩ := hc
       have := ih (len + 1) (by omega) (by omega)
       omega
@@ -111,5 +119,12 @@ theorem proposeCount_le (n maxK bestLen minM bestEnd cur : Nat) :
   split
   · omega
   · exact contLen_le_maxK _ _ _
+
+/-- …and so it never proposes: `match_len` is capped at `max_match_`, which is below `min_match_`. -/
+theorem degenerate_pair_never_proposes (a b n maxK bestLen bestEnd cur : Nat) (ha : a < 3) (hb : b < 3)
+    (hlen : bestLen ≤ maxMatchOf a b) : proposeCount n maxK bestLen (minMatch a) bestEnd cur = 0 := by
+  have := degenerate_pair a b ha hb
+  simp only [proposeCount]
+  rw [if_pos (Or.inl (by omega))]
 
 end SuffixDrafter
