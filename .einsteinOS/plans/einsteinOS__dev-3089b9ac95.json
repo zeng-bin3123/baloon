@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T21:46:10.534984609Z"
+    "renewed": "2026-12-15T22:17:59.679807611Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1066,12 +1066,34 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u1af344a465": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u1af/SpeculativeVerifyWindow.lean does not check in Lean (Axle, lean-4.35.0): -:19:79-19:84: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 0\nwhere\n a := ↑o\n b := ↑(accepted ds os)\n c := ↑ds.length\n-:26:79-26:84: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 0\nwhere\n a := ↑o\n b := ↑(accepted ds os)\n c := ↑os.length",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u1af344a465-cont",
-      "base_sha": "3a3b3fe98bb655afeb1f3aeac744788b1c6ee184"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "55437f3de92dad5f10723e9e5b567c4271c26acc",
+      "kernel": "executable 43435b98744a",
+      "at": "2026-12-15T21:53:49.20743882Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "e5800184-1703-4b50-9d80-e4c53a956205",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "7 distinct (fnv1a_chunks_kernel gr_broadcast_kernel k_append k_busy route_kernel split_q_kernel to_bf16_kernel) in 6 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u1af344a465.tsv",
+        ".einsteinOS/verify/u1af344a465/build.sh",
+        "lean/u1af/DirectFileIo.lean",
+        "lean/u1af/GdnQsaLayerGeometry.lean",
+        "lean/u1af/GraphCaptureRegistry.lean",
+        "lean/u1af/LayerComposition.lean",
+        "lean/u1af/MtpDraftChain.lean",
+        "lean/u1af/PinnedArenaLoad.lean",
+        "lean/u1af/PrefillChunkPipeline.lean",
+        "lean/u1af/PrefillKernelsIndexing.lean",
+        "lean/u1af/SessionTokenLoop.lean",
+        "lean/u1af/SpeculativeVerifyWindow.lean"
+      ]
     }
   },
   "infra_fails": 0,
