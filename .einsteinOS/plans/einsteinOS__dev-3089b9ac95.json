@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T10:30:17.460949033Z"
+    "renewed": "2026-12-15T10:43:04.832617242Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -398,7 +398,7 @@
         "NativeQsaIndexerAppend.lean"
       ],
       "reason": "initial plan",
-      "conv": "7bd41217-f8e9-45e9-8fb6-7cfea37a734e"
+      "conv": "e6f52031-2e79-4ebf-93d1-34748c5b6649"
     },
     {
       "id": "u2726a197a5",
@@ -894,7 +894,7 @@
     "pfcccb31b26": 1,
     "u0063babba8": 1,
     "ube4f27df84": 1,
-    "ucc74f228b9": 1
+    "ucc74f228b9": 2
   },
   "fail_history": {
     "p17652417b0": [
@@ -932,7 +932,8 @@
       "review_fail"
     ],
     "ucc74f228b9": [
-      "review_fail"
+      "review_fail",
+      "kernel_unported"
     ]
   },
   "last_failure": {
@@ -1033,9 +1034,10 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "ucc74f228b9": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 4 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\nport_count_in_script: .einsteinOS/verify/ucc74f228b9/build.sh (line 28) read the port map — the kernel checks .einsteinOS/port/ucc74f228b9.tsv against the 74 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ucc74f228b9.tsv writes a counterpart into: src/kernels/cuda/ucc7_geometry.cu (geometry_kernel order_key_kernel quota_kernel)\nlean_copied: 94 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ucc7/NativeFlashAttnShort.lean: def validStep\n  lean/ucc7/NativeFlashAttnShort.lean: theorem valid_width_le\n  lean/ucc7/NativeFlashAttnShort.lean: theorem tiles\n  lean/ucc7/NativeFlashAttnShort.lean: theorem kv_lt\n  lean/ucc7/NativeFlashAttnShort.lean: theorem cell_cover\n  lean/ucc7/NativeFlashAttnShort.lean: theorem cell_unique\n  lean/ucc7/NativeFlashAttnShort.lean: theorem kv_addr_lt\n  lean/ucc7/NativeFlashAttnShort.lean: theorem cell_bytes\n  lean/ucc7/NativeFlashAttnShort.lean: theorem kv_bytes_no_overflow\n  lean/ucc7/NativeFlashAttnShort.lean: theorem v_local_cover\n  lean/ucc7/NativeFlashAttnShort.lean: theorem tile_size\n  lean/ucc7/NativeFlashAttnShort.lean: theorem tile_write_lt\n  lean/ucc7/NativeFlashAttnShort.lean: theorem tile_read_lt\n  lean/ucc7/NativeFlashAttnShort.lean: theorem out_cover\n  lean/ucc7/NativeFlashAttnShort.lean: theorem out_rows_disjoint\n  lean/ucc7/NativeFlashAttnShort.lean: theorem q_addr_lt\n  lean/ucc7/NativeFlashAttnShort.lean: theorem scale_is_inv_sqrt\n  lean/ucc7/NativeFlashAttnShort.lean: theorem masked_cell\n  lean/ucc7/NativeFlashAttnShort.lean: theorem valid_cell_in_pad\n  lean/ucc7/NativeFlashAttnShort.lean: def statusOf\n  lean/ucc7/NativeFlashAttnShort.lean: theorem status_valid\n  lean/ucc7/NativeFlashAttnShort.lean: theorem status_invalid\n  lean/ucc7/NativeQsaIndexerAppend.lean: def ropePos\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem tail_addr_lt\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem tail_addr_inj\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem complete_iff\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem block_last_cell\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem spare_row_exists\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem row_exists\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem ropePos_aligned\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem ropePos_in_range\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem ropePos_first_cell\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem pair_lt\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem pair_low\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem pair_high\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem rot_span_in_row\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem pooled_addr_lt\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem threads_cover_dims\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem sum_partials\n  lean/ucc7/NativeQsaIndexerAppend.lean: theorem pos_zero\n  (+54 more)\nport_name_foreign: 1 line(s) of .einsteinOS/port/ucc74f228b9.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/native_flash_attn.cu attend → src/native_flash_attn.cu:flash_kernel: flash_kernel is not a name src/kernels/cuda/native_flash_attn.cu defines",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ucc74f228b9",
+      "base_sha": "d8edb6044ac9193e0b2a626812cd5b3e598ff917"
     }
   },
   "infra_fails": 0,
