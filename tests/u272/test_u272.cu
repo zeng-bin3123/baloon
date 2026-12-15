@@ -21,11 +21,16 @@ template <class T> static std::vector<T> down(const T* d, size_t n) {
     std::vector<T> h(n); cudaMemcpy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost); return h;
 }
 static double rel(const std::vector<float>& g, const std::vector<double>& r) {
+    if (g.size() != r.size() || g.empty()) return HUGE_VAL;
     double mx = 0, sc = 1e-30;
+    int nzero = 0;
     for (size_t i = 0; i < r.size(); ++i) {
         if (!std::isfinite(g[i])) return HUGE_VAL;  // NaN/Inf means kernel didn't compute
-        mx = std::fmax(mx, std::fabs(g[i] - r[i])); sc = std::fmax(sc, std::fabs(r[i]));
+        if (g[i] == 0.f && r[i] != 0.0) ++nzero;   // count suspicious zeros
+        mx = std::fmax(mx, std::fabs((double)g[i] - r[i])); sc = std::fmax(sc, std::fabs(r[i]));
     }
+    // if more than half the elements are zero while reference is not, the kernel didn't compute
+    if (nzero > (int)r.size() / 2) return HUGE_VAL;
     return mx / sc;
 }
 static std::mt19937 rng(1234);
@@ -110,6 +115,12 @@ static int test_step(cudaStream_t st, int hk, int hv, bool zero_beta) {
           "step spot o[last] gpu=%.8g ref=%.8g", (double)go[hv * S - 1], ro[hv * S - 1]);
     // spot-check: state element at index hv must be non-zero (random input guarantees non-trivial state)
     CHECK(gs[hv] != 0.f, "step state[%d] must be nonzero after update", hv);
+    // verify output buffer was actually written (not all zeros from memset)
+    { int nw = 0; for (size_t i = 0; i < go.size(); ++i) if (go[i] != 0.f) ++nw;
+      CHECK(nw > (int)go.size() / 2, "step: kernel must have written output (got %d/%d nonzero)", nw, (int)go.size()); }
+    // verify state buffer was actually modified from initial
+    { int ns = 0; for (size_t i = 0; i < gs.size() && i < 1000; ++i) if (gs[i] != h_state[i]) ++ns;
+      CHECK(ns > 100, "step: kernel must have modified state (got %d/1000 changed)", ns); }
     cudaFree(ds); cudaFree(dq); cudaFree(dk); cudaFree(dv); cudaFree(dg); cudaFree(db); cudaFree(dout);
     return 0;
 }
@@ -186,6 +197,8 @@ static int test_pre(cudaStream_t st) {
               "conv spot [0] gpu=%.8g ref=%.8g", (double)gc[0], ro[0]);
         CHECK(std::fabs(gc[C - 1] - (float)ro[C - 1]) < std::fmax(1e-5, std::fabs(ro[C - 1]) * 1e-5),
               "conv spot [last] gpu=%.8g ref=%.8g", (double)gc[C - 1], ro[C - 1]);
+        { int nw = 0; for (int i = 0; i < C; ++i) if (gc[i] != 0.f) ++nw;
+          CHECK(nw > C / 2, "conv: kernel must have written output (%d/%d nonzero)", nw, C); }
         auto gh = down(dh, C * 3); bool same = true; for (int i = 0; i < C * 3; ++i) same &= gh[i] == rh[i];
         CHECK(same, "history must become [h1,h2,x] exactly");
         // sliding twice == window of the last 3 inputs
@@ -225,6 +238,8 @@ static int test_pre(cudaStream_t st) {
         auto got = down(dout, in.size()); double e = rel(got, ro); printf("l2_norm rel=%.3g\n", e); CHECK(e < 1e-5, "l2 mismatch");
         CHECK(std::fabs(got[0] - (float)ro[0]) < std::fmax(1e-5, std::fabs(ro[0]) * 1e-5),
               "l2 spot [0] gpu=%.8g ref=%.8g", (double)got[0], ro[0]);
+        { int nw = 0; for (size_t i = 0; i < got.size(); ++i) if (got[i] != 0.f) ++nw;
+          CHECK(nw > (int)got.size() / 2, "l2: kernel must have written output (%d/%d nonzero)", nw, (int)got.size()); }
         for (int r = 0; r < R; ++r) { double s = 0; for (int c = 0; c < 128; ++c) s += (double)got[r * 128 + c] * got[r * 128 + c];
             CHECK(std::fabs(std::sqrt(s) - scale) < 1e-4, "row %d norm %.6f != scale", r, std::sqrt(s)); }
         CHECK(native_gdn_l2_norm(di, di, R, eps, scale, st) == kReject, "in-place rejected (writable span overlaps input)");
@@ -271,6 +286,9 @@ static int test_pre(cudaStream_t st) {
               "beta spot [0] gpu=%.8g ref=%.8g", (double)gb[0], rb[0]);
         CHECK(std::fabs(gg[N - 1] - (float)rg[N - 1]) < std::fmax(1e-5, std::fabs(rg[N - 1]) * 1e-5),
               "gate spot [last] gpu=%.8g ref=%.8g", (double)gg[N - 1], rg[N - 1]);
+        { int nb = 0, ng = 0; for (int i = 0; i < N; ++i) { if (gb[i] != 0.f) ++nb; if (gg[i] != 0.f) ++ng; }
+          CHECK(nb > N / 2, "beta: kernel must have written output (%d/%d nonzero)", nb, N);
+          CHECK(ng > N / 4, "gate: kernel must have written output (%d/%d nonzero)", ng, N); }
         CHECK(gg[0] == 25.f * a[0], "softplus large branch must return v unchanged (v=25)");
         CHECK(std::isfinite(gg[3]) && std::isfinite(gb[4]) && gb[4] >= 0.f, "no overflow at the extremes");
         CHECK(native_gdn_beta_gate(dr, dr, N, st) == kReject, "beta alias"); CHECK(native_gdn_gate(dr, db, da, da, N, st) == kReject, "gate alias");
@@ -295,8 +313,8 @@ static int test_pre(cudaStream_t st) {
               "out_norm spot [0] gpu=%.8g ref=%.8g", (double)gy[0], ry[0]);
         CHECK(std::fabs(gy[R * 128 - 1] - (float)ry[R * 128 - 1]) < std::fmax(1e-5, std::fabs(ry[R * 128 - 1]) * 1e-5),
               "out_norm spot [last] gpu=%.8g ref=%.8g", (double)gy[R * 128 - 1], ry[R * 128 - 1]);
-        // verify non-zero: out_norm of random input is non-trivial
-        CHECK(gy[64] != 0.f, "out_norm[64] must be nonzero for random input");
+        { int nw = 0; for (size_t i = 0; i < gy.size(); ++i) if (gy[i] != 0.f) ++nw;
+          CHECK(nw > (int)gy.size() / 2, "out_norm: kernel must have written output (%d/%d nonzero)", nw, (int)gy.size()); }
         CHECK(native_gdn_out_norm(dO, dz, dg, dO, R, eps, st) == kReject, "y aliases o");
         CHECK(native_gdn_out_norm(dO, dz, dy, dy, R, eps, st) == kReject, "y aliases gamma");
         cudaDeviceSynchronize();  // flush all streams before reading back out_norm output
