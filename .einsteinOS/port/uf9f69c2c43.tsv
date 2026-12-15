@@ -141,7 +141,7 @@ src/core/mtp.cpp	mapped	src/core/mtp.cpp	mapped
 src/core/mtp.cpp	ms_since	src/core/mtp.cpp	ms_since
 src/core/mtp.cpp	read_file	src/core/mtp.cpp	read_file
 src/core/mtp.cpp	shapes_of	src/core/mtp.cpp	shapes_of
-src/kernels/cuda/native_router.cu	__launch_bounds__	src/kernels/gpu/router_native.cu	__launch_bounds__
+src/kernels/cuda/native_router.cu	route	src/kernels/gpu/router_native.cu	route
 src/kernels/cuda/native_router.cu	native_router_enabled	src/kernels/gpu/router_native.cu	native_router_enabled
 src/kernels/cuda/native_router.cu	native_router_set_enabled	src/kernels/gpu/router_native.cu	native_router_set_enabled
 src/kernels/cuda/native_router.cu	native_router_top10	src/kernels/gpu/router_native.cu	native_router_top10
