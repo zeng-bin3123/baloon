@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T13:56:40.779269461Z"
+    "renewed": "2026-12-15T13:59:50.557173058Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1061,7 +1061,7 @@
       "kind": "gpu_code_missing",
       "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_qsa_score.cu, src/kernels/cuda/qsa_select.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "06cc022f309fd43370be25e493081152c58eed0f"
+      "base_sha": "40da22d671b29939c2d0e7db8509e35008d1eb10"
     }
   },
   "infra_fails": 0,
