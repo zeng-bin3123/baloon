@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T09:11:29.860286745Z"
+    "renewed": "2026-12-15T09:19:17.688838118Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1040,10 +1040,10 @@
   },
   "in_progress": {
     "uf9f69c2c43": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf9f/SamplerChain.lean: theorem winStart_tail\n  lean/uf9f/SamplerChain.lean: theorem final_index_lt\n  lean/uf9f/SamplerChain.lean: theorem zero_scale_collapses",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/uf9f/ExpertCacheResidency.lean does not check in Lean (Axle, lean-4.35.0): -:47:26-47:31: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≤ -1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑(nl - 1)\n b := ↑m\n c := ↑(m + 1) * ↑(slots / nl)\n d := ↑(quotaSum slots nl m)\n-:54:24-54:29: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≤ -1\n  b - c ≤ -1\n  a ≥ 0\nwhere\n a := ↑n\n b := ↑slots\n c := ↑n * ↑(slots / (n + 1))\n-:78:2-78:60: error: Type mismatch\n  List.all ?m.15\nhas type\n  (?m.1 → Bool) → Bool\nbut is expected to have type\n  List (ℕ × ℕ) → Bool\n-:78:29-78:32: error: Invalid projection: Type of\n  p\nis not known; cannot resolve projection `1`\n-:78:50-78:53: error: Invalid projection: Type of\n  p\nis not known; cannot resolve projection `2`\nlean_unproved: lean/uf9f/ExpertSourceDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:21:4-21:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e - f ≥ 1\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑ne\n b := ↑e2\n c := ↑l1 * ↑ne\n d := ↑l2 * ↑ne\n e := ↑l2\n f := ↑l1\n-:22:4-22:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑ne\n b := ↑e2\n c := ↑l1 * ↑ne\n d := ↑l2 * ↑ne\n-:29:44-29:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b - c ≥ 1\nwhere\n a := ↑v\n b := ↑(if false = true then 0 else v)\n c := ↑(if false = true then v else 0)\n-:29:44-29:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b - c ≥ 1\nwhere\n a := ↑v\n b := ↑(if true = true then 0 else v)\n c := ↑(if true = true then v else 0)\n-:42:82-42:87: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c + d ≤ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\nwhere\n a := ↑(countMiss tail✝)\n b := ↑tail✝.length\n c := ↑(if false = true then 1 else 0)\n d := ↑(if false = true then 0 else 1)\n-:42:82-42:87: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c + d ≤ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\nwhere\n a := ↑(countMiss tail✝)\n b := ↑tail✝.length\n c := ↑(if true = true then 1 else 0)\n d := ↑(if true = true then 0 else 1)\n-:65:36-65:47: error: Type mismatch\n  List.all ?m.3\nhas type\n  (?m.1 → Bool) → Bool\nbut is expected to have type\n  List Bool → Bool\n-:65:45-65:47: error: Application type mismatch: The argument\n  id\nhas type\n  ?m.2 → ?m.2\nbut is expected to have type\n  List ?m.1\nin the application\n  List.all id\nlean_unproved: lean/uf9f/SamplerChain.lean does not check in Lean (Axle, lean-4.35.0): -:28:80-28:85: error: No goals to be solved\n-:75:36-75:37: error: invalid occurrence of `·` notation, it must be surrounded by parentheses (e.g. `(· + 1)`)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf9f69c2c43",
-      "base_sha": "be5d77d2db8348d03a5426f22b9adf99fc783f73"
+      "base_sha": "de3595cce5a2626b7ba5ba8f95b49131ceb1238a"
     }
   },
   "infra_fails": 0,
