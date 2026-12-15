@@ -1,117 +1,151 @@
 /-!
-# MODULE: native_flash_attn_short
-SOURCES: src/kernels/cuda/native_flash_attn.cu
-Short-context FlashAttention vector kernel specialised from llama.cpp: 24 query heads of dim 256, 2 KV heads,
-one block of 128 threads per head, online softmax over the padded length 256 in two tiles of 128 cells, with a
-device-side validity check on the step state that writes a status word and NaN-fills the output on failure.
-
-## Source semantics
-* `kv = head / 12`; K/V cell row is `(cell*2 + kv)*256`; cells `>= width` are masked to -inf.
-* A step is valid iff `1 <= width <= max_context`, `nkv = width`, `pos = width-1`, `n_bid = width/4`.
-* Tile `base` runs over `{0, 128}`; cell = `base + warp*32 + (lane/8)*8 + row`, `row < 8`.
-* The cross-warp combine uses `4*4*256` floats of shared memory.
-* `max_context <= 256`, `capacity >= 256`, `capacity*1024` must not overflow `size_t`.
-
-## Form template identifiers
-* `HD` -> head_dim, `PAD` -> padded_length, `validStep` -> step_validity_predicate.
+# NativeFlashAttnShort — facts about baloon's own short flash-attention step
+Code: `src/native_flash_attn.cu` (`flash_kernel`, `native_flash_attn_step`),
+`src/kernels/gpu/flash_short.cu` (`validate_spans`, `native_flash_attn_short_step`),
+constants from `include/baloon/decode_attn_kernels.hpp`.
+Each definition below is the expression the kernel evaluates; each theorem is a property that kernel relies on.
 -/
 
-namespace Ref.NativeFlashAttn
+namespace Baloon.Ucc7.FlashShort
 
-/-- Head dimension. -/
-def HD : Nat := 256
-/-- Padded context length. -/
-def PAD : Nat := 256
+-- § constants (decode_attn_kernels.hpp:12)
+def nHeads : Nat := 24
+def nKvHeads : Nat := 2
+def maxCtx : Nat := 256
+def nThreads : Nat := 128
+def headDim : Nat := 256
 
-/-- Step validity predicate. -/
-def validStep (width nkv pos nbid maxc : Nat) : Prop :=
-  1 ≤ width ∧ width ≤ maxc ∧ nkv = width ∧ pos + 1 = width ∧ nbid = width / 4
+-- § kernel index expressions (native_flash_attn.cu)
+/-- `kvh = head / (kFlashHeads / kFlashKvHeads)` -/
+def kvHead (head : Nat) : Nat := head / (nHeads / nKvHeads)
+/-- `cell = pass * 128 + tid` -/
+def cellOf (pass tid : Nat) : Nat := pass * nThreads + tid
+/-- `k + ((size_t)cell * 2 + kvh) * 256 + i` (same row form for `v`) -/
+def kvIdx (cell kvh i : Nat) : Nat := (cell * 2 + kvh) * headDim + i
+/-- `out[head * 256 + tid + 128 * half]`, `half ∈ {0,1}` -/
+def outIdx (head tid half : Nat) : Nat := head * headDim + tid + nThreads * half
+/-- the device validity test in `flash_kernel` -/
+def devValid (width nkv pos nbid maxc : Nat) : Bool :=
+  decide (1 ≤ width) && decide (width ≤ maxc) && decide (width ≤ maxCtx) &&
+  decide (nkv = width) && decide (pos + 1 = width) && decide (nbid = width / 4)
+/-- `*status` as written by thread 0 of block 0 -/
+def statusOf (width nkv pos nbid maxc : Nat) : Nat := if devValid width nkv pos nbid maxc then 0 else 1
+/-- a cell takes part in the softmax iff `cell < width`; otherwise `s = -inf`, `e = 0` -/
+def live (cell width : Nat) : Bool := decide (cell < width)
 
-/-- A valid step has `n_kv - 1 = pos` and at most 256 cells for `max_context <= 256`. -/
-theorem valid_width_le (width nkv pos nbid maxc : Nat) (h : validStep width nkv pos nbid maxc)
-    (hm : maxc ≤ 256) : width ≤ 256 ∧ nkv = pos + 1 := by
-  unfold validStep at h; omega
+-- § GQA
+/-- every query head reads one of the two KV heads -/
+theorem kv_lt (head : Nat) (h : head < nHeads) : kvHead head < nKvHeads := by
+  simp only [kvHead, nHeads, nKvHeads] at *; omega
 
-/-- The padded length is two tiles of 128 cells. -/
-theorem tiles : PAD / 128 = 2 := by decide
+/-- heads 0..11 share KV head 0, heads 12..23 share KV head 1 -/
+theorem kv_groups (head : Nat) (h : head < nHeads) : kvHead head = if head < 12 then 0 else 1 := by
+  simp only [kvHead, nHeads, nKvHeads] at *; split <;> omega
 
-/-- GQA: a head `< 24` pairs with a KV head `< 2`. -/
-theorem kv_lt (head : Nat) (h : head < 24) : head / 12 < 2 := by omega
+-- § the two 128-cell passes
+/-- every cell of the padded context is visited by some `(pass, tid)` -/
+theorem cell_cover (cell : Nat) (h : cell < maxCtx) :
+    ∃ pass tid, pass < 2 ∧ tid < nThreads ∧ cellOf pass tid = cell :=
+  ⟨cell / 128, cell % 128, by simp [maxCtx] at h; omega, by simp [nThreads]; omega,
+   by simp [cellOf, nThreads]; omega⟩
 
-/-- Every padded cell is covered by exactly one (tile, warp, lane-group, row). -/
-theorem cell_cover (cell : Nat) (h : cell < 256) :
-    ∃ base warp lane row, (base = 0 ∨ base = 128) ∧ warp < 4 ∧ lane < 32 ∧ row < 8 ∧
-      cell = base + warp * 32 + (lane / 8) * 8 + row := by
-  refine ⟨cell / 128 * 128, (cell % 128) / 32, ((cell % 32) / 8) * 8, cell % 8, ?_, ?_, ?_, ?_, ?_⟩
-  · omega
-  · omega
-  · omega
-  · omega
-  · omega
+/-- and by only one, so no score is counted twice -/
+theorem cell_unique (p t p' t' : Nat) (ht : t < nThreads) (ht' : t' < nThreads)
+    (h : cellOf p t = cellOf p' t') : p = p' ∧ t = t' := by
+  simp only [cellOf, nThreads] at *; omega
 
-/-- Distinct (tile, warp, lane-group, row) give distinct cells (no double counting). -/
-theorem cell_unique (b w g r b' w' g' r' : Nat) (hb : b = 0 ∨ b = 128) (hb' : b' = 0 ∨ b' = 128)
-    (hw : w < 4) (hw' : w' < 4) (hg : g < 4) (hg' : g' < 4) (hr : r < 8) (hr' : r' < 8)
-    (h : b + w * 32 + g * 8 + r = b' + w' * 32 + g' * 8 + r') :
-    b = b' ∧ w = w' ∧ g = g' ∧ r = r' := by omega
+/-- the passes stay inside `maxCtx` -/
+theorem cell_lt (pass tid : Nat) (hp : pass < 2) (ht : tid < nThreads) : cellOf pass tid < maxCtx := by
+  simp only [cellOf, nThreads, maxCtx] at *; omega
 
-/-- K/V element address `(cell*2 + kv)*256 + d` is below `capacity * 512` elements. -/
-theorem kv_addr_lt (cell kv d capacity : Nat) (hc : cell < capacity) (hk : kv < 2) (hd : d < 256) :
-    (cell * 2 + kv) * 256 + d < capacity * 512 := by omega
+-- § K/V addressing
+/-- a K/V read of a live cell stays inside a buffer of `capacity` cells (`capacity * 512` halves) -/
+theorem kv_addr_lt (cell kvh i capacity : Nat) (hc : cell < capacity) (hk : kvh < nKvHeads) (hi : i < headDim) :
+    kvIdx cell kvh i < capacity * 512 := by
+  simp only [kvIdx, nKvHeads, headDim] at *; omega
 
-/-- One cell holds `2 KV heads * 256 dims * 2 bytes = 1024` bytes. -/
-theorem cell_bytes : 2 * 256 * 2 = 1024 := by decide
+/-- distinct (cell, kv head, dim) never share a half -/
+theorem kv_addr_inj (c k i c' k' i' : Nat) (hk : k < 2) (hk' : k' < 2) (hi : i < headDim) (hi' : i' < headDim)
+    (h : kvIdx c k i = kvIdx c' k' i') : c = c' ∧ k = k' ∧ i = i' := by
+  simp only [kvIdx, headDim] at *; omega
 
-/-- The host's byte-size computation cannot overflow under the capacity guard. -/
-theorem kv_bytes_no_overflow (cap : Nat) (h : cap ≤ 18446744073709551615 / 1024) :
-    cap * 1024 ≤ 18446744073709551615 := by omega
+/-- host span size `width * kFlashKvHeads * kHD * 2` bytes is 1024 bytes per cell -/
+theorem cell_bytes : nKvHeads * headDim * 2 = 1024 := by decide
 
-/-- The V loop: `local = warp*32 + k0 + lane/8` with `k0 ∈ {0,4,..,28}` reaches every one of 128 locals. -/
-theorem v_local_cover (loc : Nat) (h : loc < 128) :
-    ∃ warp k0 g, warp < 4 ∧ k0 < 32 ∧ k0 % 4 = 0 ∧ g < 4 ∧ loc = warp * 32 + k0 + g := by
-  refine ⟨loc / 32, ((loc % 32) / 4) * 4, loc % 4, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
+/-- the span size for any accepted width fits easily in 64 bits -/
+theorem kv_bytes_no_overflow (width : Nat) (h : width ≤ maxCtx) : width * 1024 ≤ 262144 := by
+  simp only [maxCtx] at h; omega
 
-/-- Shared tile size is `4*4*256 = 4096` floats (16 KB). -/
-theorem tile_size : 4 * 4 * 256 = 4096 ∧ 4096 * 4 = 16384 := by decide
+-- § V accumulation (`for c < 128; break at width`)
+/-- the V loop of pass `p` touches exactly the live cells of that pass -/
+theorem v_local_cover (cell width : Nat) (hc : cell < width) (hw : width ≤ maxCtx) :
+    ∃ pass c, pass < 2 ∧ c < 128 ∧ pass * 128 + c = cell ∧ pass * 128 + c < width :=
+  ⟨cell / 128, cell % 128, by simp [maxCtx] at hw; omega, by omega, by omega, by omega⟩
 
-/-- Combine write index `warp*1024 + (lane/8)*256 + 2*(i0 + (lane%8)*4) + 2j + 1` is inside the tile. -/
-theorem tile_write_lt (warp g l8 i0 j : Nat) (hw : warp < 4) (hg : g < 4) (hl : l8 < 8)
-    (hi : i0 < 128) (h32 : i0 % 32 = 0) (hj : j < 4) :
-    warp * 1024 + g * 256 + 2 * (i0 + l8 * 4 + j) + 1 < 4096 := by omega
+-- § shared memory: sq[256], red[128], es[128]
+/-- the kernel's static shared memory is 2 KB, far below the 48 KB block limit -/
+theorem tile_size : (256 + 128 + 128) * 4 = 2048 ∧ 2048 ≤ 49152 := by decide
 
-/-- Combine read index `w*1024 + group*256 + i0 + tid` is inside the tile (`i0 + tid < 256`). -/
-theorem tile_read_lt (w group col : Nat) (hw : w < 4) (hg : group < 4) (hc : col < 256) :
-    w * 1024 + group * 256 + col < 4096 := by omega
+/-- query staging `sq[tid]`, `sq[tid + 128]` stays in `sq[256]` -/
+theorem tile_write_lt (tid half : Nat) (ht : tid < nThreads) (hh : half < 2) : tid + 128 * half < 256 := by
+  simp only [nThreads] at ht; omega
 
-/-- Output columns: `tid` and `tid + 128` for `tid < 128` cover all 256 head dims exactly once. -/
-theorem out_cover (d : Nat) (h : d < 256) : ∃ tid half, tid < 128 ∧ half < 2 ∧ d = tid + 128 * half := by
-  exact ⟨d % 128, d / 128, by omega, by omega, by omega⟩
+/-- the tree reductions read `red[tid + off]` only for `tid < off ≤ 64`, inside `red[128]` -/
+theorem tile_read_lt (tid off : Nat) (ho : off ≤ 64) (ht : tid < off) : tid + off < 128 := by omega
 
-/-- Output row base `head*256` is disjoint across heads. -/
-theorem out_rows_disjoint (head head' d d' : Nat) (hd : d < 256) (hd' : d' < 256)
-    (h : head * 256 + d = head' * 256 + d') : head = head' ∧ d = d' := by omega
+/-- offsets 64,32,...,1 halve the live range each step: after them only `red[0]` remains -/
+def treeLeft : Nat → Nat
+  | 0 => 128
+  | n + 1 => treeLeft n / 2
 
-/-- Per-head query offset `head*256 + d` lies inside `24*256` floats. -/
-theorem q_addr_lt (head d : Nat) (hh : head < 24) (hd : d < 256) : head * 256 + d < 24 * 256 := by omega
+theorem tree_reduces : treeLeft 7 = 1 := by decide
 
-/-- Scale `1/sqrt(256) = 1/16`: `16 * 16 = 256`. -/
-theorem scale_is_inv_sqrt : 16 * 16 = HD := by decide
+-- § output
+/-- columns `tid` and `tid + 128` cover every head dim -/
+theorem out_cover (d : Nat) (h : d < headDim) : ∃ tid half, tid < nThreads ∧ half < 2 ∧ tid + nThreads * half = d :=
+  ⟨d % 128, d / 128, by simp [nThreads]; omega, by simp [headDim] at h; omega, by simp [nThreads]; omega⟩
 
-/-- Out-of-range cells are masked: a cell `>= width` is excluded from the valid set. -/
-theorem masked_cell (cell width : Nat) (h : width ≤ cell) : ¬ cell < width := by omega
+/-- different (head, tid, half) never write the same output float -/
+theorem out_rows_disjoint (h t s h' t' s' : Nat) (ht : t < nThreads) (ht' : t' < nThreads) (hs : s < 2) (hs' : s' < 2)
+    (e : outIdx h t s = outIdx h' t' s') : h = h' ∧ t = t' ∧ s = s' := by
+  simp only [outIdx, nThreads, headDim] at *; omega
 
-/-- With `width <= 256` every valid cell lies inside the padded tiles. -/
-theorem valid_cell_in_pad (cell width : Nat) (h : cell < width) (hw : width ≤ 256) : cell < PAD := by
-  unfold PAD; omega
+/-- every query read and output write lies in the `24 * 256` floats of the host span `kFlashHeads * kHD * 4` -/
+theorem q_addr_lt (head tid half : Nat) (hh : head < nHeads) (ht : tid < nThreads) (hs : half < 2) :
+    outIdx head tid half < nHeads * headDim := by
+  simp only [outIdx, nHeads, nThreads, headDim] at *; omega
 
-/-- Status word domain: the kernel writes either success or the unsupported-step code, never both:
-modelled as a boolean choice from validity. -/
-def statusOf (valid : Bool) (ok bad : Nat) : Nat := if valid then ok else bad
+/-- the score scale `0.0625` is `1/sqrt(256)` -/
+theorem scale_is_inv_sqrt : 16 * 16 = headDim := by decide
 
-/-- A valid step reports the success code. -/
-theorem status_valid (ok bad : Nat) : statusOf true ok bad = ok := rfl
+-- § masking and status
+/-- a cell at or past `width` is not live, so it contributes `e = 0` and no V row -/
+theorem masked_cell (cell width : Nat) (h : width ≤ cell) : live cell width = false := by
+  simp [live]; omega
 
-/-- An invalid step reports the unsupported-step code. -/
-theorem status_invalid (ok bad : Nat) : statusOf false ok bad = bad := rfl
+/-- the status word is 0 exactly for valid steps -/
+theorem status_valid (w n p b m : Nat) (h : devValid w n p b m = true) : statusOf w n p b m = 0 := by
+  simp [statusOf, h]
 
-end Ref.NativeFlashAttn
+theorem status_invalid (w n p b m : Nat) (h : devValid w n p b m = false) : statusOf w n p b m = 1 := by
+  simp [statusOf, h]
+
+-- § host short step (flash_short.cu)
+/-- `native_flash_attn_short_step` only launches steps the device test accepts, so the
+short step never sees the NaN / status-1 path. -/
+theorem host_implies_device (width nkv pos nbid maxc : Nat)
+    (h1 : 1 ≤ width) (h2 : width ≤ maxc) (h3 : width ≤ maxCtx) (h4 : nkv = width) (h5 : pos = width - 1)
+    (h6 : nbid = width / 4) : devValid width nkv pos nbid maxc = true := by
+  simp only [devValid, Bool.and_eq_true, decide_eq_true_eq]; omega
+
+/-- `span_overlap(a, b) := a.addr < b.addr + b.bytes && b.addr < a.addr + a.bytes` -/
+def overlap (a ab b bb : Nat) : Bool := decide (a < b + bb) && decide (b < a + ab)
+
+theorem overlap_symm (a ab b bb : Nat) : overlap a ab b bb = overlap b bb a ab := by
+  simp [overlap, Bool.and_comm]
+
+/-- spans laid end to end do not overlap, so an output placed after its inputs passes `validate_spans` -/
+theorem adjacent_disjoint (a ab bb : Nat) : overlap a ab (a + ab) bb = false := by
+  simp [overlap]
+
+end Baloon.Ucc7.FlashShort

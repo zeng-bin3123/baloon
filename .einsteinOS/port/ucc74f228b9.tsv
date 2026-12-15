@@ -1,5 +1,5 @@
 src/kernels/cuda/native_flash_attn.cu	Span	include/baloon/decode_attn_kernels.hpp	Span
-src/kernels/cuda/native_flash_attn.cu	attend	src/native_flash_attn.cu	flash_kernel
+src/kernels/cuda/native_flash_attn.cu	attend	src/native_flash_attn.cu	attend
 src/kernels/cuda/native_flash_attn.cu	native_flash_attn_short_step	src/kernels/gpu/flash_short.cu	native_flash_attn_short_step
 src/kernels/cuda/native_flash_attn.cu	validate_spans	src/kernels/gpu/flash_short.cu	validate_spans
 src/kernels/cuda/native_flash_attn.cu	warp_max	src/kernels/gpu/flash_short.cu	warp_max
