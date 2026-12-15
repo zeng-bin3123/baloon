@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T19:01:22.389266319Z"
+    "renewed": "2026-12-15T19:20:42.020225146Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1069,9 +1069,9 @@
   "in_progress": {
     "u1af344a465": {
       "kind": "lean_copied",
-      "text": "lean_copied: 90 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1af/DirectFileIo.lean: def aligned\n  lean/u1af/DirectFileIo.lean: def readLen\n  lean/u1af/DirectFileIo.lean: def drain\n  lean/u1af/GdnQsaLayerGeometry.lean: def isQsa\n  lean/u1af/GdnQsaLayerGeometry.lean: theorem qsa_count\n  lean/u1af/GdnQsaLayerGeometry.lean: theorem gdn_count\n  lean/u1af/GdnQsaLayerGeometry.lean: def qIdx\n  lean/u1af/GdnQsaLayerGeometry.lean: def gIdx\n  lean/u1af/GdnQsaLayerGeometry.lean: def stages\n  lean/u1af/GdnQsaLayerGeometry.lean: theorem halves_disjoint\n  lean/u1af/GdnQsaLayerGeometry.lean: def prefixStages\n  lean/u1af/GdnQsaLayerGeometry.lean: theorem prefix_length\n  lean/u1af/GdnQsaLayerGeometry.lean: theorem int8_kv_smaller\n  lean/u1af/GraphCaptureRegistry.lean: structure Reg\n  lean/u1af/GraphCaptureRegistry.lean: def Reg.record\n  lean/u1af/GraphCaptureRegistry.lean: def Inv\n  lean/u1af/GraphCaptureRegistry.lean: def endOk\n  lean/u1af/GraphCaptureRegistry.lean: inductive Q\n  lean/u1af/GraphCaptureRegistry.lean: def wait\n  lean/u1af/LayerComposition.lean: def align16\n  lean/u1af/LayerComposition.lean: def carve\n  lean/u1af/LayerComposition.lean: def q8kBytes\n  lean/u1af/LayerComposition.lean: theorem q8kBytes_embd\n  lean/u1af/LayerComposition.lean: structure WeightRef\n  lean/u1af/LayerComposition.lean: def planesValid\n  lean/u1af/LayerComposition.lean: def scalesOff\n  lean/u1af/LayerComposition.lean: def offsetOff\n  lean/u1af/LayerComposition.lean: theorem fp16_src_double\n  lean/u1af/LayerComposition.lean: theorem old_derivation_doubles\n  lean/u1af/LayerComposition.lean: inductive Act\n  lean/u1af/LayerComposition.lean: def actFor\n  lean/u1af/LayerComposition.lean: theorem qkv_real\n  lean/u1af/LayerComposition.lean: def ropeRowOk\n  lean/u1af/LayerComposition.lean: def dumpStride\n  lean/u1af/LayerComposition.lean: structure Flags\n  lean/u1af/LayerComposition.lean: def verifyCompatible\n  lean/u1af/MtpDraftChain.lean: def draftCells\n  lean/u1af/MtpDraftChain.lean: def winLo\n  lean/u1af/MtpDraftChain.lean: theorem exec_index_lt\n  lean/u1af/MtpDraftChain.lean: theorem experts_vram\n  (+50 more)",
+      "text": "lean_copied: 12 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1af/LayerComposition.lean: theorem actFor_two\n  lean/u1af/PrefillChunkPipeline.lean: theorem stage_slot_reuse_safe\n  lean/u1af/PrefillChunkPipeline.lean: theorem dq_alternates\n  lean/u1af/PrefillKernelsIndexing.lean: theorem expert_id_roundtrip\n  lean/u1af/PrefillKernelsIndexing.lean: theorem expert_id_surj\n  lean/u1af/PrefillKernelsIndexing.lean: theorem residual_decomp\n  lean/u1af/PrefillKernelsIndexing.lean: theorem broadcast_same_d\n  lean/u1af/PrefillKernelsIndexing.lean: theorem gu_dequant_in_range\n  lean/u1af/PrefillKernelsIndexing.lean: theorem d_dequant_in_range\n  lean/u1af/PrefillKernelsIndexing.lean: theorem kv_z_decode\n  lean/u1af/PrefillKernelsIndexing.lean: theorem gather_units\n  lean/u1af/SessionTokenLoop.lean: theorem prefix_index_lt",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u1af344a465-cont",
-      "base_sha": "98dec157d019e23ae90a69d18bfda2202f1603e8"
+      "base_sha": "22de69c0cb695e3b12cb21b079c0ddc67266b960"
     }
   },
   "infra_fails": 0,
