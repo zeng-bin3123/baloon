@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T13:50:37.138349264Z"
+    "renewed": "2026-12-15T13:54:07.39588543Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1058,10 +1058,10 @@
   },
   "in_progress": {
     "u08cb27e0ae": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u08c/QsaBlockSelect.lean: theorem digit_lt\nport_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/u08cb27e0ae.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/native_qsa_indexer.cu indexer_append_kernel → src/kernels/cuda/native_qsa_indexer.cu:indexer_append_kernel: src/kernels/cuda/native_qsa_indexer.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cuda/native_qsa_score.cu src/kernels/cuda/qsa_select.cu\nport_name_foreign: 1 line(s) of .einsteinOS/port/u08cb27e0ae.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/native_qsa_indexer.cu indexer_append_kernel → src/kernels/cuda/native_qsa_indexer.cu:indexer_append_kernel: indexer_append_kernel is not a name src/kernels/cuda/native_qsa_indexer.cu defines",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u08cb27e0ae.tsv writes a counterpart into: src/kernels/cuda/native_qsa_indexer.cu (indexer_append_kernel)\ngpu_not_compiled: build.sh ran no CUDA compile of src/kernels/cuda/native_qsa_indexer.cu (CUDA compiles seen: native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu src/kernels/cuda/native_qsa_score.cu src/kernels/cuda/qsa_select.cu tests/u08c/test_u08c.cu)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "9ce0acb008ea28878f26919baaf3815ea3436e4b"
+      "base_sha": "15f39eddfb1626d74fcc902e0c66e269f445caaf"
     }
   },
   "infra_fails": 0,
