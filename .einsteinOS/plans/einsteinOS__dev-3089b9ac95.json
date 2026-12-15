@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T14:30:55.34740762Z"
+    "renewed": "2026-12-15T14:47:19.026313988Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1059,10 +1059,10 @@
   },
   "in_progress": {
     "u08cb27e0ae": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 72 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u08c/NativeQsaIndexerAppend.lean: def ropePos\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem tail_addr_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem tail_addr_inj\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem complete_iff\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem block_last_cell\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem spare_row_exists\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem row_exists\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem ropePos_aligned\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem ropePos_in_range\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem ropePos_first_cell\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pair_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pair_low\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pair_high\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem rot_span_in_row\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pooled_addr_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem threads_cover_dims\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem sum_partials\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pos_zero\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem guard_excludes\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem mean_of_four_equal\n  lean/u08c/QsaBlockSelect.lean: def blockWeight\n  lean/u08c/QsaBlockSelect.lean: def fullSum\n  lean/u08c/QsaBlockSelect.lean: theorem fullSum_eq\n  lean/u08c/QsaBlockSelect.lean: theorem weights_total\n  lean/u08c/QsaBlockSelect.lean: theorem weight_le\n  lean/u08c/QsaBlockSelect.lean: theorem tail_weight_zero_iff\n  lean/u08c/QsaBlockSelect.lean: theorem cell_id_lt\n  lean/u08c/QsaBlockSelect.lean: theorem score_grid_covers\n  lean/u08c/QsaBlockSelect.lean: theorem score_block_cover\n  lean/u08c/QsaBlockSelect.lean: theorem bias_iff\n  lean/u08c/QsaBlockSelect.lean: theorem identity_selection\n  lean/u08c/QsaBlockSelect.lean: theorem digits_roundtrip\n  lean/u08c/QsaBlockSelect.lean: theorem digit_lt\n  lean/u08c/QsaBlockSelect.lean: theorem top_digit_lt\n  lean/u08c/QsaBlockSelect.lean: theorem passes_cover\n  lean/u08c/QsaBlockSelect.lean: def takeQuota\n  lean/u08c/QsaBlockSelect.lean: theorem quota_telescopes\n  lean/u08c/QsaBlockSelect.lean: theorem quota_le_eq\n  lean/u08c/QsaBlockSelect.lean: theorem quota_zero\n  lean/u08c/QsaBlockSelect.lean: theorem quota_total\n  (+32 more)",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u08c/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:97:25-97:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - d ≥ 0\n  b + c - d ≥ 0\n  a ≥ 0\n  a ≥ 1\nwhere\n a := ↑((budget - before).min eq)\n b := ↑before\n c := ↑eq\n d := ↑budget\n-:101:25-101:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑((budget - before).min eq)\n b := ↑eq\n-:105:25-105:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 0\nwhere\n a := ↑before\n b := ↑budget\n c := ↑((budget - before).min eq)\n-:110:25-110:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  b - c - d ≥ 1\n  a ≥ 0\n  a - b + c ≥ 0\nwhere\n a := ↑eq\n b := ↑budget\n c := if ↑budget ≤ ↑before then ↑budget else ↑before\n d := ↑((budget - before).min eq)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "7f69c10f0e7d71b07389a87962b36cb477c00777"
+      "base_sha": "111a2cd3b9ed3f4ab652c7f7ad0c9c3b1103d1b1"
     }
   },
   "infra_fails": 0,
