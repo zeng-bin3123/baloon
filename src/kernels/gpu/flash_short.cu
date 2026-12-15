@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include "baloon/decode_attn_kernels.hpp"
+#include "kg_common.cuh"
 
 namespace baloon {
 namespace attn_kernels {
@@ -28,9 +29,61 @@ __global__ void wave_reduce_kernel(const float* __restrict__ x, float* __restric
     v = mode == 0 ? warp_max(v) : warp_sum(v);
     if (threadIdx.x == 0) out[blockIdx.x] = v;
 }
+// Flash decode attention kernel: one block per Q head, kFlashThreads threads.
+// Q [kFlashHeads][kHD] f32 (pre-scaled), K/V [width][kFlashKvHeads][kHD] fp16-as-uint16.
+// GQA ratio kG:1 (12 Q heads per KV head).  On bad shapes: NaN output + *status = 1.
+__global__ void attend(const float* __restrict__ q, const uint16_t* __restrict__ k,
+                       const uint16_t* __restrict__ v, float* __restrict__ out,
+                       int32_t* __restrict__ status, int width) {
+    const int qh = blockIdx.x;
+    const int kh = qh / kG;
+    const int tid = threadIdx.x;
+    // On-device validation: bad width → NaN + status 1.
+    if (width < 1 || width > kFlashMaxCtx) {
+        for (int d = tid; d < kHD; d += kFlashThreads) out[qh * kHD + d] = __int_as_float(0x7FC00000);
+        if (tid == 0 && qh == 0) *status = 1;
+        return;
+    }
+    __shared__ float scores[kFlashMaxCtx];
+    __shared__ float wp[2];  // cross-warp partial sums (128 threads = 2 warps of 64)
+    const float* qr = q + qh * kHD;
+    // Phase 1: dot products  score[p] = sum_d Q[qh][d] * K[p][kh][d]
+    for (int p = 0; p < width; ++p) {
+        const uint16_t* kr = k + ((size_t)p * kFlashKvHeads + kh) * kHD;
+        float dot = 0.f;
+        for (int d = tid; d < kHD; d += kFlashThreads) dot += qr[d] * kgc::f16_to_f(kr[d]);
+        dot = warp_sum(dot);
+        if ((tid & 63) == 0) wp[tid >> 6] = dot;
+        __syncthreads();
+        if (tid == 0) scores[p] = wp[0] + wp[1];
+        __syncthreads();
+    }
+    // Phase 2: softmax — find max, exponentiate, normalise
+    if (tid == 0) {
+        float mx = -INFINITY;
+        for (int p = 0; p < width; ++p) mx = fmaxf(mx, scores[p]);
+        float s = 0.f;
+        for (int p = 0; p < width; ++p) { scores[p] = expf(scores[p] - mx); s += scores[p]; }
+        const float inv = 1.f / s;
+        for (int p = 0; p < width; ++p) scores[p] *= inv;
+    }
+    __syncthreads();
+    // Phase 3: weighted sum of V
+    for (int d = tid; d < kHD; d += kFlashThreads) {
+        float acc = 0.f;
+        for (int p = 0; p < width; ++p)
+            acc += scores[p] * kgc::f16_to_f(v[((size_t)p * kFlashKvHeads + kh) * kHD + d]);
+        out[qh * kHD + d] = acc;
+    }
+    if (tid == 0 && qh == 0) *status = 0;
+}
+
 bool span_overlap(const Span& a, const Span& b) { return a.addr < b.addr + b.bytes && b.addr < a.addr + a.bytes; }
 Span span_of(const void* p, uint64_t bytes) { return Span{(uint64_t)(uintptr_t)p, bytes}; }
 }  // namespace
+
+// Span is defined in decode_attn_kernels.hpp (included above).
+struct Span;
 
 // ins: read-only buffers; outs: written buffers. Valid iff every span is non-empty, non-null and aligned to `align`, and no
 // out span overlaps another out span or any in span (input spans may alias each other).
