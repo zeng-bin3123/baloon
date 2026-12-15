@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 6329,
     "started": "2026-12-15T00:50:34.586227752Z",
-    "renewed": "2026-12-15T01:57:45.533607559Z"
+    "renewed": "2026-12-15T02:05:44.858706649Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1041,6 +1041,12 @@
     }
   },
   "in_progress": {
+    "pe66b5ae2b1": {
+      "kind": "",
+      "text": "",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-pe66b5ae2b1-cont",
+      "base_sha": "a464cf267fc2d7f6ade9c94feb0b1ab4075ffecc"
+    },
     "u61716a9a8a": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/u617/VerifyWindowKernels.lean does not check in Lean (Axle, lean-4.35.0): -:22:89-23:41: error: unsolved goals\nα : Type\nhist xs : ℕ → α\nt : ℕ\n⊢ xs (3 + t - 3) = xs t\n-:43:2-43:10: error: No goals to be solved\n-:49:2-49:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 3\nwhere\n a := ↑n\n-:76:38-76:46: error: linarith failed to find a contradiction\nnKv window j : ℕ\nhj : j \u003c nKv - wStart nKv window\na✝ : nKv ≤ wStart nKv window + j\n⊢ False\nfailed\n-:102:71-102:74: error: numerals are data in Lean, but the expected type is a proposition\n  0 \u003c ?m.40 : Prop\n-:105:2-105:43: error: linarith failed to find a contradiction\nhv : ℕ\na✝ : (2 * hv + 7) / 8 * 8 \u003c 2 * hv\n⊢ False\nfailed\n-:116:33-116:54: error: Application type mismatch: The argument\n  ?m.37\nhas type\n  0 \u003c 4\nbut is expected to have type\n  ?m.27 ≠ 0\nin the application\n  Nat.div_lt_div_right ?m.37\n-:119:33-119:54: error: Application type mismatch: The argument\n  ?m.37\nhas type\n  0 \u003c 2\nbut is expected to have type\n  ?m.27 ≠ 0\nin the application\n  Nat.div_lt_div_right ?m.37\n-:122:16-122:34: error(lean.unknownIdentifier): Unknown constant `Nat.pos_pow_of_pos`",
