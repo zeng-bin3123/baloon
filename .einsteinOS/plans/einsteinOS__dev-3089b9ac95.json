@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T13:54:07.39588543Z"
+    "renewed": "2026-12-15T13:56:40.779269461Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1058,10 +1058,10 @@
   },
   "in_progress": {
     "u08cb27e0ae": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u08cb27e0ae.tsv writes a counterpart into: src/kernels/cuda/native_qsa_indexer.cu (indexer_append_kernel)\ngpu_not_compiled: build.sh ran no CUDA compile of src/kernels/cuda/native_qsa_indexer.cu (CUDA compiles seen: native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu src/kernels/cuda/native_qsa_score.cu src/kernels/cuda/qsa_select.cu tests/u08c/test_u08c.cu)",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_qsa_score.cu, src/kernels/cuda/qsa_select.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "15f39eddfb1626d74fcc902e0c66e269f445caaf"
+      "base_sha": "06cc022f309fd43370be25e493081152c58eed0f"
     }
   },
   "infra_fails": 0,
