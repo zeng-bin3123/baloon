@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T14:04:10.386430839Z"
+    "renewed": "2026-12-15T14:19:14.151681809Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -541,7 +541,8 @@
         "QsaBlockSelect.lean",
         "NativeQsaIndexerAppend.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "2c953239-ad7a-4ee6-ac14-4eaf5a427b8b"
     }
   ],
   "state": {
@@ -1058,10 +1059,10 @@
   },
   "in_progress": {
     "u08cb27e0ae": {
-      "kind": "gpu_not_compiled",
-      "text": "gpu_not_compiled: build.sh ran no CUDA compile of src/kernels/cuda/native_qsa_indexer.cu (CUDA compiles seen: native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu src/kernels/cuda/native_qsa_score.cu src/kernels/cuda/qsa_select.cu tests/u08c/test_u08c.cu)",
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u08cb27e0ae/build.sh (line 34) read the port map — the kernel checks .einsteinOS/port/u08cb27e0ae.tsv against the 22 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "884ae674eb442e66495cb93c4699ffa61694cc11"
+      "base_sha": "5f1d5a09ef798342b36c5613cc00bcd76ce85524"
     }
   },
   "infra_fails": 0,
