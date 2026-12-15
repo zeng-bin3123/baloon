@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30854,
     "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-15T00:00:26.30105243Z"
+    "renewed": "2026-12-15T00:00:58.036446788Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1038,10 +1038,10 @@
   },
   "in_progress": {
     "u2726a197a5": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u272/NativeGdnStep.lean: theorem row_unique",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u272/NativeGdnStep.lean does not check in Lean (Axle, lean-4.35.0): -:89:32-89:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 1\nwhere\n a := ↑h_k\n b := ↑h_v\n c := ↑(h_v / h_k) * ↑h_k",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u2726a197a5",
-      "base_sha": "acf2f27c792ab2adeaacab7fc67ea32cf35f2f1f"
+      "base_sha": "44f28389bd8efff877c4a85e2cdc3b011b1bcdd0"
     },
     "u61716a9a8a": {
       "kind": "lean_copied",
