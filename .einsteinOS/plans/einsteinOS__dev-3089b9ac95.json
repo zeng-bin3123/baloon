@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 6329,
     "started": "2026-12-15T00:50:34.586227752Z",
-    "renewed": "2026-12-15T03:39:15.036204121Z"
+    "renewed": "2026-12-15T04:05:11.250790661Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1049,9 +1049,9 @@
     },
     "u2726a197a5": {
       "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u2726a197a5/test.sh still exits 0 with the body of l2_norm skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/u2726a197a5/test.sh still exits 0 with the body of step skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u2726a197a5-cont",
-      "base_sha": "b58c058e2e38ebdb7600ccd697656cae124d858b"
+      "base_sha": "4dcf58200496987447f8e34a271a50d89c4429fb"
     },
     "u61716a9a8a": {
       "kind": "gpu_result_unchecked",
