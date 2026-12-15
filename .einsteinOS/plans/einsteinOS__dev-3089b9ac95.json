@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T08:59:25.762972851Z"
+    "renewed": "2026-12-15T09:11:29.860286745Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1041,9 +1041,9 @@
   "in_progress": {
     "uf9f69c2c43": {
       "kind": "lean_copied",
-      "text": "lean_copied: 49 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf9f/ExpertCacheResidency.lean: def lo\n  lean/uf9f/ExpertCacheResidency.lean: def hi\n  lean/uf9f/ExpertCacheResidency.lean: def quotaSum\n  lean/uf9f/ExpertCacheResidency.lean: def admitStep\n  lean/uf9f/ExpertCacheResidency.lean: def admitN\n  lean/uf9f/ExpertCacheResidency.lean: def pairsOk\n  lean/uf9f/ExpertCacheResidency.lean: def headerOk\n  lean/uf9f/ExpertCacheResidency.lean: def align256\n  lean/uf9f/ExpertCacheResidency.lean: theorem align256_ge\n  lean/uf9f/ExpertCacheResidency.lean: theorem align256_mod\n  lean/uf9f/ExpertCacheResidency.lean: theorem align256_lt\n  lean/uf9f/ExpertCacheResidency.lean: def arenaBytes\n  lean/uf9f/ExpertCacheResidency.lean: theorem slots4105_fits_note\n  lean/uf9f/ExpertCacheResidency.lean: theorem slots4105_fits_free\n  lean/uf9f/ExpertSourceDispatch.lean: def blobIndex\n  lean/uf9f/ExpertSourceDispatch.lean: def cpuRow\n  lean/uf9f/ExpertSourceDispatch.lean: def gpuRow\n  lean/uf9f/ExpertSourceDispatch.lean: def countHit\n  lean/uf9f/ExpertSourceDispatch.lean: def countMiss\n  lean/uf9f/ExpertSourceDispatch.lean: def pcieShare\n  lean/uf9f/ExpertSourceDispatch.lean: theorem pcie_tail_count\n  lean/uf9f/ExpertSourceDispatch.lean: def stepFailed\n  lean/uf9f/ExpertSourceDispatch.lean: def hitsReady\n  lean/uf9f/ExpertSourceDispatch.lean: theorem blob_bytes_derivation\n  lean/uf9f/ExpertSourceDispatch.lean: theorem experts_bin_size\n  lean/uf9f/ExpertSourceDispatch.lean: theorem bytes_per_token\n  lean/uf9f/ExpertSourceDispatch.lean: theorem one_layer_experts_bytes\n  lean/uf9f/NativeRouterTop10.lean: def SpanValid\n  lean/uf9f/NativeRouterTop10.lean: def Overlap\n  lean/uf9f/NativeRouterTop10.lean: theorem expert_lt\n  lean/uf9f/NativeRouterTop10.lean: theorem expert_lane\n  lean/uf9f/NativeRouterTop10.lean: theorem expert_slot\n  lean/uf9f/NativeRouterTop10.lean: theorem unique_owner\n  lean/uf9f/NativeRouterTop10.lean: abbrev Beats\n  lean/uf9f/NativeRouterTop10.lean: def pick\n  lean/uf9f/NativeRouterTop10.lean: theorem clamp_ge\n  lean/uf9f/NativeRouterTop10.lean: theorem clamp_pos\n  lean/uf9f/SamplerChain.lean: def applyPenalty\n  lean/uf9f/SamplerChain.lean: theorem penalty_negative_multiplies\n  lean/uf9f/SamplerChain.lean: theorem penalty_positive_divides\n  (+9 more)",
+      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf9f/SamplerChain.lean: theorem winStart_tail\n  lean/uf9f/SamplerChain.lean: theorem final_index_lt\n  lean/uf9f/SamplerChain.lean: theorem zero_scale_collapses",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf9f69c2c43",
-      "base_sha": "b9de2dd1ff6881bc26aeaa8c2e8343dc1e6568c0"
+      "base_sha": "be5d77d2db8348d03a5426f22b9adf99fc783f73"
     }
   },
   "infra_fails": 0,
