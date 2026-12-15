@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T22:23:06.675945924Z"
+    "renewed": "2026-12-15T22:24:00.114195379Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -603,17 +603,17 @@
     },
     "FusedGatedResidualRead.lean": {
       "hash": "dc315624544c",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "FusedGdnStepNorm.lean": {
       "hash": "abda28b61ee7",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "GatedResidualReference.lean": {
       "hash": "977999a9e073",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "GdnQsaLayerGeometry.lean": {
@@ -623,7 +623,7 @@
     },
     "GdnReferenceKernels.lean": {
       "hash": "5d9083ac3605",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "GdnStepContracts.lean": {
@@ -678,7 +678,7 @@
     },
     "MemoryPlanner.lean": {
       "hash": "2719531db62b",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "MtpDraftChain.lean": {
@@ -748,12 +748,12 @@
     },
     "PleDirectReader.lean": {
       "hash": "6c7149d1040e",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "PleNgram.lean": {
       "hash": "62cd874b0cbe",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "PrefillChunkPipeline.lean": {
@@ -833,7 +833,7 @@
     },
     "SessionGraphReplay.lean": {
       "hash": "3816e167d46c",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "SessionTokenLoop.lean": {
@@ -848,7 +848,7 @@
     },
     "SpecDraftController.lean": {
       "hash": "454cbc1ed7b1",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     },
     "SpeculativeVerifyWindow.lean": {
@@ -893,7 +893,7 @@
     },
     "WeightPackLoader.lean": {
       "hash": "42867e89bcc4",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua9684a588f"
     }
   },
@@ -916,6 +916,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
+    "ua9684a588f": 1,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -1054,6 +1055,11 @@
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "ua9684a588f": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 8 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv",
+      "base_ref": ""
+    },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
@@ -1116,11 +1122,6 @@
       "kind": "review_fail",
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "ua9684a588f": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 8 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv",
-      "base_ref": ""
     },
     "uae9dca27a5": {
       "kind": "port_incomplete",
