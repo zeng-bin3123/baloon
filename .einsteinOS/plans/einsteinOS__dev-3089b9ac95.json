@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T08:31:08.881506047Z"
+    "renewed": "2026-12-15T08:47:09.488847Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1036,6 +1036,14 @@
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_router.cu kernel route: no line in .einsteinOS/port/uf9f69c2c43.tsv",
       "base_ref": ""
+    }
+  },
+  "in_progress": {
+    "uf9f69c2c43": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 103 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uf9f/ExpertCacheResidency.lean: def lo\n  lean/uf9f/ExpertCacheResidency.lean: def hi\n  lean/uf9f/ExpertCacheResidency.lean: theorem lo_le_hi\n  lean/uf9f/ExpertCacheResidency.lean: theorem hi_le_slots\n  lean/uf9f/ExpertCacheResidency.lean: theorem hi_eq_next_lo\n  lean/uf9f/ExpertCacheResidency.lean: theorem last_hi\n  lean/uf9f/ExpertCacheResidency.lean: def quotaSum\n  lean/uf9f/ExpertCacheResidency.lean: theorem quotaSum_prefix\n  lean/uf9f/ExpertCacheResidency.lean: theorem quotaSum_total\n  lean/uf9f/ExpertCacheResidency.lean: def admitStep\n  lean/uf9f/ExpertCacheResidency.lean: theorem admitStep_le\n  lean/uf9f/ExpertCacheResidency.lean: theorem admitStep_full\n  lean/uf9f/ExpertCacheResidency.lean: def admitN\n  lean/uf9f/ExpertCacheResidency.lean: theorem admitN_le\n  lean/uf9f/ExpertCacheResidency.lean: theorem global_policy_confinement\n  lean/uf9f/ExpertCacheResidency.lean: def pairsOk\n  lean/uf9f/ExpertCacheResidency.lean: theorem pairsOk_mem\n  lean/uf9f/ExpertCacheResidency.lean: def headerOk\n  lean/uf9f/ExpertCacheResidency.lean: theorem headerOk_ranked_le\n  lean/uf9f/ExpertCacheResidency.lean: theorem headerOk_geometry\n  lean/uf9f/ExpertCacheResidency.lean: def align256\n  lean/uf9f/ExpertCacheResidency.lean: theorem align256_ge\n  lean/uf9f/ExpertCacheResidency.lean: theorem align256_mod\n  lean/uf9f/ExpertCacheResidency.lean: theorem align256_lt\n  lean/uf9f/ExpertCacheResidency.lean: def arenaBytes\n  lean/uf9f/ExpertCacheResidency.lean: theorem slots4105_fits_note\n  lean/uf9f/ExpertCacheResidency.lean: theorem slots4105_fits_free\n  lean/uf9f/ExpertSourceDispatch.lean: def blobIndex\n  lean/uf9f/ExpertSourceDispatch.lean: theorem blobIndex_lt\n  lean/uf9f/ExpertSourceDispatch.lean: theorem blobIndex_aliases_without_check\n  lean/uf9f/ExpertSourceDispatch.lean: theorem blobIndex_injective\n  lean/uf9f/ExpertSourceDispatch.lean: def cpuRow\n  lean/uf9f/ExpertSourceDispatch.lean: def gpuRow\n  lean/uf9f/ExpertSourceDispatch.lean: theorem split_partition\n  lean/uf9f/ExpertSourceDispatch.lean: def countHit\n  lean/uf9f/ExpertSourceDispatch.lean: def countMiss\n  lean/uf9f/ExpertSourceDispatch.lean: theorem hits_plus_jobs\n  lean/uf9f/ExpertSourceDispatch.lean: def pcieShare\n  lean/uf9f/ExpertSourceDispatch.lean: theorem pcie_share_le\n  lean/uf9f/ExpertSourceDispatch.lean: theorem pcie_tail_count\n  (+63 more)\nport_count_in_script: .einsteinOS/verify/uf9f69c2c43/build.sh (line 26) read the port map — the kernel checks .einsteinOS/port/uf9f69c2c43.tsv against the 168 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_name_foreign: 1 line(s) of .einsteinOS/port/uf9f69c2c43.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/native_router.cu route → src/kernels/gpu/router_native.cu:native_router_kernel: native_router_kernel is not a name src/kernels/cuda/native_router.cu defines",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf9f69c2c43",
+      "base_sha": "243a444f1d95ae8a74f1b0568d1741623227b5b9"
     }
   },
   "infra_fails": 0,
