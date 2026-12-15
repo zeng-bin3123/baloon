@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 22007,
     "started": "2026-12-15T15:46:46.83986523Z",
-    "renewed": "2026-12-15T16:04:15.910950527Z"
+    "renewed": "2026-12-15T16:05:28.821696378Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1000,8 +1000,8 @@
       "base_ref": ""
     },
     "p7a60e039c0": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p7a60e039c0/build.sh (line 29), .einsteinOS/verify/p7a60e039c0/test.sh (line 30) read the port map — the kernel checks .einsteinOS/port/p7a60e039c0.tsv against the 96 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 6 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu type Span: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func native_flash_attn_short_step: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func validate_spans: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func warp_max: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func warp_sum: no line in .einsteinOS/port/p7a60e039c0.tsv",
       "base_ref": ""
     },
     "p984d0d954f": {
@@ -1072,11 +1072,6 @@
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "p7a60e039c0": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 6 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu type Span: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func native_flash_attn_short_step: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func validate_spans: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func warp_max: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func warp_sum: no line in .einsteinOS/port/p7a60e039c0.tsv",
-      "base_ref": ""
     },
     "p81030368e8": {
       "kind": "port_count_in_script",
@@ -1566,7 +1561,6 @@
     "p42de699ebc": true,
     "p4fde6588a6": true,
     "p64a6211069": true,
-    "p7a60e039c0": true,
     "p81030368e8": true,
     "p984d0d954f": true,
     "padfc8bbf73": true,
