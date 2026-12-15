@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T07:39:43.931111372Z"
+    "renewed": "2026-12-15T08:23:26.765614982Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1038,12 +1038,23 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u61716a9a8a": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u61716a9a8a/test.sh still exits 0 with the body of gather_rows_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u61716a9a8a",
-      "base_sha": "ae6018873bb540ccadec76eeb402b0837e5e9b62"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "e6602fef5d5e7a2602e5026a7f3a69809c9880bd",
+      "kernel": "executable c043c355e4c8",
+      "at": "2026-12-15T08:02:21.751097086Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "074122a3-d1fa-4867-b725-54ac295f11bc",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "20 distinct (accept_prefix_kernel add_streams_broadcast_kernel broadcast_streams_kernel commit_rows_kernel copy_indexed_kernel dense_steps_kernel embedding_gather_dev_kernel fetch_blobs_kernel gather_rows_kernel gdn_ab_multi_kernel gdn_conv_commit_kernel gdn_conv_l2_multi_kernel gdn_step_norm_multi_kernel ident_hits_kernel map_ids_kernel mtp_select_kernel rebase_ptrs_kernel row_top_prob_kernel wait_flag_ge_kernel window_ids_kernel) in 6 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        "tests/ku617/test_u617.cu"
+      ]
     }
   },
   "infra_fails": 0,
