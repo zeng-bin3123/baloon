@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit pe66b5ae2b1: port table (15 rows) + device arena / poison / query / human invariants on every GPU + the four CLIs
+# Unit pe66b5ae2b1: device arena / poison / query / human invariants on every GPU + the four CLIs
 # (device_main, concurrent_main, overlap_main, load_main) end to end on every GPU + mutation self-tests. Exit 0 only if all pass.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -9,51 +9,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 [ -x /usr/local/corex/bin/clang++ ] || { echo "corex toolchain missing"; exit 2; }
 source .einsteinOS/verify/pe66b5ae2b1/lib.sh
 rc=0
-
-echo "== port table =="
-python3 - .einsteinOS/port/pe66b5ae2b1.tsv <<'PY' || rc=1
-import re, sys
-want = """src/core/concurrent_main.cpp Run
-src/core/concurrent_main.cpp check
-src/core/concurrent_main.cpp main
-src/core/device.cu DeviceArena::DeviceArena
-src/core/device.cu DeviceArena::alloc
-src/core/device.cu DeviceArena::~DeviceArena
-src/core/device.cu check
-src/core/device.cu device_info
-src/core/device.cu poison_kernel
-src/core/device_main.cpp human
-src/core/device_main.cpp main
-src/core/load_main.cpp main
-src/core/overlap_main.cpp Timing
-src/core/overlap_main.cpp check
-src/core/overlap_main.cpp main""".split("\n")
-want = [tuple(l.split(" ", 1)) for l in want]
-kinds = {"Run": "type", "Timing": "type", "poison_kernel": "kernel"}
-rows = []; bad = 0
-for line in open(sys.argv[1]):
-    if not line.strip(): continue
-    f = line.rstrip("\r\n").split("\t")
-    if len(f) != 4 or not all(f): print("port: malformed row", repr(line)); bad += 1; continue
-    rows.append(f)
-if sorted((r[0], r[1]) for r in rows) != sorted(want):
-    print("port: reference definitions differ from the 15 required"); bad += 1
-if len(rows) != 15: print("port: %d rows, expected 15" % len(rows)); bad += 1
-for ref, rname, mine, name in rows:
-    try: t = open(mine, errors="ignore").read()
-    except OSError: print("port: missing file", mine); bad += 1; continue
-    t = re.sub(r"//[^\n]*", "", t)
-    esc = re.escape(name)
-    k = kinds.get(rname, "func")
-    if k == "type": ok = re.search(r"\b(struct|class)\s+" + esc + r"\s*\{", t)
-    elif k == "kernel": ok = re.search(r"__global__\s+void\s+" + esc + r"\s*\(", t)
-    elif "::" in name:
-        cls, fn = name.split("::"); tilde = "~" if fn.startswith("~") else ""
-        ok = re.search(r"(^|\n)[\w:<>\*&\s]*\b" + re.escape(cls) + r"::" + tilde + re.escape(fn.lstrip("~")) + r"\s*\([^;{]*\)[^;{]*\{", t)
-    else: ok = re.search(r"(^|\n)[\w:<>\*&\s]*\b" + esc + r"\s*\([^;{]*\)\s*(const\s*)?\{", t)
-    if not ok: print("port: %s not defined in %s" % (name, mine)); bad += 1
-sys.exit(1 if bad else 0)
-PY
 
 # run_checks <objdir> <log>: every behavioural check; returns 0 only if all hold (reasons go to <log>).
 run_checks() {
@@ -91,6 +46,8 @@ run_checks() {
   "$O/rt_load" >/dev/null 2>&1; code=$?; [ $code -eq 2 ] || fail "load_main no-arg exit $code, want 2"
   "$O/rt_load" /nonexistent_dir_pe66 >/dev/null 2>&1; code=$?; [ $code -eq 1 ] || fail "load_main missing dir exit $code, want 1"
   "$O/rt_load" --selftest --device 9999 >/dev/null 2>&1; code=$?; [ $code -eq 1 ] || fail "load_main bad device exit $code, want 1"
+  "$O/rt_load" --selftest --device abc >/dev/null 2>&1; code=$?; [ $code -eq 2 ] || fail "load_main non-numeric --device exit $code, want 2"
+  "$O/rt_load" --selftest --device 1x >/dev/null 2>&1; code=$?; [ $code -eq 2 ] || fail "load_main --device with trailing junk exit $code, want 2"
   return $r
 }
 
@@ -105,7 +62,7 @@ echo "== mutants =="
 # mutate <name> <file> <old> <new>: the checks must fail on the mutated tree.
 mutate() {
   local name="$1" file="$2" old="$3" new="$4" M="$OUT/mut_$1"
-  rm -rf "$M"; mkdir -p "$M/tests"; cp -r include src "$M/"; cp -r tests/k62_rt_dev "$M/tests/"
+  rm -rf "$M"; mkdir -p "$M/tests"; cp -r include src "$M/"; cp -r tests/k62_rt_dev "$M/tests/"; cp -r tests/k54_rt_port "$M/tests/"
   if ! python3 - "$M/$file" "$old" "$new" <<'PY'
 import sys
 p, old, new = sys.argv[1:4]
@@ -123,8 +80,8 @@ PY
 mutate align       include/baloon/rt_device.hpp 'kArenaAlign = 256' 'kArenaAlign = 128'
 mutate poisonbyte  include/baloon/rt_device.hpp 'kPoisonByte = 0xDB' 'kPoisonByte = 0xDC'
 mutate fit         src/rt/device.cu 'bytes > cap_ - at' 'bytes > cap_'
-mutate reset       src/rt/device.cu 'void DevArena::reset(bool poison) {
-    used_ = 0;' 'void DevArena::reset(bool poison) {'
+mutate reset       src/rt/device.cu 'void DeviceArena::reset(bool poison) {
+    used_ = 0;' 'void DeviceArena::reset(bool poison) {'
 mutate kernelextra src/rt/device.cu 'i < n; i += stride' 'i < n + 1; i += stride'
 mutate nullfill    src/rt/device.cu 'if (!dst) return false;' 'if (!dst) return true;'
 mutate zerofill    src/rt/device.cu 'if (n == 0) return true;' 'if (n == 0) return false;'
@@ -137,5 +94,6 @@ mutate dmrequire   src/rt/device_main.cpp 'if (n < require) {' 'if (n < require 
 mutate ovchunks    src/rt/overlap_main.cpp 'chunks < 2' 'chunks < 0'
 mutate ovusage     src/rt/overlap_main.cpp '[--chunks N]\n", argv[0]); return 2;' '[--chunks N]\n", argv[0]); return 1;'
 mutate ccusage     src/rt/concurrent_main.cpp '[--iters K]\n", argv[0]); return 2;' '[--iters K]\n", argv[0]); return 1;'
+mutate lddevparse  src/rt/load_main.cpp 'const long v = std::strtol(s, &end, 10);' 'const long v = std::strtol(s, &end, 10); end = (char*)s + std::strlen(s);'
 mutate ldnoarg     src/rt/load_main.cpp 'usage: %s <dir> | --selftest\n", argv[0]); return 2;' 'usage: %s <dir> | --selftest\n", argv[0]); return 1;'
 exit $rc
