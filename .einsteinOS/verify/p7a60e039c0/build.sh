@@ -23,6 +23,6 @@ for f in src/kernels/gpu/*.cu; do cu "$f" "$OBJ/kg_$(basename "$f").o"; done
 echo "== unit test =="
 cu tests/k73_p7a6/test_p7a6.cu "$OBJ/t_p7a6.o"
 echo "[link] $OUT/test_p7a6"
-"$CLANG" "$OBJ/t_p7a6.o" "$OBJ/kg_gemv_bf16.cu.o" "$OBJ/kg_ew_ops.cu.o" "$OBJ/kg_rope_native.cu.o" -o "$OUT/test_p7a6" $LIBS
+"$CLANG" "$OBJ/t_p7a6.o" "$OBJ/kg_gemv_bf16.cu.o" "$OBJ/kg_ew_ops.cu.o" "$OBJ/kg_rope_core.cu.o" "$OBJ/kg_rope_native.cu.o" -o "$OUT/test_p7a6" $LIBS
 
 echo "BUILD OK"
