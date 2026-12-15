@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 27069,
     "started": "2026-12-15T04:27:16.007691993Z",
-    "renewed": "2026-12-15T06:32:05.541822763Z"
+    "renewed": "2026-12-15T06:35:12.489193036Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1044,6 +1044,23 @@
       "text": "gpu_result_unchecked: .einsteinOS/verify/u61716a9a8a/test.sh still exits 0 with the body of gather_rows_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u61716a9a8a",
       "base_sha": "ae6018873bb540ccadec76eeb402b0837e5e9b62"
+    }
+  },
+  "passed_pushed": {
+    "pd8e380f419": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "e3264ec19f346a6ee14137ef86f0abc635d4b9d3",
+      "kernel": "executable a0e25ff9beed",
+      "at": "2026-12-15T06:11:21.269827681Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "ac25e3f3-bcb2-4c64-9619-c08b9555c936",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pd8e380f419/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
