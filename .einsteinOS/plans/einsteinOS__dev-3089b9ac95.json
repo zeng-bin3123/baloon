@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T14:47:19.026313988Z"
+    "renewed": "2026-12-15T14:52:22.360946905Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1059,10 +1059,10 @@
   },
   "in_progress": {
     "u08cb27e0ae": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u08c/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:97:25-97:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - d ≥ 0\n  b + c - d ≥ 0\n  a ≥ 0\n  a ≥ 1\nwhere\n a := ↑((budget - before).min eq)\n b := ↑before\n c := ↑eq\n d := ↑budget\n-:101:25-101:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑((budget - before).min eq)\n b := ↑eq\n-:105:25-105:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 0\nwhere\n a := ↑before\n b := ↑budget\n c := ↑((budget - before).min eq)\n-:110:25-110:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  b - c - d ≥ 1\n  a ≥ 0\n  a - b + c ≥ 0\nwhere\n a := ↑eq\n b := ↑budget\n c := if ↑budget ≤ ↑before then ↑budget else ↑before\n d := ↑((budget - before).min eq)",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/u08cb27e0ae/test.sh still exits 0 with the body of block_scores_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "111a2cd3b9ed3f4ab652c7f7ad0c9c3b1103d1b1"
+      "base_sha": "ea1e04074f38a682b083a8c524500586fb502be1"
     }
   },
   "infra_fails": 0,
