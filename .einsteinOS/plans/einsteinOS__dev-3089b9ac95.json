@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T13:43:01.193242244Z"
+    "renewed": "2026-12-15T13:45:46.95443204Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1058,10 +1058,10 @@
   },
   "in_progress": {
     "u08cb27e0ae": {
-      "kind": "",
-      "text": "",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u08cb27e0ae.tsv writes a counterpart into: src/kernels/cuda/native_qsa_indexer.cu (indexer_append_kernel)\nlean_copied: 72 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u08c/NativeQsaIndexerAppend.lean: def ropePos\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem tail_addr_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem tail_addr_inj\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem complete_iff\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem block_last_cell\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem spare_row_exists\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem row_exists\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem ropePos_aligned\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem ropePos_in_range\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem ropePos_first_cell\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pair_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pair_low\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pair_high\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem rot_span_in_row\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pooled_addr_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem threads_cover_dims\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem sum_partials\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pos_zero\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem guard_excludes\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem mean_of_four_equal\n  lean/u08c/QsaBlockSelect.lean: def blockWeight\n  lean/u08c/QsaBlockSelect.lean: def fullSum\n  lean/u08c/QsaBlockSelect.lean: theorem fullSum_eq\n  lean/u08c/QsaBlockSelect.lean: theorem weights_total\n  lean/u08c/QsaBlockSelect.lean: theorem weight_le\n  lean/u08c/QsaBlockSelect.lean: theorem tail_weight_zero_iff\n  lean/u08c/QsaBlockSelect.lean: theorem cell_id_lt\n  lean/u08c/QsaBlockSelect.lean: theorem score_grid_covers\n  lean/u08c/QsaBlockSelect.lean: theorem score_block_cover\n  lean/u08c/QsaBlockSelect.lean: theorem bias_iff\n  lean/u08c/QsaBlockSelect.lean: theorem identity_selection\n  lean/u08c/QsaBlockSelect.lean: theorem digits_roundtrip\n  lean/u08c/QsaBlockSelect.lean: theorem digit_lt\n  lean/u08c/QsaBlockSelect.lean: theorem top_digit_lt\n  lean/u08c/QsaBlockSelect.lean: theorem passes_cover\n  lean/u08c/QsaBlockSelect.lean: def takeQuota\n  lean/u08c/QsaBlockSelect.lean: theorem quota_telescopes\n  lean/u08c/QsaBlockSelect.lean: theorem quota_le_eq\n  lean/u08c/QsaBlockSelect.lean: theorem quota_zero\n  lean/u08c/QsaBlockSelect.lean: theorem quota_total\n  (+32 more)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "e8ce6c212920db6f79dd00ea6534787dc2a364eb"
+      "base_sha": "dd661c35cb6e22b9e649bc4ae35331aea574ce54"
     }
   },
   "infra_fails": 0,
