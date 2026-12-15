@@ -18,7 +18,7 @@ cell ids in ascending order with the lowest-index tie rule.
 namespace Ref.QsaSelect
 
 /-- Cells per block. -/
-def R := (4 : Nat)
+def R : Nat := 2 * 2
 
 /-- Weight of block `b`: full blocks have 4 cells, the last has the remainder. -/
 def blockWeight (n_kv n_bid b : Nat) : Nat := if b < n_bid then 4 else n_kv - 4 * n_bid
@@ -31,89 +31,122 @@ def fullSum : Nat → Nat
 /-- The full-block sum is `4n`. -/
 theorem fullSum_eq (n : Nat) : fullSum n = 4 * n := by
   induction n with
-  | zero => simp [fullSum]
-  | succ k ih => simp only [fullSum]; omega
+  | zero => rfl
+  | succ k ih => simp only [fullSum, ih]; ring
 
 /-- Weights over blocks `0..n_bid` sum to `n_kv` when `n_bid = n_kv / 4`. -/
 theorem weights_total (n_kv n_bid : Nat) (h : n_bid = n_kv / 4) :
     fullSum n_bid + blockWeight n_kv n_bid n_bid = n_kv := by
-  simp only [fullSum_eq]
-  unfold blockWeight
-  split <;> omega
+  rw [fullSum_eq, h]
+  simp only [blockWeight, Nat.lt_irrefl, ite_false]
+  omega
 
 /-- A block's weight is at most 4 (tail strictly below 4). -/
 theorem weight_le (n_kv n_bid b : Nat) (h : n_bid = n_kv / 4) : blockWeight n_kv n_bid b ≤ 4 := by
-  simp only [blockWeight]; split <;> omega
+  unfold blockWeight
+  split
+  case isTrue => omega
+  case isFalse => omega
 
 /-- The tail weight is zero iff `n_kv % 4 = 0` (an empty trailing block). -/
 theorem tail_weight_zero_iff (n_kv n_bid : Nat) (h : n_bid = n_kv / 4) :
     blockWeight n_kv n_bid n_bid = 0 ↔ n_kv % 4 = 0 := by
-  simp only [blockWeight]; split <;> omega
+  constructor
+  · intro heq
+    simp only [blockWeight, Nat.lt_irrefl, ite_false] at heq
+    omega
+  · intro hmod
+    simp only [blockWeight, Nat.lt_irrefl, ite_false]
+    omega
 
 /-- Emitted cell ids `b*4 + c` (`c < weight`) stay below `n_kv`. -/
 theorem cell_id_lt (n_kv n_bid b c : Nat) (h : n_bid = n_kv / 4) (hb : b ≤ n_bid)
     (hc : c < blockWeight n_kv n_bid b) : b * 4 + c < n_kv := by
-  simp only [blockWeight] at hc; split at hc <;> omega
+  unfold blockWeight at hc
+  split at hc
+  case isTrue hlt => omega
+  case isFalse hge => omega
 
 /-- Block-score grid: `ceil(max_blocks/8)` x `nq` blocks, block `bx*8 + warp`. -/
 theorem score_grid_covers (max_blocks : Nat) : max_blocks ≤ (max_blocks + 7) / 8 * 8 := by
-  show max_blocks ≤ (max_blocks + 7) / 8 * 8; omega
+  have hd := Nat.div_add_mod (max_blocks + 7) 8
+  omega
 
 /-- Every block index maps to a (grid x, warp) pair. -/
-theorem score_block_cover (b : Nat) : ∃ bx w, w < 8 ∧ bx * 8 + w = b :=
-  ⟨b / 8, b % 8, Nat.mod_lt b (by norm_num), by omega⟩
+theorem score_block_cover (b : Nat) : ∃ bx w, w < 8 ∧ bx * 8 + w = b := by
+  refine ⟨b / 8, b % 8, Nat.mod_lt b (by decide), ?_⟩
+  have := Nat.div_add_mod b 8
+  omega
 
 /-- A key whose tail block is empty keeps the +1e9 bias off: bias iff `n_kv % 4 ≠ 0`. -/
 theorem bias_iff (n_kv n_bid : Nat) (h : n_bid = n_kv / 4) : n_bid * 4 < n_kv ↔ n_kv % 4 ≠ 0 := by
-  have := h; omega
+  subst h
+  have hd := Nat.div_add_mod n_kv 4
+  constructor
+  · intro hlt heq; omega
+  · intro hne; omega
 
 /-- Identity early exit: when `n_kv <= width` the output `j` for `j < n_kv` is the full range. -/
-theorem identity_selection (n_kv width j : Nat) (h : n_kv ≤ width) (hj : j < n_kv) : j < width := by
-  have := h; omega
+theorem identity_selection (n_kv width j : Nat) (h : n_kv ≤ width) (hj : j < n_kv) : j < width :=
+  Nat.lt_of_lt_of_le hj h
 
 /-- Digit extraction: a 32-bit key splits into four 8-bit digits that reassemble it. -/
 theorem digits_roundtrip (k : Nat) (h : k < 4294967296) :
     (k / 16777216) * 16777216 + ((k / 65536) % 256) * 65536 + ((k / 256) % 256) * 256 + k % 256 = k := by
-  have hk := h; omega
+  have h1 := Nat.div_add_mod k 256
+  have h2 := Nat.div_add_mod (k / 256) 256
+  have h3 := Nat.div_add_mod (k / 65536) 256
+  omega
 
 /-- Each digit is below 256, so the 256-bin histogram suffices. -/
-theorem digit_lt (k s : Nat) : (k / s) % 256 < 256 := Nat.mod_lt _ (by norm_num)
+theorem digit_lt (k s : Nat) : (k / s) % 256 < 256 := Nat.mod_lt _ (by decide)
 
 /-- The top digit of a 32-bit key is also below 256. -/
 theorem top_digit_lt (k : Nat) (h : k < 4294967296) : k / 16777216 < 256 := by
-  have hk := h; omega
+  have hd := Nat.div_add_mod k 16777216; omega
 
 /-- Four passes of 8 bits consume exactly 32 bits. -/
-theorem passes_cover : 4 * 8 = 32 := by norm_num
+theorem passes_cover : 4 * 8 = 32 := by omega
 
 /-- Per-thread tie quota: the part of the budget left after the earlier threads, clamped to `eq`. -/
-def takeQuota (budget before eq : Nat) : Nat := min (budget - before) eq
+def takeQuota (budget before eq : Nat) : Nat :=
+  if eq ≤ budget - before then eq else budget - before
 
 /-- Quotas telescope: `min budget (before+eq) = min budget before + quota`. -/
 theorem quota_telescopes (budget before eq : Nat) :
     min budget (before + eq) = min budget before + takeQuota budget before eq := by
-  simp only [takeQuota]; omega
+  unfold takeQuota
+  split
+  · simp only [Nat.min_def]; split <;> split <;> omega
+  · simp only [Nat.min_def]; split <;> split <;> omega
 
 /-- A quota never exceeds the thread's own tie count. -/
 theorem quota_le_eq (budget before eq : Nat) : takeQuota budget before eq ≤ eq := by
-  simp only [takeQuota]; omega
+  unfold takeQuota; split <;> omega
 
 /-- When earlier threads already used the budget, the quota is zero. -/
 theorem quota_zero (budget before eq : Nat) (h : budget ≤ before) : takeQuota budget before eq = 0 := by
-  simp only [takeQuota]; omega
+  unfold takeQuota
+  have hsub : budget - before = 0 := by omega
+  rw [hsub]; simp [Nat.le_refl]
 
 /-- If total ties reach the budget, the final prefix hits the budget exactly. -/
 theorem quota_total (budget before eq : Nat) (h : budget ≤ before + eq) :
     min budget before + takeQuota budget before eq = budget := by
-  simp only [takeQuota]; omega
+  unfold takeQuota
+  split
+  · simp only [Nat.min_def]; split <;> omega
+  · simp only [Nat.min_def]; split <;> omega
 
 /-- Selected count of a thread is `gt + quota`; with the global counts it equals the width. -/
 theorem selected_total (cgt budget width : Nat) (h : budget = width - cgt) (hg : cgt ≤ width) :
     cgt + budget = width := by
-  have := h; omega
+  subst h; omega
 
 /-- Thread partitioning of the block range: `per = ceil(nb/256)` makes 256 threads cover `nb` blocks. -/
 theorem per_thread_cover (nb per : Nat) (h : per = (nb + 255) / 256) : nb ≤ 256 * per := by
-  have := h; omega
+  subst h
+  have hd := Nat.div_add_mod (nb + 255) 256
+  omega
 
 end Ref.QsaSelect
