@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 27069,
     "started": "2026-12-15T04:27:16.007691993Z",
-    "renewed": "2026-12-15T05:44:33.453044476Z"
+    "renewed": "2026-12-15T05:47:27.069793971Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -680,12 +680,12 @@
     },
     "NativeGdnPreprocess.lean": {
       "hash": "5eea93d59fa9",
-      "pass": false,
+      "pass": true,
       "unit_id": "u2726a197a5"
     },
     "NativeGdnStep.lean": {
       "hash": "e1d1d0e3fe33",
-      "pass": false,
+      "pass": true,
       "unit_id": "u2726a197a5"
     },
     "NativeMmvqKernels.lean": {
@@ -892,7 +892,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
-    "u2726a197a5": 2,
     "u61716a9a8a": 1,
     "ube4f27df84": 1
   },
@@ -1023,12 +1022,6 @@
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
-    "u2726a197a5": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u2726a197a5/test.sh still exits 0 with the body of out_norm skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u2726a197a5",
-      "base_sha": "9e23952328e92264d2c94a1008b2839578969ee3"
-    },
     "u61716a9a8a": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\nport_count_in_script: .einsteinOS/verify/u61716a9a8a/build.sh (line 24) read the port map — the kernel checks .einsteinOS/port/u61716a9a8a.tsv against the 73 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1054,33 +1047,7 @@
       "base_sha": "45d765114050c3ba20cff5a068aca63742643dea"
     }
   },
-  "passed_pushed": {
-    "u2726a197a5": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "23531f6abc049e9c805aa1cd1d07d3b39cc2b3e4",
-      "kernel": "executable a0e25ff9beed",
-      "at": "2026-12-15T04:50:10.239412853Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "64cb3018-6938-484d-8be6-998d10b77d9f",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "6 distinct (beta_sigmoid conv_silu gate_softplus l2_norm out_norm step) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        "tests/u272/test_u272.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u2726a197a5": {
-      "compile": "pass",
-      "dev_conv": "64cb3018-6938-484d-8be6-998d10b77d9f",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
