@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T22:34:50.022840453Z"
+    "renewed": "2026-12-15T22:44:26.639622914Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1064,6 +1064,14 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    }
+  },
+  "in_progress": {
+    "ua9684a588f": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 246 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua96/FusedGatedResidualRead.lean: theorem warps_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_rows_exact\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem tile_geometry\n  lean/ua96/FusedGatedResidualRead.lean: theorem dyn_smem_bytes\n  lean/ua96/FusedGatedResidualRead.lean: theorem stream_decomp\n  lean/ua96/FusedGatedResidualRead.lean: theorem float4_same_stream\n  lean/ua96/FusedGatedResidualRead.lean: theorem norm_loop_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_row_lt\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_row_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_row_lt\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_col_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_col_unique\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_col_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem lane_token_fits\n  lean/ua96/FusedGatedResidualRead.lean: theorem lr_lane_cover\n  lean/ua96/FusedGdnStepNorm.lean: theorem rpg_def\n  lean/ua96/FusedGdnStepNorm.lean: theorem rows_cover\n  lean/ua96/FusedGdnStepNorm.lean: theorem threads_per_block\n  lean/ua96/FusedGdnStepNorm.lean: theorem warps_of_group0\n  lean/ua96/FusedGdnStepNorm.lean: theorem wsum_big_enough\n  lean/ua96/FusedGdnStepNorm.lean: def rowOf\n  lean/ua96/FusedGdnStepNorm.lean: theorem rowOf_lt\n  lean/ua96/FusedGdnStepNorm.lean: theorem rowOf_inj\n  lean/ua96/FusedGdnStepNorm.lean: theorem rowOf_surj\n  lean/ua96/FusedGdnStepNorm.lean: theorem state_addr_lt\n  lean/ua96/FusedGdnStepNorm.lean: theorem qk_head_lt\n  lean/ua96/FusedGdnStepNorm.lean: theorem conv_channel_lt\n  lean/ua96/FusedGdnStepNorm.lean: def convShift\n  lean/ua96/FusedGdnStepNorm.lean: def convOut\n  lean/ua96/FusedGdnStepNorm.lean: theorem convShift_newest\n  lean/ua96/FusedGdnStepNorm.lean: theorem convShift_oldest\n  lean/ua96/FusedGdnStepNorm.lean: theorem convOut_zero_history\n  lean/ua96/FusedGdnStepNorm.lean: theorem convShift_twice\n  (+206 more)\nport_count_in_script: .einsteinOS/verify/ua9684a588f/build.sh (line 37) read the port map — the kernel checks .einsteinOS/port/ua9684a588f.tsv against the 149 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f",
+      "base_sha": "07c6a91ef23dd99c359317cf118ff3d435c4afe3"
     }
   },
   "infra_fails": 0,
