@@ -35,7 +35,7 @@ theorem row_assignment_unique (r l r' l' : Nat) (hl : l < 32) (hl' : l' < 32)
     (heq : r * 32 + l = r' * 32 + l') : r = r' ∧ l = l' := by omega
 
 /-- Thread block is 32 lanes × 4 warp-groups = 128 threads (matches __launch_bounds__(128, 2)). -/
-theorem threads_per_block : 32 * 4 = 128 := by norm_num
+theorem threads_per_block : 32 * 4 = 128 := by decide
 
 /-- The query key-head index is always a valid key-head. -/
 theorem qhead_valid (head h_k : Nat) (hk : 0 < h_k) : head % h_k < h_k :=
@@ -43,11 +43,11 @@ theorem qhead_valid (head h_k : Nat) (hk : 0 < h_k) : head % h_k < h_k :=
 
 /-- State buffer byte size: state_size × state_size × h_v × float32. -/
 theorem state_buffer_bytes (h_v : Nat) : state_size * state_size * h_v * 4 = 65536 * h_v := by
-  unfold state_size; ring
+  unfold state_size; omega
 
 /-- Output buffer byte size: state_size × h_v × float32. -/
 theorem output_buffer_bytes (h_v : Nat) : state_size * h_v * 4 = 512 * h_v := by
-  unfold state_size; ring
+  unfold state_size; omega
 
 /-- Two byte spans intersect when neither ends before the other begins. -/
 def interval_overlap (a an b bn : Nat) : Prop := a < b + bn ∧ b < a + an
@@ -84,6 +84,7 @@ theorem hv_fits_grid (h_v : Nat) (h : h_v ≤ 65535) : h_v < 65536 :=
 
 /-- When h_v is divisible by h_k, floor division restores h_v exactly. -/
 theorem div_exact (h_v h_k : Nat) (hk : 0 < h_k) (hdvd : h_v % h_k = 0) :
-    h_v / h_k * h_k = h_v := by omega
+    h_v / h_k * h_k = h_v :=
+  Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero hdvd)
 
 end Ref.NativeGdnStep

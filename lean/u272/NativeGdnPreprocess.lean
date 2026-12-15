@@ -23,7 +23,7 @@ theorem grid_size_bounds (n : Nat) (h : launch_count_guard n) :
 theorem grid_footprint (n : Nat) : n ≤ (n + 255) / 256 * 256 := by omega
 
 /-- A 256-thread block has 8 warps of 32. -/
-theorem warps_per_block : 256 / 32 = 8 := by norm_num
+theorem warps_per_block : 256 / 32 = 8 := by decide
 
 /-- All head_width channels fit in the 256-thread block. -/
 theorem block_covers_channels : head_width ≤ 256 := by decide
@@ -66,7 +66,7 @@ theorem softplus_pass_through_iff (v : Int) : softplus_pass_through v = true ↔
 
 /-- Norm output: `rows` rows of head_width floats occupy 512*rows bytes. -/
 theorem norm_output_bytes (rows : Nat) : rows * head_width * 4 = 512 * rows := by
-  unfold head_width; ring
+  unfold head_width; omega
 
 /-- The gamma vector (one row of head_width floats) is 512 bytes. -/
 theorem gamma_size_bytes : head_width * 4 = 512 := by decide
