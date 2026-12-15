@@ -38,7 +38,7 @@ for l in open('.einsteinOS/port/u1af344a465.tsv').read().splitlines():
 print("port lines", n); import os
 if os.environ.get('SKIP_STALE_PORT_CHECK') == '1' and n == 227:
     print('NOTE: u1af port-map mismatches ignored (src/prefill/kernels.cu was rewritten by a later unit)'); sys.exit(0)
-sys.exit(1 if bad or n != 227 else 0)
+sys.exit(1 if bad or n != 228 else 0)
 PY
 for m in GdnQsaLayerGeometry GraphCaptureRegistry MtpDraftChain SessionTokenLoop SpeculativeVerifyWindow DirectFileIo LayerComposition PinnedArenaLoad PrefillChunkPipeline PrefillKernelsIndexing; do
   [ -s "lean/u1af/$m.lean" ] || { echo "missing lean/u1af/$m.lean"; exit 1; }

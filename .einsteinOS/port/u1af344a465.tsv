@@ -109,8 +109,8 @@ src/core/pinned.cu	release	src/core/pinned.cu	release
 src/core/pinned.cu	reserve	src/core/pinned.cu	reserve
 src/core/pinned.cu	stream_bandwidth	src/core/pinned.cu	stream_bandwidth
 src/core/pinned.cu	uniform_bounds	src/core/pinned.cu	uniform_bounds
-src/core/session.cpp	SESSION_STATE_ALIGN	include/baloon/core_session.hpp	SESSION_STATE_ALIGN
 src/core/session.cpp	REF_SPIN_PAUSE	src/core/session.cpp	REF_SPIN_PAUSE
+src/core/session.cpp	SESSION_STATE_ALIGN	include/baloon/core_session.hpp	SESSION_STATE_ALIGN
 src/core/session.cpp	SessionLoopScratch::free	src/core/session.cpp	SessionLoopScratch::free
 src/core/session.cpp	SessionLoopScratch::init	src/core/session.cpp	SessionLoopScratch::init
 src/core/session.cpp	align_up	include/baloon/core_session.hpp	align_up
@@ -170,6 +170,7 @@ src/prefill/kernels.cu	gdn_conv_kernel	src/prefill/kernels.cu	gdn_conv_kernel
 src/prefill/kernels.cu	gdn_gates	src/prefill/kernels.cu	gdn_gates
 src/prefill/kernels.cu	gdn_gates_kernel	src/prefill/kernels.cu	gdn_gates_kernel
 src/prefill/kernels.cu	gdn_l2_kernel	src/prefill/kernels.cu	gdn_l2_kernel
+src/prefill/kernels.cu	gdn_rec_kernel	src/prefill/kernels.cu	gdn_rec_kernel
 src/prefill/kernels.cu	gdn_recurrence	src/prefill/kernels.cu	gdn_recurrence
 src/prefill/kernels.cu	gr_broadcast	src/prefill/kernels.cu	gr_broadcast
 src/prefill/kernels.cu	gr_broadcast_kernel	src/prefill/kernels.cu	gr_broadcast_kernel
