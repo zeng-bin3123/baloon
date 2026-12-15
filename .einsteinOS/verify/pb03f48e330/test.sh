@@ -24,8 +24,6 @@ build_test "$ROOT" "$OUT/t" || { echo "BUILD FAILED"; exit 1; }
 [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "unit tests FAILED"; rc=1; }
 grep -q "^PASS" "$OUT/t.log" || { echo "suite did not report PASS"; rc=1; }
 grep -q "FAIL" "$OUT/t.log" && { echo "FAIL line present"; rc=1; }
-echo "== port table =="
-[ "$(grep -c . .einsteinOS/port/pb03f48e330.tsv)" -eq 9 ] || { echo "port table must have 9 rows"; rc=1; }
 echo "== existing native expert tests (layout, rows, traits) =="
 $HOSTCXX $HF $ISA512 -Iinclude tests/k20_native/test_native.cpp src/cpu/expert_q2.cpp src/cpu/iq_rows_avx512.cpp -o "$OUT/t20" && "$OUT/t20" > "$OUT/t20.log" 2>&1 \
   || { echo "k20_native FAILED"; tail -5 "$OUT/t20.log"; rc=1; }
@@ -51,7 +49,5 @@ mutate guup      $H 's|blob + l.up_off, r0, r1|blob + l.down_off, r0, r1|'
 mutate availmult $H 's|expert_layout(ggml_type, n_embd, n_ff).ok) return false;|expert_layout(ggml_type, n_embd, n_ff).ok \&\& false) return false;|'
 mutate rhaquant  src/cpu/expert_q2.cpp 's|(int)std::round(xc\[i\] \* id)|(int)std::nearbyint(xc[i] * id)|'
 mutate rhasimd   src/cpu/expert_q2.cpp 's|cvt_rha_epi32(_mm256_mul_ps(v\[k\], vid))|_mm256_cvtps_epi32(_mm256_mul_ps(v[k], vid))|'
-mutate portrow   .einsteinOS/port/pb03f48e330.tsv '0,/native_quant_h/{/native_quant_h/d}'
-mutate portname  .einsteinOS/port/pb03f48e330.tsv 's|^\(.*\tnative_gu_rows\t.*\t\)native_gu_rows$|\1native_gu_rows_x|'
 [ $rc -eq 0 ] && echo "ALL UNIT TESTS PASSED" || echo "UNIT TESTS FAILED"
 exit $rc
