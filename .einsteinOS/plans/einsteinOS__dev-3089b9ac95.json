@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 27069,
     "started": "2026-12-15T04:27:16.007691993Z",
-    "renewed": "2026-12-15T05:43:26.66428705Z"
+    "renewed": "2026-12-15T05:44:33.453044476Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -407,7 +407,7 @@
         "NativeGdnPreprocess.lean"
       ],
       "reason": "initial plan",
-      "conv": "a8e714ee-ea31-4eb8-bb37-2b028986f3c9"
+      "conv": "64cb3018-6938-484d-8be6-998d10b77d9f"
     },
     {
       "id": "u61716a9a8a",
@@ -1074,6 +1074,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u2726a197a5": {
+      "compile": "pass",
+      "dev_conv": "64cb3018-6938-484d-8be6-998d10b77d9f",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
