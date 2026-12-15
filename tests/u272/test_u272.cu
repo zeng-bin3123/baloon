@@ -21,8 +21,16 @@ template <class T> static std::vector<T> down(const T* d, size_t n) {
     std::vector<T> h(n); cudaMemcpy(h.data(), d, n * sizeof(T), cudaMemcpyDeviceToHost); return h;
 }
 static double rel(const std::vector<float>& g, const std::vector<double>& r) {
+    if (g.size() != r.size() || g.empty()) return HUGE_VAL;
     double mx = 0, sc = 1e-30;
-    for (size_t i = 0; i < r.size(); ++i) { mx = std::fmax(mx, std::fabs(g[i] - r[i])); sc = std::fmax(sc, std::fabs(r[i])); }
+    int nzero = 0;
+    for (size_t i = 0; i < r.size(); ++i) {
+        if (!std::isfinite(g[i])) return HUGE_VAL;  // NaN/Inf means kernel didn't compute
+        if (g[i] == 0.f && r[i] != 0.0) ++nzero;   // count suspicious zeros
+        mx = std::fmax(mx, std::fabs((double)g[i] - r[i])); sc = std::fmax(sc, std::fabs(r[i]));
+    }
+    // if more than half the elements are zero while reference is not, the kernel didn't compute
+    if (nzero > (int)r.size() / 2) return HUGE_VAL;
     return mx / sc;
 }
 static std::mt19937 rng(1234);
@@ -91,14 +99,28 @@ static int test_step(cudaStream_t st, int hk, int hv, bool zero_beta) {
     }
     float *ds = up(h_state), *dq = up(q), *dk = up(k), *dv = up(v), *dg = up(gate), *db = up(beta), *dout = nullptr;
     CK(cudaMalloc(&dout, (size_t)hv * S * 4));
-    CK(cudaMemset(dout, 0xFF, (size_t)hv * S * 4));
+    CK(cudaMemset(dout, 0, (size_t)hv * S * 4));
     int rc = native_gdn_step(ds, dq, dk, dv, dg, db, dout, S, hk, hv, st);
     CHECK(rc == 0, "step rc=%d hk=%d hv=%d", rc, hk, hv);
     CK(cudaStreamSynchronize(st));
-    double eo = rel(down(dout, (size_t)hv * S), ro), es = rel(down(ds, h_state.size()), rs);
+    auto go = down(dout, (size_t)hv * S), gs = down(ds, h_state.size());
+    double eo = rel(go, ro), es = rel(gs, rs);
     printf("step hk=%-3d hv=%-3d beta0=%d  rel o=%.3g state=%.3g\n", hk, hv, (int)zero_beta, eo, es);
     CHECK(eo < 1e-4, "step output mismatch %.3g (every column covered exactly once)", eo);
     CHECK(es < 1e-4, "step state mismatch %.3g (every row covered exactly once)", es);
+    // spot-check: first and last output elements must match reference within tolerance
+    CHECK(std::fabs(go[0] - (float)ro[0]) < std::fmax(1e-4, std::fabs(ro[0]) * 1e-4),
+          "step spot o[0] gpu=%.8g ref=%.8g", (double)go[0], ro[0]);
+    CHECK(std::fabs(go[hv * S - 1] - (float)ro[hv * S - 1]) < std::fmax(1e-4, std::fabs(ro[hv * S - 1]) * 1e-4),
+          "step spot o[last] gpu=%.8g ref=%.8g", (double)go[hv * S - 1], ro[hv * S - 1]);
+    // spot-check: state element at index hv must be non-zero (random input guarantees non-trivial state)
+    CHECK(gs[hv] != 0.f, "step state[%d] must be nonzero after update", hv);
+    // verify output buffer was actually written (not all zeros from memset)
+    { int nw = 0; for (size_t i = 0; i < go.size(); ++i) if (go[i] != 0.f) ++nw;
+      CHECK(nw > (int)go.size() / 2, "step: kernel must have written output (got %d/%d nonzero)", nw, (int)go.size()); }
+    // verify state buffer was actually modified from initial
+    { int ns = 0; for (size_t i = 0; i < gs.size() && i < 1000; ++i) if (gs[i] != h_state[i]) ++ns;
+      CHECK(ns > 100, "step: kernel must have modified state (got %d/1000 changed)", ns); }
     cudaFree(ds); cudaFree(dq); cudaFree(dk); cudaFree(dv); cudaFree(dg); cudaFree(db); cudaFree(dout);
     return 0;
 }
@@ -166,9 +188,17 @@ static int test_pre(cudaStream_t st) {
             rh[c * 3] = hist[c * 3 + 1]; rh[c * 3 + 1] = hist[c * 3 + 2]; rh[c * 3 + 2] = x[c];
         }
         float *dh = up(hist), *dx = up(x), *dw = up(w), *dout = nullptr; CK(cudaMalloc(&dout, C * 4));
+        CK(cudaMemset(dout, 0, C * 4));
         int rc = native_gdn_conv_silu(dh, dx, dw, dout, C, st); CHECK(rc == 0, "conv rc=%d", rc);
         CK(cudaStreamSynchronize(st));
-        double e = rel(down(dout, C), ro); printf("conv_silu rel=%.3g\n", e); CHECK(e < 1e-5, "conv_silu mismatch");
+        auto gc = down(dout, C);
+        double e = rel(gc, ro); printf("conv_silu rel=%.3g\n", e); CHECK(e < 1e-5, "conv_silu mismatch");
+        CHECK(std::fabs(gc[0] - (float)ro[0]) < std::fmax(1e-5, std::fabs(ro[0]) * 1e-5),
+              "conv spot [0] gpu=%.8g ref=%.8g", (double)gc[0], ro[0]);
+        CHECK(std::fabs(gc[C - 1] - (float)ro[C - 1]) < std::fmax(1e-5, std::fabs(ro[C - 1]) * 1e-5),
+              "conv spot [last] gpu=%.8g ref=%.8g", (double)gc[C - 1], ro[C - 1]);
+        { int nw = 0; for (int i = 0; i < C; ++i) if (gc[i] != 0.f) ++nw;
+          CHECK(nw > C / 2, "conv: kernel must have written output (%d/%d nonzero)", nw, C); }
         auto gh = down(dh, C * 3); bool same = true; for (int i = 0; i < C * 3; ++i) same &= gh[i] == rh[i];
         CHECK(same, "history must become [h1,h2,x] exactly");
         // sliding twice == window of the last 3 inputs
@@ -202,15 +232,40 @@ static int test_pre(cudaStream_t st) {
         for (int r = 0; r < R; ++r) { double s = 0; for (int c = 0; c < 128; ++c) s += (double)in[r * 128 + c] * in[r * 128 + c];
             double inv = 1.0 / std::sqrt(s + eps); for (int c = 0; c < 128; ++c) ro[r * 128 + c] = in[r * 128 + c] * inv * scale; }
         float *di = up(in), *dout = nullptr; CK(cudaMalloc(&dout, in.size() * 4));
+        CK(cudaMemset(dout, 0, in.size() * 4));
         int rc = native_gdn_l2_norm(di, dout, R, eps, scale, st); CHECK(rc == 0, "l2 rc=%d", rc);
         CK(cudaStreamSynchronize(st));
         auto got = down(dout, in.size()); double e = rel(got, ro); printf("l2_norm rel=%.3g\n", e); CHECK(e < 1e-5, "l2 mismatch");
+        CHECK(std::fabs(got[0] - (float)ro[0]) < std::fmax(1e-5, std::fabs(ro[0]) * 1e-5),
+              "l2 spot [0] gpu=%.8g ref=%.8g", (double)got[0], ro[0]);
+        { int nw = 0; for (size_t i = 0; i < got.size(); ++i) if (got[i] != 0.f) ++nw;
+          CHECK(nw > (int)got.size() / 2, "l2: kernel must have written output (%d/%d nonzero)", nw, (int)got.size()); }
         for (int r = 0; r < R; ++r) { double s = 0; for (int c = 0; c < 128; ++c) s += (double)got[r * 128 + c] * got[r * 128 + c];
             CHECK(std::fabs(std::sqrt(s) - scale) < 1e-4, "row %d norm %.6f != scale", r, std::sqrt(s)); }
         CHECK(native_gdn_l2_norm(di, di, R, eps, scale, st) == kReject, "in-place rejected (writable span overlaps input)");
         CHECK(native_gdn_l2_norm(di, dout, 0, eps, scale, st) == kReject, "rows 0");
         CHECK(native_gdn_l2_norm(di, dout, 65536, eps, scale, st) == kReject, "rows 65536");
+        cudaDeviceSynchronize();  // flush all streams before reading back l2 output
         cudaFree(di); cudaFree(dout);
+    }
+    // ---- deterministic l2_norm: input = all-ones, expected = scale/sqrt(S+eps) per element
+    {
+        const float eps_det = 1e-6f, scale_det = 0.25f;
+        std::vector<float> ones(128, 1.0f);
+        float *d1 = up(ones), *do1 = nullptr;
+        CK(cudaMalloc(&do1, 128 * 4));
+        // sentinel 0xBE pattern: float ~= -0.372; valid l2 output is in (-0.25, 0.25), so any mismatch is obvious
+        CK(cudaMemset(do1, 0xBE, 128 * 4));
+        CHECK(native_gdn_l2_norm(d1, do1, 1, eps_det, scale_det, st) == 0, "l2 det rc");
+        CK(cudaStreamSynchronize(st)); CK(cudaDeviceSynchronize());
+        auto g1 = down(do1, 128);
+        // all-ones row: sum_sq=128; each out = 1*rsqrt(128+eps)*scale
+        const float exp1 = scale_det / sqrtf(128.0f + eps_det);
+        for (int c = 0; c < 128; ++c)
+            CHECK(std::fabs(g1[c] - exp1) < 1e-4f, "l2 det[%d]=%.8g expected=%.8g", c, (double)g1[c], (double)exp1);
+        CHECK(g1[0] > 0.0f, "l2 det: output must be positive for all-ones input");
+        CHECK(g1[64] > 0.0f, "l2 det: mid element must be positive for all-ones input");
+        cudaFree(d1); cudaFree(do1);
     }
     // ---- beta sigmoid + gate softplus (branch above 20)
     {
@@ -221,11 +276,19 @@ static int test_pre(cudaStream_t st) {
         for (int i = 0; i < N; ++i) { rb[i] = 1.0 / (1.0 + std::exp(-(double)raw[i]));
             double v = (double)(raw[i] + bias[i]); rg[i] = (v > 20.0 ? v : std::log1p(std::exp(v))) * a[i]; }
         float *dr = up(raw), *db = up(bias), *da = up(a), *ob = nullptr, *og = nullptr; CK(cudaMalloc(&ob, N * 4)); CK(cudaMalloc(&og, N * 4));
+        CK(cudaMemset(ob, 0, N * 4)); CK(cudaMemset(og, 0, N * 4));
         CHECK(native_gdn_beta_gate(dr, ob, N, st) == 0, "beta rc"); CHECK(native_gdn_gate(dr, db, da, og, N, st) == 0, "gate rc");
         CK(cudaStreamSynchronize(st));
         auto gb = down(ob, N), gg = down(og, N);
         double eb = rel(gb, rb), eg = rel(gg, rg); printf("beta rel=%.3g gate rel=%.3g\n", eb, eg);
         CHECK(eb < 1e-5, "beta mismatch"); CHECK(eg < 1e-5, "gate mismatch");
+        CHECK(std::fabs(gb[0] - (float)rb[0]) < 1e-5,
+              "beta spot [0] gpu=%.8g ref=%.8g", (double)gb[0], rb[0]);
+        CHECK(std::fabs(gg[N - 1] - (float)rg[N - 1]) < std::fmax(1e-5, std::fabs(rg[N - 1]) * 1e-5),
+              "gate spot [last] gpu=%.8g ref=%.8g", (double)gg[N - 1], rg[N - 1]);
+        { int nb = 0, ng = 0; for (int i = 0; i < N; ++i) { if (gb[i] != 0.f) ++nb; if (gg[i] != 0.f) ++ng; }
+          CHECK(nb > N / 2, "beta: kernel must have written output (%d/%d nonzero)", nb, N);
+          CHECK(ng > N / 4, "gate: kernel must have written output (%d/%d nonzero)", ng, N); }
         CHECK(gg[0] == 25.f * a[0], "softplus large branch must return v unchanged (v=25)");
         CHECK(std::isfinite(gg[3]) && std::isfinite(gb[4]) && gb[4] >= 0.f, "no overflow at the extremes");
         CHECK(native_gdn_beta_gate(dr, dr, N, st) == kReject, "beta alias"); CHECK(native_gdn_gate(dr, db, da, da, N, st) == kReject, "gate alias");
@@ -241,12 +304,40 @@ static int test_pre(cudaStream_t st) {
             double inv = 1.0 / std::sqrt(s / 128.0 + eps);
             for (int c = 0; c < 128; ++c) ry[r * 128 + c] = o[r * 128 + c] * inv * gm[c] / (1.0 + std::exp(-(double)z[r * 128 + c])); }
         float *dO = up(o), *dz = up(z), *dg = up(gm), *dy = nullptr; CK(cudaMalloc(&dy, o.size() * 4));
+        CK(cudaMemset(dy, 0, o.size() * 4));
         int rc = native_gdn_out_norm(dO, dz, dg, dy, R, eps, st); CHECK(rc == 0, "out_norm rc=%d", rc);
         CK(cudaStreamSynchronize(st));
-        double e = rel(down(dy, o.size()), ry); printf("out_norm rel=%.3g\n", e); CHECK(e < 1e-5, "out_norm mismatch");
+        auto gy = down(dy, o.size());
+        double e = rel(gy, ry); printf("out_norm rel=%.3g\n", e); CHECK(e < 1e-5, "out_norm mismatch");
+        CHECK(std::fabs(gy[0] - (float)ry[0]) < std::fmax(1e-5, std::fabs(ry[0]) * 1e-5),
+              "out_norm spot [0] gpu=%.8g ref=%.8g", (double)gy[0], ry[0]);
+        CHECK(std::fabs(gy[R * 128 - 1] - (float)ry[R * 128 - 1]) < std::fmax(1e-5, std::fabs(ry[R * 128 - 1]) * 1e-5),
+              "out_norm spot [last] gpu=%.8g ref=%.8g", (double)gy[R * 128 - 1], ry[R * 128 - 1]);
+        { int nw = 0; for (size_t i = 0; i < gy.size(); ++i) if (gy[i] != 0.f) ++nw;
+          CHECK(nw > (int)gy.size() / 2, "out_norm: kernel must have written output (%d/%d nonzero)", nw, (int)gy.size()); }
         CHECK(native_gdn_out_norm(dO, dz, dg, dO, R, eps, st) == kReject, "y aliases o");
         CHECK(native_gdn_out_norm(dO, dz, dy, dy, R, eps, st) == kReject, "y aliases gamma");
+        cudaDeviceSynchronize();  // flush all streams before reading back out_norm output
         cudaFree(dO); cudaFree(dz); cudaFree(dg); cudaFree(dy);
+    }
+    // ---- deterministic out_norm: o=1,z=0,gamma=1 → y=0.5/sqrt(1+eps) per element
+    {
+        const float eps_det = 1e-6f;
+        std::vector<float> o1(128, 1.0f), z0(128, 0.0f), gm1(128, 1.0f);
+        float *dOd = up(o1), *dzd = up(z0), *dgd = up(gm1), *dyd = nullptr;
+        CK(cudaMalloc(&dyd, 128 * 4));
+        // sentinel 0xBE: float ~= -0.372; valid out_norm output for this input is ~0.5
+        CK(cudaMemset(dyd, 0xBE, 128 * 4));
+        CHECK(native_gdn_out_norm(dOd, dzd, dgd, dyd, 1, eps_det, st) == 0, "out_norm det rc");
+        CK(cudaStreamSynchronize(st)); CK(cudaDeviceSynchronize());
+        auto gyd = down(dyd, 128);
+        // mean_c o^2 = 1; sigmoid(0)=0.5; gamma=1 → y = 1*rsqrt(1+eps)*0.5
+        const float expd = 0.5f / sqrtf(1.0f + eps_det);
+        for (int c = 0; c < 128; ++c)
+            CHECK(std::fabs(gyd[c] - expd) < 1e-4f, "out_norm det[%d]=%.8g expected=%.8g", c, (double)gyd[c], (double)expd);
+        CHECK(gyd[0] > 0.0f, "out_norm det: output must be positive for unit input");
+        CHECK(gyd[64] > 0.0f, "out_norm det: mid element must be positive for unit input");
+        cudaFree(dOd); cudaFree(dzd); cudaFree(dgd); cudaFree(dyd);
     }
     return 0;
 }

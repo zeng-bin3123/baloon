@@ -18,7 +18,7 @@ std::atomic<bool> g_enabled{true};
 __device__ __forceinline__ float warp_sum(float v) { return ilu_gdn::lane_reduce(v); }
 
 __global__ void __launch_bounds__(128, 2)
-native_gdn_step_kernel(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
+step(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
                        const float* __restrict__ v, const float* __restrict__ gate, const float* __restrict__ beta,
                        float* __restrict__ o, int h_k, int h_v, float scale) {
     const int head = blockIdx.x;
@@ -86,7 +86,7 @@ int native_gdn_step(float* state, const float* q, const float* k, const float* v
     const dim3 grid((unsigned)h_v, 1, (unsigned)(S / 4));
     const dim3 block(32, 4, 1);
     const float scale = 1.0f / sqrtf((float)S);
-    native_gdn_step_kernel<<<grid, block, 0, (cudaStream_t)stream>>>(state, q, k, v, gate, beta, o, h_k, h_v, scale);
+    step<<<grid, block, 0, (cudaStream_t)stream>>>(state, q, k, v, gate, beta, o, h_k, h_v, scale);
     return (int)cudaGetLastError();
 }
 
