@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 6329,
     "started": "2026-12-15T00:50:34.586227752Z",
-    "renewed": "2026-12-15T03:13:04.778721175Z"
+    "renewed": "2026-12-15T03:39:15.036204121Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1055,9 +1055,9 @@
     },
     "u61716a9a8a": {
       "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u61716a9a8a/test.sh still exits 0 with the body of dense_steps_kernel ident_hits_kernel map_ids_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/u61716a9a8a/test.sh still exits 0 with the body of gdn_conv_commit_kernel map_ids_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u61716a9a8a-cont",
-      "base_sha": "645d8fa5012587562cec475c78bc7ac0ce5755e3"
+      "base_sha": "45d765114050c3ba20cff5a068aca63742643dea"
     }
   },
   "infra_fails": 0,
