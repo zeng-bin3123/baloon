@@ -62,7 +62,7 @@ echo "== mutants =="
 # mutate <name> <file> <old> <new>: the checks must fail on the mutated tree.
 mutate() {
   local name="$1" file="$2" old="$3" new="$4" M="$OUT/mut_$1"
-  rm -rf "$M"; mkdir -p "$M/tests"; cp -r include src "$M/"; cp -r tests/k62_rt_dev "$M/tests/"
+  rm -rf "$M"; mkdir -p "$M/tests"; cp -r include src "$M/"; cp -r tests/k62_rt_dev "$M/tests/"; cp -r tests/k54_rt_port "$M/tests/"
   if ! python3 - "$M/$file" "$old" "$new" <<'PY'
 import sys
 p, old, new = sys.argv[1:4]

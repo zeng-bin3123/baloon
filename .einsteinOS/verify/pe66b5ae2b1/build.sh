@@ -12,5 +12,5 @@ OUT="${BALOON_BUILD_DIR:-/tmp/baloon_unit_pe66_build}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 echo "== device runtime + CLIs + unit test =="
 build_rt "$ROOT" "$OUT"
-for x in t62 rt_device rt_concurrent rt_overlap rt_load; do [ -x "$OUT/$x" ] || { echo "missing $x"; exit 1; }; done
+for x in t54 t62 rt_device rt_concurrent rt_overlap rt_load; do [ -x "$OUT/$x" ] || { echo "missing $x"; exit 1; }; done
 echo "BUILD OK"
