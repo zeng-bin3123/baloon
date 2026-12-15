@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T10:13:14.249954625Z"
+    "renewed": "2026-12-15T10:13:41.055230438Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -387,7 +387,7 @@
         "ExpertSourceDispatch.lean"
       ],
       "reason": "initial plan",
-      "conv": "0dbf91f0-0b41-44a8-9427-3f191586513e"
+      "conv": "e9c6bce8-a4a0-499d-935d-d3cb9b69d411"
     },
     {
       "id": "ucc74f228b9",
@@ -1064,6 +1064,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "uf9f69c2c43": {
+      "compile": "pass",
+      "dev_conv": "e9c6bce8-a4a0-499d-935d-d3cb9b69d411",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
