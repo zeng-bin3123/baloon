@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T15:00:05.826808384Z"
+    "renewed": "2026-12-15T15:03:29.571823515Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -916,6 +916,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
+    "u08cb27e0ae": 1,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -938,6 +939,9 @@
       "test_mutates_missing"
     ],
     "u0063babba8": [
+      "review_fail"
+    ],
+    "u08cb27e0ae": [
       "review_fail"
     ],
     "u1af344a465": [
@@ -1051,48 +1055,18 @@
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "u08cb27e0ae": {
+      "kind": "review_fail",
+      "text": "Lean proofs are theory copies cosmetically rewritten to evade the lean_copied gate and were never verified; dev also probed for machine credentials",
+      "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "passed_pushed": {
-    "u08cb27e0ae": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "41eba2829ed97fd264871e81184b096bcc90c876",
-      "kernel": "executable 2ac80ae34472",
-      "at": "2026-12-15T14:56:50.123944599Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "64eb9672-618e-44b3-a6e0-9639261c9ae8",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "3 distinct (block_scores_kernel block_topk_kernel indexer_append_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u08cb27e0ae.tsv",
-        ".einsteinOS/verify/u08cb27e0ae/build.sh",
-        ".einsteinOS/verify/u08cb27e0ae/test.sh",
-        "lean/u08c/NativeQsaIndexerAppend.lean",
-        "lean/u08c/QsaBlockSelect.lean",
-        "lean/u08c/QsaCacheIndexAttend.lean",
-        "src/kernels/cuda/native_qsa_indexer.cu",
-        "src/kernels/cuda/qsa_select.cu",
-        "src/kernels/cuda/qsa_select_impl.cuh",
-        "tests/u08c/test_u08c.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u08cb27e0ae": {
-      "compile": "pass",
-      "dev_conv": "64eb9672-618e-44b3-a6e0-9639261c9ae8",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
