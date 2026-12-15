@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T22:24:23.543372966Z"
+    "renewed": "2026-12-15T22:31:04.153666371Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1064,6 +1064,23 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    }
+  },
+  "passed_pushed": {
+    "pb03f48e330": {
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "e95c00251fa77f2a4caceff08d2c710291958236",
+      "kernel": "executable 43435b98744a",
+      "at": "2026-12-15T22:26:31.170299539Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "b2436c83-491a-40a7-924e-301cb767bd0e",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pb03f48e330/test.sh"
+      ]
     }
   },
   "infra_fails": 0,
