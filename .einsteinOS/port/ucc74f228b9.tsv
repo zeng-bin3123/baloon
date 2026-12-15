@@ -1,4 +1,5 @@
 src/kernels/cuda/native_flash_attn.cu	Span	include/baloon/decode_attn_kernels.hpp	Span
+src/kernels/cuda/native_flash_attn.cu	attend	src/native_flash_attn.cu	flash_kernel
 src/kernels/cuda/native_flash_attn.cu	native_flash_attn_short_step	src/kernels/gpu/flash_short.cu	native_flash_attn_short_step
 src/kernels/cuda/native_flash_attn.cu	validate_spans	src/kernels/gpu/flash_short.cu	validate_spans
 src/kernels/cuda/native_flash_attn.cu	warp_max	src/kernels/gpu/flash_short.cu	warp_max
@@ -17,7 +18,6 @@ src/kernels/cuda/native_qsa_score.cu	Span	src/kernels/gpu/qsa_score_native.cu	Sp
 src/kernels/cuda/native_qsa_score.cu	TileA	src/kernels/gpu/qsa_score_native.cu	TileA
 src/kernels/cuda/native_qsa_score.cu	TileB	src/kernels/gpu/qsa_score_native.cu	TileB
 src/kernels/cuda/native_qsa_score.cu	TileC	src/kernels/gpu/qsa_score_native.cu	TileC
-src/kernels/cuda/native_qsa_score.cu	__launch_bounds__	src/kernels/gpu/qsa_score_native.cu	__launch_bounds__
 src/kernels/cuda/native_qsa_score.cu	load_a	src/kernels/gpu/qsa_score_native.cu	load_a
 src/kernels/cuda/native_qsa_score.cu	load_b	src/kernels/gpu/qsa_score_native.cu	load_b
 src/kernels/cuda/native_qsa_score.cu	mma	src/kernels/gpu/qsa_score_native.cu	mma
@@ -25,6 +25,7 @@ src/kernels/cuda/native_qsa_score.cu	native_qsa_score	src/kernels/gpu/qsa_score_
 src/kernels/cuda/native_qsa_score.cu	native_qsa_score_enabled	src/kernels/gpu/qsa_score_native.cu	native_qsa_score_enabled
 src/kernels/cuda/native_qsa_score.cu	native_qsa_score_set_enabled	src/kernels/gpu/qsa_score_native.cu	native_qsa_score_set_enabled
 src/kernels/cuda/native_qsa_score.cu	overlaps	src/kernels/gpu/qsa_score_native.cu	overlaps
+src/kernels/cuda/native_qsa_score.cu	score_kernel	src/kernels/gpu/qsa_score_native.cu	score_kernel
 src/kernels/cuda/native_qsa_score.cu	validate	src/kernels/gpu/qsa_score_native.cu	validate
 src/kernels/cuda/qsa.cu	THREADS	src/ilu_qsa_step.cu	THREADS
 src/kernels/cuda/qsa.cu	TOPK_THREADS	src/ilu_qsa_step.cu	TOPK_THREADS
@@ -66,8 +67,8 @@ src/kernels/cuda/qsa.cu	warp_sum	src/ilu_qsa_step.cu	warp_sum
 src/kernels/cuda/qsa_select.cu	IDX_DIM	src/kernels/gpu/qsa_select_native.cu	IDX_DIM
 src/kernels/cuda/qsa_select.cu	SCORE_WARPS	src/kernels/gpu/qsa_select_native.cu	SCORE_WARPS
 src/kernels/cuda/qsa_select.cu	TOPK_T	src/kernels/gpu/qsa_select_native.cu	TOPK_T
-src/kernels/cuda/qsa_select.cu	__launch_bounds__	src/kernels/gpu/qsa_select_native.cu	__launch_bounds__
+src/kernels/cuda/qsa_select.cu	block_scores_kernel	src/kernels/gpu/qsa_select_native.cu	block_scores_kernel
+src/kernels/cuda/qsa_select.cu	block_topk_kernel	src/kernels/gpu/qsa_select_native.cu	block_topk_kernel
 src/kernels/cuda/qsa_select.cu	order_key	src/kernels/gpu/qsa_select_native.cu	order_key
 src/kernels/cuda/qsa_select.cu	qsa_block_scores	src/kernels/gpu/qsa_select_native.cu	qsa_block_scores
 src/kernels/cuda/qsa_select.cu	qsa_block_topk	src/kernels/gpu/qsa_select_native.cu	qsa_block_topk
-src/kernels/cuda/native_flash_attn.cu	__launch_bounds__	src/native_flash_attn.cu	__launch_bounds__
