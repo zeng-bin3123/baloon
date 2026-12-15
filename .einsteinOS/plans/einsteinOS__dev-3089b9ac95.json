@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T13:18:26.912823755Z"
+    "renewed": "2026-12-15T13:21:05.714694173Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -697,8 +697,8 @@
     },
     "NativeFlashAttnShort.lean": {
       "hash": "8bc24fbdab4b",
-      "pass": false,
-      "unit_id": "ucc74f228b9"
+      "pass": true,
+      "unit_id": "u55a8a9d9d7"
     },
     "NativeGdnPreprocess.lean": {
       "hash": "5eea93d59fa9",
