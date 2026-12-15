@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T09:49:29.531502851Z"
+    "renewed": "2026-12-15T10:13:14.249954625Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1038,12 +1038,29 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "uf9f69c2c43": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uf9f/SamplerChain.lean does not check in Lean (Axle, lean-4.35.0): -:30:80-30:85: error: No goals to be solved",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf9f69c2c43",
-      "base_sha": "3b16b36c3515719ae6abae1e8f3df41f79f7398a"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "8603b5b3c4444dbd92939acf1cf05d3ee33d7ddd",
+      "kernel": "executable c043c355e4c8",
+      "at": "2026-12-15T09:52:11.19315771Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "e9c6bce8-a4a0-499d-935d-d3cb9b69d411",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "5 distinct (build_table_kernel rope_neox_kernel route sampler_greedy_kernel sampler_kernel) in 3 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/uf9f69c2c43.tsv",
+        ".einsteinOS/verify/uf9f69c2c43/build.sh",
+        "lean/uf9f/ExpertCacheResidency.lean",
+        "lean/uf9f/ExpertSourceDispatch.lean",
+        "lean/uf9f/NativeRouterTop10.lean",
+        "lean/uf9f/SamplerChain.lean",
+        "src/kernels/gpu/router_native.cu"
+      ]
     }
   },
   "infra_fails": 0,
