@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T15:03:29.571823515Z"
+    "renewed": "2026-12-15T15:20:51.122526895Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1064,6 +1064,14 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    }
+  },
+  "in_progress": {
+    "u08cb27e0ae": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 18 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u08c/NativeQsaIndexerAppend.lean: def ropePos\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem tail_addr_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem rot_span_in_row\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem pooled_addr_lt\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem threads_cover_dims\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem sum_partials\n  lean/u08c/NativeQsaIndexerAppend.lean: theorem guard_excludes\n  lean/u08c/QsaBlockSelect.lean: def blockWeight\n  lean/u08c/QsaBlockSelect.lean: def fullSum\n  lean/u08c/QsaBlockSelect.lean: theorem passes_cover\n  lean/u08c/QsaBlockSelect.lean: def takeQuota\n  lean/u08c/QsaCacheIndexAttend.lean: def selWidth\n  lean/u08c/QsaCacheIndexAttend.lean: def stepNBid\n  lean/u08c/QsaCacheIndexAttend.lean: theorem eq_budget_pos\n  lean/u08c/QsaCacheIndexAttend.lean: def orderKey\n  lean/u08c/QsaCacheIndexAttend.lean: theorem orderKey_lt\n  lean/u08c/QsaCacheIndexAttend.lean: theorem tail_index_lt\n  lean/u08c/QsaCacheIndexAttend.lean: theorem gqa_not_mod",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
+      "base_sha": "5281dcf3a92f327f0e0ec9bdb2a561e1352ab6de"
     }
   },
   "infra_fails": 0,
