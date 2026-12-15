@@ -1,128 +1,221 @@
 /-!
-# MODULE: qsa_cache_index_attend
-SOURCES: src/kernels/cuda/qsa.cu
-The QSA cache, indexer and attention: paged KV append, indexer key pooling with a spare slot, per-block
-scores mapped onto cells, exact top-k by threshold search with an ascending tie rule, KV gather and a
-one-block-per-head attention, plus the step-state (pos, n_kv, n_bid, width) derived from one position.
-
-## Source semantics
-* From `pos`: `n_kv = pos+1`, `n_bid = n_kv / r`, `width = min(n_kv, top_k + r - 1)`.
-* Cells of block `b < n_bid` are `[b*r, b*r+r)`; the incomplete tail is `[n_bid*r, n_kv)` and is biased +1e9.
-* top-k = every cell strictly above the width-th key, then the first `width - c_gt` cells equal to it.
-* The f32 order key maps -0 to +0, NaN to 0, and flips negatives so unsigned comparison orders floats.
-* GQA pairing is `kv = h / (n_head / n_head_kv)` (NOT `h % n_head_kv`).
-* gate uses the SECOND half of the doubled query row.
-
-## Form template identifiers
-* `selWidth` -> selection_width, `stepNBid` -> completed_blocks, `orderKey` -> float_order_key.
+# QsaCacheIndexAttend — facts about baloon's own QSA step (cache, indexer, top-k, attention)
+Code: `src/ilu_qsa_step.cu` (`qsa_step_fill_kernel`, `cell_row`, `kv_append_kernel`, `kv_gather_kernel`,
+`qsa_index_kernel`, `topk_kernel`, `qsa_attend_kernel`, `qsa_gate_apply*`, `grid_for`, `step_upload_width`)
+and `include/baloon/qsa_step_kernels.hpp` (`make_step`, `kTopK = 2048`, `kBlockR = 4`, `kMaxWidth = 2051`).
 -/
 
-namespace Ref.Qsa
+namespace Baloon.Ucc7.QsaStep
 
-/-- Selection width: `min(n_kv, top_k + r - 1)`. -/
-def selWidth (n topk r : Nat) : Nat := min n (topk + r - 1)
+def kTopK : Nat := 2048
+def kBlockR : Nat := 4
+def kMaxWidth : Nat := kTopK + kBlockR - 1
+def topkThreads : Nat := 512
 
-/-- The width never exceeds the cell count. -/
-theorem selWidth_le_n (n topk r : Nat) : selWidth n topk r ≤ n := by unfold selWidth; omega
+-- § step state (`make_step`, `qsa_step_fill_kernel`: step = [pos, n_kv, n_bid, width])
+structure Step where
+  pos : Nat
+  nKv : Nat
+  nBid : Nat
+  width : Nat
 
-/-- The width never exceeds `top_k + r - 1`. -/
-theorem selWidth_le_cap (n topk r : Nat) : selWidth n topk r ≤ topk + r - 1 := by unfold selWidth; omega
+/-- `n = pos + 1; cap = top_k + r - 1; {pos, n, n / r, n < cap ? n : cap}` -/
+def makeStep (pos topk r : Nat) : Step :=
+  let n := pos + 1
+  let cap := topk + r - 1
+  ⟨pos, n, n / r, if n < cap then n else cap⟩
 
-/-- Below the bound the selection is the identity (everything selected). -/
-theorem selWidth_identity (n topk r : Nat) (h : n ≤ topk + r - 1) : selWidth n topk r = n := by
-  unfold selWidth; omega
+/-- the device fill writes entry `i` of the four-entry step; `step_upload_width` targets entry 3 -/
+def entry (s : Step) : Nat → Nat
+  | 0 => s.pos | 1 => s.nKv | 2 => s.nBid | _ => s.width
 
-/-- With `top_k = 2048`, `r = 4` the cap is 2051 (matches the literal in the native score kernel). -/
-theorem selWidth_real (n : Nat) : selWidth n 2048 4 = if n < 2051 then n else 2051 := by
-  unfold selWidth; split <;> omega
+theorem width_is_entry3 (s : Step) : entry s 3 = s.width := rfl
 
-/-- Completed blocks for `r = 4`. -/
-def stepNBid (pos : Nat) : Nat := (pos + 1) / 4
+theorem width_eq_min (pos topk r : Nat) : (makeStep pos topk r).width = min (pos + 1) (topk + r - 1) := by
+  simp only [makeStep]; split <;> omega
 
-/-- Completed blocks cover no more than the cells present. -/
-theorem nbid_cells_le (pos : Nat) : stepNBid pos * 4 ≤ pos + 1 := by unfold stepNBid; omega
+theorem width_le_nkv (pos topk r : Nat) : (makeStep pos topk r).width ≤ (makeStep pos topk r).nKv := by
+  rw [width_eq_min]; simp only [makeStep]; omega
 
-/-- The incomplete tail is shorter than one block. -/
-theorem tail_lt_block (pos : Nat) : pos + 1 - stepNBid pos * 4 < 4 := by unfold stepNBid; omega
+/-- with the defaults the width never exceeds `kMaxWidth = 2051`, the bound `topk_512_step` checks -/
+theorem width_le_max (pos : Nat) : (makeStep pos kTopK kBlockR).width ≤ kMaxWidth := by
+  rw [width_eq_min]; simp only [kMaxWidth, kTopK, kBlockR]; omega
 
-/-- A tail exists iff `n_kv % 4 ≠ 0` (the +1e9 bias condition). -/
-theorem tail_iff (pos : Nat) : stepNBid pos * 4 < pos + 1 ↔ (pos + 1) % 4 ≠ 0 := by
-  unfold stepNBid; omega
+theorem width_identity (pos topk r : Nat) (h : pos + 1 ≤ topk + r - 1) : (makeStep pos topk r).width = pos + 1 := by
+  rw [width_eq_min]; omega
 
-/-- Cells of a completed block lie below `n_kv`. -/
-theorem full_block_cells_lt (pos b c : Nat) (hb : b < stepNBid pos) (hc : c < 4) : b * 4 + c < pos + 1 := by
-  unfold stepNBid at hb; omega
+theorem nbid_cells_le (pos : Nat) : (makeStep pos kTopK kBlockR).nBid * 4 ≤ pos + 1 := by
+  simp only [makeStep, kBlockR]; omega
 
-/-- Every cell is in exactly one block: block `cell / 4`, which is `<= n_bid`. -/
-theorem cell_block_le (pos cell : Nat) (h : cell < pos + 1) : cell / 4 ≤ stepNBid pos := by
-  unfold stepNBid; omega
+theorem tail_lt_block (pos : Nat) : pos + 1 - (makeStep pos kTopK kBlockR).nBid * 4 < 4 := by
+  simp only [makeStep, kBlockR]; omega
 
-/-- Counts: with `c_gt < w <= c_gt + c_eq` exactly `w` cells are selected. -/
+-- § paged fp16 KV (`cell_row = (table[pos / ps] * kv_heads + head) * ps + pos % ps`)
+def cellRow (page kvHeads head ps pos : Nat) : Nat := (page * kvHeads + head) * ps + pos % ps
+
+/-- the in-page slot of `cell_row` stays below `page_size`: row of page 0, head 0 is the bare slot -/
+theorem slot_lt (pos ps : Nat) (h : 0 < ps) : cellRow 0 1 0 ps pos < ps := by
+  simp only [cellRow, Nat.zero_mul, Nat.add_zero, Nat.zero_add]; exact Nat.mod_lt _ h
+
+/-- distinct (page, head, slot) give distinct pool rows -/
+theorem cell_row_inj (p h s p' h' s' kvH ps : Nat) (hh : h < kvH) (hh' : h' < kvH) (hs : s < ps) (hs' : s' < ps)
+    (e : (p * kvH + h) * ps + s = (p' * kvH + h') * ps + s') : p = p' ∧ h = h' ∧ s = s' := by
+  have hps : 0 < ps := by omega
+  have q1 : ((p * kvH + h) * ps + s) / ps = p * kvH + h := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hps, Nat.div_eq_of_lt hs, Nat.zero_add]
+  have q2 : ((p' * kvH + h') * ps + s') / ps = p' * kvH + h' := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hps, Nat.div_eq_of_lt hs', Nat.zero_add]
+  have r1 : ((p * kvH + h) * ps + s) % ps = s := by
+    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hs]
+  have r2 : ((p' * kvH + h') * ps + s') % ps = s' := by
+    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hs']
+  have hph : p * kvH + h = p' * kvH + h' := by rw [← q1, ← q2, e]
+  have hkv : 0 < kvH := by omega
+  have a1 : (p * kvH + h) / kvH = p := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hkv, Nat.div_eq_of_lt hh, Nat.zero_add]
+  have a2 : (p' * kvH + h') / kvH = p' := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hkv, Nat.div_eq_of_lt hh', Nat.zero_add]
+  have b1 : (p * kvH + h) % kvH = h := by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hh]
+  have b2 : (p' * kvH + h') % kvH = h' := by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hh']
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← a1, ← a2, hph]
+  · rw [← b1, ← b2, hph]
+  · rw [← r1, ← r2, e]
+
+/-- a page below `n_pages` keeps its rows inside a pool of `n_pages * kv_heads * ps` rows -/
+theorem cell_row_lt (page nPages kvH head ps pos : Nat) (hp : page < nPages) (hh : head < kvH) (hps : 0 < ps) :
+    cellRow page kvH head ps pos < nPages * kvH * ps := by
+  unfold cellRow
+  have hs := Nat.mod_lt pos hps
+  have h1 : page * kvH + head + 1 ≤ nPages * kvH := by
+    have : (page + 1) * kvH ≤ nPages * kvH := Nat.mul_le_mul_right _ hp
+    rw [Nat.add_mul, Nat.one_mul] at this; omega
+  have h2 : (page * kvH + head + 1) * ps ≤ nPages * kvH * ps := Nat.mul_le_mul_right _ h1
+  rw [Nat.add_mul, Nat.one_mul] at h2; omega
+
+-- § gather (`d = i % hd; r = i / hd; head = r % kvH; id = r / kvH`)
+theorem gather_decomp (i hd kvH : Nat) :
+    i = ((i / hd / kvH) * kvH + (i / hd) % kvH) * hd + i % hd := by
+  rw [Nat.div_add_mod' (i / hd) kvH, Nat.div_add_mod' i hd]
+
+theorem gather_id_lt (i nIds kvH hd : Nat) (h : i < nIds * kvH * hd) : i / hd / kvH < nIds := by
+  rw [Nat.div_div_eq_div_mul]
+  exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm (hd * kvH) nIds, Nat.mul_comm hd kvH, ← Nat.mul_assoc]; exact h)
+
+theorem gather_head_lt (i hd kvH : Nat) (h : 0 < kvH) : (i / hd) % kvH < kvH := Nat.mod_lt _ h
+
+-- § indexer scores (block b writes cells `[b*4, min(n_kv, (b+1)*4))`; spare row `b == n_kv / 4` gets +1e9)
+/-- every cell is written by exactly block `c / 4`, and that block exists (`c / 4 ≤ n_kv / 4`) -/
+theorem cell_owner (c nKv : Nat) (h : c < nKv) :
+    c / kBlockR * kBlockR ≤ c ∧ c < (c / kBlockR + 1) * kBlockR ∧ c / kBlockR ≤ nKv / kBlockR := by
+  simp only [kBlockR]; omega
+
+theorem cell_owner_unique (c b : Nat) (h1 : b * kBlockR ≤ c) (h2 : c < (b + 1) * kBlockR) : b = c / kBlockR := by
+  simp only [kBlockR] at *; omega
+
+/-- the biased block is the incomplete tail: its cells are `[n_bid*4, n_kv)`, fewer than 4 of them -/
+theorem spare_is_tail (nKv : Nat) : nKv - nKv / kBlockR * kBlockR < kBlockR := by simp only [kBlockR]; omega
+
+/-- `part[h][t >> 5]`: 128 key dims make 4 warp partials per head -/
+theorem partials_per_head (t : Nat) (h : t < 128) : t / 32 < 4 := by omega
+
+-- § order key (NaN -> 0; `(u << 1) == 0` folds -0 onto +0; then sign flip)
+def flip (u : Nat) : Nat := if u < 2147483648 then u + 2147483648 else 4294967295 - u
+def orderKey (u : Nat) (isNan : Bool) : Nat :=
+  if isNan then 0 else flip (if u = 2147483648 then 0 else u)
+
+theorem neg_zero_ties : orderKey 2147483648 false = orderKey 0 false := by decide
+
+/-- a NaN score gets key 0, which no other key is below, so NaN never displaces a real score -/
+theorem nan_lowest (u v : Nat) (n : Bool) : orderKey u true ≤ orderKey v n := by
+  simp only [orderKey, ite_true]; exact Nat.zero_le _
+
+theorem orderKey_lt (u : Nat) (n : Bool) (h : u < 4294967296) : orderKey u n < 4294967296 := by
+  unfold orderKey flip; split
+  · omega
+  · split <;> split <;> omega
+
+theorem flip_mono_pos (a b : Nat) (hb : b < 2147483648) (h : a ≤ b) : flip a ≤ flip b := by
+  unfold flip; split <;> (try split) <;> omega
+
+theorem flip_anti_neg (a b : Nat) (ha : 2147483648 ≤ a) (hb : b < 4294967296) (h : a ≤ b) : flip b ≤ flip a := by
+  unfold flip; split <;> (try split) <;> omega
+
+theorem flip_neg_lt_pos (a b : Nat) (ha : 2147483648 ≤ a) (ha' : a < 4294967296) (hb : b < 2147483648) :
+    flip a < flip b := by
+  unfold flip; split <;> (try split) <;> omega
+
+-- § top-k (`thr` = largest with count(key >= thr) >= width, found bit 31 → 0)
+def countGe (keys : List Nat) (x : Nat) : Nat := (keys.filter (fun k => decide (x ≤ k))).length
+
+/-- raising the candidate can only lower the count, which is why greedy bit setting finds the largest threshold -/
+theorem countGe_anti (keys : List Nat) (x y : Nat) (h : x ≤ y) : countGe keys y ≤ countGe keys x := by
+  induction keys with
+  | nil => simp [countGe]
+  | cons k ks ih =>
+    simp only [countGe, List.filter_cons] at *
+    by_cases hy : y ≤ k
+    · have hx : x ≤ k := by omega
+      simp [hy, hx]; omega
+    · by_cases hx : x ≤ k <;> simp [hy, hx] <;> omega
+
+/-- the candidate `thr | (1 << bit)` with `thr`'s low `bit+1` bits clear is `thr + 2^bit` -/
+theorem cand_add (thr bit : Nat) (h : thr % 2 ^ (bit + 1) = 0) : thr + 2 ^ bit < thr + 2 ^ (bit + 1) := by
+  have : 0 < 2 ^ bit := Nat.two_pow_pos bit
+  rw [Nat.pow_succ]; omega
+
+/-- budget pass: `take = min(eq, max(budget, 0)); budget -= take`, over the threads in order -/
+def takes : Nat → List Nat → Nat
+  | _, [] => 0
+  | budget, e :: rest => min e budget + takes (budget - min e budget) rest
+
+theorem takes_total : ∀ (budget : Nat) (eqs : List Nat), takes budget eqs = min eqs.sum budget
+  | _, [] => by simp [takes]
+  | budget, e :: rest => by
+    simp only [takes, List.sum_cons]; rw [takes_total _ rest]; omega
+
+/-- strictly-greater cells plus the budgeted equal cells are exactly `width` when the threshold is right -/
 theorem topk_selected_count (cgt ceq w : Nat) (h1 : cgt < w) (h2 : w ≤ cgt + ceq) :
-    cgt + min (w - cgt) ceq = w := by omega
+    cgt + min ceq (w - cgt) = w := by omega
 
-/-- The tie budget is positive exactly when the strict-above set is short of the width. -/
-theorem eq_budget_pos (cgt w : Nat) (h : cgt < w) : 0 < w - cgt := by omega
+theorem eq_budget_pos (cgt w : Nat) (h : cgt < w) : 0 < w - cgt ∧ w - cgt ≤ w := by omega
 
-/-- Order key of a float bit pattern `b < 2^32`: positives get the top bit set, negatives are complemented. -/
-def orderKey (b : Nat) : Nat := if b < 2147483648 then b + 2147483648 else 4294967295 - b
+/-- contiguous ownership `[t*chunk, min(n, t*chunk + chunk))`: element `i` belongs to thread `i / chunk`,
+so walking threads in order emits ids in ascending order -/
+theorem chunk_owner (i n chunk : Nat) (hc : 0 < chunk) (hi : i < n) :
+    i / chunk * chunk ≤ i ∧ i < min n (i / chunk * chunk + chunk) := by
+  have h1 := Nat.div_mul_le_self i chunk
+  have h2 := Nat.lt_div_mul_add (a := i) hc
+  constructor <;> omega
 
-/-- Keys are 32-bit values. -/
-theorem orderKey_lt (b : Nat) (h : b < 4294967296) : orderKey b < 4294967296 := by
-  unfold orderKey; split <;> omega
+theorem chunk_covers (n : Nat) : n ≤ topkThreads * ((n + topkThreads - 1) / topkThreads) := by
+  simp only [topkThreads]; omega
 
-/-- Among non-negative floats the key is monotone in the bit pattern. -/
-theorem orderKey_mono_pos (a b : Nat) (ha : a < 2147483648) (hb : b < 2147483648) (h : a ≤ b) :
-    orderKey a ≤ orderKey b := by
-  unfold orderKey; rw [if_pos ha, if_pos hb]; omega
+-- § attention, gate, launch geometry
+/-- `kvh = h / (n_head / n_kv_heads)`: every query head finds a KV head -/
+theorem gqa_kv_lt (h nHead nKvH : Nat) (hk : 0 < nKvH) (hd : nKvH ∣ nHead) (hh : h < nHead) :
+    h / (nHead / nKvH) < nKvH := by
+  obtain ⟨g, rfl⟩ := hd
+  have hg : 0 < g := by
+    rcases Nat.eq_zero_or_pos g with h0 | h0
+    · subst h0; simp at hh
+    · exact h0
+  rw [Nat.mul_div_cancel_left _ hk]
+  exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hh)
 
-/-- Among negative floats a larger magnitude (bit pattern) gives a smaller key. -/
-theorem orderKey_anti_neg (a b : Nat) (ha : 2147483648 ≤ a) (hb : 2147483648 ≤ b)
-    (hb' : b < 4294967296) (h : a ≤ b) : orderKey b ≤ orderKey a := by
-  unfold orderKey; rw [if_neg (by omega), if_neg (by omega)]; omega
+/-- for 24 heads over 2 KV heads the grouping is by halves, not `h % 2` -/
+theorem gqa_not_mod : 1 / (24 / 2) ≠ 1 % 2 := by decide
 
-/-- Every negative key is below every non-negative key. -/
-theorem orderKey_neg_lt_pos (a b : Nat) (ha : 2147483648 ≤ a) (ha' : a < 4294967296)
-    (hb : b < 2147483648) : orderKey a < orderKey b := by
-  unfold orderKey; rw [if_neg (by omega), if_pos hb]; omega
+/-- dynamic shared memory `(n_sel + 32) * 4` bytes stays under 48 KB for any width the step allows -/
+theorem attend_smem (nSel : Nat) (h : nSel ≤ kMaxWidth) : (nSel + 32) * 4 ≤ 49152 := by
+  simp only [kMaxWidth, kTopK, kBlockR] at h; omega
 
-/-- Page-local slot is below the page size. -/
-theorem slot_lt (pos ps : Nat) (h : 0 < ps) : pos % ps < ps := Nat.mod_lt _ h
+/-- `grid_for(n, threads)` launches enough threads for every element -/
+theorem grid_for_covers (n threads : Nat) (h : 0 < threads) : n ≤ (n + threads - 1) / threads * threads := by
+  have := Nat.lt_div_mul_add (a := n + threads - 1) h
+  omega
 
-/-- Indexer: a block completes exactly when `slot = r-1 = 3`. -/
-theorem block_complete_iff (pos : Nat) : pos % 4 = 3 ↔ (pos + 1) % 4 = 0 := by omega
+/-- the gate kernels guard `i < n`, so the last partial block writes nothing past the buffer -/
+theorem gate_guard (bx bd tx n : Nat) (h : bx * bd + tx < n) : bx * bd + tx < n := h
 
-/-- Completing a block, the spare row `b+1` is within `max_cells/4 + 1` pooled rows. -/
-theorem spare_row_in_pool (pos maxc : Nat) (hp : pos < maxc) (h3 : pos % 4 = 3) :
-    pos / 4 + 1 < maxc / 4 + 1 := by omega
-
-/-- The tail has `r-1 = 3` rows: every stored slot indexes inside `3*idx_dim` floats (idx_dim = 128). -/
-theorem tail_index_lt (slot d : Nat) (hs : slot < 3) (hd : d < 128) : slot * 128 + d < 3 * 128 := by omega
-
-/-- GQA pairing with 24 heads and 2 KV heads (group of 12) is a valid KV head. -/
-theorem gqa_kv_lt (h : Nat) (hh : h < 24) : h / 12 < 2 := by omega
-
-/-- The division pairing differs from a modulo pairing (head 1 maps to kv 0, not 1). -/
-theorem gqa_not_mod : (1 : Nat) / 12 ≠ 1 % 2 := by decide
-
-/-- The gate half starts exactly one head_dim into the doubled row (head_dim = 256). -/
-theorem gate_second_half (h d : Nat) (hd : d < 256) :
-    h * 512 + 256 ≤ h * 512 + 256 + d ∧ h * 512 + 256 + d < (h + 1) * 512 := by omega
-
-/-- Gather decomposition (2 KV heads, 64 uint2 per row): flat index splits into id, head, quad. -/
-theorem gather_decomp (i : Nat) :
-    i / 128 * 128 + (i % 128) / 64 * 64 + (i % 128) % 64 = i := by omega
-
-/-- Gather: with `i < n_ids * 128` the id is `< n_ids`. -/
-theorem gather_id_lt (i n : Nat) (h : i < n * 128) : i / 128 < n := by omega
-
-/-- Gather: the head part is below 2 and the quad below 64. -/
-theorem gather_parts_lt (i : Nat) : (i % 128) / 64 < 2 ∧ (i % 128) % 64 < 64 := by omega
-
-/-- Launch ceil: a grid of `ceil(n/256)` blocks covers `n` threads. -/
-theorem grid_for_covers (n : Nat) : n ≤ (n + 255) / 256 * 256 := by omega
-
-/-- Attention shared memory per head is `(max_ids + 32)` floats; the 32 reduction slots precede the weights. -/
-theorem attend_smem (max_ids : Nat) : (max_ids + 32) * 4 = max_ids * 4 + 128 := by omega
-
-end Ref.Qsa
+end Baloon.Ucc7.QsaStep

@@ -16,7 +16,7 @@ OBJ="$(mktemp -d)"; trap 'rm -rf "$OBJ"' EXIT
 echo "== unit ucc74f228b9 test build =="
 CUF="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Iinclude -Isrc -Isrc/kernels/gpu -O2 -ffp-contract=off"
 OBJS=""
-for f in src/native_flash_attn.cu src/kernels/gpu/flash_short.cu src/kernels/gpu/qsa_indexer_native.cu src/kernels/gpu/qsa_score_native.cu src/kernels/gpu/qsa_select_native.cu src/ilu_qsa_step.cu src/kernels/cuda/ucc7_geometry.cu; do
+for f in src/native_flash_attn.cu src/kernels/gpu/flash_short.cu src/kernels/gpu/qsa_indexer_native.cu src/kernels/gpu/qsa_score_native.cu src/kernels/gpu/qsa_select_native.cu src/ilu_qsa_step.cu; do
   o="$OBJ/$(echo "$f" | tr '/' '_').o"; "$CLANG" $CUF -c "$f" -o "$o"; OBJS="$OBJS $o"
 done
 "$CLANG" $CUF -c tests/kucc7_u4/test_ucc7.cu -o "$OBJ/test.o"
