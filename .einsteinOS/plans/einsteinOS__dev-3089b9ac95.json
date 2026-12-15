@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 30854,
-    "started": "2026-12-14T18:37:43.173855876Z",
-    "renewed": "2026-12-15T00:09:31.952644704Z"
+    "pid": 6329,
+    "started": "2026-12-15T00:50:34.586227752Z",
+    "renewed": "2026-12-15T00:55:15.451695951Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1022,12 +1022,12 @@
     },
     "u2726a197a5": {
       "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u2726a197a5.tsv",
+      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u2726a197a5.tsv\nport_count_in_script: .einsteinOS/verify/u2726a197a5/build.sh (line 30) read the port map — the kernel checks .einsteinOS/port/u2726a197a5.tsv against the 28 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "u61716a9a8a": {
       "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel: no line in .einsteinOS/port/u61716a9a8a.tsv\nport_count_in_script: .einsteinOS/verify/u61716a9a8a/build.sh (line 24) read the port map — the kernel checks .einsteinOS/port/u61716a9a8a.tsv against the 73 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
     "ube4f27df84": {
