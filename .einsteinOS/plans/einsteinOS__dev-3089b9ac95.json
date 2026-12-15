@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 6329,
     "started": "2026-12-15T00:50:34.586227752Z",
-    "renewed": "2026-12-15T01:08:21.207067131Z"
+    "renewed": "2026-12-15T01:56:18.643049068Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -407,7 +407,7 @@
         "NativeGdnPreprocess.lean"
       ],
       "reason": "initial plan",
-      "conv": "56928f7b-2e62-4891-b465-b969205d6eca"
+      "conv": "a8e714ee-ea31-4eb8-bb37-2b028986f3c9"
     },
     {
       "id": "u61716a9a8a",
@@ -892,7 +892,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
-    "u2726a197a5": 1,
+    "u2726a197a5": 2,
     "u61716a9a8a": 1,
     "ube4f27df84": 1
   },
@@ -920,6 +920,9 @@
     ],
     "u1af344a465": [
       "review_fail"
+    ],
+    "u2726a197a5": [
+      "gpu_result_unchecked"
     ],
     "ub6cd72ef49": [
       "review_fail",
@@ -1021,9 +1024,10 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "u2726a197a5": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 1 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_gdn.cu kernel step: no line in .einsteinOS/port/u2726a197a5.tsv\nport_count_in_script: .einsteinOS/verify/u2726a197a5/build.sh (line 30) read the port map — the kernel checks .einsteinOS/port/u2726a197a5.tsv against the 28 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/u2726a197a5/test.sh still exits 0 with the body of out_norm skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u2726a197a5",
+      "base_sha": "9e23952328e92264d2c94a1008b2839578969ee3"
     },
     "u61716a9a8a": {
       "kind": "port_incomplete",
@@ -1037,12 +1041,6 @@
     }
   },
   "in_progress": {
-    "u2726a197a5": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u272/NativeGdnStep.lean does not check in Lean (Axle, lean-4.35.0): -:89:32-89:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 1\nwhere\n a := ↑h_k\n b := ↑h_v\n c := ↑(h_v / h_k) * ↑h_k",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u2726a197a5",
-      "base_sha": "44f28389bd8efff877c4a85e2cdc3b011b1bcdd0"
-    },
     "u61716a9a8a": {
       "kind": "lean_copied",
       "text": "lean_copied: 14 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u617/MtpDrafter.lean: def ra\n  lean/u617/MtpDrafter.lean: theorem step_row_bytes\n  lean/u617/MtpDrafter.lean: theorem kv_only_row0\n  lean/u617/MtpDrafter.lean: theorem skipped_chunk_cells\n  lean/u617/MtpDrafter.lean: theorem skipped_cell_outside_window\n  lean/u617/SuffixDrafter.lean: def maxMatch\n  lean/u617/VerifyWindow.lean: theorem groups_tile\n  lean/u617/VerifyWindow.lean: theorem groups_size\n  lean/u617/VerifyWindow.lean: theorem groups_nonempty\n  lean/u617/VerifyWindow.lean: theorem groups_balanced\n  lean/u617/VerifyWindow.lean: theorem single_group\n  lean/u617/VerifyWindow.lean: theorem ring_consecutive\n  lean/u617/VerifyWindow.lean: def raise\n  lean/u617/VerifyWindow.lean: theorem ptr2_ends_at_start2",
