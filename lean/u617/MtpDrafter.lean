@@ -1,126 +1,159 @@
 /-!
-# MODULE: mtp_drafter
-SOURCES: src/core/mtp.cpp
-The multi-token-prediction draft layer: bump-allocated device arena, windowed attention capacity, the
-step/position row staging used by captured prefill / round / chain-step graphs, and the draft chain length.
-
-## Source semantics
-* `Bump::take` pads every region to 256 bytes; the counting pass and the real pass use the same sequence.
-* Step/pos staging has `2*max_t` rows: catch-up rows `[0,T)`, the full-layer row `2*max_t-1`, chain rows
-  `max_t + j - 1` for `j = 1..max_t-2`.
-* `record_forward(T, s)`: `s >= 0` is the full layer on row `s`; `s < 0` is K/V-only on rows from `-1 - s`.
-* The draft chain emits at most `max_t - 1` drafts.
-
-## Form template identifiers
-align256 ↦ `(n*sizeof(T)+255)&~255`; capRound ↦ `cap_`; ra ↦ `2*max_t_-1`; chainRow ↦ `max_t_+j-1`.
+MtpDrafter: 256-byte bump arena, 64-cell attention cap, step-row staging, draft chain.
+Sources: src/core/mtp.cpp
 -/
-namespace Ref.MtpDrafter
+namespace MtpDrafter
 
 -- § bump allocator
 
-/-- 256-byte padding of one region. -/
-def align256 (n : Nat) : Nat := (n + 255) / 256 * 256
+/-- Round byte count up to 256-byte boundary (the alignment Bump::take uses). -/
+def align256 (n : Nat) : Nat := 256 * ((n + 255) / 256)
 
-/-- Padding never shrinks. -/
-theorem align256_ge (n : Nat) : n ≤ align256 n := by unfold align256; omega
+theorem align256_ge (n : Nat) : n ≤ align256 n := by
+  simp only [align256]; omega
 
-/-- Padded regions are 256-multiples. -/
-theorem align256_mod (n : Nat) : align256 n % 256 = 0 := by unfold align256; omega
+theorem align256_mod (n : Nat) : align256 n % 256 = 0 := by
+  simp only [align256]; omega
 
-/-- Padding wastes fewer than 256 bytes. -/
-theorem align256_lt (n : Nat) : align256 n < n + 256 := by unfold align256; omega
+theorem align256_lt (n : Nat) : align256 n < n + 256 := by
+  simp only [align256]; omega
 
-/-- Total after carving a list of byte sizes. -/
+/-- Accumulate bump-allocated byte regions, padding each to 256 bytes. -/
 def bump : List Nat → Nat → Nat
-  | [], s => s
-  | p :: ps, s => bump ps (s + align256 p)
+  | [], acc => acc
+  | sz :: rest, acc => bump rest (acc + align256 sz)
 
-/-- Starting aligned, every region base is 256-aligned (device pointers stay aligned). -/
 theorem bump_aligned : ∀ (parts : List Nat) (s : Nat), s % 256 = 0 → bump parts s % 256 = 0
-  | [], s, h => by simpa [bump] using h
+  | [], s, h => h
   | p :: ps, s, h => by
-      rw [bump]
-      apply bump_aligned ps
+      simp only [bump]
+      apply bump_aligned
       have := align256_mod p
       omega
 
-/-- Bumping is monotone. -/
 theorem bump_ge : ∀ (parts : List Nat) (s : Nat), s ≤ bump parts s
   | [], s => Nat.le_refl s
   | p :: ps, s => by
-      rw [bump]
-      have h := bump_ge ps (s + align256 p)
+      simp only [bump]
+      have := bump_ge ps (s + align256 p)
+      have := align256_ge p
       omega
 
--- § windowed capacity
+-- § attention capacity (64-cell rounding)
 
-/-- `cap_ = ((window or max_cells) + 63) / 64 * 64`. -/
-def capRound (w : Nat) : Nat := (w + 63) / 64 * 64
+/-- Round window/max_cells up to nearest multiple of 64 (cap_). -/
+def capRound (w : Nat) : Nat := 64 * ((w + 63) / 64)
 
-/-- The capacity covers the window. -/
-theorem capRound_ge (w : Nat) : w ≤ capRound w := by unfold capRound; omega
+theorem capRound_ge (w : Nat) : w ≤ capRound w := by
+  simp only [capRound]; omega
 
-/-- The capacity is a multiple of 64. -/
-theorem capRound_mod (w : Nat) : capRound w % 64 = 0 := by unfold capRound; omega
+theorem capRound_mod (w : Nat) : capRound w % 64 = 0 := by
+  simp only [capRound]; omega
 
-/-- The capacity wastes fewer than 64 cells. -/
-theorem capRound_lt (w : Nat) : capRound w < w + 64 := by unfold capRound; omega
+theorem capRound_lt (w : Nat) : capRound w < w + 64 := by
+  simp only [capRound]; omega
 
--- § step rows
+-- § step-row layout
 
-/-- The full-layer row of a round. -/
-def ra (maxT : Nat) : Nat := 2 * maxT - 1
+/-- `MtpDrafter::step_rows`: the staging vector `staged_` holds `2 * max_t` rows. -/
+def stepRows (maxT : Nat) : Nat := maxT + maxT
 
-/-- The chain-step row for draft `j`. -/
-def chainRow (maxT j : Nat) : Nat := maxT + j - 1
+/-- `mtp_draft_layer::staged_row`: the full-layer row is the last staged row. -/
+def stagedRow (maxT : Nat) : Nat := stepRows maxT - 1
 
-/-- The full-layer row is inside the `2*max_t` rows allocated. -/
-theorem ra_lt (maxT : Nat) (h : 1 ≤ maxT) : ra maxT < 2 * maxT := by unfold ra; omega
+/-- Chain-step row for draft j (max_t_+j-1). -/
+def chainRow (maxT j : Nat) : Nat := j + maxT - 1
 
-/-- Chain rows lie strictly between the catch-up rows and the full-layer row. -/
+theorem stagedRow_lt (maxT : Nat) (h : 1 ≤ maxT) : stagedRow maxT < stepRows maxT := by
+  simp only [stagedRow, stepRows]; omega
+
 theorem chainRow_between (maxT j : Nat) (h1 : 1 ≤ j) (h2 : j + 2 ≤ maxT) :
-    maxT ≤ chainRow maxT j ∧ chainRow maxT j < ra maxT := by
-  unfold chainRow ra; omega
+    maxT ≤ chainRow maxT j ∧ chainRow maxT j < stagedRow maxT := by
+  simp only [chainRow, stagedRow, stepRows]; omega
 
-/-- Catch-up rows `[0,T)` never collide with a chain row. -/
+/-- `mtp_draft_layer::rows_disjoint` holds for every chain step `capture_round` stages (`j + 2 ≤ max_t`). -/
+theorem rows_disjoint_holds (maxT j : Nat) (h1 : 1 ≤ j) (h2 : j + 2 ≤ maxT) :
+    maxT - 1 < chainRow maxT j ∧ chainRow maxT j < stagedRow maxT ∧ stagedRow maxT < 2 * maxT := by
+  simp only [chainRow, stagedRow, stepRows]; omega
+
 theorem catchup_disjoint (maxT T j : Nat) (hT : T ≤ maxT) (h1 : 1 ≤ j) :
     ∀ t, t < T → t ≠ chainRow maxT j := by
-  intro t ht; unfold chainRow; omega
+  intro t ht; simp only [chainRow]; omega
 
-/-- Writing four step ints for any row below `R2` stays inside `R2*4*4` bytes. -/
-theorem step_row_bytes (row R2 : Nat) (h : row < R2) : (row * 4 + 3) * 4 + 4 ≤ R2 * 4 * 4 := by omega
+/-- `record_forward` rejects `row >= 2 * max_t`; every row the drafter itself records passes:
+catch-up rows `r < T ≤ max_t`, chain rows of `capture_step`, and the full-layer row. -/
+theorem recorded_rows_accepted (maxT T r j : Nat) (hT : T ≤ maxT) (hr : r < T)
+    (h1 : 1 ≤ j) (h2 : j + 2 ≤ maxT) :
+    r < stepRows maxT ∧ chainRow maxT j < stepRows maxT ∧ stagedRow maxT < stepRows maxT := by
+  simp only [stepRows, chainRow, stagedRow]; omega
 
-/-- K/V-only staging: the first row of `step_row0 < 0` is non-negative. -/
-theorem kv_only_row0 (s : Int) (h : s < 0) : 0 ≤ -1 - s := by omega
+/-- `prefill` chunk length `T = min(max_t, n - c)`. -/
+def chunkLen (maxT n c : Nat) : Nat := min maxT (n - c)
 
-/-- `step_row0 = -1` maps to row 0 (the prefill graph reads rows `[0,T)`). -/
-theorem kv_only_row0_prefill : (-1 : Int) - (-1) = 0 := by decide
+/-- While `c < n`, the chunk length is one of the `max_t` K/V-only graphs `capture_prefill` captured
+(lengths `1..max_t`), and the chunk stays inside the prompt. -/
+theorem chunkLen_captured (maxT n c : Nat) (hm : 1 ≤ maxT) (hc : c < n) :
+    1 ≤ chunkLen maxT n c ∧ chunkLen maxT n c ≤ maxT ∧ c + chunkLen maxT n c ≤ n := by
+  simp only [chunkLen]; omega
 
--- § draft chain
+/-- step_row0 = -1 maps to row 0. -/
+theorem kv_only_row0_prefill : (-1 : Int) - (-1) = 0 := by omega
 
-/-- Number of drafts after `steps` accepted chain steps: the first plus one per step. -/
-def draftCount (steps : Nat) : Nat := 1 + steps
+-- § draft chain length
 
-/-- With chain index `j < max_t - 1` and `j >= 1` at most `max_t - 2` steps run, so at most `max_t - 1` drafts. -/
+/-- Draft count after steps accepted chain steps (1 + steps). -/
+def draftCount (steps : Nat) : Nat := steps + 1
+
 theorem draftCount_le (maxT steps : Nat) (h : steps + 2 ≤ maxT) : draftCount steps ≤ maxT - 1 := by
-  unfold draftCount; omega
+  simp only [draftCount]; omega
 
-/-- The zero-fill range `[n, max_t-1)` is disjoint from emitted drafts `[0,n)` and fits the output array. -/
-theorem fill_range (n maxT j : Nat) (h : n ≤ j) (hj : j < maxT - 1) : n ≤ j ∧ j < maxT := by omega
+/-- Zero-fill range [n, maxT-1) is disjoint from drafts [0,n) and within bounds. -/
+theorem fill_range (n maxT j : Nat) (h : n ≤ j) (hj : j < maxT - 1) : n ≤ j ∧ j < maxT :=
+  ⟨h, by omega⟩
 
--- § prefill skipping
+-- § prefill chunk skipping
 
-/-- A chunk entirely at or below `first_needed` is skipped; every cell it would write is below that mark. -/
-theorem skipped_chunk_cells (cell0 c T firstNeeded : Int) (h : cell0 + c + T ≤ firstNeeded) :
-    ∀ t : Int, 0 ≤ t → t < T → cell0 + c + t < firstNeeded := by
-  intro t _ ht; omega
+/-- `prefill`'s skip test: `below = cell0 + c + T <= first_needed`. -/
+def below (cell0 : Int) (c T : Nat) (firstNeeded : Int) : Bool := decide (cell0 + c + T ≤ firstNeeded)
 
-/-- A skipped cell is more than `window + 64` before the prompt end. -/
-theorem skipped_cell_outside_window (cell promptLen window firstNeeded : Int)
-    (hf : firstNeeded = promptLen - window - 64) (h : cell < firstNeeded) :
-    cell + window + 64 < promptLen := by omega
+/-- A skipped chunk holds no cell at or past `first_needed` (the k49 invariant on skipped batches). -/
+theorem below_cells_unneeded (cell0 firstNeeded : Int) (c T : Nat)
+    (h : below cell0 c T firstNeeded = true) : ∀ t : Nat, t < T → cell0 + c + t < firstNeeded := by
+  simp only [below, decide_eq_true_eq] at h
+  intro t ht; omega
 
-/-- Third step field `(cell+1)/4` never exceeds the second. -/
-theorem step_pool_field (cell : Nat) : (cell + 1) / 4 ≤ cell + 1 := Nat.div_le_self _ _
+/-- The `prefill` loop: `chunks_run_` as the start cells of the chunks it does not skip. -/
+def prefillRun (maxT : Nat) (cell0 firstNeeded : Int) (n : Nat) : Nat → Nat → List Nat
+  | 0, _ => []
+  | f + 1, c =>
+    if c < n then
+      let T := chunkLen maxT n c
+      (if below cell0 c T firstNeeded then [] else [c]) ++ prefillRun maxT cell0 firstNeeded n f (c + T)
+    else []
 
-end Ref.MtpDrafter
+/-- Every chunk `prefill` runs starts inside the prompt and is not wholly below `first_needed`. -/
+theorem prefillRun_sound (maxT n : Nat) (cell0 firstNeeded : Int) (hm : 1 ≤ maxT) :
+    ∀ f c x, x ∈ prefillRun maxT cell0 firstNeeded n f c →
+      c ≤ x ∧ x < n ∧ below cell0 x (chunkLen maxT n x) firstNeeded = false := by
+  intro f
+  induction f with
+  | zero => intro c x hx; simp [prefillRun] at hx
+  | succ f ih =>
+    intro c x hx
+    simp only [prefillRun] at hx
+    split at hx
+    · rename_i hc
+      rcases List.mem_append.mp hx with h | h
+      · split at h
+        · simp at h
+        · rename_i hb
+          simp only [List.mem_singleton] at h; subst h
+          exact ⟨Nat.le_refl _, hc, by simpa using hb⟩
+      · have hx' := ih _ x h
+        exact ⟨by omega, hx'.2.1, hx'.2.2⟩
+    · simp at hx
+
+/-- KV-block count field never exceeds step index. -/
+theorem step_pool_field (cell : Nat) : (cell + 1) / 4 ≤ cell + 1 := Nat.div_le_self (cell + 1) 4
+
+end MtpDrafter

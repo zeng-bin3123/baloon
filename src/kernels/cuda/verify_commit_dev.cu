@@ -7,6 +7,8 @@
 namespace baloon {
 namespace vcommit {
 
+static inline int check() { return (int)cudaGetLastError(); }
+
 __global__ void commit_rows_kernel(int32_t* out, const int32_t* n_keep_dev, int pos0, int last_t) {
     int n = *n_keep_dev;
     n = n < 0 ? 0 : (n > last_t ? last_t : n);

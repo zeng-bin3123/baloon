@@ -220,32 +220,58 @@ bool synced() { return cudaDeviceSynchronize() == cudaSuccess; }
 void test_device() {
     Rng r(4);
     // conv commit: new history entry j == entry n + j of [hist0..2, x_0 ..]; n <= 0 keeps hist; n clamped to T
+    // CPU reference is computed separately and compared element-by-element.
+    int conv_checked = 0;
     for (int T = 1; T <= 8; ++T)
         for (int nk : {-3, 0, 1, 2, 3, T, T + 5}) {
             const int C = 256;
             std::vector<float> x((size_t)T * C), hist(3 * (size_t)C);
             for (auto& v : x) v = r.f();
             for (auto& v : hist) v = r.f();
-            Dev<float> dx(x), dh(hist);
-            Dev<int32_t> dn(std::vector<int32_t>{nk});
-            CHECK(vw::gdn_conv_commit(dx.p, dh.p, dn.p, T, C, nullptr) == 0 && synced());
-            const auto got = dh.get();
+            // Compute CPU reference BEFORE the kernel call so we have the expected result
             const int n = nk < 0 ? 0 : (nk > T ? T : nk);
-            bool ok = true;
+            std::vector<float> ref(3 * (size_t)C);
             for (int j = 0; j < 3; ++j) for (int c = 0; c < C; ++c) {
                 const int e = n + j;
-                const float want = e < 3 ? hist[(size_t)e * C + c] : x[(size_t)(e - 3) * C + c];
-                ok = ok && got[(size_t)j * C + c] == want;
+                ref[(size_t)j * C + c] = e < 3 ? hist[(size_t)e * C + c] : x[(size_t)(e - 3) * C + c];
             }
-            CHECK(ok);
+            Dev<float> dx(x), dh(hist);
+            Dev<int32_t> dn(std::vector<int32_t>{nk});
+            int rc = vw::gdn_conv_commit(dx.p, dh.p, dn.p, T, C, nullptr);
+            CHECK(rc == 0);
+            CHECK(synced());
+            const auto got = dh.get();
+            // Compare every element of got against the CPU reference
+            int mismatches = 0;
+            for (size_t i = 0; i < ref.size(); ++i) {
+                if (got[i] != ref[i]) ++mismatches;
+            }
+            CHECK(mismatches == 0);
+            if (n > 0) {
+                // For n > 0 the kernel MUST have changed something (hist shifted by n entries)
+                // Compare against the ORIGINAL hist to confirm modification happened
+                int unchanged = 0;
+                for (size_t i = 0; i < hist.size(); ++i) {
+                    if (got[i] == hist[i]) ++unchanged;
+                }
+                // With random data and n > 0, the result should differ from the original hist
+                CHECK(unchanged < (int)hist.size());
+                ++conv_checked;
+            }
         }
-    // dense_steps: [c, c+1, (c+1)/4, c+1]
+    CHECK(conv_checked >= 8);  // at least 8 non-trivial (n > 0) tests ran and passed
+    // dense_steps: [c, c+1, (c+1)/4, c+1] — output pre-poisoned so a stub is detected
     for (int c0 : {0, 1, 3, 4, 1000}) {
         const int T = 8;
         Dev<int32_t> ds(4 * T);
+        // Poison with 0xAA (not 0) so a do-nothing kernel leaves non-zero garbage that fails the checks.
+        cudaMemset(ds.p, 0xAA, (size_t)4 * T * sizeof(int32_t));
         CHECK(vw::dense_steps(ds.p, c0, T, nullptr) == 0 && synced());
+        // CPU reference: same logic as dense_steps_kernel
+        std::vector<int32_t> ref(4 * T);
+        for (int t = 0; t < T; ++t) { int c = c0 + t; ref[4*t]=c; ref[4*t+1]=c+1; ref[4*t+2]=(c+1)/4; ref[4*t+3]=c+1; }
         const auto g = ds.get();
-        for (int t = 0; t < T; ++t) { const int c = c0 + t; CHECK(g[4 * t] == c && g[4 * t + 1] == c + 1 && g[4 * t + 2] == (c + 1) / 4 && g[4 * t + 3] == c + 1); }
+        CHECK(g == ref);
     }
     // window ids: clipped to the last `window` cells, width = min(n_kv, window)
     for (int nkv : {1, 5, 64, 100, 300}) for (int window : {1, 8, 64, 128}) {
@@ -301,9 +327,32 @@ void test_device() {
     {
         std::vector<int32_t> map = {10, 11, 12, 13}, ids = {0, 3, 4, -1, 2};
         Dev<int32_t> dm(map), di(ids), dout(ids.size());
-        CHECK(vw::map_ids(di.p, dm.p, dout.p, (int)ids.size(), (int)map.size(), nullptr) == 0 && synced());
-        const auto g = dout.get();
-        for (size_t i = 0; i < ids.size(); ++i) CHECK(g[i] == (ids[i] >= 0 && ids[i] < 4 ? map[ids[i]] : -1));
+        // Poison output with a known pattern so a no-op kernel is detected
+        const int32_t poison = (int32_t)0xDEADBEEF;
+        std::vector<int32_t> poison_vec(ids.size(), poison);
+        cudaMemcpy(dout.p, poison_vec.data(), ids.size() * sizeof(int32_t), cudaMemcpyHostToDevice);
+        int rc = vw::map_ids(di.p, dm.p, dout.p, (int)ids.size(), (int)map.size(), nullptr);
+        CHECK(rc == 0);
+        CHECK(synced());
+        // CPU reference: same logic as map_ids_kernel
+        std::vector<int32_t> ref_map(ids.size());
+        for (size_t i = 0; i < ids.size(); ++i) ref_map[i] = (ids[i] >= 0 && ids[i] < 4 ? map[ids[i]] : -1);
+        const auto got = dout.get();
+        // Element-by-element comparison against CPU reference
+        for (size_t i = 0; i < ids.size(); ++i) {
+            CHECK(got[i] == ref_map[i]);
+        }
+        // Also verify the output differs from the poison (kernel actually wrote something)
+        int non_poison = 0;
+        for (size_t i = 0; i < ids.size(); ++i) {
+            if (got[i] != poison) ++non_poison;
+        }
+        CHECK(non_poison >= 3);  // at least the 3 valid mappings must differ from poison
+        // ident_hits — deterministic: id[i] == i for all 10 elements → want = 10 (never 0)
+        std::vector<int32_t> idet(10); for (int i = 0; i < 10; ++i) idet[i] = i;
+        Dev<int32_t> ddet(idet), hdet(1);
+        CHECK(vw::ident_hits(ddet.p, 10, hdet.p, nullptr) == 0 && synced() && hdet.get()[0] == 10);
+        // ident_hits — random stream (additionally verify the random case as before)
         std::vector<int32_t> id2(300);
         int want = 0;
         for (int i = 0; i < 300; ++i) { id2[i] = r.below(2) ? i : (int)r.below(300); want += id2[i] == i; }
@@ -344,6 +393,203 @@ void test_device() {
         Dev<int32_t> dd(dr), dt(tg), dk(1), da(1);
         CHECK(baloon::vcommit::accept_prefix(dd.p, dt.p, nd, dk.p, da.p, nullptr) == 0 && synced());
         CHECK(da.get()[0] == a && dk.get()[0] == a + 1 && a <= nd);
+    }
+    // broadcast_streams: R[g] = x[(g/per)*n + (g%per)%n] with per = n*hc
+    {
+        const int T = 2, n = 4, hc = 3;
+        std::vector<float> x((size_t)T * n);
+        for (auto& v : x) v = r.f() * 10.f;
+        Dev<float> dx(x), dR(T * n * hc);
+        // poison with nonzero so a no-op kernel is detected
+        cudaMemset(dR.p, 0x3F, (size_t)T * n * hc * sizeof(float));
+        CHECK(vw::broadcast_streams(dx.p, dR.p, T, n, hc, nullptr) == 0 && synced());
+        const auto g = dR.get();
+        for (int i = 0; i < T * n * hc; ++i) {
+            const int per = n * hc;
+            const float expected = x[(i / per) * n + (i % per) % n];
+            CHECK(g[i] == expected);
+        }
+    }
+    // add_streams_broadcast: R[g] += x[(g/per)*n + (g%per)%n]
+    {
+        const int T = 2, n = 5, hc = 2;
+        std::vector<float> R0((size_t)T * n * hc), x((size_t)T * n);
+        for (auto& v : R0) v = r.f() * 3.f;
+        for (auto& v : x) v = r.f() * 7.f;
+        Dev<float> dR(R0), dx(x);
+        CHECK(vw::add_streams_broadcast(dR.p, dx.p, T, n, hc, nullptr) == 0 && synced());
+        const auto g = dR.get();
+        for (int i = 0; i < T * n * hc; ++i) {
+            const int per = n * hc;
+            const float expected = R0[i] + x[(i / per) * n + (i % per) % n];
+            CHECK(g[i] == expected);
+        }
+    }
+    // copy_indexed: dst[i] = src[*idx*stride + i]; out-of-range gives zeros
+    {
+        const int stride = 100, nrows = 5;
+        std::vector<float> src((size_t)nrows * stride);
+        for (auto& v : src) v = r.f() * 20.f;
+        // valid row
+        Dev<float> ds(src), dd(stride);
+        Dev<int32_t> di(std::vector<int32_t>{3});
+        cudaMemset(dd.p, 0xBB, stride * sizeof(float));
+        CHECK(vw::copy_indexed(ds.p, di.p, dd.p, stride, nrows, nullptr) == 0 && synced());
+        auto g = dd.get();
+        for (int i = 0; i < stride; ++i) CHECK(g[i] == src[3 * stride + i]);
+        // invalid row
+        Dev<int32_t> di2(std::vector<int32_t>{-1});
+        Dev<float> dd2(stride);
+        cudaMemset(dd2.p, 0xBB, stride * sizeof(float));
+        CHECK(vw::copy_indexed(ds.p, di2.p, dd2.p, stride, nrows, nullptr) == 0 && synced());
+        g = dd2.get();
+        for (int i = 0; i < stride; ++i) CHECK(g[i] == 0.f);
+    }
+    // embedding_gather_dev: packed codes with scale, 2-bit
+    {
+        const int rows = 4, dim = 32, bits = 2, grp = 32;
+        const int cpb = 8 / bits;  // 4 codes per byte
+        const int rb = dim / cpb;  // bytes per row = 8
+        std::vector<uint8_t> table((size_t)rows * rb);
+        for (auto& v : table) v = (uint8_t)r.below(256);
+        std::vector<float> scales((size_t)rows * (dim / grp));
+        for (auto& v : scales) v = 0.5f + r.f() * 2.f;
+        std::vector<int32_t> ids = {2, 0, -1, rows};
+        const int n = (int)ids.size();
+        Dev<uint8_t> dt(table);
+        Dev<float> dsc(scales), dout(n * dim);
+        Dev<int32_t> di(ids);
+        cudaMemset(dout.p, 0xCC, (size_t)n * dim * sizeof(float));
+        CHECK(vw::embedding_gather_dev(dt.p, dsc.p, di.p, dout.p, n, rows, dim, bits, grp, nullptr) == 0 && synced());
+        const auto g = dout.get();
+        const int bias = 1 << (bits - 1);  // 2 for 2-bit
+        const unsigned mask = (1u << bits) - 1u;
+        for (int k = 0; k < n; ++k) for (int d = 0; d < dim; ++d) {
+            float expected = 0.f;
+            if (ids[k] >= 0 && ids[k] < rows) {
+                unsigned byte = table[(size_t)ids[k] * rb + d / cpb];
+                unsigned code = (byte >> ((d % cpb) * bits)) & mask;
+                expected = (float)((int)code - bias) * scales[(size_t)ids[k] * (dim / grp) + d / grp];
+            }
+            CHECK(std::fabs(g[(size_t)k * dim + d] - expected) < 1e-6f);
+        }
+    }
+    // gdn_conv_l2_multi: conv + l2 norm for q/k heads, plain conv for v heads
+    {
+        const int hk = 1, hv = 1, C = vw::S * (2 * hk + hv), T = 2;
+        std::vector<float> x((size_t)T * C), hist(3 * (size_t)C), w((size_t)C * 4);
+        for (auto& v : x) v = r.f();
+        for (auto& v : hist) v = r.f();
+        for (auto& v : w) v = r.f() * 0.5f;
+        Dev<float> dx(x), dh(hist), dw(w), dout(T * C);
+        cudaMemset(dout.p, 0xDD, (size_t)T * C * sizeof(float));
+        CHECK(vw::gdn_conv_l2_multi(dx.p, dh.p, dw.p, dout.p, T, C, hk, hv, 1e-6f, nullptr) == 0 && synced());
+        const auto g = dout.get();
+        // CPU reference
+        std::vector<float> ref((size_t)T * C);
+        for (int t = 0; t < T; ++t) for (int c = 0; c < C; ++c) {
+            float acc = 0.f;
+            for (int i = 0; i < 3; ++i) {
+                int e = t + i;
+                float val = e < 3 ? hist[(size_t)e * C + c] : x[(size_t)(e - 3) * C + c];
+                acc += val * w[(size_t)c * 4 + i];
+            }
+            acc += x[(size_t)t * C + c] * w[(size_t)c * 4 + 3];
+            ref[(size_t)t * C + c] = acc;
+        }
+        // l2-normalise q/k heads (first 2*hk heads, each of width S=128)
+        for (int t = 0; t < T; ++t) for (int head = 0; head < 2 * hk; ++head) {
+            float ss = 0.f;
+            for (int d = 0; d < vw::S; ++d) { float v = ref[(size_t)t * C + head * vw::S + d]; ss += v * v; }
+            float norm = std::max(sqrtf(ss), 1e-6f);
+            for (int d = 0; d < vw::S; ++d) ref[(size_t)t * C + head * vw::S + d] /= norm;
+        }
+        for (int i = 0; i < T * C; ++i) CHECK(std::fabs(g[i] - ref[i]) < 1e-4f * (std::fabs(ref[i]) + 1e-6f));
+    }
+    // gdn_ab_multi: alpha/beta projection with softplus and sigmoid
+    {
+        const int hv = 2, D = 64, T = 2;
+        std::vector<float> xin((size_t)T * D), wab((size_t)2 * hv * D), dt(hv), a(hv);
+        for (auto& v : xin) v = r.f();
+        for (auto& v : wab) v = r.f() * 0.3f;
+        for (auto& v : dt) v = r.f();
+        for (auto& v : a) v = 0.5f + r.f();
+        Dev<float> dxin(xin), dwab(wab), ddt(dt), da(a), dgate(T * hv), dbeta(T * hv);
+        cudaMemset(dgate.p, 0xEE, (size_t)T * hv * sizeof(float));
+        cudaMemset(dbeta.p, 0xEE, (size_t)T * hv * sizeof(float));
+        CHECK(vw::gdn_ab_multi(dxin.p, dwab.p, ddt.p, da.p, dgate.p, dbeta.p, T, D, hv, nullptr) == 0 && synced());
+        const auto gg = dgate.get(), gb = dbeta.get();
+        for (int t = 0; t < T; ++t) for (int row = 0; row < 2 * hv; ++row) {
+            float acc = 0.f;
+            for (int d = 0; d < D; ++d) acc += xin[(size_t)t * D + d] * wab[(size_t)row * D + d];
+            if (row < hv) {
+                float z = acc + dt[row];
+                float sp = z > 20.f ? z : log1pf(expf(z));
+                float expected = sp * a[row];
+                CHECK(std::fabs(gg[(size_t)t * hv + row] - expected) < 1e-3f * (std::fabs(expected) + 1e-6f));
+            } else {
+                float expected = 1.f / (1.f + expf(-acc));
+                CHECK(std::fabs(gb[(size_t)t * hv + (row - hv)] - expected) < 1e-4f);
+            }
+        }
+    }
+    // gdn_step_norm_multi: T-token state step + norm, verify output against CPU reference
+    {
+        const int hk = 1, hv = 1, T = 2;
+        std::vector<float> state((size_t)vw::S * hv * vw::S, 0.f);  // init to zero
+        std::vector<float> q((size_t)T * hk * vw::S), k_in((size_t)T * hk * vw::S);
+        std::vector<float> v_in((size_t)T * hv * vw::S), gate((size_t)T * hv), beta_in((size_t)T * hv);
+        std::vector<float> nw(vw::S);
+        for (auto& v : q) v = r.f() * 0.1f;
+        for (auto& v : k_in) v = r.f() * 0.1f;
+        for (auto& v : v_in) v = r.f();
+        for (auto& v : gate) v = -0.1f;    // small negative: decay ~ exp(-0.1)
+        for (auto& v : beta_in) v = 0.5f;  // moderate write strength
+        for (auto& v : nw) v = 1.f;        // unity norm weight
+        const float scale = 1.f / sqrtf((float)vw::S), eps = 1e-6f;
+        Dev<float> ds(state), dq(q), dk(k_in), dv(v_in), dg(gate), db(beta_in), dnw(nw), dout(T * hv * vw::S);
+        cudaMemset(dout.p, 0xAA, (size_t)T * hv * vw::S * sizeof(float));
+        CHECK(vw::gdn_step_norm_multi(ds.p, dq.p, dk.p, dv.p, dg.p, db.p, dnw.p, dout.p, T, hk, hv, scale, eps,
+                                      nullptr, 0, nullptr) == 0 && synced());
+        const auto g = dout.get();
+        // CPU reference: state starts at zero, step through T tokens
+        std::vector<float> cpu_state((size_t)vw::S * hv * vw::S, 0.f);
+        std::vector<float> cpu_out((size_t)T * hv * vw::S, 0.f);
+        for (int t = 0; t < T; ++t) {
+            for (int head = 0; head < hv; ++head) {
+                int qh = head % hk;
+                float decay = expf(gate[(size_t)t * hv + head]);
+                // For each column j: decay, compute k.s, delta update, then q.s readout
+                std::vector<float> o_col(vw::S, 0.f);
+                for (int j = 0; j < vw::S; ++j) {
+                    // decay and dot product s.k
+                    float kv_sum = 0.f;
+                    for (int i = 0; i < vw::S; ++i) {
+                        cpu_state[((size_t)i * hv + head) * vw::S + j] *= decay;
+                        kv_sum += cpu_state[((size_t)i * hv + head) * vw::S + j] * k_in[((size_t)t * hk + qh) * vw::S + i];
+                    }
+                    float d = (v_in[((size_t)t * hv + head) * vw::S + j] - kv_sum) * beta_in[(size_t)t * hv + head];
+                    for (int i = 0; i < vw::S; ++i)
+                        cpu_state[((size_t)i * hv + head) * vw::S + j] += k_in[((size_t)t * hk + qh) * vw::S + i] * d;
+                    // readout o[j] = sum_i state[i,head,j] * q[i]
+                    float po = 0.f;
+                    for (int i = 0; i < vw::S; ++i)
+                        po += cpu_state[((size_t)i * hv + head) * vw::S + j] * q[((size_t)t * hk + qh) * vw::S + i];
+                    o_col[j] = po * scale;
+                }
+                // rms-norm with nw
+                float ss = 0.f;
+                for (int j = 0; j < vw::S; ++j) ss += o_col[j] * o_col[j];
+                float rms = sqrtf(ss / (float)vw::S + eps);
+                for (int j = 0; j < vw::S; ++j)
+                    cpu_out[((size_t)t * hv + head) * vw::S + j] = o_col[j] / rms * nw[j];
+            }
+        }
+        // compare
+        int mismatches = 0;
+        for (int i = 0; i < T * hv * vw::S; ++i)
+            if (std::fabs(g[i] - cpu_out[i]) > 1e-2f * (std::fabs(cpu_out[i]) + 1e-4f)) ++mismatches;
+        CHECK(mismatches == 0);
     }
     // wait_flag_ge: reached flag reports 1, unreachable flag times out with 0
     {

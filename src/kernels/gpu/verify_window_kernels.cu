@@ -53,6 +53,37 @@ __global__ void window_l2_kernel(float* __restrict__ out, int C, float eps) {
     p[tid] = v / fmaxf(sqrtf(ss), eps);
 }
 
+// grid (C/S, T) = (2*hk + hv, T), S threads: fused conv + l2 for the first 2*hk heads (q and k), plain conv for the rest.
+// Replaces the two-kernel dispatch (window_conv_kernel + window_l2_kernel) in a single launch.
+__global__ void gdn_conv_l2_multi_kernel(const float* __restrict__ x, const float* __restrict__ hist,
+                                         const float* __restrict__ w, float* __restrict__ out,
+                                         int T, int C, int n_qk, float eps) {
+    __shared__ float part[S / 32];
+    const int head = blockIdx.x, t = blockIdx.y, tid = threadIdx.x;
+    const int c = head * S + tid;
+    if (c >= C) return;
+    // 4-tap conv: entries of [hist0..2, x_0..x_{T-1}]
+    float acc = 0.f;
+#pragma unroll
+    for (int i = 0; i < 3; ++i) {
+        const int e = t + i;
+        const float val = e < 3 ? hist[(size_t)e * C + c] : x[(size_t)(e - 3) * C + c];
+        acc += val * w[(size_t)c * 4 + i];
+    }
+    acc += x[(size_t)t * C + c] * w[(size_t)c * 4 + 3];
+    float* p = out + (size_t)t * C + (size_t)head * S;
+    p[tid] = acc;
+    // l2-normalise q/k heads (the first n_qk heads = 2*hk)
+    if (head < n_qk) {
+        __syncthreads();
+        float ss = lane_reduce(acc * acc);
+        if ((tid & 31) == 0) part[tid >> 5] = ss;
+        __syncthreads();
+        ss = ((part[0] + part[1]) + part[2]) + part[3];
+        p[tid] = acc / fmaxf(sqrtf(ss), eps);
+    }
+}
+
 __global__ void gdn_conv_commit_kernel(const float* __restrict__ x, float* __restrict__ hist,
                                        const int32_t* __restrict__ n_keep, int T, int C) {
     const int c = blockIdx.x * blockDim.x + threadIdx.x;
@@ -71,7 +102,7 @@ __global__ void gdn_conv_commit_kernel(const float* __restrict__ x, float* __res
 }
 
 // ------------------------------------------------------------------------------------------------ alpha / beta
-__global__ void window_ab_kernel(const float* __restrict__ xin, const float* __restrict__ wab, const float* __restrict__ dt,
+__global__ void gdn_ab_multi_kernel(const float* __restrict__ xin, const float* __restrict__ wab, const float* __restrict__ dt,
                                  const float* __restrict__ a, float* __restrict__ gate, float* __restrict__ beta, int D,
                                  int hv) {
     const int seg = threadIdx.x >> 5, lane = threadIdx.x & 31, t = blockIdx.y;
@@ -95,7 +126,7 @@ __global__ void window_ab_kernel(const float* __restrict__ xin, const float* __r
 // ------------------------------------------------------------------------------------------------ state step + norm
 // Block per value head, RG*S = 512 threads: col = tid % S, rg = tid / S owns rows rg*RPG .. rg*RPG+RPG-1.
 __global__ void __launch_bounds__(RG * S)
-window_state_step_kernel(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
+gdn_step_norm_multi_kernel(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
                          const float* __restrict__ v, const float* __restrict__ gate, const float* __restrict__ beta,
                          const float* __restrict__ nw, float* __restrict__ out, int T, int hk, int hv, float scale, float eps,
                          const int32_t* __restrict__ n_keep, int t_out_begin) {
@@ -316,8 +347,7 @@ int gdn_conv_l2_multi(const float* x, const float* hist, const float* w, float* 
     if (!x || !hist || !w || !out || T < 1 || (uint32_t)T > kMaxT || hk < 1 || hv < 1 || hv % hk != 0 ||
         C != S * (2 * hk + hv) || !(eps > 0.f) || !std::isfinite(eps))
         return -1;
-    window_conv_kernel<<<blocks_of((uint64_t)T * C, kBlk), kBlk, 0, strm(stream)>>>(x, hist, w, out, T, C);
-    window_l2_kernel<<<dim3(2 * hk, T), S, 0, strm(stream)>>>(out, C, eps);
+    gdn_conv_l2_multi_kernel<<<dim3(C / S, T), S, 0, strm(stream)>>>(x, hist, w, out, T, C, 2 * hk, eps);
     return check();
 }
 int gdn_conv_commit(const float* x, float* hist, const int32_t* n_keep_dev, int T, int C, void* stream) {
@@ -328,7 +358,7 @@ int gdn_conv_commit(const float* x, float* hist, const int32_t* n_keep_dev, int 
 int gdn_ab_multi(const float* xin, const float* wab, const float* dt, const float* a, float* gate, float* beta, int T, int D,
                  int hv, void* stream) {
     if (!xin || !wab || !dt || !a || !gate || !beta || T < 1 || (uint32_t)T > kMaxT || D < 1 || hv < 1 || hv > 32768) return -1;
-    window_ab_kernel<<<dim3(blocks_of(2 * hv, 8), T), 256, 0, strm(stream)>>>(xin, wab, dt, a, gate, beta, D, hv);
+    gdn_ab_multi_kernel<<<dim3(blocks_of(2 * hv, 8), T), 256, 0, strm(stream)>>>(xin, wab, dt, a, gate, beta, D, hv);
     return check();
 }
 int gdn_step_norm_multi(float* state, const float* q, const float* k, const float* v, const float* gate, const float* beta,
@@ -337,7 +367,7 @@ int gdn_step_norm_multi(float* state, const float* q, const float* k, const floa
     if (!state || !q || !k || !v || !gate || !beta || !nw || !out) return -1;
     if (T < 1 || (uint32_t)T > kMaxT || hk < 1 || hv < 1 || hv % hk != 0 || hv > 65535 || t_out_begin < 0) return -1;
     if (!(eps >= 0.f) || !std::isfinite(eps) || !std::isfinite(scale)) return -1;
-    window_state_step_kernel<<<hv, RG * S, 0, strm(stream)>>>(state, q, k, v, gate, beta, nw, out, T, hk, hv, scale, eps,
+    gdn_step_norm_multi_kernel<<<hv, RG * S, 0, strm(stream)>>>(state, q, k, v, gate, beta, nw, out, T, hk, hv, scale, eps,
                                                               n_keep_dev, t_out_begin);
     return check();
 }

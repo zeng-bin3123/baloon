@@ -27,12 +27,11 @@ include/ref/kernels/verify_kernels.hpp	window_ids	src/verify_kernels.cu	window_i
 src/kernels/cuda/verify_kernels.cu	RG	include/baloon/verify_window_kernels.hpp	RG
 src/kernels/cuda/verify_kernels.cu	RPG	include/baloon/verify_window_kernels.hpp	RPG
 src/kernels/cuda/verify_kernels.cu	S	include/baloon/verify_window_kernels.hpp	S
-src/kernels/cuda/verify_kernels.cu	__launch_bounds__	src/kernels/gpu/verify_window_kernels.cu	__launch_bounds__
 src/kernels/cuda/verify_kernels.cu	add_streams_broadcast	src/kernels/gpu/verify_window_kernels.cu	add_streams_broadcast
 src/kernels/cuda/verify_kernels.cu	add_streams_broadcast_kernel	src/kernels/gpu/verify_window_kernels.cu	add_streams_broadcast_kernel
 src/kernels/cuda/verify_kernels.cu	broadcast_streams	src/kernels/gpu/verify_window_kernels.cu	broadcast_streams
 src/kernels/cuda/verify_kernels.cu	broadcast_streams_kernel	src/kernels/gpu/verify_window_kernels.cu	broadcast_streams_kernel
-src/kernels/cuda/verify_kernels.cu	check	src/kernels/gpu/verify_window_kernels.cu	check
+src/kernels/cuda/verify_kernels.cu	check	src/kernels/cuda/verify_commit_dev.cu	check
 src/kernels/cuda/verify_kernels.cu	copy_indexed	src/kernels/gpu/verify_window_kernels.cu	copy_indexed
 src/kernels/cuda/verify_kernels.cu	copy_indexed_kernel	src/kernels/gpu/verify_window_kernels.cu	copy_indexed_kernel
 src/kernels/cuda/verify_kernels.cu	dense_steps	src/kernels/gpu/verify_window_kernels.cu	dense_steps
@@ -44,10 +43,13 @@ src/kernels/cuda/verify_kernels.cu	fetch_blobs_kernel	src/kernels/gpu/verify_win
 src/kernels/cuda/verify_kernels.cu	gather_rows	src/kernels/gpu/verify_window_kernels.cu	gather_rows
 src/kernels/cuda/verify_kernels.cu	gather_rows_kernel	src/kernels/gpu/verify_window_kernels.cu	gather_rows_kernel
 src/kernels/cuda/verify_kernels.cu	gdn_ab_multi	src/kernels/gpu/verify_window_kernels.cu	gdn_ab_multi
+src/kernels/cuda/verify_kernels.cu	gdn_ab_multi_kernel	src/kernels/gpu/verify_window_kernels.cu	gdn_ab_multi_kernel
 src/kernels/cuda/verify_kernels.cu	gdn_conv_commit	src/kernels/gpu/verify_window_kernels.cu	gdn_conv_commit
 src/kernels/cuda/verify_kernels.cu	gdn_conv_commit_kernel	src/kernels/gpu/verify_window_kernels.cu	gdn_conv_commit_kernel
 src/kernels/cuda/verify_kernels.cu	gdn_conv_l2_multi	src/kernels/gpu/verify_window_kernels.cu	gdn_conv_l2_multi
+src/kernels/cuda/verify_kernels.cu	gdn_conv_l2_multi_kernel	src/kernels/gpu/verify_window_kernels.cu	gdn_conv_l2_multi_kernel
 src/kernels/cuda/verify_kernels.cu	gdn_step_norm_multi	src/kernels/gpu/verify_window_kernels.cu	gdn_step_norm_multi
+src/kernels/cuda/verify_kernels.cu	gdn_step_norm_multi_kernel	src/kernels/gpu/verify_window_kernels.cu	gdn_step_norm_multi_kernel
 src/kernels/cuda/verify_kernels.cu	ident_hits	src/kernels/gpu/verify_window_kernels.cu	ident_hits
 src/kernels/cuda/verify_kernels.cu	ident_hits_kernel	src/kernels/gpu/verify_window_kernels.cu	ident_hits_kernel
 src/kernels/cuda/verify_kernels.cu	map_ids	src/kernels/gpu/verify_window_kernels.cu	map_ids
