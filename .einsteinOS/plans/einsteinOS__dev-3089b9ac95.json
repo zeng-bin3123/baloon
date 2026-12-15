@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 48839,
     "started": "2026-12-15T10:22:35.764988295Z",
-    "renewed": "2026-12-15T13:59:50.557173058Z"
+    "renewed": "2026-12-15T14:04:10.386430839Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1058,10 +1058,10 @@
   },
   "in_progress": {
     "u08cb27e0ae": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_qsa_score.cu, src/kernels/cuda/qsa_select.cu) but it wrote no .cu/.cuh file",
+      "kind": "gpu_not_compiled",
+      "text": "gpu_not_compiled: build.sh ran no CUDA compile of src/kernels/cuda/native_qsa_indexer.cu (CUDA compiles seen: native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu native_qsa_score.cu src/kernels/cuda/native_qsa_score.cu qsa_select.cu src/kernels/cuda/qsa_select.cu test_u08c.cu tests/u08c/test_u08c.cu src/kernels/cuda/native_qsa_score.cu src/kernels/cuda/qsa_select.cu tests/u08c/test_u08c.cu)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u08cb27e0ae",
-      "base_sha": "40da22d671b29939c2d0e7db8509e35008d1eb10"
+      "base_sha": "884ae674eb442e66495cb93c4699ffa61694cc11"
     }
   },
   "infra_fails": 0,
