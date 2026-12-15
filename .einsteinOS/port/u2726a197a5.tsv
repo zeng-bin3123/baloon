@@ -1,5 +1,5 @@
 src/kernels/cuda/native_gdn.cu	S	src/kernels/cuda/ilu_native_gdn.cu	S
-src/kernels/cuda/native_gdn.cu	__launch_bounds__	src/kernels/cuda/ilu_native_gdn.cu	__launch_bounds__
+src/kernels/cuda/native_gdn.cu	step	src/kernels/cuda/ilu_native_gdn.cu	step
 src/kernels/cuda/native_gdn.cu	native_gdn_enabled	src/kernels/cuda/ilu_native_gdn.cu	native_gdn_enabled
 src/kernels/cuda/native_gdn.cu	native_gdn_set_enabled	src/kernels/cuda/ilu_native_gdn.cu	native_gdn_set_enabled
 src/kernels/cuda/native_gdn.cu	native_gdn_step	src/kernels/cuda/ilu_native_gdn.cu	native_gdn_step
