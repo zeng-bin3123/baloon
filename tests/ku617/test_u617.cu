@@ -220,25 +220,46 @@ bool synced() { return cudaDeviceSynchronize() == cudaSuccess; }
 void test_device() {
     Rng r(4);
     // conv commit: new history entry j == entry n + j of [hist0..2, x_0 ..]; n <= 0 keeps hist; n clamped to T
+    // CPU reference is computed separately and compared element-by-element.
+    int conv_checked = 0;
     for (int T = 1; T <= 8; ++T)
         for (int nk : {-3, 0, 1, 2, 3, T, T + 5}) {
             const int C = 256;
             std::vector<float> x((size_t)T * C), hist(3 * (size_t)C);
             for (auto& v : x) v = r.f();
             for (auto& v : hist) v = r.f();
-            Dev<float> dx(x), dh(hist);
-            Dev<int32_t> dn(std::vector<int32_t>{nk});
-            CHECK(vw::gdn_conv_commit(dx.p, dh.p, dn.p, T, C, nullptr) == 0 && synced());
-            const auto got = dh.get();
+            // Compute CPU reference BEFORE the kernel call so we have the expected result
             const int n = nk < 0 ? 0 : (nk > T ? T : nk);
-            bool ok = true;
+            std::vector<float> ref(3 * (size_t)C);
             for (int j = 0; j < 3; ++j) for (int c = 0; c < C; ++c) {
                 const int e = n + j;
-                const float want = e < 3 ? hist[(size_t)e * C + c] : x[(size_t)(e - 3) * C + c];
-                ok = ok && got[(size_t)j * C + c] == want;
+                ref[(size_t)j * C + c] = e < 3 ? hist[(size_t)e * C + c] : x[(size_t)(e - 3) * C + c];
             }
-            CHECK(ok);
+            Dev<float> dx(x), dh(hist);
+            Dev<int32_t> dn(std::vector<int32_t>{nk});
+            int rc = vw::gdn_conv_commit(dx.p, dh.p, dn.p, T, C, nullptr);
+            CHECK(rc == 0);
+            CHECK(synced());
+            const auto got = dh.get();
+            // Compare every element of got against the CPU reference
+            int mismatches = 0;
+            for (size_t i = 0; i < ref.size(); ++i) {
+                if (got[i] != ref[i]) ++mismatches;
+            }
+            CHECK(mismatches == 0);
+            if (n > 0) {
+                // For n > 0 the kernel MUST have changed something (hist shifted by n entries)
+                // Compare against the ORIGINAL hist to confirm modification happened
+                int unchanged = 0;
+                for (size_t i = 0; i < hist.size(); ++i) {
+                    if (got[i] == hist[i]) ++unchanged;
+                }
+                // With random data and n > 0, the result should differ from the original hist
+                CHECK(unchanged < (int)hist.size());
+                ++conv_checked;
+            }
         }
+    CHECK(conv_checked >= 8);  // at least 8 non-trivial (n > 0) tests ran and passed
     // dense_steps: [c, c+1, (c+1)/4, c+1] — output pre-poisoned so a stub is detected
     for (int c0 : {0, 1, 3, 4, 1000}) {
         const int T = 8;
@@ -306,13 +327,27 @@ void test_device() {
     {
         std::vector<int32_t> map = {10, 11, 12, 13}, ids = {0, 3, 4, -1, 2};
         Dev<int32_t> dm(map), di(ids), dout(ids.size());
-        // Poison output so a do-nothing kernel leaves 0xAA values that will not match map[*].
-        cudaMemset(dout.p, 0xAA, ids.size() * sizeof(int32_t));
-        CHECK(vw::map_ids(di.p, dm.p, dout.p, (int)ids.size(), (int)map.size(), nullptr) == 0 && synced());
+        // Poison output with a known pattern so a no-op kernel is detected
+        const int32_t poison = (int32_t)0xDEADBEEF;
+        std::vector<int32_t> poison_vec(ids.size(), poison);
+        cudaMemcpy(dout.p, poison_vec.data(), ids.size() * sizeof(int32_t), cudaMemcpyHostToDevice);
+        int rc = vw::map_ids(di.p, dm.p, dout.p, (int)ids.size(), (int)map.size(), nullptr);
+        CHECK(rc == 0);
+        CHECK(synced());
         // CPU reference: same logic as map_ids_kernel
         std::vector<int32_t> ref_map(ids.size());
         for (size_t i = 0; i < ids.size(); ++i) ref_map[i] = (ids[i] >= 0 && ids[i] < 4 ? map[ids[i]] : -1);
-        CHECK(dout.get() == ref_map);
+        const auto got = dout.get();
+        // Element-by-element comparison against CPU reference
+        for (size_t i = 0; i < ids.size(); ++i) {
+            CHECK(got[i] == ref_map[i]);
+        }
+        // Also verify the output differs from the poison (kernel actually wrote something)
+        int non_poison = 0;
+        for (size_t i = 0; i < ids.size(); ++i) {
+            if (got[i] != poison) ++non_poison;
+        }
+        CHECK(non_poison >= 3);  // at least the 3 valid mappings must differ from poison
         // ident_hits — deterministic: id[i] == i for all 10 elements → want = 10 (never 0)
         std::vector<int32_t> idet(10); for (int i = 0; i < 10; ++i) idet[i] = i;
         Dev<int32_t> ddet(idet), hdet(1);
