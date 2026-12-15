@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T10:18:32.221899039Z"
+    "renewed": "2026-12-15T10:20:24.054857919Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -675,7 +675,7 @@
     },
     "NativeFlashAttnShort.lean": {
       "hash": "8bc24fbdab4b",
-      "pass": true,
+      "pass": false,
       "unit_id": "ucc74f228b9"
     },
     "NativeGdnPreprocess.lean": {
@@ -695,7 +695,7 @@
     },
     "NativeQsaIndexerAppend.lean": {
       "hash": "144345a3503c",
-      "pass": true,
+      "pass": false,
       "unit_id": "ucc74f228b9"
     },
     "NativeQsaScore.lean": {
@@ -755,12 +755,12 @@
     },
     "QsaBlockSelect.lean": {
       "hash": "68d9b1073baf",
-      "pass": true,
+      "pass": false,
       "unit_id": "ucc74f228b9"
     },
     "QsaCacheIndexAttend.lean": {
       "hash": "15f5d781c4ff",
-      "pass": true,
+      "pass": false,
       "unit_id": "ucc74f228b9"
     },
     "QsaDecodeAttention.lean": {
@@ -893,7 +893,8 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
-    "ube4f27df84": 1
+    "ube4f27df84": 1,
+    "ucc74f228b9": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1030,6 +1031,11 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "ucc74f228b9": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 4 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv",
+      "base_ref": ""
     }
   },
   "infra_fails": 0,
@@ -1113,11 +1119,6 @@
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "ucc74f228b9": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 4 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/native_qsa_score.cu kernel score_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_scores_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv\n  src/kernels/cuda/qsa_select.cu kernel block_topk_kernel: no line in .einsteinOS/port/ucc74f228b9.tsv",
-      "base_ref": ""
     },
     "ud77a0d7726": {
       "kind": "review_fail",
