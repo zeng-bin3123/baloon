@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T20:46:24.911975248Z"
+    "renewed": "2026-12-15T21:09:10.977929392Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1069,9 +1069,9 @@
   "in_progress": {
     "u1af344a465": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u1af/SpeculativeVerifyWindow.lean does not check in Lean (Axle, lean-4.35.0): -:19:14-19:44: error: unsolved goals\ncase isTrue\nd : ℕ\nds : List ℕ\nih : ∀ (os : List ℕ), accepted ds os ≤ ds.length\nos✝ : List ℕ\no : ℕ\nos : List ℕ\nh✝ : d = o\n⊢ 1 + accepted ds os ≤ (d :: ds).length\n\ncase isFalse\nd : ℕ\nds : List ℕ\nih : ∀ (os : List ℕ), accepted ds os ≤ ds.length\nos✝ : List ℕ\no : ℕ\nos : List ℕ\nh✝ : ¬d = o\n⊢ 0 ≤ (d :: ds).length\n-:20:6-20:7: error: unexpected token '·'; expected command\n-:28:14-28:44: error: unsolved goals\ncase isTrue\nd : ℕ\nds : List ℕ\nih : ∀ (os : List ℕ), accepted ds os ≤ os.length\nos✝ : List ℕ\no : ℕ\nos : List ℕ\nh✝ : d = o\n⊢ 1 + accepted ds os ≤ (o :: os).length\n\ncase isFalse\nd : ℕ\nds : List ℕ\nih : ∀ (os : List ℕ), accepted ds os ≤ os.length\nos✝ : List ℕ\no : ℕ\nos : List ℕ\nh✝ : ¬d = o\n⊢ 0 ≤ (o :: os).length\n-:29:6-29:7: error: unexpected token '·'; expected command",
+      "text": "lean_unproved: lean/u1af/SpeculativeVerifyWindow.lean does not check in Lean (Axle, lean-4.35.0): -:19:66-19:71: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - e ≥ 0\n  a ≥ 0\n  a - b ≥ 0\nwhere\n a := ↑ds.length\n b := ↑(accepted ds os)\n c := ↑o\n e := ↑(d :: ds).length\n-:26:66-26:71: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - e ≥ 0\n  a ≥ 0\n  a - b ≥ 0\nwhere\n a := ↑os.length\n b := ↑(accepted ds os)\n c := ↑o\n e := ↑(o :: os).length",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u1af344a465-cont",
-      "base_sha": "37780aa370e68008d4c7455cbe356e087a020e7b"
+      "base_sha": "0c38590d1b00d322c7f845c807c1c73f405d2552"
     }
   },
   "infra_fails": 0,
