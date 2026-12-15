@@ -51,7 +51,7 @@ static std::vector<uint8_t> dl(const void* d, uint64_t n) {
 }
 
 static void test_arena(int ord) {
-    DevArena a(ord, 1 << 16);
+    DeviceArena a(ord, 1 << 16);
     CHECK(a.ok() && a.capacity() == (1u << 16) && a.used() == 0);
     void* p1 = a.alloc(1); void* p2 = a.alloc(300); void* p3 = a.alloc(256);
     CHECK(p1 && p2 && p3);
@@ -65,20 +65,20 @@ static void test_arena(int ord) {
     a.reset();
     CHECK(a.used() == 0 && a.alloc(1 << 16) == a.base());                            // full block fits after a rewind
     CHECK(a.alloc(1) == nullptr);                                                    // and then it is exactly full
-    DevArena bad(ord, 0);
+    DeviceArena bad(ord, 0);
     CHECK(!bad.ok() && bad.alloc(1) == nullptr);
     // poison on reset covers the whole block
     a.reset(true);
     auto bytes = dl(a.base(), a.capacity());
     bool all = true; for (uint8_t b : bytes) if (b != 0xDB) { all = false; break; }
     CHECK(all);
-    CHECK(DevArena::kPoisonByte == 0xDB);   // the documented poison pattern
+    CHECK(DeviceArena::kPoisonByte == 0xDB);   // the documented poison pattern
     CHECK(device_mismatches(a.base(), a.capacity(), 0xDB) == 0);          // verified on the device too
     CHECK(device_mismatches(a.base(), a.capacity(), 0xDA) == a.capacity());   // the verifier really detects differences
 }
 
 static void test_poison(int ord) {
-    DevArena a(ord, 4096);
+    DeviceArena a(ord, 4096);
     CHECK(a.ok());
     CHECK(poison_fill(a.base(), 4096, 0x00));
     CHECK(cudaDeviceSynchronize() == cudaSuccess);
@@ -93,7 +93,7 @@ static void test_poison(int ord) {
     CHECK(ok);
     // a range larger than one grid pass (grid-stride loop) is still filled completely
     const uint64_t big = 4096ull * 256 * 3 + 17;
-    DevArena b(ord, big);
+    DeviceArena b(ord, big);
     CHECK(b.ok() && poison_fill(b.base(), big, 0x3C) && cudaDeviceSynchronize() == cudaSuccess);
     auto w = dl(b.base(), big); bool ok2 = true; for (uint8_t x : w) if (x != 0x3C) { ok2 = false; break; }
     CHECK(ok2);
@@ -130,7 +130,7 @@ static void test_graph(int ord) {
     // begin() drops the old recording
     g.begin(); CHECK(!g.ready() && g.size() == 0); CHECK(g.end() && g.launch(s) && order.size() == 9);
     // GPU work inside a graph really runs
-    DevArena a(ord, 1024);
+    DeviceArena a(ord, 1024);
     ReplayGraph k; k.begin();
     k.push([&](cudaStream_t st) { return poison_fill(a.base(), 1024, 0x77, st) ? cudaSuccess : cudaErrorInvalidValue; });
     k.end(); CHECK(k.launch(s) && k.wait_ms() >= 0);
@@ -201,10 +201,10 @@ static void test_native(int ord) {
 
 static void test_info(int ord) {
     DeviceDesc d; std::string err;
-    CHECK(query_device(ord, &d, &err) && d.ordinal == ord && d.total_mem > 0 && d.warp > 0 && !d.name.empty());
-    CHECK(!query_device(-1, &d, &err) && !err.empty());
-    CHECK(!query_device(device_count(), &d, nullptr));
-    CHECK(cuda_ok(cudaSuccess, "x") && !cuda_ok(cudaErrorInvalidValue, "x")); cudaGetLastError();
+    CHECK(device_info(ord, &d, &err) && d.ordinal == ord && d.total_mem > 0 && d.warp > 0 && !d.name.empty());
+    CHECK(!device_info(-1, &d, &err) && !err.empty());
+    CHECK(!device_info(device_count(), &d, nullptr));
+    CHECK(check(cudaSuccess, "x") && !check(cudaErrorInvalidValue, "x")); cudaGetLastError();
 }
 
 int main() {

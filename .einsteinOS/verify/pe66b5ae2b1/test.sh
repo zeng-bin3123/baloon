@@ -46,6 +46,8 @@ run_checks() {
   "$O/rt_load" >/dev/null 2>&1; code=$?; [ $code -eq 2 ] || fail "load_main no-arg exit $code, want 2"
   "$O/rt_load" /nonexistent_dir_pe66 >/dev/null 2>&1; code=$?; [ $code -eq 1 ] || fail "load_main missing dir exit $code, want 1"
   "$O/rt_load" --selftest --device 9999 >/dev/null 2>&1; code=$?; [ $code -eq 1 ] || fail "load_main bad device exit $code, want 1"
+  "$O/rt_load" --selftest --device abc >/dev/null 2>&1; code=$?; [ $code -eq 2 ] || fail "load_main non-numeric --device exit $code, want 2"
+  "$O/rt_load" --selftest --device 1x >/dev/null 2>&1; code=$?; [ $code -eq 2 ] || fail "load_main --device with trailing junk exit $code, want 2"
   return $r
 }
 
@@ -78,8 +80,8 @@ PY
 mutate align       include/baloon/rt_device.hpp 'kArenaAlign = 256' 'kArenaAlign = 128'
 mutate poisonbyte  include/baloon/rt_device.hpp 'kPoisonByte = 0xDB' 'kPoisonByte = 0xDC'
 mutate fit         src/rt/device.cu 'bytes > cap_ - at' 'bytes > cap_'
-mutate reset       src/rt/device.cu 'void DevArena::reset(bool poison) {
-    used_ = 0;' 'void DevArena::reset(bool poison) {'
+mutate reset       src/rt/device.cu 'void DeviceArena::reset(bool poison) {
+    used_ = 0;' 'void DeviceArena::reset(bool poison) {'
 mutate kernelextra src/rt/device.cu 'i < n; i += stride' 'i < n + 1; i += stride'
 mutate nullfill    src/rt/device.cu 'if (!dst) return false;' 'if (!dst) return true;'
 mutate zerofill    src/rt/device.cu 'if (n == 0) return true;' 'if (n == 0) return false;'
@@ -92,5 +94,6 @@ mutate dmrequire   src/rt/device_main.cpp 'if (n < require) {' 'if (n < require 
 mutate ovchunks    src/rt/overlap_main.cpp 'chunks < 2' 'chunks < 0'
 mutate ovusage     src/rt/overlap_main.cpp '[--chunks N]\n", argv[0]); return 2;' '[--chunks N]\n", argv[0]); return 1;'
 mutate ccusage     src/rt/concurrent_main.cpp '[--iters K]\n", argv[0]); return 2;' '[--iters K]\n", argv[0]); return 1;'
+mutate lddevparse  src/rt/load_main.cpp 'const long v = std::strtol(s, &end, 10);' 'const long v = std::strtol(s, &end, 10); end = (char*)s + std::strlen(s);'
 mutate ldnoarg     src/rt/load_main.cpp 'usage: %s <dir> | --selftest\n", argv[0]); return 2;' 'usage: %s <dir> | --selftest\n", argv[0]); return 1;'
 exit $rc

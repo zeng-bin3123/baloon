@@ -3,8 +3,8 @@
 //  * arena ranges are 256-byte aligned, never overlap, never exceed capacity; a request that does not fit (including sizes that
 //    would wrap 64 bits) is refused without consuming anything; reset() rewinds; reset(true) poisons the whole block with 0xDB;
 //  * poison_fill writes exactly [dst, dst+n) (neighbours untouched), for any n including > one grid sweep; n == 0 ok, null refused;
-//  * query_device refuses ordinals outside [0,count) with a message, reports sane fields, leaves the current device unchanged;
-//  * cuda_ok is true exactly for cudaSuccess; human() prints 1 decimal in binary units ("1023 B", "1.5 KiB", "16.0 EiB").
+//  * device_info refuses ordinals outside [0,count) with a message, reports sane fields, leaves the current device unchanged;
+//  * check is true exactly for cudaSuccess; human() prints 1 decimal in binary units ("1023 B", "1.5 KiB", "16.0 EiB").
 #include <cuda_runtime.h>
 
 #include <cstdint>
@@ -34,7 +34,7 @@ static void test_arena(int dev) {
     const uint64_t cap = 1 << 20;
     int prev = 0; T(cudaSetDevice(0) == cudaSuccess); cudaGetDevice(&prev);
     {
-        DevArena a(dev, cap);
+        DeviceArena a(dev, cap);
         T(a.ok()); if (!a.ok()) return;
         T(a.capacity() == cap && a.used() == 0 && a.ordinal() == dev);
         int cur = -1; cudaGetDevice(&cur); T(cur == prev);                     // constructor restores the current device
@@ -84,22 +84,22 @@ static void test_arena(int dev) {
         std::vector<uint8_t> b = dl(a.base(), cap);
         T(cudaSetDevice(prev) == cudaSuccess);
         uint64_t bad = 0; for (uint8_t x : b) if (x != kPOISON) ++bad;
-        T(bad == 0); T(DevArena::kPoisonByte == kPOISON); T(kArenaAlign == kAL);
+        T(bad == 0); T(DeviceArena::kPoisonByte == kPOISON); T(kArenaAlign == kAL);
     }
     int cur = -1; cudaGetDevice(&cur); T(cur == prev);                         // destructor restores the current device too
     // degenerate constructions are refused cleanly and the arena then refuses every allocation
-    { DevArena z(dev, 0); T(!z.ok()); T(z.alloc(1) == nullptr); T(z.capacity() == 0); }
-    { DevArena bad(dev, 1ull << 50); T(!bad.ok()); T(bad.alloc(1) == nullptr); cudaGetLastError(); }
-    { DevArena bad(-1, 4096); T(!bad.ok()); T(bad.alloc(1) == nullptr); cudaGetLastError(); }
-    { DevArena bad(1 << 20, 4096); T(!bad.ok()); cudaGetLastError(); }
+    { DeviceArena z(dev, 0); T(!z.ok()); T(z.alloc(1) == nullptr); T(z.capacity() == 0); }
+    { DeviceArena bad(dev, 1ull << 50); T(!bad.ok()); T(bad.alloc(1) == nullptr); cudaGetLastError(); }
+    { DeviceArena bad(-1, 4096); T(!bad.ok()); T(bad.alloc(1) == nullptr); cudaGetLastError(); }
+    { DeviceArena bad(1 << 20, 4096); T(!bad.ok()); cudaGetLastError(); }
     // the device is still usable afterwards
-    { DevArena again(dev, 4096); T(again.ok()); T(again.alloc(100) != nullptr); }
+    { DeviceArena again(dev, 4096); T(again.ok()); T(again.alloc(100) != nullptr); }
 }
 
 static void test_poison_fill(int dev) {
     T(cudaSetDevice(dev) == cudaSuccess);
     const uint64_t cap = 4ull << 20;
-    DevArena a(dev, cap);
+    DeviceArena a(dev, cap);
     T(a.ok()); if (!a.ok()) return;
     struct Case { uint64_t off, n; uint8_t v; };
     const Case cases[] = {{300, 1, 0xAB}, {0, 255, 0x11}, {1, 257, 0x22}, {4093, 4099, 0x5A}, {17, 1000003, 0xEE}, {1, (3ull << 20) + 7, 0x7F}, {0, 0, 0x33}};
@@ -131,7 +131,7 @@ static void test_poison_fill(int dev) {
 static void test_query(int dev, int count) {
     int prev = 0; T(cudaSetDevice(dev) == cudaSuccess); cudaGetDevice(&prev);
     DeviceDesc d; std::string err;
-    T(query_device(dev, &d, &err));
+    T(device_info(dev, &d, &err));
     T(d.ordinal == dev && !d.name.empty());
     T(d.total_mem >= (1ull << 30));
     T(d.free_mem > 0 && d.free_mem <= d.total_mem);
@@ -140,17 +140,17 @@ static void test_query(int dev, int count) {
     const int bad[] = {-1, count, count + 1, 1 << 20};
     for (int o : bad) {
         DeviceDesc x; x.name = "untouched"; std::string e;
-        T(!query_device(o, &x, &e));
+        T(!device_info(o, &x, &e));
         T(!e.empty());
         T(x.name == "untouched");                                              // a refused query writes nothing
     }
-    T(query_device(dev, nullptr, nullptr));                                    // output and error pointers are optional
+    T(device_info(dev, nullptr, nullptr));                                    // output and error pointers are optional
 }
 
 static void test_misc() {
-    T(cuda_ok(cudaSuccess, "ok"));
-    T(!cuda_ok(cudaErrorInvalidValue, "bad"));
-    T(!cuda_ok(cudaErrorMemoryAllocation, "oom", "f.cu", 7));
+    T(check(cudaSuccess, "ok"));
+    T(!check(cudaErrorInvalidValue, "bad"));
+    T(!check(cudaErrorMemoryAllocation, "oom", "f.cu", 7));
     T(device_count() >= 1);
     T(human(0) == "0 B");
     T(human(1) == "1 B");
@@ -180,7 +180,7 @@ int main() {
     std::vector<std::thread> th;
     for (int d = 0; d < n; ++d) th.emplace_back([d, &fails]() {
         if (cudaSetDevice(d) != cudaSuccess) { fails[d] = 1; return; }
-        DevArena a(d, 1 << 20);
+        DeviceArena a(d, 1 << 20);
         if (!a.ok()) { fails[d] = 1; return; }
         const uint8_t pat = (uint8_t)(0x40 + d);
         for (int it = 0; it < 20; ++it) {

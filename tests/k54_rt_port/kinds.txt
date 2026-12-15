@@ -1,8 +1,8 @@
-DevArena::DevArena func
-DevArena::alloc func
-DevArena::~DevArena func
-cuda_ok func
-query_device func
+DeviceArena::DeviceArena func
+DeviceArena::alloc func
+DeviceArena::~DeviceArena func
+check func
+device_info func
 poison_kernel kernel
 human func
 main func

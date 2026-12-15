@@ -5,6 +5,7 @@
 // shapes.txt: one "name rows cols" per line (cols 0 = vector). exit 0 ok, 1 failure, 2 usage.
 #include <unistd.h>
 
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -70,12 +71,23 @@ static bool write_selftest_model(const std::string& dir, const LayoutGeometry& g
     return (bool)bin;
 }
 
+// Parses a whole decimal int (optional leading '-'); rejects empty text, trailing junk and out-of-range values.
+static bool parse_int(const char* s, int* out) {
+    char* end = nullptr; errno = 0;
+    const long v = std::strtol(s, &end, 10);
+    if (end == s || *end != '\0' || errno == ERANGE || v < -2147483647L - 1 || v > 2147483647L) return false;
+    *out = (int)v;
+    return true;
+}
+
 int main(int argc, char** argv) {
     std::string dir; int dev = 0; bool self = false;
     LayoutGeometry g;
     for (int i = 1; i < argc; ++i) {
         if (!std::strcmp(argv[i], "--selftest")) self = true;
-        else if (!std::strcmp(argv[i], "--device") && i + 1 < argc) dev = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--device") && i + 1 < argc) {
+            if (!parse_int(argv[++i], &dev)) { std::fprintf(stderr, "bad --device %s\n", argv[i]); return 2; }
+        }
         else if (!std::strcmp(argv[i], "--geometry") && i + 1 < argc) {
             unsigned long long a, b, c, d, e;
             if (std::sscanf(argv[++i], "%llu,%llu,%llu,%llu,%llu", &a, &b, &c, &d, &e) != 5) { std::fprintf(stderr, "bad --geometry\n"); return 2; }

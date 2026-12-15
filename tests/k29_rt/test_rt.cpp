@@ -109,13 +109,13 @@ static void test_layout() {
 static void test_arena() {
     T29(device_count() >= 1);
     DeviceDesc d; std::string err;
-    T29(query_device(0, &d, &err) && d.ordinal == 0 && !d.name.empty() && d.total_mem > 0 && d.warp > 0);
-    err.clear(); T29(!query_device(-1, &d, &err) && err == "invalid device ordinal");
-    err.clear(); T29(!query_device(device_count(), &d, &err) && err == "invalid device ordinal");
-    T29(RT_CUDA(cudaSuccess) && !cuda_ok(cudaErrorInvalidValue, "t", "f", 1));
+    T29(device_info(0, &d, &err) && d.ordinal == 0 && !d.name.empty() && d.total_mem > 0 && d.warp > 0);
+    err.clear(); T29(!device_info(-1, &d, &err) && err == "invalid device ordinal");
+    err.clear(); T29(!device_info(device_count(), &d, &err) && err == "invalid device ordinal");
+    T29(RT_CUDA(cudaSuccess) && !check(cudaErrorInvalidValue, "t", "f", 1));
     cudaGetLastError();
 
-    DevArena a(0, 1 << 20);
+    DeviceArena a(0, 1 << 20);
     T29(a.ok() && a.capacity() == (1u << 20) && a.used() == 0);
     std::vector<std::pair<uint64_t, uint64_t>> got;
     XorRng rng(9);
@@ -130,7 +130,7 @@ static void test_arena() {
         got.push_back({off, n});
     }
     T29(got.size() >= 20);
-    DevArena b(0, 4096);
+    DeviceArena b(0, 4096);
     T29(b.alloc(4097) == nullptr);                       // bigger than capacity
     T29(b.alloc(UINT64_MAX) == nullptr && b.alloc(UINT64_MAX - 100) == nullptr);   // overflow-safe
     T29(b.alloc(1) != nullptr);                          // used = 1
@@ -140,11 +140,11 @@ static void test_arena() {
     T29(b.used() == 4096);
     b.reset(); T29(b.used() == 0 && b.alloc(4096) == b.base());
     // reset(poison) overwrites the whole block
-    DevArena c(0, 8192); void* p = c.alloc(8192);
+    DeviceArena c(0, 8192); void* p = c.alloc(8192);
     std::vector<uint8_t> pat(8192, 0x37); cudaMemcpy(p, pat.data(), 8192, cudaMemcpyHostToDevice);
     c.reset(true);
     std::vector<uint8_t> back(8192); cudaMemcpy(back.data(), c.base(), 8192, cudaMemcpyDeviceToHost);
-    bool all = true; for (uint8_t x : back) all = all && x == DevArena::kPoisonByte; T29(all);
+    bool all = true; for (uint8_t x : back) all = all && x == DeviceArena::kPoisonByte; T29(all);
     // poison_fill honours n exactly and handles odd sizes
     uint8_t* q = (uint8_t*)c.base();
     cudaMemset(q, 0, 8192);
@@ -152,8 +152,8 @@ static void test_arena() {
     cudaMemcpy(back.data(), q, 8192, cudaMemcpyDeviceToHost);
     bool pat_ok = true; for (int i = 0; i < 8192; ++i) pat_ok = pat_ok && back[i] == ((i >= 3 && i < 1004) ? 0xA5 : 0x00); T29(pat_ok);
     T29(poison_fill(nullptr, 0, 1) && !poison_fill(nullptr, 5, 1));
-    DevArena bad(0, 0); T29(!bad.ok() && bad.alloc(1) == nullptr);
-    DevArena bad2(device_count() + 3, 4096); T29(!bad2.ok());
+    DeviceArena bad(0, 0); T29(!bad.ok() && bad.alloc(1) == nullptr);
+    DeviceArena bad2(device_count() + 3, 4096); T29(!bad2.ok());
     cudaGetLastError();
 }
 
@@ -198,7 +198,7 @@ static void test_pinned() {
 
     // streaming to the device moves exactly the whole chunks and lands byte for byte
     for (uint64_t i = 0; i < b.bytes(); ++i) b.data()[i] = src(i + 17);
-    DevArena dev(0, 4096);
+    DeviceArena dev(0, 4096);
     uint8_t* d = (uint8_t*)dev.alloc(1500); T29(d != nullptr);
     cudaMemset(d, 0xEE, 1500);
     BandwidthReport bw = stream_bandwidth(b, d, 400, 3);
