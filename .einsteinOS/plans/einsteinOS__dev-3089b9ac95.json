@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 50897,
     "started": "2026-12-15T07:23:35.095933848Z",
-    "renewed": "2026-12-15T09:30:44.605129833Z"
+    "renewed": "2026-12-15T09:39:15.650968348Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1041,9 +1041,9 @@
   "in_progress": {
     "uf9f69c2c43": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uf9f/ExpertCacheResidency.lean does not check in Lean (Axle, lean-4.35.0): -:60:2-60:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≤ -1\n  b - c ≤ -1\n  b - d ≥ 0\n  a ≥ 0\nwhere\n a := ↑n\n b := ↑slots\n c := ↑n * ↑(slots / (n + 1))\n d := ↑(n + 1) * ↑(slots / (n + 1))\nlean_unproved: lean/uf9f/ExpertSourceDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:23:26-23:31: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e - f ≤ -1\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑ne\n b := ↑e2\n c := ↑l1 * ↑ne\n d := ↑l2 * ↑ne\n e := ↑l1\n f := ↑l2\n-:24:16-24:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑ne\n b := ↑e2\n c := ↑l1 * ↑ne\n d := ↑l2 * ↑ne\n e := ↑l2\nlean_unproved: lean/uf9f/SamplerChain.lean does not check in Lean (Axle, lean-4.35.0): -:28:80-28:85: error: No goals to be solved",
+      "text": "lean_unproved: lean/uf9f/SamplerChain.lean does not check in Lean (Axle, lean-4.35.0): -:28:80-28:85: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-uf9f69c2c43",
-      "base_sha": "6827a626bf02d29bfd8703c8df74edf3d9fee86c"
+      "base_sha": "b44b27a9bdf4732ad9c9a77a00b6feee803547a6"
     }
   },
   "infra_fails": 0,
