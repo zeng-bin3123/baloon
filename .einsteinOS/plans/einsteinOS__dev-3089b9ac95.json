@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T20:15:13.043794636Z"
+    "renewed": "2026-12-15T20:31:16.790490827Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1069,9 +1069,9 @@
   "in_progress": {
     "u1af344a465": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u1af/GraphCaptureRegistry.lean does not check in Lean (Axle, lean-4.35.0): -:61:35-61:49: error: No goals to be solved\nlean_unproved: lean/u1af/LayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:113:37-113:42: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑maxCells\n b := ↑pos\n c := ↑?m.31\n-:118:2-118:11: error: linarith failed to find a contradiction\nm ps : ℕ\nhps : 0 \u003c ps\nh1 : ps * ((m + ps - 1) / ps) + (m + ps - 1) % ps = m + ps - 1\nh2 : (m + ps - 1) % ps \u003c ps\na✝ : (m + ps - 1) / ps * ps \u003c m\n⊢ False\nfailed\n-:149:64-149:69: error: No goals to be solved\nlean_unproved: lean/u1af/SpeculativeVerifyWindow.lean does not check in Lean (Axle, lean-4.35.0): -:19:59-19:64: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 0\nwhere\n a := ↑o\n b := ↑(accepted ds os)\n c := ↑ds.length\n-:26:59-26:64: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 0\nwhere\n a := ↑o\n b := ↑(accepted ds os)\n c := ↑os.length\n-:31:17-31:39: error: unsolved goals\ncase cons\nd : ℕ\nds : List ℕ\nih : accepted ds ds = ds.length\n⊢ 1 + ds.length = ds.length + 1",
+      "text": "lean_unproved: lean/u1af/LayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:119:2-119:32: error: `simp` made no progress\n-:150:70-150:94: error: No goals to be solved\nlean_unproved: lean/u1af/SpeculativeVerifyWindow.lean does not check in Lean (Axle, lean-4.35.0): -:19:39-19:78: error: too many tactics\n-:26:39-26:78: error: too many tactics",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u1af344a465-cont",
-      "base_sha": "bbcce382ab79e8861025e55d74a0a91d8cbe7e4a"
+      "base_sha": "ed4b783ba920f909d92ad8c11405310a46636756"
     }
   },
   "infra_fails": 0,
