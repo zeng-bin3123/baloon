@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T18:55:13.733562902Z"
+    "renewed": "2026-12-15T18:58:09.643535856Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1074,34 +1074,7 @@
       "base_sha": "fa3ecc6c26f3366a82351f2cc6da85f19dcd6ad4"
     }
   },
-  "passed_pushed": {
-    "p7a60e039c0": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "0f5c1d638cc1d2b4b7e6d01f8719484f3602f9c3",
-      "kernel": "executable 43435b98744a",
-      "at": "2026-12-15T18:29:29.025911637Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "bb9fe474-9e95-4515-ab3a-bb69373b0146",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "19 distinct (add_kernel apply bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel build_table_kernel copy_from_mapped_kernel copy_i32_from_mapped_kernel doorbell_publish_kernel doorbell_ring_kernel doorbell_wait_kernel embedding_gather_kernel gdn_gate_kernel rms_norm_weighted_kernel rope_neox_kernel scale_kernel silu_kernel to_bf16_kernel to_f16_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p7a60e039c0/build.sh",
-        "tests/k73_p7a6/test_p7a6.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "p7a60e039c0": {
-      "compile": "pass",
-      "dev_conv": "bb9fe474-9e95-4515-ab3a-bb69373b0146",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
@@ -1596,6 +1569,7 @@
     "p42de699ebc": true,
     "p4fde6588a6": true,
     "p64a6211069": true,
+    "p7a60e039c0": true,
     "p81030368e8": true,
     "p984d0d954f": true,
     "padfc8bbf73": true,
