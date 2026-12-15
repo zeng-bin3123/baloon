@@ -153,7 +153,6 @@ src/platform/direct_file.cpp	now_us	src/platform/direct_file.cpp	now_us
 src/prefill/kernels.cu	N	src/prefill/kernels.cu	N
 src/prefill/kernels.cu	RG	src/prefill/kernels.cu	RG
 src/prefill/kernels.cu	S	src/prefill/kernels.cu	S
-src/prefill/kernels.cu	__launch_bounds__	src/prefill/kernels.cu	__launch_bounds__
 src/prefill/kernels.cu	bf	src/prefill/kernels.cu	bf
 src/prefill/kernels.cu	blob_dequant	src/prefill/kernels.cu	blob_dequant
 src/prefill/kernels.cu	blob_dequant_f16	src/prefill/kernels.cu	blob_dequant_f16
