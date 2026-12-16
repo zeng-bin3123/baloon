@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-15T22:44:26.639622914Z"
+    "renewed": "2026-12-16T01:34:51.609246574Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -463,7 +463,7 @@
         "GdnReferenceKernels.lean"
       ],
       "reason": "added after theory changed",
-      "conv": "70617cce-ffc1-4bbb-b311-3ffd5f567a4d"
+      "conv": "e7684a11-0179-48c9-8969-b66a70a07766"
     },
     {
       "id": "uae9dca27a5",
@@ -916,7 +916,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
-    "ua9684a588f": 1,
+    "ua9684a588f": 2,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -949,6 +949,9 @@
     ],
     "u2726a197a5": [
       "gpu_result_unchecked"
+    ],
+    "ua9684a588f": [
+      "lean_copied"
     ],
     "ub6cd72ef49": [
       "review_fail",
@@ -1056,22 +1059,15 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "ua9684a588f": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 8 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/fused_gdn.cu kernel gdn_ab_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_conv_l2_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gdn.cu kernel gdn_step_norm_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_down_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_norm_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_kernel: no line in .einsteinOS/port/ua9684a588f.tsv\n  src/kernels/cuda/fused_gr.cu kernel gr_up_multi_kernel: no line in .einsteinOS/port/ua9684a588f.tsv",
-      "base_ref": ""
+      "kind": "lean_copied",
+      "text": "lean_copied: 70 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua96/FusedGatedResidualRead.lean: theorem warps_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_rows_exact\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem tile_geometry\n  lean/ua96/FusedGdnStepNorm.lean: theorem rpg_def\n  lean/ua96/FusedGdnStepNorm.lean: theorem rows_cover\n  lean/ua96/FusedGdnStepNorm.lean: theorem threads_per_block\n  lean/ua96/FusedGdnStepNorm.lean: theorem warps_of_group0\n  lean/ua96/FusedGdnStepNorm.lean: theorem wsum_big_enough\n  lean/ua96/FusedGdnStepNorm.lean: def rowOf\n  lean/ua96/FusedGdnStepNorm.lean: theorem ab_rows_covered — the theory's statement and proof, with steps that only name a hypothesis again\n  lean/ua96/GatedResidualReference.lean: def align16\n  lean/ua96/GatedResidualReference.lean: theorem wsTotal_real\n  lean/ua96/GatedResidualReference.lean: theorem xq_needs_20480\n  lean/ua96/GatedResidualReference.lean: theorem scratch_reinterpret_fits\n  lean/ua96/GatedResidualReference.lean: theorem block_warps\n  lean/ua96/GatedResidualReference.lean: theorem down_occupancy\n  lean/ua96/GatedResidualReference.lean: theorem gate_grid_covers\n  lean/ua96/GatedResidualReference.lean: theorem mean_grid_covers\n  lean/ua96/GatedResidualReference.lean: theorem inject_warps\n  lean/ua96/GdnReferenceKernels.lean: theorem col_blocks\n  lean/ua96/GdnReferenceKernels.lean: theorem blocks_for_48\n  lean/ua96/GdnReferenceKernels.lean: theorem conv_grid_covers\n  lean/ua96/GdnReferenceKernels.lean: theorem beta_grid_covers\n  lean/ua96/GdnReferenceKernels.lean: theorem l2_steps\n  lean/ua96/MemoryPlanner.lean: structure Geometry\n  lean/ua96/MemoryPlanner.lean: theorem default_n_gdn\n  lean/ua96/MemoryPlanner.lean: theorem default_state_bytes\n  lean/ua96/MemoryPlanner.lean: theorem default_state_is_85_slots\n  lean/ua96/MemoryPlanner.lean: theorem default_kv_per_token\n  lean/ua96/MemoryPlanner.lean: structure Plan\n  lean/ua96/MemoryPlanner.lean: def vramPool\n  lean/ua96/PleDirectReader.lean: def setIndex\n  lean/ua96/PleDirectReader.lean: def nextWay\n  (+30 more)\nport_count_in_script: .einsteinOS/verify/ua9684a588f/build.sh (line 37) read the port map — the kernel checks .einsteinOS/port/ua9684a588f.tsv against the 149 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f",
+      "base_sha": "5cc8e1282fbf25701cf284b029f7b75c8d34bcda"
     },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    }
-  },
-  "in_progress": {
-    "ua9684a588f": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 246 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua96/FusedGatedResidualRead.lean: theorem warps_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_rows_exact\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem tile_geometry\n  lean/ua96/FusedGatedResidualRead.lean: theorem dyn_smem_bytes\n  lean/ua96/FusedGatedResidualRead.lean: theorem stream_decomp\n  lean/ua96/FusedGatedResidualRead.lean: theorem float4_same_stream\n  lean/ua96/FusedGatedResidualRead.lean: theorem norm_loop_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_row_lt\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_row_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_row_lt\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_col_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_col_unique\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_col_cover\n  lean/ua96/FusedGatedResidualRead.lean: theorem lane_token_fits\n  lean/ua96/FusedGatedResidualRead.lean: theorem lr_lane_cover\n  lean/ua96/FusedGdnStepNorm.lean: theorem rpg_def\n  lean/ua96/FusedGdnStepNorm.lean: theorem rows_cover\n  lean/ua96/FusedGdnStepNorm.lean: theorem threads_per_block\n  lean/ua96/FusedGdnStepNorm.lean: theorem warps_of_group0\n  lean/ua96/FusedGdnStepNorm.lean: theorem wsum_big_enough\n  lean/ua96/FusedGdnStepNorm.lean: def rowOf\n  lean/ua96/FusedGdnStepNorm.lean: theorem rowOf_lt\n  lean/ua96/FusedGdnStepNorm.lean: theorem rowOf_inj\n  lean/ua96/FusedGdnStepNorm.lean: theorem rowOf_surj\n  lean/ua96/FusedGdnStepNorm.lean: theorem state_addr_lt\n  lean/ua96/FusedGdnStepNorm.lean: theorem qk_head_lt\n  lean/ua96/FusedGdnStepNorm.lean: theorem conv_channel_lt\n  lean/ua96/FusedGdnStepNorm.lean: def convShift\n  lean/ua96/FusedGdnStepNorm.lean: def convOut\n  lean/ua96/FusedGdnStepNorm.lean: theorem convShift_newest\n  lean/ua96/FusedGdnStepNorm.lean: theorem convShift_oldest\n  lean/ua96/FusedGdnStepNorm.lean: theorem convOut_zero_history\n  lean/ua96/FusedGdnStepNorm.lean: theorem convShift_twice\n  (+206 more)\nport_count_in_script: .einsteinOS/verify/ua9684a588f/build.sh (line 37) read the port map — the kernel checks .einsteinOS/port/ua9684a588f.tsv against the 149 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f",
-      "base_sha": "07c6a91ef23dd99c359317cf118ff3d435c4afe3"
     }
   },
   "infra_fails": 0,
