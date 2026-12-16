@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T10:01:50.706679988Z"
+    "renewed": "2026-12-16T10:02:24.333990233Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -497,7 +497,7 @@
         "GgufDequantGeometry.lean"
       ],
       "reason": "added after theory changed",
-      "conv": "57fe7a7a-089a-4207-9deb-81e328652968"
+      "conv": "003830f8-7946-437f-8b34-5ee1fe3f7172"
     },
     {
       "id": "ue063fb297c",
@@ -1094,6 +1094,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u0063babba8": {
+      "compile": "pass",
+      "dev_conv": "003830f8-7946-437f-8b34-5ee1fe3f7172",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
