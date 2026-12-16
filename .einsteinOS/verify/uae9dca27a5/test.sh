@@ -1,6 +1,6 @@
 #!/bin/bash
 # Unit uae9dca27a5 tests. Exits non-zero if any check fails.
-#  1. port table: every row's name is defined in the repo file it names (word match), and the table has all 232 rows;
+#  1. port table: every row's name is defined in the repo file it names (word match), and the table has all 248 rows;
 #  2. the GPU invariant suites (each opens a GPU device) linked against the NEW src/kernels/cuda objects.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -13,7 +13,7 @@ python3 - <<'PY' || rc=1
 import re,sys
 rows=[l.rstrip('\n').split('\t') for l in open('.einsteinOS/port/uae9dca27a5.tsv') if l.strip()]
 bad=0
-if len(rows)!=232: print('expected 232 rows, got',len(rows)); bad+=1
+if len(rows)!=248: print('expected 248 rows, got',len(rows)); bad+=1
 for r in rows:
     if len(r)!=4: print('bad row',r); bad+=1; continue
     try: t=open(r[2]).read()
