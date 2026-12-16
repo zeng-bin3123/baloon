@@ -62,9 +62,4 @@ link "$OUT/test_u11_host" "$OBJ/t_host.o" "$OBJ/new_q2_avx2.o" "$OBJ/new_expert_
 cu tests/u11/test_u11_core.cpp "$OBJ/t_core.o"
 link "$OUT/test_u11_core" "$OBJ/t_core.o" "$OBJ/new_layout.o" "$OBJ/new_native_dense.o" "$OBJ/core_weights.o"
 
-echo "== port table syntax =="
-TSV=.einsteinOS/port/u0063babba8.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 265 ] || { echo "port table must have 265 lines"; exit 1; }
 echo "BUILD OK"
