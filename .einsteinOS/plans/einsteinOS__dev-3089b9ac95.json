@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T17:07:40.763451484Z"
+    "renewed": "2026-12-16T17:14:21.145586743Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1114,12 +1114,25 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "p81030368e8": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/p81030368e8/test.sh mutates test_p810.cpp, which is not among the 0 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (none seen). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-p81030368e8",
-      "base_sha": "461c03f9b4f77f07c2067f96c3ad70b9e6496141"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "0ad6f7066d0554cfaeee8b5937be888d46a144b1",
+      "kernel": "executable 43435b98744a",
+      "at": "2026-12-16T17:09:54.574443057Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "b8dbe4a2-72c8-455f-bf43-f32108775bfe",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p81030368e8/test.sh",
+        "tests/k81_port_p810/test_p810.cpp"
+      ],
+      "removed": [
+        "tests/k81_port_p810/ref_kinds.txt"
+      ]
     }
   },
   "infra_fails": 0,
