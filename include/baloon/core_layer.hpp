@@ -214,5 +214,7 @@ struct DumpSlot { uint64_t off, len; };
 DumpSlot dump_slot(int i, uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk);
 void dump_half(const float* src, uint64_t n, uint16_t* dst);   // fp32 -> fp16 bits (round to nearest even)
 
+static_assert(Q8K_ELEMS_PER_BLOCK == 256 && Q8K_BYTES_PER_BLOCK == 292, "Q8K block geometry");
+
 }  // namespace core
 }  // namespace baloon

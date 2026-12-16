@@ -31,5 +31,7 @@ struct VerifyHits {
     uint64_t total() const { uint64_t n = 0; for (auto& r : rows) n += r.hits.size(); return n; }
 };
 
+static_assert(static_cast<int>(HitPhase::Decode) == 0, "HitPhase::Decode must be ordinal 0");
+
 }  // namespace core
 }  // namespace baloon

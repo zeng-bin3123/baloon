@@ -37,5 +37,7 @@ inline const NativeEmbed*& native_embed_slot() { static const NativeEmbed* p = n
 inline const NativeEmbed* native_embed() { return native_embed_slot(); }
 inline void set_native_embed(const NativeEmbed* e) { native_embed_slot() = e; }
 
+static_assert(sizeof(uint16_t) == 2, "bf16 element width for NativeDense bind check");
+
 }  // namespace core
 }  // namespace baloon

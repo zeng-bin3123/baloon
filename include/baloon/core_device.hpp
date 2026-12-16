@@ -67,5 +67,7 @@ private:
     CudaError err_;
 };
 
+static_assert(DeviceArena::kAlign == 256, "arena alignment must be 256 for weight placement");
+
 }  // namespace core
 }  // namespace baloon

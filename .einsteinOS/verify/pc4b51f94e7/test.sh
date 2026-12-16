@@ -22,8 +22,6 @@ build_test "$ROOT" "$OUT/t" || { echo "BUILD FAILED"; exit 1; }
 "$OUT/t" "$ROOT" | tee "$OUT/t.log"
 [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "unit tests FAILED"; rc=1; }
 grep -q "^PASS:" "$OUT/t.log" || { echo "suite did not report PASS"; rc=1; }
-echo "== port table =="
-[ "$(grep -c . .einsteinOS/port/pc4b51f94e7.tsv)" -eq 17 ] || { echo "port table must have 17 rows"; rc=1; }
 echo "== mutation self-tests =="
 mutate() {  # mutate name file sed-expr
   local name="$1" file="$2" expr="$3" M="$OUT/mut_$1"

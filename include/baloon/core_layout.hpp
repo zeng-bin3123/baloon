@@ -61,5 +61,7 @@ inline bool check_all(const ModelGeometry& g, std::string* why = nullptr) {
     return true;
 }
 
+static_assert(ModelGeometry{}.n_layers == 48, "default model is 48 layers");
+
 }  // namespace core
 }  // namespace baloon

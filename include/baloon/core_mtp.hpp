@@ -83,5 +83,7 @@ private:
     uint64_t round_T_ = 0;
 };
 
+static_assert(sizeof(uint16_t) == 2, "NativeHead::present() assumes 2-byte bf16 elements");
+
 }  // namespace core
 }  // namespace baloon
