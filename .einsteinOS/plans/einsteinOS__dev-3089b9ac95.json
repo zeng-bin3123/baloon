@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T16:06:18.721346389Z"
+    "renewed": "2026-12-16T16:10:55.927768461Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -587,13 +587,13 @@
     },
     "CanonicalQuantRoundtrip.lean": {
       "hash": "e8e37e6f96f3",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u2ff4d4afe0"
     },
     "ChatFrontendParser.lean": {
       "hash": "435b39bf97e0",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u2ff4d4afe0"
     },
     "DequantToHalfBf16.lean": {
       "hash": "54a95f08e533",
@@ -672,8 +672,8 @@
     },
     "GgufReaderGeometry.lean": {
       "hash": "937a35c4951c",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u2ff4d4afe0"
     },
     "GgufWriterQ2Contract.lean": {
       "hash": "bb25de82e194",
@@ -797,13 +797,13 @@
     },
     "Q2ExpertBlobGeometry.lean": {
       "hash": "72feef4a562b",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u2ff4d4afe0"
     },
     "Q2RowDotIdentity.lean": {
       "hash": "5b3cc2168f25",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u2ff4d4afe0"
     },
     "QsaBlockSelect.lean": {
       "hash": "68d9b1073baf",
@@ -1099,39 +1099,7 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "passed_pushed": {
-    "u2ff4d4afe0": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "dc8fb4aefb2fc35c4e06211fccfb8df3590e89ad",
-      "kernel": "executable 43435b98744a",
-      "at": "2026-12-16T15:45:46.765011366Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "f2abd4a7-827e-4c92-8874-cbefee3c9c87",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u2ff4d4afe0.tsv",
-        ".einsteinOS/verify/u2ff4d4afe0/build.sh",
-        ".einsteinOS/verify/u2ff4d4afe0/test.sh",
-        "lean/u2ff/CanonicalQuantRoundtrip.lean",
-        "lean/u2ff/ChatFrontendParser.lean",
-        "lean/u2ff/GgufReaderGeometry.lean",
-        "lean/u2ff/Q2ExpertBlobGeometry.lean",
-        "lean/u2ff/Q2RowDotIdentity.lean",
-        "tests/u2ff/test_u2ff.cpp"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u2ff4d4afe0": {
-      "compile": "pass",
-      "dev_conv": "f2abd4a7-827e-4c92-8874-cbefee3c9c87",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
