@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T16:53:18.632848722Z"
+    "renewed": "2026-12-16T16:55:01.175977169Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -935,6 +935,7 @@
     "p42de699ebc": 1,
     "p4fde6588a6": 1,
     "p7a60e039c0": 1,
+    "p81030368e8": 1,
     "p984d0d954f": 1,
     "padfc8bbf73": 2,
     "pb01fed7fa5": 1,
@@ -1046,6 +1047,11 @@
       "text": "port_incomplete: measured again when the run restarted, 6 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_flash_attn.cu type Span: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu kernel attend: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func native_flash_attn_short_step: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func validate_spans: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func warp_max: no line in .einsteinOS/port/p7a60e039c0.tsv\n  src/kernels/cuda/native_flash_attn.cu func warp_sum: no line in .einsteinOS/port/p7a60e039c0.tsv",
       "base_ref": ""
     },
+    "p81030368e8": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p81030368e8/test.sh (line 13, 29, 30) read the port map — the kernel checks .einsteinOS/port/p81030368e8.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
+    },
     "p984d0d954f": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/p984d0d954f/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p984d0d954f.tsv against the 4 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -1114,11 +1120,6 @@
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "p81030368e8": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p81030368e8/test.sh (line 13, 29, 30) read the port map — the kernel checks .einsteinOS/port/p81030368e8.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
     },
     "pcd027bc02f": {
       "kind": "review_fail",
@@ -1569,7 +1570,6 @@
     "p4fde6588a6": true,
     "p64a6211069": true,
     "p7a60e039c0": true,
-    "p81030368e8": true,
     "p984d0d954f": true,
     "padfc8bbf73": true,
     "pb01fed7fa5": true,
