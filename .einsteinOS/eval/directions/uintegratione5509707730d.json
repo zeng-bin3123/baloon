@@ -1,0 +1,34 @@
+{
+  "unit": "uintegratione5509707730d",
+  "dirs": {
+    "(no process read the model)": {
+      "key": "(no process read the model)",
+      "first_at": "2026-12-16T20:48:51.698435029Z",
+      "last_at": "2026-12-16T20:48:51.698435029Z",
+      "verifications": 1,
+      "last_gate": "integration_e2e_failed",
+      "budget": 3,
+      "best_took_permille": 0,
+      "best_units": 0,
+      "best_tokens": 0,
+      "last": {
+        "TookPermille": 0,
+        "Units": 0,
+        "UnitsOf": 0,
+        "Tokens": 0,
+        "Groups": 0,
+        "GroupsOf": 0,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false,
+        "ModulesOffered": false,
+        "Rate": 0
+      },
+      "closed_at": "0001-01-01T00:00:00Z"
+    }
+  }
+}
