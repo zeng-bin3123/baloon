@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T16:55:01.175977169Z"
+    "renewed": "2026-12-16T17:04:31.396667757Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1112,6 +1112,14 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    }
+  },
+  "in_progress": {
+    "p81030368e8": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/p81030368e8/test.sh mutates include/baloon/port_kernels_ref.hpp, include/baloon/port_scalar.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/p81030368e8/test.sh tests/k81_port_p810/test_p810.cpp .einsteinOS/port/p81030368e8.tsv .einsteinOS/verify/p81030368e8/build.sh). Mutate the files this unit wrote, or add that file to the unit.",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-p81030368e8",
+      "base_sha": "bbcfd3a84c31087398f1009b1d82442f05d2d2c4"
     }
   },
   "infra_fails": 0,
