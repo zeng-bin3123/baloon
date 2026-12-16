@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T07:40:47.714011309Z"
+    "renewed": "2026-12-16T07:45:37.440466145Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -603,17 +603,17 @@
     },
     "FusedGatedResidualRead.lean": {
       "hash": "dc315624544c",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "FusedGdnStepNorm.lean": {
       "hash": "abda28b61ee7",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "GatedResidualReference.lean": {
       "hash": "977999a9e073",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "GdnQsaLayerGeometry.lean": {
@@ -623,7 +623,7 @@
     },
     "GdnReferenceKernels.lean": {
       "hash": "5d9083ac3605",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "GdnStepContracts.lean": {
@@ -678,7 +678,7 @@
     },
     "MemoryPlanner.lean": {
       "hash": "2719531db62b",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "MtpDraftChain.lean": {
@@ -748,12 +748,12 @@
     },
     "PleDirectReader.lean": {
       "hash": "6c7149d1040e",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "PleNgram.lean": {
       "hash": "62cd874b0cbe",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "PrefillChunkPipeline.lean": {
@@ -833,7 +833,7 @@
     },
     "SessionGraphReplay.lean": {
       "hash": "3816e167d46c",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "SessionTokenLoop.lean": {
@@ -848,7 +848,7 @@
     },
     "SpecDraftController.lean": {
       "hash": "454cbc1ed7b1",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     },
     "SpeculativeVerifyWindow.lean": {
@@ -893,7 +893,7 @@
     },
     "WeightPackLoader.lean": {
       "hash": "42867e89bcc4",
-      "pass": false,
+      "pass": true,
       "unit_id": "ua9684a588f"
     }
   },
@@ -916,7 +916,6 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
-    "ua9684a588f": 2,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -1058,55 +1057,13 @@
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
-    "ua9684a588f": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 70 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua96/FusedGatedResidualRead.lean: theorem warps_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_rows_exact\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_blocks_eq\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem upm_rows_per_warp\n  lean/ua96/FusedGatedResidualRead.lean: theorem down_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_chunks\n  lean/ua96/FusedGatedResidualRead.lean: theorem tile_geometry\n  lean/ua96/FusedGdnStepNorm.lean: theorem rpg_def\n  lean/ua96/FusedGdnStepNorm.lean: theorem rows_cover\n  lean/ua96/FusedGdnStepNorm.lean: theorem threads_per_block\n  lean/ua96/FusedGdnStepNorm.lean: theorem warps_of_group0\n  lean/ua96/FusedGdnStepNorm.lean: theorem wsum_big_enough\n  lean/ua96/FusedGdnStepNorm.lean: def rowOf\n  lean/ua96/FusedGdnStepNorm.lean: theorem ab_rows_covered — the theory's statement and proof, with steps that only name a hypothesis again\n  lean/ua96/GatedResidualReference.lean: def align16\n  lean/ua96/GatedResidualReference.lean: theorem wsTotal_real\n  lean/ua96/GatedResidualReference.lean: theorem xq_needs_20480\n  lean/ua96/GatedResidualReference.lean: theorem scratch_reinterpret_fits\n  lean/ua96/GatedResidualReference.lean: theorem block_warps\n  lean/ua96/GatedResidualReference.lean: theorem down_occupancy\n  lean/ua96/GatedResidualReference.lean: theorem gate_grid_covers\n  lean/ua96/GatedResidualReference.lean: theorem mean_grid_covers\n  lean/ua96/GatedResidualReference.lean: theorem inject_warps\n  lean/ua96/GdnReferenceKernels.lean: theorem col_blocks\n  lean/ua96/GdnReferenceKernels.lean: theorem blocks_for_48\n  lean/ua96/GdnReferenceKernels.lean: theorem conv_grid_covers\n  lean/ua96/GdnReferenceKernels.lean: theorem beta_grid_covers\n  lean/ua96/GdnReferenceKernels.lean: theorem l2_steps\n  lean/ua96/MemoryPlanner.lean: structure Geometry\n  lean/ua96/MemoryPlanner.lean: theorem default_n_gdn\n  lean/ua96/MemoryPlanner.lean: theorem default_state_bytes\n  lean/ua96/MemoryPlanner.lean: theorem default_state_is_85_slots\n  lean/ua96/MemoryPlanner.lean: theorem default_kv_per_token\n  lean/ua96/MemoryPlanner.lean: structure Plan\n  lean/ua96/MemoryPlanner.lean: def vramPool\n  lean/ua96/PleDirectReader.lean: def setIndex\n  lean/ua96/PleDirectReader.lean: def nextWay\n  (+30 more)\nport_count_in_script: .einsteinOS/verify/ua9684a588f/build.sh (line 37) read the port map — the kernel checks .einsteinOS/port/ua9684a588f.tsv against the 149 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f",
-      "base_sha": "5cc8e1282fbf25701cf284b029f7b75c8d34bcda"
-    },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "passed_pushed": {
-    "ua9684a588f": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "8923864b7f67c84863b955d0532a0a42aeefde5d",
-      "kernel": "executable 43435b98744a",
-      "at": "2026-12-16T07:15:56.310138218Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "7338eeb5-8233-46b9-a9eb-ca8ccb8d3ded",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "24 distinct (ab_proj_kernel conv_cover_kernel down_cover_kernel fused_inject_kernel gate_cover_kernel gdn_beta_gate_kernel gdn_conv_kernel gdn_conv_l2_kernel gdn_out_norm_kernel gdn_step_kernel gdn_step_norm_kernel gr_down_kernel gr_down_multi_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_up_kernel gr_up_multi_kernel gr_write_kernel step_cover_kernel up_cover_kernel upm_cover_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/ua9684a588f/build.sh",
-        "lean/ua96/FusedGatedResidualRead.lean",
-        "lean/ua96/FusedGdnStepNorm.lean",
-        "lean/ua96/GatedResidualReference.lean",
-        "lean/ua96/GdnReferenceKernels.lean",
-        "lean/ua96/MemoryPlanner.lean",
-        "lean/ua96/PleDirectReader.lean",
-        "lean/ua96/PleNgram.lean",
-        "lean/ua96/SessionGraphReplay.lean",
-        "lean/ua96/SpecDraftController.lean",
-        "lean/ua96/WeightPackLoader.lean"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "ua9684a588f": {
-      "compile": "pass",
-      "dev_conv": "7338eeb5-8233-46b9-a9eb-ca8ccb8d3ded",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
