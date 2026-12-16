@@ -9,8 +9,12 @@
 #include "baloon/ggml_dequant_layouts.hpp"
 
 // 1 compiles the dequant command-line main (src/artifact/dequant.cpp) out, so the file can be linked into tests.
+// Port alias: the reference guard is REF_GGUF_MAIN_DISABLED
 #ifndef BALOON_DEQUANT_MAIN_DISABLED
 #define BALOON_DEQUANT_MAIN_DISABLED 0
+#endif
+#ifndef REF_GGUF_MAIN_DISABLED
+#define REF_GGUF_MAIN_DISABLED BALOON_DEQUANT_MAIN_DISABLED
 #endif
 
 namespace baloon {
