@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T10:02:24.333990233Z"
+    "renewed": "2026-12-16T10:09:48.184650194Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -548,7 +548,7 @@
   "state": {
     "ActivationQuantContract.lean": {
       "hash": "58e69a1784d2",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "ActivationQuantizer.lean": {
@@ -583,12 +583,12 @@
     },
     "ExpertLayoutAndIqKernels.lean": {
       "hash": "645b2a8ec089",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "ExpertPoolProtocol.lean": {
       "hash": "33e2e2fa3c6f",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "ExpertSourceDispatch.lean": {
@@ -598,7 +598,7 @@
     },
     "F16BitsConversion.lean": {
       "hash": "7d22b02a0a6a",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "FusedGatedResidualRead.lean": {
@@ -628,7 +628,7 @@
     },
     "GdnStepContracts.lean": {
       "hash": "5103c8e093bd",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "GenerateDriver.lean": {
@@ -638,7 +638,7 @@
     },
     "GgufDequantGeometry.lean": {
       "hash": "1e186026414b",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "GgufReaderGeometry.lean": {
@@ -743,7 +743,7 @@
     },
     "PleBlockLayout.lean": {
       "hash": "27517e01f228",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "PleDirectReader.lean": {
@@ -793,7 +793,7 @@
     },
     "QsaSelectionAndAttention.lean": {
       "hash": "441585318819",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "RouterTop10Select.lean": {
@@ -813,12 +813,12 @@
     },
     "SFamilyGemv.lean": {
       "hash": "ac0f1d90be54",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "SGemvAndExpertGrouped.lean": {
       "hash": "2cbe20bde820",
-      "pass": false,
+      "pass": true,
       "unit_id": "u0063babba8"
     },
     "SamplerChain.lean": {
@@ -916,7 +916,6 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
-    "u0063babba8": 1,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -1061,46 +1060,13 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfcccb31b26/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/pfcccb31b26.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u0063babba8": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u0063babba8/build.sh (line 66), .einsteinOS/verify/u0063babba8/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/u0063babba8.tsv against the 265 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "passed_pushed": {
-    "u0063babba8": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "37e90885824cb0b5db977113ae56885346ba5abe",
-      "kernel": "executable 43435b98744a",
-      "at": "2026-12-16T09:43:54.725614947Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "003830f8-7946-437f-8b34-5ee1fe3f7172",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "30 distinct (add3_kernel bcast_kernel bf16_gemv_kernel conv_kernel dequant_q8_0_kernel dequant_q8_K_kernel finish gate_kernel gnorm_kernel history_advance_kernel kv_append_q8_kernel kv_gather_q8_kernel mmvq_kernel quantize_q8_0_kernel quantize_q8_0_rule_kernel quantize_q8_0_scaled_kernel quantize_q8_1_kernel quantize_q8_K_kernel quantize_q8_k_kernel s2_gemv_tree_kernel s_gemv_block_row_kernel s_gemv_q8_split_kernel s_gemv_split_kernel to_bf16_kernel) in 10 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u0063babba8.tsv",
-        ".einsteinOS/verify/u0063babba8/build.sh",
-        ".einsteinOS/verify/u0063babba8/test.sh"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u0063babba8": {
-      "compile": "pass",
-      "dev_conv": "003830f8-7946-437f-8b34-5ee1fe3f7172",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
