@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T16:12:29.604146742Z"
+    "renewed": "2026-12-16T16:28:40.295145654Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -939,7 +939,7 @@
     "padfc8bbf73": 2,
     "pb01fed7fa5": 1,
     "pb03f48e330": 1,
-    "pb61a53ee92": 1,
+    "pb61a53ee92": 2,
     "pc4b51f94e7": 1,
     "pd8e380f419": 1,
     "pe66b5ae2b1": 2,
@@ -963,6 +963,9 @@
     ],
     "pb03f48e330": [
       "review_fail"
+    ],
+    "pb61a53ee92": [
+      "test_mutates_missing"
     ],
     "pe66b5ae2b1": [
       "test_mutates_missing"
@@ -1065,9 +1068,10 @@
       "base_ref": ""
     },
     "pb61a53ee92": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/pb61a53ee92/test.sh (line 26, 44, 45) read the port map — the kernel checks .einsteinOS/port/pb61a53ee92.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/pb61a53ee92/test.sh mutates include/baloon/port_scalar.hpp, which is not among the 6 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pb61a53ee92/build.sh .einsteinOS/verify/pb61a53ee92/test.sh tests/k71_port_pb61/test_port.cpp .einsteinOS/port/pb61a53ee92.tsv tests/k71_port_pb61/port_table.tsv tests/k71_port_pb61/required_rows.tsv). Mutate the files this unit wrote, or add that file to the unit.",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-pb61a53ee92",
+      "base_sha": "fed861a05c73cbebb2a076e3182eb07615056ec1"
     },
     "pc4b51f94e7": {
       "kind": "port_count_in_script",
