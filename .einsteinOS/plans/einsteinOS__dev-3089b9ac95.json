@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T05:53:56.019855721Z"
+    "renewed": "2026-12-16T06:10:33.283515493Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1073,9 +1073,9 @@
   "in_progress": {
     "ua9684a588f": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:91:2-91:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:98:2-98:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:106:2-106:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …\n-:116:2-116:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …",
+      "text": "lean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:90:2-90:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:97:2-97:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:105:2-105:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …\n-:115:2-115:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f-cont",
-      "base_sha": "77f06bd5c9fc2792823b6786aec945776cd46c5c"
+      "base_sha": "a453bb995d5e52e716f74ed8358f88d54c4c148a"
     }
   },
   "infra_fails": 0,
