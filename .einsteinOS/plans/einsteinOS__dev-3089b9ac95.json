@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T10:09:48.184650194Z"
+    "renewed": "2026-12-16T10:10:32.045180278Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -558,12 +558,12 @@
     },
     "CanonicalQuantRoundtrip.lean": {
       "hash": "e8e37e6f96f3",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "ChatFrontendParser.lean": {
       "hash": "435b39bf97e0",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "DequantToHalfBf16.lean": {
@@ -643,7 +643,7 @@
     },
     "GgufReaderGeometry.lean": {
       "hash": "937a35c4951c",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "GgufWriterQ2Contract.lean": {
@@ -663,7 +663,7 @@
     },
     "IqPackLayout.lean": {
       "hash": "c7789db0cfb2",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "KvCacheQ8.lean": {
@@ -693,7 +693,7 @@
     },
     "MtpPackQuant.lean": {
       "hash": "f662fdaafac4",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "NativeFlashAttnShort.lean": {
@@ -733,7 +733,7 @@
     },
     "PackLayerBlob.lean": {
       "hash": "60f30de911c8",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "PinnedArenaLoad.lean": {
@@ -768,12 +768,12 @@
     },
     "Q2ExpertBlobGeometry.lean": {
       "hash": "72feef4a562b",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "Q2RowDotIdentity.lean": {
       "hash": "5b3cc2168f25",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "QsaBlockSelect.lean": {
@@ -828,7 +828,7 @@
     },
     "ServeServerProtocol.lean": {
       "hash": "13605d861ba1",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "SessionGraphReplay.lean": {
@@ -858,7 +858,7 @@
     },
     "StrataPackBuilder.lean": {
       "hash": "99d2bd60e557",
-      "pass": true,
+      "pass": false,
       "unit_id": "ue063fb297c"
     },
     "StrataTokenizerBpe.lean": {
@@ -916,7 +916,8 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
-    "ube4f27df84": 1
+    "ube4f27df84": 1,
+    "ue063fb297c": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1064,6 +1065,11 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
+    "ue063fb297c": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/ue063fb297c/build.sh (line 20), .einsteinOS/verify/ue063fb297c/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ue063fb297c.tsv against the 32 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     }
   },
   "infra_fails": 0,
@@ -1122,11 +1128,6 @@
       "kind": "review_fail",
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "ue063fb297c": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ue063fb297c/build.sh (line 20), .einsteinOS/verify/ue063fb297c/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ue063fb297c.tsv against the 32 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
     },
     "uebd9b81357": {
       "kind": "review_fail",
