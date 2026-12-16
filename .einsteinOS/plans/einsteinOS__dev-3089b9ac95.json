@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T08:10:30.281430261Z"
+    "renewed": "2026-12-16T08:41:07.780864888Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -480,7 +480,7 @@
         "S2GroupedExperts.lean"
       ],
       "reason": "added after theory changed",
-      "conv": "a839678a-54ce-4cf7-9e44-187496d44aa2"
+      "conv": "b9574fb5-92c1-4973-bb15-164004110e27"
     },
     {
       "id": "u0063babba8",
@@ -917,7 +917,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "u0063babba8": 1,
-    "uae9dca27a5": 1,
+    "uae9dca27a5": 2,
     "ube4f27df84": 1
   },
   "fail_history": {
@@ -953,6 +953,9 @@
     ],
     "ua9684a588f": [
       "lean_copied"
+    ],
+    "uae9dca27a5": [
+      "port_count_in_script"
     ],
     "ub6cd72ef49": [
       "review_fail",
@@ -1065,9 +1068,10 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "uae9dca27a5": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 16 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/iq_kernels.cu kernel mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/iq_kernels.cu kernel native_down_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/iq_kernels.cu kernel native_gu_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_iq4_xs_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_mmvq_multi_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q2_0_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q3_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q4_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q5_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_q6_k_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_quantize_q8_1_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/native_mmvq.cu kernel native_small_mmvq_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_chunk_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/qsa_decode_attn.cu kernel attn_merge_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/s2_expert_grouped.cu kernel down_grouped_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv\n  src/kernels/cuda/s2_expert_grouped.cu kernel gu_grouped_kernel: no line in .einsteinOS/port/uae9dca27a5.tsv",
-      "base_ref": ""
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/uae9dca27a5/build.sh (line 65), .einsteinOS/verify/uae9dca27a5/test.sh (line 14) read the port map — the kernel checks .einsteinOS/port/uae9dca27a5.tsv against the 244 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_extra: 4 line(s) of .einsteinOS/port/uae9dca27a5.tsv name no definition this unit ports — the map holds exactly the 244 the kernel measured from the reference:\n  src/kernels/cuda/iq_kernels.cu __launch_bounds__ → src/kernels/cuda/iq_kernels.cu:__launch_bounds__: the line names no definition this unit ports\n  src/kernels/cuda/native_mmvq.cu __launch_bounds__ → src/kernels/cuda/native_mmvq.cu:__launch_bounds__: the line names no definition this unit ports\n  src/kernels/cuda/qsa_decode_attn.cu __launch_bounds__ → src/kernels/cuda/qsa_decode_attn.cu:__launch_bounds__: the line names no definition this unit ports\n  src/kernels/cuda/s2_expert_grouped.cu __launch_bounds__ → src/kernels/cuda/s2_expert_grouped.cu:__launch_bounds__: the line names no definition this unit ports\nport_name_foreign: 4 line(s) of .einsteinOS/port/uae9dca27a5.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/iq_kernels.cu __launch_bounds__ → src/kernels/cuda/iq_kernels.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/iq_kernels.cu defines\n  src/kernels/cuda/native_mmvq.cu __launch_bounds__ → src/kernels/cuda/native_mmvq.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/native_mmvq.cu defines\n  src/kernels/cuda/qsa_decode_attn.cu __launch_bounds__ → src/kernels/cuda/qsa_decode_attn.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/qsa_decode_attn.cu defines\n  src/kernels/cuda/s2_expert_grouped.cu __launch_bounds__ → src/kernels/cuda/s2_expert_grouped.cu:__launch_bounds__: __launch_bounds__ is not a name src/kernels/cuda/s2_expert_grouped.cu defines\nport_incomplete: 7 of the 244 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/native_mmvq.cu native_iq4_xs_mmvq_kernel → src/kernels/cuda/native_mmvq.cu:native_iq4_xs_mmvq_kernel: not defined in that file\n  src/kernels/cuda/native_mmvq.cu native_q2_0_mmvq_kernel → src/kernels/cuda/native_mmvq.cu:native_q2_0_mmvq_kernel: not defined in that file\n  src/kernels/cuda/native_mmvq.cu native_q3_k_mmvq_kernel → src/kernels/cuda/native_mmvq.cu:native_q3_k_mmvq_kernel: not defined in that file\n  src/kernels/cuda/native_mmvq.cu native_q4_k_mmvq_kernel → src/kernels/cuda/native_mmvq.cu:native_q4_k_mmvq_kernel: not defined in that file\n  src/kernels/cuda/native_mmvq.cu native_q5_k_mmvq_kernel → src/kernels/cuda/native_mmvq.cu:native_q5_k_mmvq_kernel: not defined in that file\n  src/kernels/cuda/native_mmvq.cu native_q6_k_mmvq_kernel → src/kernels/cuda/native_mmvq.cu:native_q6_k_mmvq_kernel: not defined in that file\n  src/kernels/cuda/native_mmvq.cu native_small_mmvq_kernel → src/kernels/cuda/native_mmvq.cu:native_small_mmvq_kernel: not defined in that file",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-uae9dca27a5",
+      "base_sha": "fca0da1181e48ab3ab153f4f6e27231dbb692d19"
     },
     "ube4f27df84": {
       "kind": "review_fail",
