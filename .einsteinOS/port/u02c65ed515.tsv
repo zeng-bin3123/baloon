@@ -1,4 +1,4 @@
-include/ref/artifact/dequant.hpp	REF_GGUF_MAIN_DISABLED	include/baloon/artifact_dequant.hpp	BALOON_DEQUANT_MAIN_DISABLED
+include/ref/artifact/dequant.hpp	REF_GGUF_MAIN_DISABLED	include/baloon/artifact_dequant.hpp	REF_GGUF_MAIN_DISABLED
 include/ref/artifact/dequant.hpp	bf16_to_fp32	include/baloon/artifact_dequant.hpp	bf16_to_fp32
 include/ref/artifact/dequant.hpp	dequantize_bf16	include/baloon/artifact_dequant.hpp	dequantize_bf16
 include/ref/artifact/dequant.hpp	dequantize_f16	include/baloon/artifact_dequant.hpp	dequantize_f16

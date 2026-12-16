@@ -151,7 +151,7 @@ static void test_native(int ord) {
     const int64_t V = 37, N = 70;
     std::vector<float> tab = make_f32(rng, V * N);
     {
-        EmbedTable e;
+        NativeEmbed e;
         CHECK(!e.valid() && e.vocab() == 0 && native_embed() == nullptr);
         CHECK(!e.load(nullptr, V, N, ord) && !e.load(tab.data(), 0, N, ord) && !e.load(tab.data(), V, -1, ord));
         CHECK(!e.load(tab.data(), INT64_MAX, 8, ord));                       // size overflow refused
@@ -172,7 +172,7 @@ static void test_native(int ord) {
             CHECK(ok);
         }
         cudaFree(dt); cudaFree(dout);
-        EmbedTable idle; CHECK(!idle.gather_dev(nullptr, 0, nullptr) && !idle.gather_one(0, keep.data()));
+        NativeEmbed idle; CHECK(!idle.gather_dev(nullptr, 0, nullptr) && !idle.gather_one(0, keep.data()));
         set_native_embed(&e); CHECK(native_embed() == &e);
         set_native_embed(nullptr); CHECK(native_embed() == nullptr);
         set_native_embed(&e);
@@ -181,7 +181,7 @@ static void test_native(int ord) {
     {
         const int64_t HV = 129, HN = 193;
         std::vector<uint16_t> w = make_bf16(rng, HV * HN); std::vector<float> x = make_f32(rng, HN);
-        HeadProj h; std::vector<float> lg(HV);
+        NativeHead h; std::vector<float> lg(HV);
         CHECK(!h.valid() && !h.run(x.data(), lg.data()));
         CHECK(!h.load(nullptr, HV, HN, ord) && !h.load(w.data(), HV, 0, ord) && !h.load(w.data(), INT64_MAX, 4, ord));
         CHECK(h.load(w.data(), HV, HN, ord) && h.valid() && h.vocab() == HV && h.width() == HN);

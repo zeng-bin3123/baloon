@@ -24,7 +24,7 @@ def budgetTier (n : Nat) : Nat :=
   if n ≥ 8192 then 3 else if n ≥ 2048 then 2 else 1
 
 theorem budgetMonotone (n m : Nat) (h : n ≤ m) : budgetTier n ≤ budgetTier m := by
-  unfold budgetTier; split_ifs <;> omega
+  unfold budgetTier; repeat' split <;> try omega
 
 theorem budgetAlwaysPositive (n : Nat) : 1 ≤ budgetTier n ∧ budgetTier n ≤ 3 := by
   unfold budgetTier; split <;> (try split) <;> omega

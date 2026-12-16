@@ -1,6 +1,6 @@
 // Unit ue063fb297c invariant tests (host only). Each block checks LAYER-1 statements of one theory module, exhaustively where the
 // domain is small and with seeded random data elsewhere, and cross-checks the new contract headers against the earlier units' code.
-#define BALOON_DEQUANT_MAIN_DISABLED 1
+#define REF_GGUF_MAIN_DISABLED 1
 #include <algorithm>
 #include <cmath>
 #include <cstdio>

@@ -327,7 +327,7 @@ static void test_native() {
 
     // embedding table
     const int64_t V = 50, N = 24; auto tbl = make_f32(rng, V * N);
-    EmbedTable emb; T29(!emb.valid() && !emb.gather_one(0, nullptr));
+    NativeEmbed emb; T29(!emb.valid() && !emb.gather_one(0, nullptr));
     T29(emb.load(tbl.data(), V, N, 0, &err) && emb.valid() && emb.vocab() == V && emb.width() == N);
     std::vector<float> row(N);
     T29(emb.gather_one(0, row.data()) && std::memcmp(row.data(), tbl.data(), N * 4) == 0);
@@ -349,7 +349,7 @@ static void test_native() {
     // process-wide binding is cleared when the bound table dies
     T29(native_embed() == nullptr);
     {
-        EmbedTable tmp; T29(tmp.load(tbl.data(), V, N, 0, &err));
+        NativeEmbed tmp; T29(tmp.load(tbl.data(), V, N, 0, &err));
         set_native_embed(&tmp); T29(native_embed() == &tmp);
     }
     T29(native_embed() == nullptr);
@@ -358,7 +358,7 @@ static void test_native() {
 
     // head projection
     const int64_t HV = 37, HN = 90; auto hw = make_bf16(rng, HV * HN); auto hx = make_f32(rng, HN);
-    HeadProj head; std::vector<float> logits(HV);
+    NativeHead head; std::vector<float> logits(HV);
     T29(!head.valid() && !head.run(hx.data(), logits.data()));
     T29(head.load(hw.data(), HV, HN, 0, &err) && head.valid() && head.vocab() == HV && head.width() == HN);
     T29(head.run(hx.data(), logits.data()));

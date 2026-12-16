@@ -53,12 +53,12 @@ private:
 };
 
 // Token embedding table, float32 [vocab, n]; a host copy pointer is kept (not owned) for single-row lookups.
-class EmbedTable {
+class NativeEmbed {
 public:
-    EmbedTable() = default;
-    ~EmbedTable();
-    EmbedTable(const EmbedTable&) = delete;
-    EmbedTable& operator=(const EmbedTable&) = delete;
+    NativeEmbed() = default;
+    ~NativeEmbed();
+    NativeEmbed(const NativeEmbed&) = delete;
+    NativeEmbed& operator=(const NativeEmbed&) = delete;
     bool load(const float* host_table, int64_t vocab, int64_t n, int ordinal, std::string* err = nullptr);
     bool valid() const { return dev_ != nullptr; }
     int64_t vocab() const { return vocab_; }
@@ -75,12 +75,12 @@ private:
 };
 
 // Output projection logits = W x with W bf16 [vocab, n], resident on device.
-class HeadProj {
+class NativeHead {
 public:
-    HeadProj() = default;
-    ~HeadProj();
-    HeadProj(const HeadProj&) = delete;
-    HeadProj& operator=(const HeadProj&) = delete;
+    NativeHead() = default;
+    ~NativeHead();
+    NativeHead(const NativeHead&) = delete;
+    NativeHead& operator=(const NativeHead&) = delete;
     bool load(const uint16_t* host_w, int64_t vocab, int64_t n, int ordinal, std::string* err = nullptr);
     bool valid() const { return dev_ != nullptr; }
     // Host x[n] -> host logits[vocab] (copies in, runs, copies out, synchronizes).
@@ -94,8 +94,8 @@ private:
 };
 
 // Process-wide embedding binding (not owned); nullptr clears it.
-const EmbedTable* native_embed();
-void set_native_embed(const EmbedTable* e);
+const NativeEmbed* native_embed();
+void set_native_embed(const NativeEmbed* e);
 
 }  // namespace rt
 }  // namespace baloon
