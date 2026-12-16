@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T13:16:27.12948023Z"
+    "renewed": "2026-12-16T13:18:52.056035541Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -691,8 +691,8 @@
     },
     "IqPackLayout.lean": {
       "hash": "c7789db0cfb2",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u83b22d3acd"
     },
     "KvCacheQ8.lean": {
       "hash": "a57c78c285bd",
@@ -721,8 +721,8 @@
     },
     "MtpPackQuant.lean": {
       "hash": "f662fdaafac4",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u83b22d3acd"
     },
     "NativeFlashAttnShort.lean": {
       "hash": "8bc24fbdab4b",
@@ -761,8 +761,8 @@
     },
     "PackLayerBlob.lean": {
       "hash": "60f30de911c8",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u83b22d3acd"
     },
     "PinnedArenaLoad.lean": {
       "hash": "1cb868745cd7",
@@ -856,8 +856,8 @@
     },
     "ServeServerProtocol.lean": {
       "hash": "13605d861ba1",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u83b22d3acd"
     },
     "SessionGraphReplay.lean": {
       "hash": "3816e167d46c",
@@ -886,8 +886,8 @@
     },
     "StrataPackBuilder.lean": {
       "hash": "99d2bd60e557",
-      "pass": false,
-      "unit_id": "ue063fb297c"
+      "pass": true,
+      "unit_id": "u83b22d3acd"
     },
     "StrataTokenizerBpe.lean": {
       "hash": "f5f167c0a28b",
