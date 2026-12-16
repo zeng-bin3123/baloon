@@ -245,7 +245,7 @@ __device__ __forceinline__ int group_members(const Pairs& a, int p, int slot, in
     return n;
 }
 
-__global__ __launch_bounds__(THREADS) void gu_grouped_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, S2Ptrs s) {
+__global__ void __launch_bounds__(THREADS) gu_grouped_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, S2Ptrs s) {
     const int p = blockIdx.x;
     const int i = blockIdx.y * WARPS_PER_BLOCK + (threadIdx.x >> 5);
     int slot, tok, dst;
@@ -286,7 +286,7 @@ __global__ __launch_bounds__(THREADS) void gu_grouped_kernel(const uint8_t* pool
     }
 }
 
-__global__ __launch_bounds__(THREADS) void down_grouped_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, int K, S2Ptrs s) {
+__global__ void __launch_bounds__(THREADS) down_grouped_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, int K, S2Ptrs s) {
     const int p = blockIdx.x;
     const int r = blockIdx.y * WARPS_PER_BLOCK + (threadIdx.x >> 5);
     int slot, tok, dst;

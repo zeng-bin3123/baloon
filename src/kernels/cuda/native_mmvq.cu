@@ -163,22 +163,39 @@ __device__ __forceinline__ void mmvq_body(const typename TR::Block* __restrict__
 }
 
 // One __global__ entry per K-quant / i-quant format (distinct symbols in profiles and in the reference's kernel list).
-#define BALOON_MMVQ_KERNEL(NAME, TR)                                                                                  \
-    template <int NW, int ROWS>                                                                                       \
-    __global__ __launch_bounds__(32 * NW) void NAME(const TR::Block* __restrict__ w, const Q81Block* __restrict__ x,  \
-                                                    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) { \
-        mmvq_body<TR, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);                                                 \
-    }
-BALOON_MMVQ_KERNEL(native_q2_0_mmvq_kernel, Q20Traits)
-BALOON_MMVQ_KERNEL(native_q3_k_mmvq_kernel, Q3KTraits)
-BALOON_MMVQ_KERNEL(native_q4_k_mmvq_kernel, Q4KTraits)
-BALOON_MMVQ_KERNEL(native_q5_k_mmvq_kernel, Q5KTraits)
-BALOON_MMVQ_KERNEL(native_q6_k_mmvq_kernel, Q6KTraits)
-BALOON_MMVQ_KERNEL(native_iq4_xs_mmvq_kernel, IQ4XSTraits)
-#undef BALOON_MMVQ_KERNEL
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q2_0_mmvq_kernel(const Q20Traits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q20Traits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q3_k_mmvq_kernel(const Q3KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q3KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q4_k_mmvq_kernel(const Q4KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q4KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q5_k_mmvq_kernel(const Q5KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q5KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q6_k_mmvq_kernel(const Q6KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q6KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_iq4_xs_mmvq_kernel(const IQ4XSTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<IQ4XSTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
 // 32-value block formats (Q4_0, Q5_0, IQ4_NL, Q8_0) share one entry, instantiated per SmallTraits<Block, TYPE, T>.
 template <class TR, int NW, int ROWS>
-__global__ __launch_bounds__(32 * NW) void native_small_mmvq_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+__global__ void __launch_bounds__(32 * NW) native_small_mmvq_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
                                                                     float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
     static_assert(TR::E == 32, "small formats carry 32 values per block");
     mmvq_body<TR, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
@@ -187,7 +204,7 @@ __global__ __launch_bounds__(32 * NW) void native_small_mmvq_kernel(const typena
 // Wide-batch path (ncols >= 5 when exact multi-column order is off): 2 warps, 2 rows per CUDA block, so each thread
 // holds the partial sums of every column while the block covers more rows per wave of the grid.
 template <class TR>
-__global__ __launch_bounds__(64) void native_mmvq_multi_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+__global__ void __launch_bounds__(64) native_mmvq_multi_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
                                                                float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
     mmvq_body<TR, 2, 2>(w, x, y, nblk, n_in32, n_out, ncols);
 }
