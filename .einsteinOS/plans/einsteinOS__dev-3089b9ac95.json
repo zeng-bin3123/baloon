@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T07:47:45.812909497Z"
+    "renewed": "2026-12-16T07:57:21.210195576Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1073,6 +1073,14 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    }
+  },
+  "in_progress": {
+    "pc4b51f94e7": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/pc4b51f94e7/test.sh mutates include/baloon/core_device.hpp, include/baloon/core_hit_hook.hpp, include/baloon/core_layer.hpp, include/baloon/core_layout.hpp, include/baloon/core_mtp.hpp, include/baloon/core_native.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pc4b51f94e7/test.sh .einsteinOS/port/pc4b51f94e7.tsv .einsteinOS/verify/pc4b51f94e7/build.sh tests/k70_core_surface/test_core_surface.cpp). Mutate the files this unit wrote, or add that file to the unit.",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-pc4b51f94e7",
+      "base_sha": "b9bb5c1d16ac80a3c379da2c0273fa60c509ed07"
     }
   },
   "infra_fails": 0,
