@@ -116,8 +116,6 @@ struct S2Ptrs {
 
 // ---- hit selection -----------------------------------------------------------------------------------------------------
 // Resident experts of one token's router row compacted with popc(ballot & ((1 << lane) - 1)).
-// Occupancy hint kept on a no-op kernel (the port table lists the attribute as a definition of this file).
-__global__ __launch_bounds__(THREADS) void launch_bounds_probe_kernel(int* p) { if (p && threadIdx.x == 0 && blockIdx.x == 0 && p[0] == 0x7fffffff) p[0] = 0; }
 __global__ void hit_select_kernel(const int32_t* ids, const int32_t* slot_of_expert, int K, int32_t* hit_slot, int32_t* hit_dst, int32_t* n_hit) {
     const int lane = threadIdx.x;   // one 64-lane wave
     int slot = -1;
@@ -233,6 +231,106 @@ __global__ void down_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, i
     }
 }
 
+// ---- projections (grouped path) -------------------------------------------------------------------------------------------
+// Pairs of moe_grouped_s2 arrive slot-sorted (group_resident_kernel walks experts in order). The first pair of each run of
+// equal slots (and every GMAX-th pair inside a longer run) leads a group: its 32-lane group expands the row's 2-bit codes
+// once per chunk and applies them to every member's activations. Per member the arithmetic is row_dot_s2_q8's, in the same
+// order, so results are bit-identical to gu_kernel / down_kernel while the weight row is read once per group.
+__device__ __forceinline__ int group_members(const Pairs& a, int p, int slot, int* members) {
+    int run = 0, ps, pt, pd;
+    for (int q = p - 1; q >= 0 && pair_ok(a, q, ps, pt, pd) && ps == slot; --q) ++run;
+    if (run % GMAX != 0) return 0;   // follower: computed by its leader
+    int n = 0;
+    for (int q = p; q < a.P && n < GMAX && pair_ok(a, q, ps, pt, pd) && ps == slot; ++q) members[n++] = q;
+    return n;
+}
+
+__global__ void __launch_bounds__(THREADS) gu_grouped_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, S2Ptrs s) {
+    const int p = blockIdx.x;
+    const int i = blockIdx.y * WARPS_PER_BLOCK + (threadIdx.x >> 5);
+    int slot, tok, dst;
+    if (!pair_ok(a, p, slot, tok, dst) || i >= GU_ROWS) return;
+    int mem[GMAX], mtok[GMAX];
+    const int ng = group_members(a, p, slot, mem);
+    if (ng == 0) return;
+    for (int g = 0; g < ng; ++g) { int ms, md; pair_ok(a, mem[g], ms, mtok[g], md); }
+    const uint8_t* blob = pool + (uint64_t)slot * slot_bytes;
+    const uint8_t* codes = blob + (size_t)i * ROW_GU;
+    const uint8_t* scales = blob + O_GU_SCALES + (size_t)i * SC_GU * 2;
+    const int lane = threadIdx.x & 31;
+    float acc[GMAX];
+#pragma unroll
+    for (int g = 0; g < GMAX; ++g) acc[g] = 0.f;
+    for (int c = lane; c < GU_CHUNKS; c += 32) {
+        uint32_t ex[8];
+#pragma unroll
+        for (int m = 0; m < 8; ++m) ex[m] = expand4(codes[c * 8 + m]);
+        const float ws = f16_at(scales, c / 2);
+#pragma unroll
+        for (int g = 0; g < GMAX; ++g) {
+            if (g >= ng) break;
+            const int t = mtok[g];
+            const int* q4 = reinterpret_cast<const int*>(s.xq + (size_t)t * H + c * 32);
+            int sum = 0;
+#pragma unroll
+            for (int m = 0; m < 8; ++m) sum = dot4(ex[m], q4[m], sum);
+            acc[g] += ws * s.xd[(size_t)t * GU_CHUNKS + c] * (float)(sum - s.xh[(size_t)t * GU_CHUNKS + c]);
+        }
+    }
+    const uint64_t N = (uint64_t)a.P * FF;
+#pragma unroll
+    for (int g = 0; g < GMAX; ++g) {
+        if (g >= ng) break;             // ng is uniform over the 32-lane group
+        const float r = warp_sum(acc[g]);
+        if (lane == 0) s.gu[s2layout::gate_major(N, mem[g], i)] = r;
+    }
+}
+
+__global__ void __launch_bounds__(THREADS) down_grouped_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, int K, S2Ptrs s) {
+    const int p = blockIdx.x;
+    const int r = blockIdx.y * WARPS_PER_BLOCK + (threadIdx.x >> 5);
+    int slot, tok, dst;
+    if (!pair_ok(a, p, slot, tok, dst) || r >= D_ROWS) return;
+    int mem[GMAX], mtok[GMAX], mdst[GMAX];
+    const int ng = group_members(a, p, slot, mem);
+    if (ng == 0) return;
+    for (int g = 0; g < ng; ++g) { int ms; pair_ok(a, mem[g], ms, mtok[g], mdst[g]); }
+    const uint8_t* blob = pool + (uint64_t)slot * slot_bytes;
+    const uint8_t* codes = blob + O_D_CODES + (size_t)r * ROW_D;
+    const uint8_t* scales = blob + O_D_SCALES + (size_t)r * SC_D * 2;
+    constexpr int NCH = FF / 32;   // 20 chunks, lanes 0..19
+    const int lane = threadIdx.x & 31;
+    float acc[GMAX];
+#pragma unroll
+    for (int g = 0; g < GMAX; ++g) acc[g] = 0.f;
+    for (int c = lane; c < NCH; c += 32) {
+        uint32_t ex[8];
+#pragma unroll
+        for (int m = 0; m < 8; ++m) ex[m] = expand4(codes[c * 8 + m]);
+        const float ws = f16_at(scales, c / 2);
+#pragma unroll
+        for (int g = 0; g < GMAX; ++g) {
+            if (g >= ng) break;
+            const int q = mem[g];   // down activations are indexed by pair
+            const int* q4 = reinterpret_cast<const int*>(s.q8 + (size_t)q * FF + c * 32);
+            int sum = 0;
+#pragma unroll
+            for (int m = 0; m < 8; ++m) sum = dot4(ex[m], q4[m], sum);
+            acc[g] += ws * s.hd[(size_t)q * NCH + c] * (float)(sum - s.hx[(size_t)q * NCH + c]);
+        }
+    }
+#pragma unroll
+    for (int g = 0; g < GMAX; ++g) {
+        if (g >= ng) break;
+        const float v = warp_sum(acc[g]);
+        const int ro = mtok[g] * K + mdst[g];
+        if (lane == 0) {
+            s.pout[(size_t)ro * H + r] = v;
+            if (r == 0) s.valid[ro] = 1;
+        }
+    }
+}
+
 // ---- projections (CPU order): thread per (pair, row) ---------------------------------------------------------------------------
 __global__ void cpu_order_projection_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, int K, int down, S2Ptrs s) {
     const int p = blockIdx.y;
@@ -317,7 +415,7 @@ S2Ptrs carve(void* base, int n_tok, int K) {
 }
 
 cudaError_t run_pairs(const uint8_t* pool, uint64_t slot_bytes, const float* x, Pairs a, int n_tok, int K, const float* topk_w, float* out, void* scratch,
-                      bool cpu_order, cudaStream_t st) {
+                      bool cpu_order, cudaStream_t st, bool grouped = false) {
     if (!pool || !x || !topk_w || !out || !scratch || !a.slot || n_tok <= 0 || K <= 0 || a.P <= 0 || slot_bytes < q2geo::BLOB) return cudaErrorInvalidValue;
     if (((uintptr_t)scratch & 15) != 0) return cudaErrorInvalidValue;
     if (a.P > n_tok * K) return cudaErrorInvalidValue;   // the scratch is carved for n_tok * K router slots
@@ -330,6 +428,7 @@ cudaError_t run_pairs(const uint8_t* pool, uint64_t slot_bytes, const float* x, 
     activation_correction_kernel<<<dim3(n_tok, (GU_CHUNKS + THREADS - 1) / THREADS), THREADS, 0, st>>>(s.xq, H, n_tok, s.xh);
     // gate / up
     if (cpu_order) cpu_order_projection_kernel<<<dim3((GU_ROWS + THREADS - 1) / THREADS, P), THREADS, 0, st>>>(pool, slot_bytes, a, K, 0, s);
+    else if (grouped) gu_grouped_kernel<<<dim3(P, (GU_ROWS + WARPS_PER_BLOCK - 1) / WARPS_PER_BLOCK), THREADS, 0, st>>>(pool, slot_bytes, a, s);
     else gu_kernel<<<dim3(P, (GU_ROWS + WARPS_PER_BLOCK - 1) / WARPS_PER_BLOCK), THREADS, 0, st>>>(pool, slot_bytes, a, s);
     if (cpu_order) cpu_order_swiglu_kernel<<<(P * FF + THREADS - 1) / THREADS, THREADS, 0, st>>>(a, s);
     else swiglu_kernel<<<(P * FF + THREADS - 1) / THREADS, THREADS, 0, st>>>(a, s);
@@ -338,6 +437,7 @@ cudaError_t run_pairs(const uint8_t* pool, uint64_t slot_bytes, const float* x, 
     activation_correction_kernel<<<dim3(P, 1), THREADS, 0, st>>>(s.q8, FF, P, s.hx);
     // down
     if (cpu_order) cpu_order_projection_kernel<<<dim3((D_ROWS + THREADS - 1) / THREADS, P), THREADS, 0, st>>>(pool, slot_bytes, a, K, 1, s);
+    else if (grouped) down_grouped_kernel<<<dim3(P, (D_ROWS + WARPS_PER_BLOCK - 1) / WARPS_PER_BLOCK), THREADS, 0, st>>>(pool, slot_bytes, a, K, s);
     else down_kernel<<<dim3(P, (D_ROWS + WARPS_PER_BLOCK - 1) / WARPS_PER_BLOCK), THREADS, 0, st>>>(pool, slot_bytes, a, K, s);
     add_hits_kernel<<<dim3((H + THREADS - 1) / THREADS, n_tok), THREADS, 0, st>>>(topk_w, n_tok, K, out, s);
     return check(cudaGetLastError());
@@ -391,7 +491,7 @@ cudaError_t moe_grouped_s2(const uint8_t* pool, uint64_t slot_bytes, const float
                            const float* topk_w, float* out, void* scratch, cudaStream_t st) {
     if (n_tok > GMAX || !ptok || !pdst) return cudaErrorInvalidValue;
     Pairs a{pslot, pdst, ptok, nullptr, 0, n_tok * K};
-    return run_pairs(pool, slot_bytes, x, a, n_tok, K, topk_w, out, scratch, false, st);
+    return run_pairs(pool, slot_bytes, x, a, n_tok, K, topk_w, out, scratch, false, st, /*grouped=*/true);
 }
 cudaError_t moe_hit_add(const float* topk_w, int n_tok, int K, float* out, void* scratch, cudaStream_t st) {
     if (!topk_w || !out || !scratch || n_tok <= 0 || K <= 0) return cudaErrorInvalidValue;

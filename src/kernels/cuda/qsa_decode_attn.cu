@@ -56,7 +56,7 @@ __device__ __forceinline__ float load1(const void* base, const float* scales, un
 }
 
 template <bool Q8>
-__global__ void __launch_bounds__(THREADS) partial_kernel(QsaArgs a, int nch) {
+__global__ void __launch_bounds__(THREADS) attn_chunk_kernel(QsaArgs a, int nch) {
     __shared__ float sq[G * HD];
     __shared__ float ss[G * CHUNK];
     __shared__ unsigned long long srow[CHUNK];
@@ -137,7 +137,7 @@ __global__ void __launch_bounds__(THREADS) partial_kernel(QsaArgs a, int nch) {
         acc_out[((size_t)chunk * n_head + (size_t)kvh * G + g) * HD + tid] = acc[g];
 }
 
-__global__ void __launch_bounds__(THREADS) merge_kernel(QsaArgs a, int nch) {
+__global__ void __launch_bounds__(THREADS) attn_merge_kernel(QsaArgs a, int nch) {
     const int head = blockIdx.x, qi = blockIdx.y, t = threadIdx.x;
     const int n_head = a.n_kv * G;
     const size_t qbase = (size_t)qi * dev_scratch_floats(a.cap, n_head);
@@ -169,9 +169,9 @@ int qsa_decode_attn_batch(const QsaArgs& a, void* stream) {
     const int nch = n_chunks(a.cap);
     const cudaStream_t s = (cudaStream_t)stream;
     const dim3 grid(nch, a.n_kv, a.nq);
-    if (a.q8) partial_kernel<true><<<grid, THREADS, 0, s>>>(a, nch);
-    else partial_kernel<false><<<grid, THREADS, 0, s>>>(a, nch);
-    merge_kernel<<<dim3(a.n_kv * G, a.nq), THREADS, 0, s>>>(a, nch);
+    if (a.q8) attn_chunk_kernel<true><<<grid, THREADS, 0, s>>>(a, nch);
+    else attn_chunk_kernel<false><<<grid, THREADS, 0, s>>>(a, nch);
+    attn_merge_kernel<<<dim3(a.n_kv * G, a.nq), THREADS, 0, s>>>(a, nch);
     const cudaError_t e = cudaGetLastError();
     return e == cudaSuccess ? 0 : (int)e;
 }

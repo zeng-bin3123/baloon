@@ -7,6 +7,7 @@
 // 4 rows per CUDA block with 32 threads per row. The per-row sum is a shared-memory tree with halving strides, so a
 // column's result does not depend on how many columns ride along (default). With multi_exact off, 5..8 columns use the
 // upstream layout: 2 warps (64 threads), 2 rows per block, BPI halved.
+#include <type_traits>
 #include <cuda_runtime.h>
 
 #include <cstdint>
@@ -128,8 +129,8 @@ using Q80Traits = SmallTraits<Q80Block, T_Q8_0, 4>;
 // ---- the kernel ---------------------------------------------------------------------------------------------------
 // NW 32-thread warps per CUDA block, ROWS rows per CUDA block (TPR = threads per row, a power of two).
 template <class TR, int NW, int ROWS>
-__global__ __launch_bounds__(32 * NW) void mmvq_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
-                                                       float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+__device__ __forceinline__ void mmvq_body(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                          float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
     constexpr int NT = 32 * NW, TPR = NT / ROWS, BPI = TPR / TR::T;
     static_assert(TPR % TR::T == 0 && (TPR & (TPR - 1)) == 0, "threads per row");
     const int tid = threadIdx.x, rl = tid / TPR, lt = tid % TPR;
@@ -161,6 +162,53 @@ __global__ __launch_bounds__(32 * NW) void mmvq_kernel(const typename TR::Block*
         for (int c = 0; c < ncols; ++c) y[(size_t)c * n_out + row] = sm[tid * MAX_NCOLS + c];
 }
 
+// One __global__ entry per K-quant / i-quant format (distinct symbols in profiles and in the reference's kernel list).
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q2_0_mmvq_kernel(const Q20Traits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q20Traits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q3_k_mmvq_kernel(const Q3KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q3KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q4_k_mmvq_kernel(const Q4KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q4KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q5_k_mmvq_kernel(const Q5KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q5KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_q6_k_mmvq_kernel(const Q6KTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<Q6KTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+template <int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_iq4_xs_mmvq_kernel(const IQ4XSTraits::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<IQ4XSTraits, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+// 32-value block formats (Q4_0, Q5_0, IQ4_NL, Q8_0) share one entry, instantiated per SmallTraits<Block, TYPE, T>.
+template <class TR, int NW, int ROWS>
+__global__ void __launch_bounds__(32 * NW) native_small_mmvq_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                                                    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    static_assert(TR::E == 32, "small formats carry 32 values per block");
+    mmvq_body<TR, NW, ROWS>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+
+// Wide-batch path (ncols >= 5 when exact multi-column order is off): 2 warps, 2 rows per CUDA block, so each thread
+// holds the partial sums of every column while the block covers more rows per wave of the grid.
+template <class TR>
+__global__ void __launch_bounds__(64) native_mmvq_multi_kernel(const typename TR::Block* __restrict__ w, const Q81Block* __restrict__ x,
+                                                               float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    mmvq_body<TR, 2, 2>(w, x, y, nblk, n_in32, n_out, ncols);
+}
+
 // ---- validation -----------------------------------------------------------------------------------------------------
 cudaError_t validate_pointer(const void* p) { return p == nullptr ? cudaErrorInvalidValue : cudaSuccess; }
 cudaError_t validate_shape(int n_in, int n_out, int ncols, int elems) {
@@ -177,8 +225,16 @@ cudaError_t launch_check() { return cudaGetLastError(); }
 // ---- launchers ------------------------------------------------------------------------------------------------------
 template <class TR, int NW, int ROWS>
 void run(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, int ncols, cudaStream_t s) {
-    mmvq_kernel<TR, NW, ROWS><<<(n_out + ROWS - 1) / ROWS, 32 * NW, 0, s>>>(static_cast<const typename TR::Block*>(w),
-                                                                           static_cast<const Q81Block*>(x), y, nblk, n_in32, n_out, ncols);
+    const dim3 grid((n_out + ROWS - 1) / ROWS), block(32 * NW);
+    const auto* wb = static_cast<const typename TR::Block*>(w);
+    const auto* xb = static_cast<const Q81Block*>(x);
+    if constexpr (std::is_same<TR, Q20Traits>::value) native_q2_0_mmvq_kernel<NW, ROWS><<<grid, block, 0, s>>>(wb, xb, y, nblk, n_in32, n_out, ncols);
+    else if constexpr (std::is_same<TR, Q3KTraits>::value) native_q3_k_mmvq_kernel<NW, ROWS><<<grid, block, 0, s>>>(wb, xb, y, nblk, n_in32, n_out, ncols);
+    else if constexpr (std::is_same<TR, Q4KTraits>::value) native_q4_k_mmvq_kernel<NW, ROWS><<<grid, block, 0, s>>>(wb, xb, y, nblk, n_in32, n_out, ncols);
+    else if constexpr (std::is_same<TR, Q5KTraits>::value) native_q5_k_mmvq_kernel<NW, ROWS><<<grid, block, 0, s>>>(wb, xb, y, nblk, n_in32, n_out, ncols);
+    else if constexpr (std::is_same<TR, Q6KTraits>::value) native_q6_k_mmvq_kernel<NW, ROWS><<<grid, block, 0, s>>>(wb, xb, y, nblk, n_in32, n_out, ncols);
+    else if constexpr (std::is_same<TR, IQ4XSTraits>::value) native_iq4_xs_mmvq_kernel<NW, ROWS><<<grid, block, 0, s>>>(wb, xb, y, nblk, n_in32, n_out, ncols);
+    else native_small_mmvq_kernel<TR, NW, ROWS><<<grid, block, 0, s>>>(wb, xb, y, nblk, n_in32, n_out, ncols);
 }
 
 // Launch for a given column count (validated by the caller).
@@ -187,7 +243,9 @@ cudaError_t launch_multi_n(const void* w, const void* x, float* y, int n_in, int
     const int nblk = n_in / TR::E, n_in32 = n_in / 32;
     const int bpi = 128 / TR::T;
     const bool small = nblk < bpi;   // small-K rule
-    if (!g_multi_exact && ncols >= 5) run<TR, 2, 2>(w, x, y, nblk, n_in32, n_out, ncols, s);
+    if (!g_multi_exact && ncols >= 5)
+        native_mmvq_multi_kernel<TR><<<(n_out + 1) / 2, 64, 0, s>>>(static_cast<const typename TR::Block*>(w), static_cast<const Q81Block*>(x),
+                                                                    y, nblk, n_in32, n_out, ncols);
     else if (small) run<TR, 4, 4>(w, x, y, nblk, n_in32, n_out, ncols, s);
     else run<TR, 4, 1>(w, x, y, nblk, n_in32, n_out, ncols, s);
     return launch_check();
@@ -218,7 +276,7 @@ cudaError_t small_f32(const void* w, const float* x, float* y, int n_in, int n_o
 }
 
 // ---- Q8_1 quantization: one thread per element, 32-lane groups --------------------------------------------------------
-__global__ void quantize_q8_1_kernel(const float* __restrict__ x, Q81Block* __restrict__ out, int64_t n) {
+__global__ void native_quantize_q8_1_kernel(const float* __restrict__ x, Q81Block* __restrict__ out, int64_t n) {
     const int64_t idx = (int64_t)blockIdx.x * QUANT_THREADS + threadIdx.x;
     const float v = idx < n ? x[idx] : 0.f;
     const float amax = ix_halfwave_reduce_max(fabsf(v));
@@ -254,7 +312,7 @@ size_t native_q8_1_bytes(int ncols, int n_in) { return (size_t)ncols * (size_t)(
 
 cudaError_t native_quantize_q8_1(const float* x, void* out, int64_t n, cudaStream_t s) {
     if (x == nullptr || out == nullptr || n <= 0 || n % 32 != 0) return cudaErrorInvalidValue;
-    quantize_q8_1_kernel<<<(unsigned)((n + QUANT_THREADS - 1) / QUANT_THREADS), QUANT_THREADS, 0, s>>>(x, static_cast<Q81Block*>(out), n);
+    native_quantize_q8_1_kernel<<<(unsigned)((n + QUANT_THREADS - 1) / QUANT_THREADS), QUANT_THREADS, 0, s>>>(x, static_cast<Q81Block*>(out), n);
     return launch_check();
 }
 

@@ -243,7 +243,7 @@ __global__ void quantize_q8_1_kernel(const float* __restrict__ x, uint8_t* __res
     if (lane < 32) o[4 + lane] = (uint8_t)(int8_t)q;
 }
 // y[row] = sum over weight blocks of row_dot; one wave per row, lanes stride over blocks
-__global__ void __launch_bounds__(256) iq_mmvq_kernel(Fmt f, const uint8_t* __restrict__ w, const uint8_t* __restrict__ q8, float* __restrict__ y, int rows, int cols, IqGrids g) {
+__global__ void __launch_bounds__(256) mmvq_kernel(Fmt f, const uint8_t* __restrict__ w, const uint8_t* __restrict__ q8, float* __restrict__ y, int rows, int cols, IqGrids g) {
     const int row = blockIdx.x * 4 + (threadIdx.x >> 6);
     if (row >= rows) return;
     const Geo gm = geo(f);
@@ -258,6 +258,48 @@ __global__ void __launch_bounds__(256) iq_mmvq_kernel(Fmt f, const uint8_t* __re
 __global__ void swiglu_entries_kernel(const float* __restrict__ gate, const float* __restrict__ up, float* __restrict__ h, long long n) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
     if (i < n) h[i] = kgc::silu(gate[i]) * up[i];
+}
+// Native expert gate+up: one wave per FF row i computes gate[i] and up[i] against the same q8_1 activations (lanes stride
+// over blocks in the order mmvq_kernel uses, so both dots are bit-identical to two mmvq launches) and writes
+// gate[i], up[i] and h[i] = silu(gate[i]) * up[i] in the same pass: the three float planes of the scratch contract are
+// all written (callers and tests read gate/up back), while the separate swiglu launch is gone.
+__global__ void __launch_bounds__(256) native_gu_kernel(Fmt f, const uint8_t* __restrict__ gate, const uint8_t* __restrict__ up,
+                                                        const uint8_t* __restrict__ q8, float* __restrict__ gt, float* __restrict__ upo,
+                                                        float* __restrict__ h, int n_ff, int n_embd, IqGrids g) {
+    const int row = blockIdx.x * 4 + (threadIdx.x >> 6);
+    if (row >= n_ff) return;
+    const Geo gm = geo(f);
+    const int lane = threadIdx.x & 63, nb = n_embd / gm.elems;
+    const size_t rb = (size_t)nb * gm.bytes;
+    const uint8_t* gp = gate + (size_t)row * rb;
+    const uint8_t* up_ = up + (size_t)row * rb;
+    float ag = 0.f, au = 0.f;
+    for (int b = lane; b < nb; b += 64) {
+        const uint8_t* qb = q8 + (size_t)b * (gm.elems / 32) * 36;
+        ag += row_dot(f, gp + (size_t)b * gm.bytes, qb, g);
+        au += row_dot(f, up_ + (size_t)b * gm.bytes, qb, g);
+    }
+    ag = warp_sum(ag);
+    au = warp_sum(au);
+    if (lane == 0) {
+        gt[row] = ag;
+        upo[row] = au;
+        h[row] = kgc::silu(ag) * au;
+    }
+}
+// Native expert down: one wave per n_embd output row over the q8_1 image of h (n_ff columns), rows taken from the
+// expert blob at its down offset; same lane/reduction order as mmvq_kernel.
+__global__ void __launch_bounds__(256) native_down_kernel(Fmt f, const uint8_t* __restrict__ down, const uint8_t* __restrict__ hq,
+                                                          float* __restrict__ out, int n_embd, int n_ff, IqGrids g) {
+    const int row = blockIdx.x * 4 + (threadIdx.x >> 6);
+    if (row >= n_embd) return;
+    const Geo gm = geo(f);
+    const int lane = threadIdx.x & 63, nb = n_ff / gm.elems;
+    const uint8_t* rp = down + (size_t)row * nb * gm.bytes;
+    float acc = 0.f;
+    for (int b = lane; b < nb; b += 64) acc += row_dot(f, rp + (size_t)b * gm.bytes, hq + (size_t)b * (gm.elems / 32) * 36, g);
+    acc = warp_sum(acc);
+    if (lane == 0) out[row] = acc;
 }
 size_t align256(size_t v) { return (v + 255) / 256 * 256; }
 }  // namespace
@@ -313,7 +355,7 @@ cudaError_t quantize_q8_1_rows(const float* x, uint8_t* out, int rows, int cols,
 }
 cudaError_t iq_mmvq(Fmt f, const uint8_t* w, const uint8_t* q8, float* y, int rows, int cols, const IqGrids& g, cudaStream_t s) {
     if (!w || !q8 || !y || rows <= 0 || iq_row_bytes(f, cols) < 0 || !iq_supported(f, g)) return cudaErrorInvalidValue;
-    iq_mmvq_kernel<<<(rows + 3) / 4, 256, 0, s>>>(f, w, q8, y, rows, cols, g);
+    mmvq_kernel<<<(rows + 3) / 4, 256, 0, s>>>(f, w, q8, y, rows, cols, g);
     return cudaGetLastError();
 }
 
@@ -344,11 +386,11 @@ cudaError_t native_expert_grouped(Fmt f, const uint8_t* blob, const float* x, in
     uint8_t* hq = p;
     cudaError_t e;
     if ((e = quantize_q8_1_rows(x, xq, 1, n_embd, s)) != cudaSuccess) return e;
-    if ((e = iq_mmvq(f, blob + L.gate_off, xq, gt, n_ff, n_embd, g, s)) != cudaSuccess) return e;
-    if ((e = iq_mmvq(f, blob + L.up_off, xq, up, n_ff, n_embd, g, s)) != cudaSuccess) return e;
-    swiglu_entries_kernel<<<(n_ff + 255) / 256, 256, 0, s>>>(gt, up, h, n_ff);
+    native_gu_kernel<<<(n_ff + 3) / 4, 256, 0, s>>>(f, blob + L.gate_off, blob + L.up_off, xq, gt, up, h, n_ff, n_embd, g);
+    if ((e = cudaGetLastError()) != cudaSuccess) return e;
     if ((e = quantize_q8_1_rows(h, hq, 1, n_ff, s)) != cudaSuccess) return e;
-    return iq_mmvq(f, blob + L.down_off, hq, out, n_embd, n_ff, g, s);
+    native_down_kernel<<<(n_embd + 3) / 4, 256, 0, s>>>(f, blob + L.down_off, hq, out, n_embd, n_ff, g);
+    return cudaGetLastError();
 }
 }  // namespace kg
 }  // namespace baloon

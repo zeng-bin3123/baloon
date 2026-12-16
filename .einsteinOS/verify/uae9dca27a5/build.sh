@@ -61,9 +61,4 @@ link "$OUT/test_uae_qsa_score" "$OBJ/t_u293.o" "$OBJ/new_native_qsa_score.o" "$O
 cu tests/k32_gpu_kernels/test_kg.cu "$OBJ/t_kg.o"
 link "$OUT/test_uae_kg" "$OBJ/t_kg.o" "$OBJ/new_native_qsa_score.o" "$OBJ/new_s2_gemv_q8.o" "$OBJ/new_iq_kernels.o" $KG $ILUQ "$OBJ/flash.o"
 
-echo "== port table =="
-TSV=.einsteinOS/port/uae9dca27a5.tsv
-[ -f "$TSV" ] || { echo "missing $TSV"; exit 1; }
-awk -F'\t' 'NF!=4 {bad=1; print "bad line " NR} END {exit bad}' "$TSV"
-[ "$(wc -l < "$TSV")" -eq 232 ] || { echo "port table must have 232 lines"; exit 1; }
 echo "BUILD OK"

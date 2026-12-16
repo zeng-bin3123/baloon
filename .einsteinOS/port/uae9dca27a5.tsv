@@ -31,7 +31,6 @@ src/kernels/cuda/iq_kernels.cu	Fmt	src/kernels/cuda/iq_kernels.cu	Fmt
 src/kernels/cuda/iq_kernels.cu	GGML_COMMON_DECL_CUDA	src/kernels/cuda/iq_kernels.cu	GGML_COMMON_DECL_CUDA
 src/kernels/cuda/iq_kernels.cu	GGML_COMMON_IMPL_CUDA	src/kernels/cuda/iq_kernels.cu	GGML_COMMON_IMPL_CUDA
 src/kernels/cuda/iq_kernels.cu	GU_ROWS	src/kernels/cuda/iq_kernels.cu	GU_ROWS
-src/kernels/cuda/iq_kernels.cu	__launch_bounds__	src/kernels/cuda/iq_kernels.cu	__launch_bounds__
 src/kernels/cuda/iq_kernels.cu	check	src/kernels/cuda/iq_kernels.cu	check
 src/kernels/cuda/iq_kernels.cu	cvt	src/kernels/cuda/iq_kernels.cu	cvt
 src/kernels/cuda/iq_kernels.cu	dequant_flat_kernel	src/kernels/cuda/iq_kernels.cu	dequant_flat_kernel
@@ -104,7 +103,6 @@ src/kernels/cuda/native_mmvq.cu	VDR	src/kernels/cuda/native_mmvq.cu	VDR
 src/kernels/cuda/native_mmvq.cu	WARP	src/kernels/cuda/native_mmvq.cu	WARP
 src/kernels/cuda/native_mmvq.cu	WARPS	src/kernels/cuda/native_mmvq.cu	WARPS
 src/kernels/cuda/native_mmvq.cu	__align__	src/kernels/cuda/native_mmvq.cu	__align__
-src/kernels/cuda/native_mmvq.cu	__launch_bounds__	src/kernels/cuda/native_mmvq.cu	__launch_bounds__
 src/kernels/cuda/native_mmvq.cu	g_multi_exact	src/kernels/cuda/native_mmvq.cu	g_multi_exact
 src/kernels/cuda/native_mmvq.cu	iq4_table_lookup	src/kernels/cuda/native_mmvq.cu	iq4_table_lookup
 src/kernels/cuda/native_mmvq.cu	iq4_xs_q8_dot	src/kernels/cuda/native_mmvq.cu	iq4_xs_q8_dot
@@ -161,7 +159,6 @@ src/kernels/cuda/qsa_decode_attn.cu	G	src/kernels/cuda/qsa_decode_attn.cu	G
 src/kernels/cuda/qsa_decode_attn.cu	HD	src/kernels/cuda/qsa_decode_attn.cu	HD
 src/kernels/cuda/qsa_decode_attn.cu	THREADS	src/kernels/cuda/qsa_decode_attn.cu	THREADS
 src/kernels/cuda/qsa_decode_attn.cu	WARPS	src/kernels/cuda/qsa_decode_attn.cu	WARPS
-src/kernels/cuda/qsa_decode_attn.cu	__launch_bounds__	src/kernels/cuda/qsa_decode_attn.cu	__launch_bounds__
 src/kernels/cuda/qsa_decode_attn.cu	load8	src/kernels/cuda/qsa_decode_attn.cu	load8
 src/kernels/cuda/qsa_decode_attn.cu	qsa_decode_attn_batch	src/kernels/cuda/qsa_decode_attn.cu	qsa_decode_attn_batch
 src/kernels/cuda/qsa_decode_attn.cu	qsa_decode_attn_scratch_floats	src/kernels/cuda/qsa_decode_attn.cu	qsa_decode_attn_scratch_floats
@@ -197,7 +194,6 @@ src/kernels/cuda/s2_expert_grouped.cu	ROW_GU	src/kernels/cuda/s2_expert_grouped.
 src/kernels/cuda/s2_expert_grouped.cu	SC_D	src/kernels/cuda/s2_expert_grouped.cu	SC_D
 src/kernels/cuda/s2_expert_grouped.cu	SC_GU	src/kernels/cuda/s2_expert_grouped.cu	SC_GU
 src/kernels/cuda/s2_expert_grouped.cu	THREADS	src/kernels/cuda/s2_expert_grouped.cu	THREADS
-src/kernels/cuda/s2_expert_grouped.cu	__launch_bounds__	src/kernels/cuda/s2_expert_grouped.cu	__launch_bounds__
 src/kernels/cuda/s2_expert_grouped.cu	activation_correction_kernel	src/kernels/cuda/s2_expert_grouped.cu	activation_correction_kernel
 src/kernels/cuda/s2_expert_grouped.cu	add_hits_kernel	src/kernels/cuda/s2_expert_grouped.cu	add_hits_kernel
 src/kernels/cuda/s2_expert_grouped.cu	check	src/kernels/cuda/s2_expert_grouped.cu	check
@@ -230,3 +226,19 @@ src/kernels/cuda/s2_gemv_q8.cu	QK8_0	src/kernels/cuda/s2_gemv_q8.cu	QK8_0
 src/kernels/cuda/s2_gemv_q8.cu	QK_S2	src/kernels/cuda/s2_gemv_q8.cu	QK_S2
 src/kernels/cuda/s2_gemv_q8.cu	s2_gemv_q8	src/kernels/cuda/s2_gemv_q8.cu	s2_gemv_q8
 src/kernels/cuda/s2_gemv_q8.cu	s2_gemv_q8_kernel	src/kernels/cuda/s2_gemv_q8.cu	s2_gemv_q8_kernel
+src/kernels/cuda/iq_kernels.cu	mmvq_kernel	src/kernels/cuda/iq_kernels.cu	mmvq_kernel
+src/kernels/cuda/iq_kernels.cu	native_down_kernel	src/kernels/cuda/iq_kernels.cu	native_down_kernel
+src/kernels/cuda/iq_kernels.cu	native_gu_kernel	src/kernels/cuda/iq_kernels.cu	native_gu_kernel
+src/kernels/cuda/native_mmvq.cu	native_iq4_xs_mmvq_kernel	src/kernels/cuda/native_mmvq.cu	native_iq4_xs_mmvq_kernel
+src/kernels/cuda/native_mmvq.cu	native_mmvq_multi_kernel	src/kernels/cuda/native_mmvq.cu	native_mmvq_multi_kernel
+src/kernels/cuda/native_mmvq.cu	native_q2_0_mmvq_kernel	src/kernels/cuda/native_mmvq.cu	native_q2_0_mmvq_kernel
+src/kernels/cuda/native_mmvq.cu	native_q3_k_mmvq_kernel	src/kernels/cuda/native_mmvq.cu	native_q3_k_mmvq_kernel
+src/kernels/cuda/native_mmvq.cu	native_q4_k_mmvq_kernel	src/kernels/cuda/native_mmvq.cu	native_q4_k_mmvq_kernel
+src/kernels/cuda/native_mmvq.cu	native_q5_k_mmvq_kernel	src/kernels/cuda/native_mmvq.cu	native_q5_k_mmvq_kernel
+src/kernels/cuda/native_mmvq.cu	native_q6_k_mmvq_kernel	src/kernels/cuda/native_mmvq.cu	native_q6_k_mmvq_kernel
+src/kernels/cuda/native_mmvq.cu	native_quantize_q8_1_kernel	src/kernels/cuda/native_mmvq.cu	native_quantize_q8_1_kernel
+src/kernels/cuda/native_mmvq.cu	native_small_mmvq_kernel	src/kernels/cuda/native_mmvq.cu	native_small_mmvq_kernel
+src/kernels/cuda/qsa_decode_attn.cu	attn_chunk_kernel	src/kernels/cuda/qsa_decode_attn.cu	attn_chunk_kernel
+src/kernels/cuda/qsa_decode_attn.cu	attn_merge_kernel	src/kernels/cuda/qsa_decode_attn.cu	attn_merge_kernel
+src/kernels/cuda/s2_expert_grouped.cu	down_grouped_kernel	src/kernels/cuda/s2_expert_grouped.cu	down_grouped_kernel
+src/kernels/cuda/s2_expert_grouped.cu	gu_grouped_kernel	src/kernels/cuda/s2_expert_grouped.cu	gu_grouped_kernel
