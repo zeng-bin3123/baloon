@@ -5,19 +5,15 @@ ticket lifecycle, and set-associative row cache.
 
 namespace Ref.Ngram
 
--- Fixed sizes
-
 def rowBytes : Nat := 90
 def pageBytes : Nat := 4096
 def ways : Nat := 8
-
--- Page-aligned read arithmetic
 
 def firstOf (off : Nat) : Nat := (off / 4096) * 4096
 
 def lengthOf (off : Nat) : Nat := ((off + 89) / 4096) * 4096 - firstOf off + 4096
 
-def inPage (off : Nat) : Nat := Nat.sub off (firstOf off)
+@[inline] def inPage (off : Nat) : Nat := off - firstOf off
 
 theorem firstOf_le (off : Nat) : firstOf off ≤ off := by
   simp only [firstOf]; omega
@@ -44,19 +40,15 @@ theorem inPage_row_fits (off : Nat) : inPage off + 90 ≤ lengthOf off := by
   simp only [inPage, lengthOf, firstOf]; omega
 
 theorem same_page_same_first (a b : Nat) (h : a / 4096 = b / 4096) : firstOf a = firstOf b := by
-  simp only [firstOf]; congr 1; linarith
+  unfold firstOf; exact congrArg (· * 4096) h
 
 theorem merged_length_le (a b : Nat) : max (lengthOf a) (lengthOf b) ≤ 2 * 4096 := by
   simp only [Nat.max_def]
   split <;> [exact lengthOf_le_slot b; exact lengthOf_le_slot a]
 
--- File bounds
-
 theorem row_in_file (tableOffset nRows size row : Nat) (h : tableOffset + nRows * 90 ≤ size)
     (hr : row < nRows) : tableOffset + row * 90 + 90 ≤ size := by
   have := hr; omega
-
--- Ticket ids (32-bit, skip 0)
 
 def nextTicket (t : Nat) : Nat :=
   match (t + 1) % 4294967296 with
@@ -69,17 +61,17 @@ theorem nextTicket_ne_zero (t : Nat) : nextTicket t ≠ 0 := by
 theorem nextTicket_lt (t : Nat) : nextTicket t < 4294967296 := by
   simp only [nextTicket]; split <;> omega
 
--- Set-associative cache
+/-- Set index via modular hashing. -/
+def setIndex : Nat → Nat → Nat := fun mixed sets => mixed % sets
 
-def setIndex (mixed sets : Nat) : Nat := mixed % sets
+theorem setIndex_lt (mixed sets : Nat) (h : 0 < sets) : setIndex mixed sets < sets := by
+  exact Nat.mod_lt mixed h
 
-theorem setIndex_lt (mixed sets : Nat) (h : 0 < sets) : setIndex mixed sets < sets :=
-  Nat.mod_lt mixed h
-
-def nextWay (w : Nat) : Nat := (w + 1) % 8
+/-- Round-robin next way within the 8-way set. -/
+def nextWay : Nat → Nat := fun w => (w + 1) % ways
 
 theorem nextWay_lt (w : Nat) : nextWay w < 8 := by
-  simp only [nextWay]; omega
+  unfold nextWay ways; omega
 
 theorem cache_capacity_le (rows : Nat) : rows / 8 * 8 ≤ rows :=
   Nat.div_mul_le_self _ _
@@ -87,16 +79,16 @@ theorem cache_capacity_le (rows : Nat) : rows / 8 * 8 ≤ rows :=
 theorem slot_index_lt (s w sets : Nat) (hs : s < sets) (hw : w < 8) : s * 8 + w < sets * 8 := by
   nlinarith
 
--- Latency ring
+/-- Overwrite position in the latency ring. -/
+def ringSlot : Nat → Nat := fun pos => pos % 65536
 
-def ringSlot (pos : Nat) : Nat := pos % 65536
+theorem ringSlot_lt (pos : Nat) : ringSlot pos < 65536 := by
+  unfold ringSlot; omega
 
-theorem ringSlot_lt (pos : Nat) : ringSlot pos < 65536 :=
-  Nat.mod_lt _ (by omega)
-
-def pctIndex (n rounded : Nat) : Nat := min (n - 1) rounded
+/-- Percentile index, clamped to the last sample. -/
+def pctIndex : Nat → Nat → Nat := fun n rounded => min (n - 1) rounded
 
 theorem pctIndex_lt (n rounded : Nat) (h : 0 < n) : pctIndex n rounded < n := by
-  simp only [pctIndex]; omega
+  unfold pctIndex; omega
 
 end Ref.Ngram

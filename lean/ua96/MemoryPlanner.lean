@@ -5,8 +5,6 @@ Covers plan.hpp make_plan logic and its DoesNotClose refusal path.
 
 namespace Ref.Plan
 
--- Model geometry
-
 structure Geometry where
   nLayers : Nat
   nQsa : Nat
@@ -20,6 +18,7 @@ structure Geometry where
   ssmVHeads : Nat
   ssmDConv : Nat
   ssmConvChannels : Nat
+  deriving Repr
 
 def defaultG : Geometry where
   nLayers := 48
@@ -44,17 +43,17 @@ def kvBytesPerToken (g : Geometry) : Nat :=
   let kvElem := 2 * g.nKvHeads * g.headDim
   g.nQsa * ((kvElem + kvElem / g.kvGroup * 2) + g.idxKeyHeads * g.idxKeyDim / g.qsaBlock)
 
--- Concrete evaluations
+theorem default_n_gdn : defaultG.nGdn = 36 := by
+  unfold defaultG Geometry.nGdn; norm_num
 
-theorem default_n_gdn : defaultG.nGdn = 36 := by decide
+theorem default_state_bytes : stateBytes defaultG = 117669888 := by
+  unfold stateBytes defaultG Geometry.nGdn; norm_num
 
-theorem default_state_bytes : stateBytes defaultG = 117669888 := by decide
+theorem default_state_is_85_slots : stateBytes defaultG / 1382400 = 85 := by
+  unfold stateBytes defaultG Geometry.nGdn; norm_num
 
-theorem default_state_is_85_slots : stateBytes defaultG / 1382400 = 85 := by decide
-
-theorem default_kv_per_token : kvBytesPerToken defaultG = 13056 := by decide
-
--- Plan results
+theorem default_kv_per_token : kvBytesPerToken defaultG = 13056 := by
+  unfold kvBytesPerToken defaultG; norm_num
 
 structure Plan where
   kvBytes : Nat
@@ -62,16 +61,15 @@ structure Plan where
   cacheBytes : Nat
   cacheSlots : Nat
   vramUsed : Nat
+  deriving Repr
 
 def makePlan (ctx pool blob kvPerTok fixed state : Nat) : Option Plan :=
-  let kv := kvPerTok * ctx
-  if kv + fixed > pool then none
-  else let cache := pool - kv - fixed
-  if cache / blob = 0 then none
-  else some { kvBytes := kv, stateBytes := state, cacheBytes := cache,
-              cacheSlots := cache / blob, vramUsed := pool - cache % blob }
-
--- Plan validity
+  if kvPerTok * ctx + fixed > pool then (none : Option Plan)
+  else if (pool - kvPerTok * ctx - fixed) / blob = 0 then (none : Option Plan)
+  else some { kvBytes := kvPerTok * ctx, stateBytes := state,
+              cacheBytes := pool - kvPerTok * ctx - fixed,
+              cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,
+              vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob }
 
 theorem makePlan_refuses_overflow (ctx pool blob kvPerTok fixed state : Nat)
     (h : kvPerTok * ctx + fixed > pool) : makePlan ctx pool blob kvPerTok fixed state = none := by
@@ -86,29 +84,30 @@ theorem makePlan_budget {ctx pool blob kvPerTok fixed state : Nat} {p : Plan}
     (h : makePlan ctx pool blob kvPerTok fixed state = some p) :
     p.kvBytes + fixed + p.cacheBytes = pool := by
   simp only [makePlan] at h
-  split at h <;> try (simp at h)
-  split at h <;> try (simp at h)
-  obtain ⟨rfl, _, rfl, _, _⟩ := h
-  omega
+  by_cases c1 : kvPerTok * ctx + fixed > pool
+  · simp [c1] at h
+  · by_cases c2 : (pool - kvPerTok * ctx - fixed) / blob = 0
+    · simp [c1, c2] at h
+    · simp [c1, c2] at h; subst h; simp
 
 theorem makePlan_slots_pos {ctx pool blob kvPerTok fixed state : Nat} {p : Plan}
     (h : makePlan ctx pool blob kvPerTok fixed state = some p) : 0 < p.cacheSlots := by
   simp only [makePlan] at h
-  split at h <;> try (simp at h)
-  rename_i h1
-  split at h <;> try (simp at h)
-  rename_i h2
-  obtain ⟨_, _, _, rfl, _⟩ := h
-  exact Nat.pos_of_ne_zero h2
+  by_cases c1 : kvPerTok * ctx + fixed > pool
+  · simp [c1] at h
+  · by_cases c2 : (pool - kvPerTok * ctx - fixed) / blob = 0
+    · simp [c1, c2] at h
+    · simp [c1, c2] at h; subst h; exact Nat.pos_of_ne_zero c2
 
 theorem makePlan_slots_fit {ctx pool blob kvPerTok fixed state : Nat} {p : Plan}
     (h : makePlan ctx pool blob kvPerTok fixed state = some p) :
     p.cacheSlots * blob ≤ p.cacheBytes := by
   simp only [makePlan] at h
-  split at h <;> try (simp at h)
-  split at h <;> try (simp at h)
-  obtain ⟨_, _, rfl, rfl, _⟩ := h
-  exact Nat.div_mul_le_self _ _
+  by_cases c1 : kvPerTok * ctx + fixed > pool
+  · simp [c1] at h
+  · by_cases c2 : (pool - kvPerTok * ctx - fixed) / blob = 0
+    · simp [c1, c2] at h
+    · simp [c1, c2] at h; subst h; exact Nat.div_mul_le_self _ _
 
 theorem slots_remainder_split (cache blob : Nat) : (cache / blob) * blob + cache % blob = cache := by
   rw [Nat.mul_comm]; exact Nat.div_add_mod cache blob
@@ -116,12 +115,11 @@ theorem slots_remainder_split (cache blob : Nat) : (cache / blob) * blob + cache
 theorem makePlan_used_le {ctx pool blob kvPerTok fixed state : Nat} {p : Plan}
     (h : makePlan ctx pool blob kvPerTok fixed state = some p) : p.vramUsed ≤ pool := by
   simp only [makePlan] at h
-  split at h <;> try (simp at h)
-  split at h <;> try (simp at h)
-  obtain ⟨_, _, _, _, rfl⟩ := h
-  omega
-
--- Context monotonicity
+  by_cases c1 : kvPerTok * ctx + fixed > pool
+  · simp [c1] at h
+  · by_cases c2 : (pool - kvPerTok * ctx - fixed) / blob = 0
+    · simp [c1, c2] at h
+    · simp [c1, c2] at h; subst h; simp
 
 theorem kv_mono (kvPerTok c1 c2 : Nat) (h : c1 ≤ c2) : kvPerTok * c1 ≤ kvPerTok * c2 := by
   exact Nat.mul_le_mul_left _ h
@@ -131,6 +129,7 @@ theorem overflow_persists (kvPerTok c1 c2 pool fixed : Nat) (h : c1 ≤ c2)
   calc pool < kvPerTok * c1 + fixed := hov
     _ ≤ kvPerTok * c2 + fixed := by linarith [kv_mono kvPerTok c1 c2 h]
 
-def vramPool : Nat := 5943000000
+/-- The VRAM pool constant from the README table. -/
+def vramPool : Nat := 5943 * 1000000
 
 end Ref.Plan
