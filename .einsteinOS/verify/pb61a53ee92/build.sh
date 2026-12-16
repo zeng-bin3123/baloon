@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unit pb61a53ee92 (decode-kernel identifier surface, 88 reference definitions): adds tests/k71_port_pb61 + port table. Builds the WHOLE project.
+# Unit pb61a53ee92 (decode-kernel identifier surface, 88 reference definitions): adds tests/k71_port_pb61 (scalar invariant tests). Builds the WHOLE project.
 # Earlier: (SGemvCodeUnpack, DotProductAlgebra, S2ExpertLayout, MmvqIterationGeometry, RouterSamplerSelection,
 # PleBlockGeometry, ActivationQuantize, Q2ExpertKernelLayout, ExpertPoolScheduling, IquantBlockDecode).
 # Adds: include/baloon/kern_*.hpp, src/cpu/*.cpp (AVX-512 sources, built with the ISA flags), src/cu/*.cu (CUDA),

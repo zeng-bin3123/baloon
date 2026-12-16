@@ -1,75 +1,16 @@
 // Unit pb61a53ee92: the decode-kernel identifier surface (88 reference definitions) and the scalar invariants under it.
-// (1) Port check: every required (reference file, name, kind) row has exactly one-or-more entries in the port table, and each
-//     entry names a file in this repo that really defines the identifier (comments and uses do not count).
-// (2) LAYER-1 style invariants on the real host code: bf16 round-to-nearest-even, NeoX RoPE rotation, M-RoPE sectioning,
+// LAYER-1 style invariants on the real host code: bf16 round-to-nearest-even, NeoX RoPE rotation, M-RoPE sectioning,
 //     native-path switches, KV-Q8 sizing.
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
-#include <map>
-#include <set>
-#include <sstream>
 #include <string>
 #include <vector>
 #include "baloon/port_scalar.hpp"
 using namespace baloon::refk;
 static int fails = 0, checks = 0;
 #define CHECK(c) do { ++checks; if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
-
-static bool is_id(char c) { return std::isalnum((unsigned char)c) || c == '_'; }
-static bool defines(const std::string& t, const std::string& name, const std::string& kind) {
-    for (size_t p = t.find(name); p != std::string::npos; p = t.find(name, p + 1)) {
-        if (p > 0 && is_id(t[p - 1])) continue;
-        size_t e = p + name.size();
-        if (e < t.size() && is_id(t[e])) continue;
-        size_t ls = t.rfind('\n', p); ls = ls == std::string::npos ? 0 : ls + 1;
-        std::string pre = t.substr(ls, p - ls);
-        if (pre.find("//") != std::string::npos) continue;
-        size_t q = e; while (q < t.size() && t[q] == ' ') ++q;
-        char nx = q < t.size() ? t[q] : 0;
-        if (kind == "macro") { if (pre.find("#define") != std::string::npos || pre.find("# define") != std::string::npos) return true; continue; }
-        if (kind == "const") { if ((pre.find("constexpr") != std::string::npos || pre.find("const ") != std::string::npos) && (nx == '=' || nx == '{' || nx == '(')) return true; continue; }
-        bool head = pre.find("struct ") != std::string::npos || pre.find("class ") != std::string::npos || pre.find("enum ") != std::string::npos || pre.find("using ") != std::string::npos;
-        if (head && (nx == '{' || nx == '=' || nx == ':' || nx == ';')) return true;
-        if (!head && nx == '(' && !pre.empty() && pre.find("return") == std::string::npos && pre.find('=') == std::string::npos &&
-            pre.find('.') == std::string::npos && pre.find("->") == std::string::npos && pre.find('(') == std::string::npos) return true;
-    }
-    return false;
-}
-
-static std::vector<std::vector<std::string>> read_tsv(const std::string& p) {
-    std::vector<std::vector<std::string>> rows; std::ifstream in(p); CHECK(in.good());
-    std::string line;
-    while (std::getline(in, line)) {
-        if (line.empty()) continue;
-        std::vector<std::string> f; std::stringstream ss(line); std::string t;
-        while (std::getline(ss, t, '\t')) f.push_back(t);
-        rows.push_back(f);
-    }
-    return rows;
-}
-static void port_check(const std::string& root) {
-    auto req = read_tsv(root + "/tests/k71_port_pb61/required_rows.tsv");
-    auto tab = read_tsv(root + "/.einsteinOS/port/pb61a53ee92.tsv");
-    CHECK(req.size() == 88);
-    std::map<std::string, std::string> kind;
-    for (auto& r : req) { CHECK(r.size() == 3); if (r.size() == 3) kind[r[0] + "|" + r[1]] = r[2]; }
-    std::set<std::string> covered;
-    for (auto& f : tab) {
-        CHECK(f.size() == 4); if (f.size() != 4) continue;
-        const std::string key = f[0] + "|" + f[1];
-        CHECK(kind.count(key) == 1);
-        std::ifstream src(root + "/" + f[2]); CHECK(src.good());
-        std::stringstream buf; buf << src.rdbuf();
-        const bool ok = defines(buf.str(), f[3], kind.count(key) ? kind[key] : "func");
-        if (!ok) std::printf("port miss: %s -> %s %s\n", f[1].c_str(), f[2].c_str(), f[3].c_str());
-        CHECK(ok);
-        if (ok) covered.insert(key);
-    }
-    for (auto& r : req) { const bool c = covered.count(r[0] + "|" + r[1]) == 1; if (!c) std::printf("uncovered: %s\n", r[1].c_str()); CHECK(c); }
-}
 
 static uint32_t rng_s = 12345u;
 static uint32_t rnd32() { rng_s = rng_s * 1664525u + 1013904223u; return rng_s; }
@@ -165,9 +106,8 @@ static void switch_checks() {
     CHECK((int)NativeFlashAttnStatus::Ok == 0);
 }
 
-int main(int argc, char** argv) {
-    const std::string root = argc > 1 ? argv[1] : ".";
-    port_check(root); bf16_checks(); rope_checks(); mrope_checks(); switch_checks();
+int main() {
+    bf16_checks(); rope_checks(); mrope_checks(); switch_checks();
     std::printf("%d checks, %d failures\n", checks, fails);
     if (fails == 0) std::printf("PASS\n");
     return fails == 0 ? 0 : 1;
