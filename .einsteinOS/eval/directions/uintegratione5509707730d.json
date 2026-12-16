@@ -4,8 +4,8 @@
     "(no process read the model)": {
       "key": "(no process read the model)",
       "first_at": "2026-12-16T20:48:51.698435029Z",
-      "last_at": "2026-12-16T20:48:51.698435029Z",
-      "verifications": 1,
+      "last_at": "2026-12-16T21:11:15.582579514Z",
+      "verifications": 2,
       "last_gate": "integration_e2e_failed",
       "budget": 3,
       "best_took_permille": 0,
