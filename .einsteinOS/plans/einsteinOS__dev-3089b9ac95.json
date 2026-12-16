@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T16:43:38.423701271Z"
+    "renewed": "2026-12-16T16:53:18.632848722Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1070,8 +1070,7 @@
     "pb61a53ee92": {
       "kind": "test_mutates_missing",
       "text": "test_mutates_missing: .einsteinOS/verify/pb61a53ee92/test.sh mutates include/baloon/port_scalar.hpp, which is not among the 6 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pb61a53ee92/build.sh .einsteinOS/verify/pb61a53ee92/test.sh tests/k71_port_pb61/test_port.cpp .einsteinOS/port/pb61a53ee92.tsv tests/k71_port_pb61/port_table.tsv tests/k71_port_pb61/required_rows.tsv). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-pb61a53ee92",
-      "base_sha": "fed861a05c73cbebb2a076e3182eb07615056ec1"
+      "base_ref": ""
     },
     "pc4b51f94e7": {
       "kind": "port_count_in_script",
@@ -1109,31 +1108,7 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "passed_pushed": {
-    "pb61a53ee92": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "4a17107e594c99e65763de8bbb06770fc9af0186",
-      "kernel": "executable 43435b98744a",
-      "at": "2026-12-16T16:37:12.576690687Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "90387011-a4b3-4b95-b4e8-a49118b8b620",
-        "smoke": "pass"
-      },
-      "changed": [
-        "include/baloon/port_scalar.hpp"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "pb61a53ee92": {
-      "compile": "pass",
-      "dev_conv": "90387011-a4b3-4b95-b4e8-a49118b8b620",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
@@ -1599,6 +1574,7 @@
     "padfc8bbf73": true,
     "pb01fed7fa5": true,
     "pb03f48e330": true,
+    "pb61a53ee92": true,
     "pc4b51f94e7": true,
     "pd8e380f419": true,
     "pe66b5ae2b1": true,
