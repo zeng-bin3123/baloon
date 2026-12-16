@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T01:34:51.609246574Z"
+    "renewed": "2026-12-16T02:16:23.604330928Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1068,6 +1068,14 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    }
+  },
+  "in_progress": {
+    "ua9684a588f": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 23 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua96/FusedGatedResidualRead.lean: theorem up_col_unique\n  lean/ua96/GdnReferenceKernels.lean: theorem l2_steps — the theory's statement and proof, with steps that only name a hypothesis again\n  lean/ua96/PleDirectReader.lean: def ringSlot\n  lean/ua96/PleDirectReader.lean: def pctIndex\n  lean/ua96/PleNgram.lean: def headIndex\n  lean/ua96/PleNgram.lean: def offsets\n  lean/ua96/PleNgram.lean: theorem offsets_are_prefix_sums\n  lean/ua96/PleNgram.lean: theorem vocab_sum_fits\n  lean/ua96/PleNgram.lean: def mixed2\n  lean/ua96/PleNgram.lean: theorem ctxStep_missing_cuts\n  lean/ua96/PleNgram.lean: def iq4nl\n  lean/ua96/PleNgram.lean: theorem iq4nl_sorted\n  lean/ua96/PleNgram.lean: theorem iq4nl_int8\n  lean/ua96/SessionGraphReplay.lean: def align256\n  lean/ua96/SpecDraftController.lean: theorem ratio_tables_sorted\n  lean/ua96/SpecDraftController.lean: def expected\n  lean/ua96/SpecDraftController.lean: def bestOf\n  lean/ua96/SpecDraftController.lean: def gate\n  lean/ua96/SpecDraftController.lean: def acc'\n  lean/ua96/SpecDraftController.lean: def seen\n  lean/ua96/WeightPackLoader.lean: def dstSum\n  lean/ua96/WeightPackLoader.lean: def chunkLen\n  lean/ua96/WeightPackLoader.lean: def align256",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f-cont",
+      "base_sha": "a5f1fdf39d5b823fb29f7edb48685364832e3b22"
     }
   },
   "infra_fails": 0,
