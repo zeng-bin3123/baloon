@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T04:10:33.637564377Z"
+    "renewed": "2026-12-16T04:26:18.877651352Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1072,10 +1072,10 @@
   },
   "in_progress": {
     "ua9684a588f": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua96/WeightPackLoader.lean: theorem seg_sums_copy",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/ua96/GdnReferenceKernels.lean does not check in Lean (Axle, lean-4.35.0): -:40:26-40:30: error: No goals to be solved\n-:43:26-43:30: error: No goals to be solved\nlean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:90:2-90:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:97:2-97:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:105:2-105:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …\n-:115:2-115:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …\nlean_unproved: lean/ua96/SpecDraftController.lean does not check in Lean (Axle, lean-4.35.0): -:16:17-16:22: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 4\nwhere\n a := ↑(if m ≥ 16 then 3 else if m ≥ 8 then 2 else if m ≥ 5 then 1 else 0)\n-:19:17-19:22: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 0\nwhere\n a := ↑n\n b := ↑m\n c := ↑(if m ≥ 16 then 3 else if m ≥ 8 then 2 else if m ≥ 5 then 1 else 0)\n d := ↑(if n ≥ 16 then 3 else if n ≥ 8 then 2 else if n ≥ 5 then 1 else 0)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f-cont",
-      "base_sha": "f19ee4247edfc1898748297e68935cad45cf835e"
+      "base_sha": "3371ceb8982a700d2bd12362dfe9c76170b418ae"
     }
   },
   "infra_fails": 0,
