@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T15:43:37.80856702Z"
+    "renewed": "2026-12-16T16:04:36.917611302Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1098,12 +1098,29 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u2ff4d4afe0": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u2ff/ChatFrontendParser.lean does not check in Lean (Axle, lean-4.35.0): -:29:26-29:31: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 0\nwhere\n a := ↑m\n b := ↑n\n c := ↑(if n \u003c 2048 then 1 else if n \u003c 8192 then 2 else 3)\n d := ↑(if m \u003c 2048 then 1 else if m \u003c 8192 then 2 else 3)\n-:32:26-32:31: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/u2ff/Q2RowDotIdentity.lean does not check in Lean (Axle, lean-4.35.0): -:80:9-83:40: error: unsolved goals\ncase zero\nrem : ℕ\nh : rem ≤ 4 * 0\nhzero : rem = 0\n⊢ [].sum = 0",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u2ff4d4afe0",
-      "base_sha": "13117eb4fbfd49a6ee6b34736a3b8bd05bd1c59c"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "dc8fb4aefb2fc35c4e06211fccfb8df3590e89ad",
+      "kernel": "executable 43435b98744a",
+      "at": "2026-12-16T15:45:46.765011366Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "f2abd4a7-827e-4c92-8874-cbefee3c9c87",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u2ff4d4afe0.tsv",
+        ".einsteinOS/verify/u2ff4d4afe0/build.sh",
+        ".einsteinOS/verify/u2ff4d4afe0/test.sh",
+        "lean/u2ff/CanonicalQuantRoundtrip.lean",
+        "lean/u2ff/ChatFrontendParser.lean",
+        "lean/u2ff/GgufReaderGeometry.lean",
+        "lean/u2ff/Q2ExpertBlobGeometry.lean",
+        "lean/u2ff/Q2RowDotIdentity.lean",
+        "tests/u2ff/test_u2ff.cpp"
+      ]
     }
   },
   "infra_fails": 0,
