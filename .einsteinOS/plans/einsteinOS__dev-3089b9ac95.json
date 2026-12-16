@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T12:30:29.511365221Z"
+    "renewed": "2026-12-16T12:42:25.218945219Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1072,12 +1072,35 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ue063fb297c": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ue06/Q2ExpertBlobGeometry.lean does not check in Lean (Axle, lean-4.35.0): -:66:28-66:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 640\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑ffn\n b := ↑r\n-:74:28-74:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 2560\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑hdim\n b := ↑r\n-:82:28-82:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 640\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑ffn\n b := ↑r\n-:90:28-90:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 2560\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑hdim\n b := ↑r",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ue063fb297c",
-      "base_sha": "4bbb3adeda12a21e93a3d832ad7e1ddda733957b"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "112d8b211af22b2c739ccabce0abdb3a4b3df92b",
+      "kernel": "executable 43435b98744a",
+      "at": "2026-12-16T12:32:03.674983592Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "14a56f81-e79e-49db-ad0a-99990acc4d5a",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/ue063fb297c.tsv",
+        ".einsteinOS/verify/ue063fb297c/build.sh",
+        ".einsteinOS/verify/ue063fb297c/test.sh",
+        "include/baloon/artifact_dequant.hpp",
+        "lean/ue06/CanonicalQuantRoundtrip.lean",
+        "lean/ue06/ChatFrontendParser.lean",
+        "lean/ue06/GgufReaderGeometry.lean",
+        "lean/ue06/IqPackLayout.lean",
+        "lean/ue06/MtpPackQuant.lean",
+        "lean/ue06/PackLayerBlob.lean",
+        "lean/ue06/Q2ExpertBlobGeometry.lean",
+        "lean/ue06/Q2RowDotIdentity.lean",
+        "lean/ue06/RefPackBuilder.lean",
+        "lean/ue06/ServeServerProtocol.lean",
+        "src/rt/port_native_head.cpp"
+      ]
     }
   },
   "infra_fails": 0,
