@@ -1,10 +1,12 @@
 // port_scalar.hpp - bf16 bit conversion, NeoX/M-RoPE tables, KV-Q8 cell sizing, native-path switches, small status types.
+// Unit pb61a53ee92: scalar invariant surface for the decode-kernel identifier port (88 reference definitions).
 // Header-only, host + device usable where only integer arithmetic / basic float math is used.
 #pragma once
 #include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 
 #if defined(__CUDACC__) || defined(__HIP__) || defined(__CUDA__)
 #define REF_BF16_HD __host__ __device__
@@ -109,6 +111,9 @@ inline bool native_router_enabled() { return native_router_flag().load(); }
 inline void native_router_set_enabled(bool on) { native_router_flag().store(on); }
 
 enum class NativeFlashAttnStatus { Ok = 0, BadShape = 1, TooLong = 2 };
+static_assert(std::is_same<std::underlying_type<NativeFlashAttnStatus>::type, int>::value,
+              "NativeFlashAttnStatus must be backed by int for ABI compatibility");
+static_assert(static_cast<int>(NativeFlashAttnStatus::Ok) == 0, "Ok must be zero for boolean tests");
 
 }  // namespace refk
 }  // namespace baloon
