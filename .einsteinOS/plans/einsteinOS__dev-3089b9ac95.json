@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T06:48:33.1883051Z"
+    "renewed": "2026-12-16T07:06:39.889350169Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1073,9 +1073,9 @@
   "in_progress": {
     "ua9684a588f": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:124:41-124:46: error: No goals to be solved",
+      "text": "lean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:93:4-93:39: error: unsolved goals\ncase neg\nctx pool blob kvPerTok fixed state : ℕ\nc1 : ¬kvPerTok * ctx + fixed \u003e pool\nc2 : ¬(pool - kvPerTok * ctx - fixed) / blob = 0\n⊢ kvPerTok * ctx + fixed + (pool - kvPerTok * ctx - fixed) = pool",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f-cont",
-      "base_sha": "66d662beab2c4e0e07e89568ec2a88d391067011"
+      "base_sha": "7bdfa038a693790202350d7c037a48ceff86b743"
     }
   },
   "infra_fails": 0,
