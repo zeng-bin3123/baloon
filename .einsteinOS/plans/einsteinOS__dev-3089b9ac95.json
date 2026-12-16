@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T07:57:21.210195576Z"
+    "renewed": "2026-12-16T08:06:57.056870057Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1075,12 +1075,27 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "pc4b51f94e7": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/pc4b51f94e7/test.sh mutates include/baloon/core_device.hpp, include/baloon/core_hit_hook.hpp, include/baloon/core_layer.hpp, include/baloon/core_layout.hpp, include/baloon/core_mtp.hpp, include/baloon/core_native.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/verify/pc4b51f94e7/test.sh .einsteinOS/port/pc4b51f94e7.tsv .einsteinOS/verify/pc4b51f94e7/build.sh tests/k70_core_surface/test_core_surface.cpp). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-pc4b51f94e7",
-      "base_sha": "b9bb5c1d16ac80a3c379da2c0273fa60c509ed07"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "a9cd10ea2aff7508cc6ba849dc7b5dc4ca96d6dc",
+      "kernel": "executable 43435b98744a",
+      "at": "2026-12-16T08:02:53.901336209Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "bf29e24a-9269-4813-87b3-5466eaccba42",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pc4b51f94e7/test.sh",
+        "include/baloon/core_device.hpp",
+        "include/baloon/core_hit_hook.hpp",
+        "include/baloon/core_layer.hpp",
+        "include/baloon/core_layout.hpp",
+        "include/baloon/core_mtp.hpp",
+        "include/baloon/core_native.hpp"
+      ]
     }
   },
   "infra_fails": 0,
