@@ -33,9 +33,9 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-16T20:52:54.916620884Z",
-      "last_at": "2026-12-16T20:58:55.705544066Z",
-      "verifications": 2,
-      "last_gate": "integration_e2e_failed",
+      "last_at": "2026-12-16T21:28:57.332455021Z",
+      "verifications": 3,
+      "last_gate": "integration_e2e_not_port",
       "budget": 3,
       "best_took_permille": 1000,
       "best_units": 0,
@@ -58,7 +58,7 @@
         "Rate": 0
       },
       "last_measured": true,
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-16T21:28:57.332455021Z"
     }
   }
 }
