@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T09:37:38.352331749Z"
+    "renewed": "2026-12-16T09:38:33.318459083Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -548,7 +548,7 @@
   "state": {
     "ActivationQuantContract.lean": {
       "hash": "58e69a1784d2",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "ActivationQuantizer.lean": {
@@ -583,12 +583,12 @@
     },
     "ExpertLayoutAndIqKernels.lean": {
       "hash": "645b2a8ec089",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "ExpertPoolProtocol.lean": {
       "hash": "33e2e2fa3c6f",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "ExpertSourceDispatch.lean": {
@@ -598,7 +598,7 @@
     },
     "F16BitsConversion.lean": {
       "hash": "7d22b02a0a6a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "FusedGatedResidualRead.lean": {
@@ -628,7 +628,7 @@
     },
     "GdnStepContracts.lean": {
       "hash": "5103c8e093bd",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "GenerateDriver.lean": {
@@ -638,7 +638,7 @@
     },
     "GgufDequantGeometry.lean": {
       "hash": "1e186026414b",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "GgufReaderGeometry.lean": {
@@ -743,7 +743,7 @@
     },
     "PleBlockLayout.lean": {
       "hash": "27517e01f228",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "PleDirectReader.lean": {
@@ -793,7 +793,7 @@
     },
     "QsaSelectionAndAttention.lean": {
       "hash": "441585318819",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "RouterTop10Select.lean": {
@@ -813,12 +813,12 @@
     },
     "SFamilyGemv.lean": {
       "hash": "ac0f1d90be54",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "SGemvAndExpertGrouped.lean": {
       "hash": "2cbe20bde820",
-      "pass": true,
+      "pass": false,
       "unit_id": "u0063babba8"
     },
     "SamplerChain.lean": {
@@ -1062,9 +1062,9 @@
       "base_ref": ""
     },
     "u0063babba8": {
-      "kind": "review_fail",
-      "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
-      "base_ref": "einsteinOS/dev-3089b9ac95"
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u0063babba8/build.sh (line 66), .einsteinOS/verify/u0063babba8/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/u0063babba8.tsv against the 265 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "ube4f27df84": {
       "kind": "review_fail",
@@ -1098,11 +1098,6 @@
       "kind": "review_fail",
       "text": "mapped kg::mrope_table_set/mrope_table/build_rope_table/rope_neox_apply (kg_kernels.hpp) are untested, and kg::mrope_table_set accepts negative sections (and defaults to {-1,0,0}) while the unit's tests only assert rejection and {11,11,10} on the separate refk:: copies. (said by the review of unit pb61a53ee92, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "u0063babba8": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u0063babba8/build.sh (line 66), .einsteinOS/verify/u0063babba8/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/u0063babba8.tsv against the 265 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
     },
     "u02c65ed515": {
       "kind": "review_fail",
