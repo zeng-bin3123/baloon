@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T13:15:03.892267881Z"
+    "renewed": "2026-12-16T13:16:27.12948023Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -513,6 +513,10 @@
         "ServeServerProtocol.lean",
         "StrataPackBuilder.lean"
       ],
+      "children": [
+        "u2ff4d4afe0",
+        "u83b22d3acd"
+      ],
       "reason": "added after theory changed",
       "conv": "3bb19d1f-1a2f-4df2-b8bd-7656b1b5c094"
     },
@@ -543,6 +547,30 @@
       ],
       "reason": "3 fix attempts used",
       "conv": "596ebe14-6dc9-4948-a33e-bf03b55c3b06"
+    },
+    {
+      "id": "u2ff4d4afe0",
+      "parent": "ue063fb297c",
+      "modules": [
+        "Q2ExpertBlobGeometry.lean",
+        "Q2RowDotIdentity.lean",
+        "CanonicalQuantRoundtrip.lean",
+        "ChatFrontendParser.lean",
+        "GgufReaderGeometry.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "u83b22d3acd",
+      "parent": "ue063fb297c",
+      "modules": [
+        "IqPackLayout.lean",
+        "MtpPackQuant.lean",
+        "PackLayerBlob.lean",
+        "ServeServerProtocol.lean",
+        "StrataPackBuilder.lean"
+      ],
+      "reason": "3 fix attempts used"
     }
   ],
   "state": {
@@ -916,8 +944,7 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
-    "ube4f27df84": 1,
-    "ue063fb297c": 3
+    "ube4f27df84": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1069,12 +1096,6 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "ue063fb297c": {
-      "kind": "smoke_fail",
-      "text": "test.sh exit=1: [THE LINES OF test.sh'S OUTPUT THAT TELL OF A FAILURE — every one of its whole output, each under the last \"== \" line before it]\n== test_ue06 ==\n  UE06 UNIT TESTS FAILED\n[THE END OF test.sh'S OUTPUT]\n== lean modules: compile with lean 4.35.0 + axiom audit of every theorem ==\nlean not found at '/nonexistent/lean' - cannot verify proofs\n== lean modules are written, not copied from theory.md ==\nok lean/ue06/Q2ExpertBlobGeometry.lean: 0/69 substantive lines verbatim in theory (0%, limit 50%)\nok lean/ue06/Q2RowDotIdentity.lean: 7/73 substantive lines verbatim in theory (10%, limit 50%)\nok lean/ue06/CanonicalQuantRoundtrip.lean: 7/87 substantive lines verbatim in theory (8%, limit 50%)\nok lean/ue06/ChatFrontendParser.lean: 9/40 substantive lines verbatim in theory (22%, limit 50%)\nok lean/ue06/GgufReaderGeometry.lean: 2/36 substantive lines verbatim in theory (6%, limit 50%)\nok lean/ue06/IqPackLayout.lean: 5/39 substantive lines verbatim in theory (13%, limit 50%)\nok lean/ue06/MtpPackQuant.lean: 0/28 substantive lines verbatim in theory (0%, limit 50%)\nok lean/ue06/PackLayerBlob.lean: 2/45 substantive lines verbatim in theory (4%, limit 50%)\nok lean/ue06/ServeServerProtocol.lean: 12/64 substantive lines verbatim in theory (19%, limit 50%)\nok lean/ue06/RefPackBuilder.lean: 8/59 substantive lines verbatim in theory (14%, limit 50%)\n== port table: reference name == local name, really defined ==\nport table .einsteinOS/port/ue063fb297c.tsv: 32 rows, 0 bad\n== no embedded credentials (source files, remote URLs) ==\nno embedded credentials (1025 all files (no .git here) scanned)\n== test_ue06 ==\nue06: 335981 checks, 0 failed\nUE06 UNIT TESTS FAILED",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ue063fb297c",
-      "base_sha": "309490eebd19226b48dca0dff6674ff66d974524"
     }
   },
   "infra_fails": 0,
