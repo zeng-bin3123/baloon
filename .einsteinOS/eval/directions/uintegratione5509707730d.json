@@ -30,6 +30,37 @@
       },
       "closed_at": "0001-01-01T00:00:00Z"
     },
+    "build/generate_model [port]": {
+      "key": "build/generate_model [port]",
+      "first_at": "2026-12-16T21:51:02.082887735Z",
+      "last_at": "2026-12-16T21:51:02.082887735Z",
+      "verifications": 1,
+      "last_gate": "integration_e2e_failed",
+      "budget": 3,
+      "best_took_permille": 1000,
+      "best_units": 6,
+      "best_tokens": 0,
+      "best_groups": 2,
+      "last": {
+        "TookPermille": 1000,
+        "Units": 6,
+        "UnitsOf": 23,
+        "Tokens": 0,
+        "Groups": 2,
+        "GroupsOf": 25,
+        "Rank": 0,
+        "PortRank": 0,
+        "PortGap": 0,
+        "Hidden": 0,
+        "HiddenMeasured": false,
+        "Modules": 0,
+        "ModulesMeasured": false,
+        "ModulesOffered": false,
+        "Rate": 0
+      },
+      "last_measured": true,
+      "closed_at": "0001-01-01T00:00:00Z"
+    },
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-16T20:52:54.916620884Z",
