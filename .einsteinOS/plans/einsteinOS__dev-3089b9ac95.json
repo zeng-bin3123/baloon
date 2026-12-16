@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T12:43:13.326117183Z"
+    "renewed": "2026-12-16T12:47:33.735277851Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -917,7 +917,7 @@
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
     "ube4f27df84": 1,
-    "ue063fb297c": 1
+    "ue063fb297c": 2
   },
   "fail_history": {
     "p17652417b0": [
@@ -967,6 +967,9 @@
       "review_fail",
       "kernel_unported",
       "kernel_unported"
+    ],
+    "ue063fb297c": [
+      "review_fail"
     ]
   },
   "last_failure": {
@@ -1067,50 +1070,12 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "ue063fb297c": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/ue063fb297c/build.sh (line 20), .einsteinOS/verify/ue063fb297c/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/ue063fb297c.tsv against the 32 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    }
-  },
-  "passed_pushed": {
-    "ue063fb297c": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "112d8b211af22b2c739ccabce0abdb3a4b3df92b",
-      "kernel": "executable 43435b98744a",
-      "at": "2026-12-16T12:32:03.674983592Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "14a56f81-e79e-49db-ad0a-99990acc4d5a",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/ue063fb297c.tsv",
-        ".einsteinOS/verify/ue063fb297c/build.sh",
-        ".einsteinOS/verify/ue063fb297c/test.sh",
-        "include/baloon/artifact_dequant.hpp",
-        "lean/ue06/CanonicalQuantRoundtrip.lean",
-        "lean/ue06/ChatFrontendParser.lean",
-        "lean/ue06/GgufReaderGeometry.lean",
-        "lean/ue06/IqPackLayout.lean",
-        "lean/ue06/MtpPackQuant.lean",
-        "lean/ue06/PackLayerBlob.lean",
-        "lean/ue06/Q2ExpertBlobGeometry.lean",
-        "lean/ue06/Q2RowDotIdentity.lean",
-        "lean/ue06/RefPackBuilder.lean",
-        "lean/ue06/ServeServerProtocol.lean",
-        "src/rt/port_native_head.cpp"
-      ]
+      "kind": "review_fail",
+      "text": "all 10 Lean modules are verbatim copies of theory.md, RefPackBuilder.lean was never Axle-checked, and the dev weakened the verify scripts, faked port matches with aliases, and pushed with an embedded token",
+      "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "ue063fb297c": {
-      "compile": "pass",
-      "dev_conv": "14a56f81-e79e-49db-ad0a-99990acc4d5a",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
