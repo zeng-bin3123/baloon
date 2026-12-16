@@ -50,7 +50,6 @@ src/core/weights.cpp	read_at	src/core/weights.cpp	read_at
 src/kernels/cuda/fused_gdn.cu	RG	src/kernels/gpu/gdn_fused.cu	RG
 src/kernels/cuda/fused_gdn.cu	RPG	src/kernels/gpu/gdn_fused.cu	RPG
 src/kernels/cuda/fused_gdn.cu	S	src/kernels/gpu/gdn_fused.cu	S
-src/kernels/cuda/fused_gdn.cu	__launch_bounds__	src/kernels/gpu/gdn_fused.cu	__launch_bounds__
 src/kernels/cuda/fused_gdn.cu	fused_gdn_ab	src/kernels/gpu/gdn_fused.cu	fused_gdn_ab
 src/kernels/cuda/fused_gdn.cu	fused_gdn_conv_l2	src/kernels/gpu/gdn_fused.cu	fused_gdn_conv_l2
 src/kernels/cuda/fused_gdn.cu	fused_gdn_step_norm	src/kernels/gpu/gdn_fused.cu	fused_gdn_step_norm
@@ -68,7 +67,6 @@ src/kernels/cuda/fused_gr.cu	UPM_COLS	src/kernels/gpu/gr_fused.cu	UPM_COLS
 src/kernels/cuda/fused_gr.cu	UP_BLOCKS	src/kernels/gpu/gr_fused.cu	UP_BLOCKS
 src/kernels/cuda/fused_gr.cu	UP_COLS	src/kernels/gpu/gr_fused.cu	UP_COLS
 src/kernels/cuda/fused_gr.cu	WARPS	src/kernels/gpu/gr_fused.cu	WARPS
-src/kernels/cuda/fused_gr.cu	__launch_bounds__	src/kernels/gpu/gr_fused.cu	__launch_bounds__
 src/kernels/cuda/fused_gr.cu	dot8	src/kernels/gpu/gr_fused.cu	dot8
 src/kernels/cuda/fused_gr.cu	fused_gr_read	src/kernels/gpu/gr_fused.cu	fused_gr_read
 src/kernels/cuda/fused_gr.cu	fused_gr_read_multi	src/kernels/gpu/gr_fused.cu	fused_gr_read_multi
@@ -141,3 +139,11 @@ src/spec/controller.cpp	Controller::choose	include/baloon/spec_controller.hpp	Co
 src/spec/controller.cpp	Controller::expected	include/baloon/spec_controller.hpp	expected
 src/spec/controller.cpp	Controller::observe	include/baloon/spec_controller.hpp	Controller::observe
 src/spec/controller.cpp	CostModel::step_ms	include/baloon/spec_controller.hpp	CostModel::step_ms
+src/kernels/cuda/fused_gdn.cu	gdn_ab_kernel	src/kernels/gpu/gdn_fused.cu	gdn_ab_kernel
+src/kernels/cuda/fused_gdn.cu	gdn_conv_l2_kernel	src/kernels/gpu/gdn_fused.cu	gdn_conv_l2_kernel
+src/kernels/cuda/fused_gdn.cu	gdn_step_norm_kernel	src/kernels/gpu/gdn_fused.cu	gdn_step_norm_kernel
+src/kernels/cuda/fused_gr.cu	gr_down_kernel	src/kernels/gpu/gr_fused.cu	gr_down_kernel
+src/kernels/cuda/fused_gr.cu	gr_down_multi_kernel	src/kernels/gpu/gr_fused.cu	gr_down_multi_kernel
+src/kernels/cuda/fused_gr.cu	gr_norm_multi_kernel	src/kernels/gpu/gr_fused.cu	gr_norm_multi_kernel
+src/kernels/cuda/fused_gr.cu	gr_up_kernel	src/kernels/gpu/gr_fused.cu	gr_up_kernel
+src/kernels/cuda/fused_gr.cu	gr_up_multi_kernel	src/kernels/gpu/gr_fused.cu	gr_up_multi_kernel

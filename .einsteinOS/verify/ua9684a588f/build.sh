@@ -30,7 +30,7 @@ for h in core_session core_weights plan memory_planner spec_controller ple_reade
   printf '#include "baloon/%s.hpp"\nint main(){return 0;}\n' "$h" > "$OBJ/h.cpp"
   "$CLANG" $CUF -fsyntax-only "$OBJ/h.cpp"
 done
-# port map: 143 rows, every row names an existing file that mentions the name
+# port map: 149 rows, every row names an existing file that mentions the name
 python3 - <<'PY'
 import re, sys
 bad = 0; n = 0
@@ -41,7 +41,7 @@ for l in open('.einsteinOS/port/ua9684a588f.tsv').read().splitlines():
     try: txt = open(p[2]).read()
     except OSError: print("missing file", p[2]); bad += 1; continue
     if not re.search(r'(?<![A-Za-z0-9_])' + re.escape(p[3]) + r'(?![A-Za-z0-9_])', txt): print("name not found", p[3], p[2]); bad += 1
-print("port lines", n); sys.exit(1 if bad or n != 143 else 0)
+print("port lines", n); sys.exit(1 if bad or n != 149 else 0)
 PY
 for m in SessionGraphReplay WeightPackLoader MemoryPlanner PleDirectReader PleNgram SpecDraftController FusedGatedResidualRead FusedGdnStepNorm GatedResidualReference GdnReferenceKernels; do
   [ -s "lean/ua96/$m.lean" ] || { echo "missing lean/ua96/$m.lean"; exit 1; }

@@ -53,8 +53,8 @@ __device__ __forceinline__ void stream_inv(const float* __restrict__ R, float ep
     }
 }
 
-__global__ void __launch_bounds__(256) fused_down_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ down,
-                                                         float* __restrict__ lo_all, float eps) {
+__global__ void __launch_bounds__(256) gr_down_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ down,
+                                                      float* __restrict__ lo_all, float eps) {
     __shared__ float sh[4], inv[HC];
     const float* R = Rall + (size_t)blockIdx.y * D;
     stream_inv(R, eps, inv, sh);
@@ -78,8 +78,8 @@ __global__ void __launch_bounds__(256) fused_down_kernel(const float* __restrict
 }
 
 template <int COLS>
-__global__ void __launch_bounds__(256) fused_up_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
-                                                       const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
+__device__ __forceinline__ void gr_up_impl(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
+                                            const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
     __shared__ float sh[4], inv[HC], hid[LR], g[HC * COLS];
     const float* R = Rall + (size_t)blockIdx.y * D;
     stream_inv(R, eps, inv, sh);
@@ -102,6 +102,59 @@ __global__ void __launch_bounds__(256) fused_up_kernel(const float* __restrict__
     }
 }
 
+// Multi-token down kernel: same logic as gr_down_kernel but explicitly for T>1 batches
+__global__ void __launch_bounds__(256) gr_down_multi_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ down,
+                                                            float* __restrict__ lo_all, float eps) {
+    __shared__ float sh[4], inv[HC];
+    const float* R = Rall + (size_t)blockIdx.y * D;
+    stream_inv(R, eps, inv, sh);
+    const int lane = threadIdx.x & 63, wave = threadIdx.x >> 6;
+    for (int rr = wave; rr < WARPS; rr += 4) {
+        const int row = blockIdx.x * WARPS + rr;
+        const uint4* wv = (const uint4*)(down + (size_t)row * D);
+        float acc = 0.f;
+        for (int ch = lane; ch < D / 8; ch += 64) {
+            float x[8];
+#pragma unroll
+            for (int k = 0; k < 8; ++k) {
+                const int i = ch * 8 + k;
+                x[k] = kgc::bf16_to_f(kgc::f_to_bf16(R[i] * inv[i / N]));
+            }
+            acc += dot8(wv[ch], x);
+        }
+        acc = warp_sum(acc);
+        if (lane == 0) lo_all[(size_t)blockIdx.y * LR + row] = kgc::silu(acc);
+    }
+}
+
+// Multi-token normalization kernel: computes per-token stream RMS norms
+__global__ void __launch_bounds__(256) gr_norm_multi_kernel(const float* __restrict__ Rall, float* __restrict__ inv_out, float eps, int T) {
+    const int t = blockIdx.y;
+    if (t >= T) return;
+    const float* R = Rall + (size_t)t * D;
+    const int c = blockIdx.x;
+    if (c >= HC) return;
+    float acc = 0.f;
+    for (int d = threadIdx.x; d < N; d += THREADS) acc += R[c * N + d] * R[c * N + d];
+    acc = warp_sum(acc);
+    __shared__ float sh[4];
+    if ((threadIdx.x & 63) == 0) sh[threadIdx.x >> 6] = acc;
+    __syncthreads();
+    if (threadIdx.x == 0) inv_out[(size_t)t * HC + c] = rsqrtf((sh[0] + sh[1] + sh[2] + sh[3]) / (float)N + eps);
+}
+
+// Named single-token up kernel
+__global__ void __launch_bounds__(256) gr_up_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
+                                                     const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
+    gr_up_impl<UP_COLS>(Rall, up, lo_all, xall, eps);
+}
+
+// Named multi-token up kernel
+__global__ void __launch_bounds__(256) gr_up_multi_kernel(const float* __restrict__ Rall, const uint16_t* __restrict__ up,
+                                                          const float* __restrict__ lo_all, float* __restrict__ xall, float eps) {
+    gr_up_impl<UPM_COLS>(Rall, up, lo_all, xall, eps);
+}
+
 __global__ void __launch_bounds__(256) fused_inject_kernel(const uint16_t* __restrict__ inj, const float* __restrict__ xall,
                                                            float* __restrict__ wall) {
     __shared__ float sh[4];
@@ -120,11 +173,13 @@ bool fused_gr_supported(int n, int hc, int lr) { return n == N && hc == HC && lr
 cudaError_t fused_gr_read_multi(const GrMulti& m, cudaStream_t s) {
     if (m.T < 1 || m.T > 32 || !m.R || !m.down || !m.up || !m.inject || !m.lo || !m.x_out || !m.w_out) return cudaErrorInvalidValue;
     if (((uintptr_t)m.down | (uintptr_t)m.up) & 15) return cudaErrorInvalidValue;
-    fused_down_kernel<<<dim3(DOWN_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.down, m.lo, m.eps);
-    if (m.T == 1)
-        fused_up_kernel<UP_COLS><<<dim3(UP_BLOCKS, 1), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
-    else
-        fused_up_kernel<UPM_COLS><<<dim3(UPM_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
+    if (m.T == 1) {
+        gr_down_kernel<<<dim3(DOWN_BLOCKS, 1), THREADS, 0, s>>>(m.R, m.down, m.lo, m.eps);
+        gr_up_kernel<<<dim3(UP_BLOCKS, 1), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
+    } else {
+        gr_down_multi_kernel<<<dim3(DOWN_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.down, m.lo, m.eps);
+        gr_up_multi_kernel<<<dim3(UPM_BLOCKS, m.T), THREADS, 0, s>>>(m.R, m.up, m.lo, m.x_out, m.eps);
+    }
     fused_inject_kernel<<<dim3(HC, m.T), THREADS, 0, s>>>(m.inject, m.x_out, m.w_out);
     return cudaGetLastError();
 }
