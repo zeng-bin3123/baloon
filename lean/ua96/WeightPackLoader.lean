@@ -4,15 +4,13 @@ chunked staging with fp16/bf16 conversion, and arena compaction.
 -/
 namespace Ref.WeightPackLoader
 
--- Segment byte totals
-
 def srcSum (codes scales off : Nat) (fp16 : Bool) : Nat :=
   (codes + (if fp16 = true then scales / 2 else scales)) + off
 
-def dstSum (codes scales off : Nat) : Nat := codes + scales + off
+@[inline] def dstSum (codes scales off : Nat) : Nat := codes + scales + off
 
 theorem seg_sums_copy (c s o : Nat) : srcSum c s o false = dstSum c s o := by
-  simp only [srcSum, dstSum, if_false]
+  unfold srcSum dstSum; simp
 
 theorem seg_sums_widen (c s o : Nat) (h : s % 2 = 0) :
     dstSum c s o = srcSum c s o true + s / 2 := by
@@ -27,13 +25,11 @@ theorem widen_out (n : Nat) (h : n % 2 = 0) : n / 2 * 4 = 2 * n := by
 theorem promoted_halves (elems : Nat) : elems * 2 * 2 = elems * 4 := by
   ring
 
--- Chunked transfer
-
-def chunkLen (chunk remaining : Nat) : Nat := min chunk remaining
+@[inline] def chunkLen (chunk remaining : Nat) : Nat := min chunk remaining
 
 theorem chunk_progress (chunk rem : Nat) (hc : 0 < chunk) (hr : 0 < rem) :
     0 < chunkLen chunk rem ∧ rem - chunkLen chunk rem < rem := by
-  constructor <;> (unfold chunkLen; omega)
+  unfold chunkLen; constructor <;> omega
 
 theorem chunk_even (rem done : Nat) (hr : rem % 2 = 0) (hd : done % 2 = 0) :
     chunkLen 8388608 (rem - done) % 2 = 0 ∨ rem < done := by
@@ -50,9 +46,7 @@ theorem widen_dst_contiguous (done n : Nat) (hd : done % 2 = 0) (hn : n % 2 = 0)
 theorem stage_out_fits (n chunk : Nat) (h : n ≤ chunk) : n / 2 * 4 ≤ chunk * 2 := by
   have := h; omega
 
--- Compaction with 256-alignment
-
-def align256 (n : Nat) : Nat := (n + 255) / 256 * 256
+@[inline] def align256 (n : Nat) : Nat := (n + 255) / 256 * 256
 
 theorem align256_ge (n : Nat) : n ≤ align256 n := by
   simp only [align256]; omega
@@ -91,8 +85,6 @@ theorem row_bytes_fit (pre post : List Nat) (x : Nat) :
   have h1 := row_fits pre post x
   have h2 := align256_ge x
   linarith
-
--- Index row parse
 
 def rowParsed (n : Nat) : Bool := Nat.beq n 19
 

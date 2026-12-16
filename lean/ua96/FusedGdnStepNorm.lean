@@ -9,28 +9,34 @@ def S : Nat := 128
 def RG : Nat := 4
 def RPG : Nat := 32
 
-theorem rpg_def : S / RG = RPG := by decide
+theorem rpg_def : S / RG = RPG := by
+  unfold S RG RPG; norm_num
 
-theorem rows_cover : RG * RPG = S := by decide
+theorem rows_cover : RG * RPG = S := by
+  unfold RG RPG S; norm_num
 
-theorem threads_per_block : S * RG = 512 := by decide
+theorem threads_per_block : S * RG = 512 := by
+  unfold S RG; norm_num
 
-theorem warps_of_group0 : S / 32 = 4 := by decide
+theorem warps_of_group0 : S / 32 = 4 := by
+  unfold S; norm_num
 
-theorem wsum_big_enough : 4 ≤ S * RG / 32 := by decide
+theorem wsum_big_enough : 4 ≤ S * RG / 32 := by
+  unfold S RG; norm_num
 
-def rowOf (rg r : Nat) : Nat := rg * 32 + r
+/-- Row of the state handled by (row group, register index). -/
+def rowOf : Nat → Nat → Nat := fun rg r => rg * RPG + r
 
 theorem rowOf_lt (rg r : Nat) (hg : rg < 4) (hr : r < 32) : rowOf rg r < 128 := by
-  simp only [rowOf]; nlinarith
+  unfold rowOf RPG; omega
 
 theorem rowOf_inj (rg r rg' r' : Nat) (hr : r < 32) (hr' : r' < 32)
     (h : rowOf rg r = rowOf rg' r') : rg = rg' ∧ r = r' := by
-  simp only [rowOf] at h; constructor <;> omega
+  unfold rowOf RPG at h; constructor <;> omega
 
 theorem rowOf_surj (i : Nat) (hi : i < 128) :
     ∃ rg r, rg < 4 ∧ r < 32 ∧ rowOf rg r = i :=
-  ⟨i / 32, i % 32, by omega, by omega, by simp [rowOf]; omega⟩
+  ⟨i / 32, i % 32, by omega, by omega, by unfold rowOf RPG; omega⟩
 
 theorem state_addr_lt (row head col h_v : Nat) (hrow : row < 128) (hh : head < h_v) (hc : col < 128) :
     (row * h_v + head) * 128 + col < 128 * h_v * 128 := by
@@ -66,12 +72,15 @@ theorem weight_addr_inj (c t c' t' : Nat) (ht : t < 4) (ht' : t' < 4)
   constructor <;> omega
 
 theorem ab_rows_covered (h_v row : Nat) (h : row < 2 * h_v) : row / 8 < (2 * h_v + 7) / 8 := by
-  have hlt := h; omega
+  have : row / 8 * 8 ≤ row := Nat.div_mul_le_self row 8
+  omega
 
 theorem ab_grid_enough (h_v : Nat) : 2 * h_v ≤ (2 * h_v + 7) / 8 * 8 := by
   suffices h : 2 * h_v ≤ (2 * h_v + 7) / 8 * 8 from h; omega
 
-def abRow (h_v row : Nat) : Nat := if row ≥ h_v then row - h_v else row
+/-- Row selector of the stacked projection. -/
+def abRow : Nat → Nat → Nat := fun h_v row =>
+  if row ≥ h_v then row - h_v else row
 
 theorem abRow_lt (h_v row : Nat) (h : row < 2 * h_v) : abRow h_v row < h_v := by
   simp only [abRow]; split <;> omega
