@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T13:56:15.882164972Z"
+    "renewed": "2026-12-16T14:01:48.779679809Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1096,6 +1096,14 @@
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
       "base_ref": "einsteinOS/dev-3089b9ac95"
+    }
+  },
+  "in_progress": {
+    "u2ff4d4afe0": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 109 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u2ff/CanonicalQuantRoundtrip.lean: structure Mapping\n  lean/u2ff/CanonicalQuantRoundtrip.lean: def mappings\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem mappings_length\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem group_divides_block\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem offset_only_k_quants\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem block_byte_layouts\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q2_0_symbol_range\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q4_0_symbol_range\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q5_0_code_range\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q3k_code_range\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q6k_code_range\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q8_0_bias_roundtrip\n  lean/u2ff/CanonicalQuantRoundtrip.lean: def pack4\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem pack4_lt\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem pack4_unpack\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem nibble_roundtrip\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q5_0_high_bit_shift\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem scale6_lt\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem scale_min_k4_hi_lt\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q3k_mask_bit_injective\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q3k_group_injective\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q6k_quad_injective\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q5k_mask_bit_injective\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q4k_group_count\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem q2_0_codes_size\n  lean/u2ff/CanonicalQuantRoundtrip.lean: def kvIq4nl\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem kv_length\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem kv_strictly_increasing\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem kv_not_affine\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem split_partition\n  lean/u2ff/CanonicalQuantRoundtrip.lean: theorem code_bits_fill_byte\n  lean/u2ff/ChatFrontendParser.lean: def effortLevel\n  lean/u2ff/ChatFrontendParser.lean: theorem high_is_xhigh\n  lean/u2ff/ChatFrontendParser.lean: theorem disabling_aliases\n  lean/u2ff/ChatFrontendParser.lean: theorem unknown_effort_rejected\n  lean/u2ff/ChatFrontendParser.lean: def budgetRank\n  lean/u2ff/ChatFrontendParser.lean: theorem budget_mono\n  lean/u2ff/ChatFrontendParser.lean: theorem budget_range\n  lean/u2ff/ChatFrontendParser.lean: def isHold\n  lean/u2ff/ChatFrontendParser.lean: def holdLen\n  (+69 more)",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-u2ff4d4afe0",
+      "base_sha": "25684aa7c82d0c08df220a7097a62c3e67474c0d"
     }
   },
   "infra_fails": 0,
