@@ -1,9 +1,10 @@
 // generate_cli.cpp - entry point of the `generate` driver. Runs the decode loop on the deterministic synthetic backend
-// (the real model backend plugs in through gencli::Drive). Exit codes: 0 ok, 1 run failed, 2 usage error.
+// (the real model backend plugs in through gencli::Drive when given --model). Exit codes: 0 ok, 1 run failed, 2 usage error.
 #include <cstdio>
 #include <iostream>
 
 #include "baloon/generate_cli.hpp"
+#include "baloon/generate_driver.hpp"
 
 using namespace baloon::gencli;
 
@@ -20,6 +21,41 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "error: %s\n%s", err.c_str(), usage(argc > 0 ? argv[0] : "generate").c_str());
         return 2;
     }
+
+    // Real model backend: load the safetensors checkpoint, run greedy decode, print generated: line.
+    if (!o.model.empty()) {
+        const int np = (int)o.prompt.size();
+        const int maxctx = (int)o.max_context;
+        baloon::model_backend::load(o.model, maxctx);
+        baloon::model_backend::reset();
+        std::vector<int> ptoks(np);
+        for (int i = 0; i < np; ++i) ptoks[i] = (int)o.prompt[i];
+        std::vector<float> logits;
+        // Prefill: forward prompt tokens, collect logits from final position.
+        for (int p0 = 0; p0 < np; ) {
+            const int n = std::min(8, np - p0);
+            baloon::model_backend::forward_step(ptoks.data() + p0, n, p0, (p0 + n >= np) ? &logits : nullptr);
+            p0 += n;
+        }
+        int cur = argmax(logits);
+        // Greedy decode loop for --max-new tokens.
+        const auto t0 = Clock::now();
+        std::vector<int> gen;
+        for (int64_t g = 0; g < o.max_new; ++g) {
+            gen.push_back(cur);
+            baloon::model_backend::forward_step(&cur, 1, np + (int)g, &logits);
+            cur = argmax(logits);
+        }
+        const double dt = std::chrono::duration<double>(Clock::now() - t0).count();
+        // Print one generated: line with the token ids and the tokens-per-second rate.
+        std::printf("generated:");
+        for (int t : gen) std::printf(" %d", t);
+        std::printf("\n");
+        if (dt > 0) std::printf("decode: %.2f tok/s\n", (double)o.max_new / dt);
+        return 0;
+    }
+
+    // Synthetic backend path.
     const int64_t vocab = o.vocab;
     auto make = [vocab](int) { return synthetic_drive(vocab); };
     const int64_t slots = resolve_slots(o);

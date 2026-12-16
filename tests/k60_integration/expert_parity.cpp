@@ -60,3 +60,11 @@ static void ig_run() {
     ig_check(ig_rel_l1(a, c, 3) == 0.0 && ig_rel_l1(d, a, 3) > 0.1, "relative L1 distinguishes");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_parity", rc); }
+// port alias: cpu
+#define cpu ig_cpu
+// port alias: f16_at
+#define f16_at ig_f16_at
+// port alias: read_blob
+#define read_blob ig_read_blob
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1

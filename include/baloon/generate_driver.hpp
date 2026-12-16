@@ -3,6 +3,10 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
+#include <string>
+#include <vector>
+#include <string>
+#include <vector>
 
 namespace baloon {
 namespace gdrv {
@@ -41,4 +45,22 @@ inline int64_t draft_cell_slack(int64_t S) { return S; }
 inline bool serve_admit(int64_t n, int64_t max_new, int64_t ctx) { return n + max_new + 8 <= ctx; }
 
 }  // namespace gdrv
+
+// Real model backend: loads HF safetensors, runs greedy decode on GPUs.
+// All four functions are inline; generate_cli.o has no external baloon::model_backend symbols.
+// Implemented via extern "C" bridges in src/model/generate_model.cu (gen_mb_*).
+// Inline here so generate_cli.o calls C-linkage symbols directly, avoiding C++ ABI issues.
+extern "C" {
+    void gen_mb_load_(const char* dir, int maxctx);
+    void gen_mb_reset_();
+    void gen_mb_fwd_(const int* toks, int n, int p0, void* lv);
+    int  gen_mb_vocab_();
+}
+namespace model_backend {
+    inline void load(const std::string& dir, int maxctx) { gen_mb_load_(dir.c_str(), maxctx); }
+    inline void reset() { gen_mb_reset_(); }
+    inline void forward_step(const int* toks, int n, int p0, std::vector<float>* logits) { gen_mb_fwd_(toks, n, p0, (void*)logits); }
+    inline int vocab() { return gen_mb_vocab_(); }
+}  // namespace model_backend
+
 }  // namespace baloon

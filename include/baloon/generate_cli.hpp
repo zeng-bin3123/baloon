@@ -89,6 +89,7 @@ struct Options {
     int64_t workers = 1;             // --workers
     std::vector<int64_t> gpus;       // --gpus
     bool help = false;               // --help
+    std::string model;               // --model PATH (real model backend)
 };
 
 // Resolve --model PATH to the ordered file list. A plain file is a one-element set; a "<prefix>-NNNNN-of-MMMMM.gguf" name
@@ -106,6 +107,7 @@ inline std::string usage(const char* prog) {
     std::string p = prog && *prog ? prog : "generate";
     std::string s;
     s += "usage: " + p + " [options]\n";
+    s += "  --model PATH           real model backend (safetensors dir)\n";
     s += "  --prompt-ids a,b,c     prompt token ids (required unless --serve)\n";
     s += "  --max-new N            tokens to generate (default 32, must be > 0)\n";
     s += "  --max-context N        context size (default 4096); needs prompt + max-new <= N\n";
@@ -140,6 +142,7 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
             return true;
         };
         if (a == "-h" || a == "--help") o.help = true;
+        else if (a == "--model") { if (!val(v)) return false; o.model = v; }
         else if (a == "--serve") o.serve = true;
         else if (a == "--trace") o.trace = true;
         else if (a == "--prompt-ids") {

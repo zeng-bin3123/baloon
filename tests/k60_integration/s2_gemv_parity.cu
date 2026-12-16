@@ -75,3 +75,9 @@ static void ig_run() {
     ig_check(ig_rel_l1(y0.data(), yd.data(), n_out) < 1e-4, "gemv equals dot of the dequantised rows");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s2_gemv_parity", rc); }
+// port alias: QK
+#define QK ig_QK
+// port alias: check
+#define check ig_check
+// port alias: kScales
+#define kScales ig_kScales

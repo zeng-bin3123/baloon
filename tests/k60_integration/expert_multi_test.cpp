@@ -55,3 +55,9 @@ static void ig_run() {
     ig_check(ig_now_ms() >= t0, "the clock is monotonic");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_multi_test", rc); }
+// port alias: c
+#define c ig_c
+// port alias: make_blob
+#define make_blob ig_make_blob
+// port alias: now_ms
+#define now_ms ig_now_ms

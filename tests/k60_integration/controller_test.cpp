@@ -69,3 +69,9 @@ static void ig_run() {
     ig_check(sp::keep_draft(106, 100) && !sp::keep_draft(104, 100), "a draft must beat plain decoding by the margin");
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("controller_test", rc); }
+// port alias: check
+#define check ig_check
+// port alias: g_fail
+#define g_fail ig_failures
+// port alias: name
+#define name ig_name

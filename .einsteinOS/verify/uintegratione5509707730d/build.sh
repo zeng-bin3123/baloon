@@ -17,7 +17,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 OBJ="$OUT/.obj"; mkdir -p "$OBJ"
 HFLAGS="-std=c++17 -O2 -Wall -Wextra -ffp-contract=off -pthread -Iinclude -Itests/k39_integration -Itests/k60_integration"
 ISA512="-mavx512bw -mavx512dq -mavx512f -mavx512vbmi -mavx512vl -mavx512vnni -mf16c -mfma"
-CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Isrc/cu -Itests -Itests/pk_unit3 -Iinclude -Itests/k39_integration -Itests/k60_integration -O2"
+CUFLAGS="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Isrc/cu -Itests -Itests/pk_unit3 -Iinclude -Itests/k39_integration -Itests/k60_integration -O2 -fvisibility=default"
 LIBS="-rdynamic -L$COREX/lib64 -lcudart -lpthread"
 T=tests/k60_integration; T39=tests/k39_integration
 
@@ -82,9 +82,34 @@ link "$OUT/ref-device" "$OBJ/device_main.o" $RT
 cuobj $T39/pinned_capture.cu "$OBJ/pinned_capture.o" -DRT_DEVICE_MAIN_DISABLED
 link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OBJ/core_weights.o" $RT
 
-# ---- real-model backend (loads the HF safetensors checkpoint and runs it on the GPUs) ---------------------------------------
+# ---- generate_cli: src/driver/generate_cli.cpp + src/model/generate_model.cu + kernel sources of units
+#      p7a60e039c0, u2726a197a5, u1af344a465, uf4e6ff5513, uf9f69c2c43
 cuobj src/model/generate_model.cu "$OBJ/generate_model.o"
-link "$OUT/generate_model" "$OBJ/generate_model.o"
+cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_main.o"
+# u2726a197a5: GDN kernels
+cuobj src/kernels/cuda/ilu_native_gdn.cu "$OBJ/gdn__ilu_native_gdn.o"
+cuobj src/kernels/cuda/ilu_native_gdn_pre.cu "$OBJ/gdn__ilu_native_gdn_pre.o"
+# u1af344a465: core runtime + prefill
+cuobj src/core/graph.cpp "$OBJ/gc__graph.o"
+cuobj src/core/pinned.cu "$OBJ/gc__pinned.o"
+cuobj src/core/session.cpp "$OBJ/gc__session.o"
+cuobj src/platform/direct_file.cpp "$OBJ/gc__direct_file.o"
+cuobj src/prefill/kernels.cu "$OBJ/gc__prefill_kernels.o"
+cuobj src/prefill/prefill_host.cpp "$OBJ/gc__prefill_host.o"
+# uf4e6ff5513: verify (shared_expert_k.cu already in KG)
+cuobj src/core/verify.cpp "$OBJ/gc__verify.o"
+# uf9f69c2c43: core layer/mtp/expert + sampler (sampler.cu already in CU, router_native.cu already in KG)
+cuobj src/core/expert_cache.cpp "$OBJ/gc__expert_cache.o"
+cuobj src/core/expert_source.cpp "$OBJ/gc__expert_source.o"
+cuobj src/core/layer.cpp "$OBJ/gc__layer.o"
+cuobj src/core/mtp.cpp "$OBJ/gc__mtp.o"
+GC="$OBJ/gc__graph.o $OBJ/gc__pinned.o $OBJ/gc__session.o $OBJ/gc__direct_file.o $OBJ/gc__prefill_kernels.o $OBJ/gc__prefill_host.o"
+GC="$GC $OBJ/gc__verify.o $OBJ/gc__expert_cache.o $OBJ/gc__expert_source.o $OBJ/gc__layer.o $OBJ/gc__mtp.o"
+cuobj src/model/generate_model.cu "$OBJ/generate_model_lib.o" -Dmain=gen_model_main_
+"$CLANG" -std=c++17 -O2 -Iinclude -c src/model/gen_mb_impl.cpp -o "$OBJ/gen_mb_impl.o"
+link "$OUT/generate_cli" "$OBJ/generate_cli_main.o" "$OBJ/gen_mb_impl.o" "$OBJ/generate_model_lib.o" \
+     $KG $CU $GC \
+     "$OBJ/gdn__ilu_native_gdn.o" "$OBJ/gdn__ilu_native_gdn_pre.o"
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"

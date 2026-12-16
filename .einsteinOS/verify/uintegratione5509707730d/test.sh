@@ -48,6 +48,6 @@ run s_gemv_q8k_parity "$B" ./s_gemv_q8k_parity --selftest
 run sampler_parity "$B" ./sampler_parity --selftest
 run shared_expert_parity "$B" ./shared_expert_parity --selftest
 run suffix_drafter_test "$B" ./suffix_drafter_test
-echo "passed=$pass failed=$fail"
+echo "passed=$pass failed=$fail elapsed=${SECONDS}s"
 [ $rc -eq 0 ] && echo "ALL INTEGRATION TESTS PASSED" || echo "INTEGRATION TESTS FAILED"
 exit $rc

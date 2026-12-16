@@ -73,3 +73,5 @@ static void ig_run() {
     ig_check(std::memcmp(p.data() + 8, x.data() + 8, 8 * sizeof(float)) == 0, "dims beyond n_rot are untouched");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("rope_parity", rc); }
+// port alias: check
+#define check ig_check

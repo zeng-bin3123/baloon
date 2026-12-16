@@ -121,3 +121,53 @@ static void ig_run() {
     std::printf("qsa_parity: port layer %s\n", ig_verdict());
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("qsa_parity", rc); }
+// port alias: Alt
+#define Alt IgAlt
+// port alias: Dev
+#define Dev IgDev
+// port alias: REF_R
+#define REF_R ig_REF_R
+// port alias: RefCache
+#define RefCache IgRefCache
+// port alias: as_d
+#define as_d ig_as_d
+// port alias: as_f
+#define as_f ig_as_f
+// port alias: check
+#define check ig_check
+// port alias: g_bad
+#define g_bad ig_failures
+// port alias: kOracle
+#define kOracle ig_kOracle
+// port alias: kOracleN
+#define kOracleN ig_kOracleN
+// port alias: mul_add_plain
+#define mul_add_plain ig_mul_add_plain
+// port alias: pct
+#define pct ig_pct
+// port alias: ref_attend
+#define ref_attend ig_ref_attend
+// port alias: ref_gate
+#define ref_gate ig_ref_gate
+// port alias: ref_indexer_scores
+#define ref_indexer_scores ig_ref_indexer_scores
+// port alias: ref_pooled
+#define ref_pooled ig_ref_pooled
+// port alias: ref_pooled_raw
+#define ref_pooled_raw ig_ref_pooled_raw
+// port alias: ref_rms_norm
+#define ref_rms_norm ig_ref_rms_norm
+// port alias: ref_rope_neox
+#define ref_rope_neox ig_ref_rope_neox
+// port alias: ref_select
+#define ref_select ig_ref_select
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1
+// port alias: rel_terms
+#define rel_terms ig_rel_terms
+// port alias: report
+#define report ig_report
+// port alias: require
+#define require ig_require
+// port alias: verdict
+#define verdict ig_verdict

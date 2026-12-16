@@ -96,3 +96,11 @@ static void ig_append_device() {
     cudaFree(dx); cudaFree(dc); cudaFree(ds); cudaFree(dt);
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); ig_append_device(); return ig_finish("kv_q8_parity", rc); }
+// port alias: ck
+#define ck ig_ck
+// port alias: dalloc
+#define dalloc ig_dalloc
+// port alias: g_fail
+#define g_fail ig_failures
+// port alias: k
+#define k ig_k

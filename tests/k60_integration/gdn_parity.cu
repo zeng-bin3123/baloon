@@ -104,3 +104,13 @@ static void ig_run() {
     ig_check(ig_rel_l1(S1.data(), v.data(), dv) < 1e-6, "unit key with beta=1 overwrites its row with v");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("gdn_parity", rc); }
+// port alias: check
+#define check ig_check
+// port alias: ref_conv
+#define ref_conv ig_ref_conv
+// port alias: ref_step
+#define ref_step ig_ref_step
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1
+// port alias: sigmoid_f
+#define sigmoid_f ig_sigmoid_f

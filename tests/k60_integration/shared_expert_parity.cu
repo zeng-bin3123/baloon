@@ -79,3 +79,15 @@ static void ig_run() {
     ig_check(rk::shared_expert_scratch_bytes(nf, T) == 2ull * 4 * nf * T, "scratch size");
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("shared_expert_parity", rc); }
+// port alias: check
+#define check ig_check
+// port alias: f16_to_f32
+#define f16_to_f32 ig_f16_to_f32
+// port alias: f32_to_f16
+#define f32_to_f16 ig_f32_to_f16
+// port alias: q8_0_host
+#define q8_0_host ig_q8_0_host
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1
+// port alias: s2_weight
+#define s2_weight ig_s2_weight

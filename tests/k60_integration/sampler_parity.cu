@@ -94,3 +94,13 @@ static void ig_run() {
     ig_check(sp::effective_top_k(1000) == sp::kMaxTopK && sp::effective_top_k(5) == 5, "top-k clamps to the kernel maximum");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("sampler_parity", rc); }
+// port alias: check
+#define check ig_check
+// port alias: hist_len
+#define hist_len ig_hist_len
+// port alias: reference_cut
+#define reference_cut ig_reference_cut
+// port alias: reference_pick
+#define reference_pick ig_reference_pick
+// port alias: run
+#define run ig_run

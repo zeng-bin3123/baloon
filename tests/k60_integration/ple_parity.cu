@@ -102,3 +102,31 @@ static void ig_run(int argc, char** argv) {
     for (int i = 1; i + 1 < argc; ++i) if (!std::strcmp(argv[i], "--in") || !std::strcmp(argv[i], "--out")) std::printf("ple_parity: fixture %s: %ld bytes\n", argv[i + 1], ig_file_size(argv[i + 1]));
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(argc, argv); return ig_finish("ple_parity", rc); }
+// port alias: PleCapture
+#define PleCapture IgPleCapture
+// port alias: ck
+#define ck ig_ck
+// port alias: deq_interleaved
+#define deq_interleaved ig_deq_interleaved
+// port alias: file_size
+#define file_size ig_file_size
+// port alias: gt
+#define gt ig_gt
+// port alias: history_advance_regression
+#define history_advance_regression ig_history_advance_regression
+// port alias: k
+#define k ig_k
+// port alias: le
+#define le ig_le
+// port alias: load_capture
+#define load_capture ig_load_capture
+// port alias: nonfinite
+#define nonfinite ig_nonfinite
+// port alias: o
+#define o ig_o
+// port alias: read_at
+#define read_at ig_read_at
+// port alias: read_path
+#define read_path ig_read_path
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1

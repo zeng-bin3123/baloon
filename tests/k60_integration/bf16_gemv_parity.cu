@@ -76,3 +76,9 @@ static void ig_run() {
     ig_check(ig_rel_l1(y2.data(), ya.data(), no) < 1e-6, "gemv is linear in x");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("bf16_gemv_parity", rc); }
+// port alias: check
+#define check ig_check
+// port alias: reference
+#define reference ig_reference
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1

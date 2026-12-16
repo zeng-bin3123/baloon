@@ -8,12 +8,14 @@
 //
 // Architecture (read from config.json, asserted at load):
 //   x += Attn(RMSNorm(x)); x += MoE(RMSNorm(x)); every 4th layer is full attention, the others gated delta-net (GDN).
-//   RMSNorm (input/post/final/q_norm/k_norm): y = x * rsqrt(mean(x^2)+eps) * (1 + w).   GDN output norm: weight used as is.
+//   RMSNorm (input/post/final/q_norm/k_norm): y = x * rsqrt(mean(x^2)+eps) * (1 + w); the 1 is added to w at load time so every
+//     norm kernel computes x * rsqrt(...) * w, as the ported rms_norm_weighted_kernel / rms_rows_kernel do.   GDN output norm: w as is.
 //   Full attention: q_proj -> per head [query(256) | gate(256)], per-head q/k RMSNorm, neox RoPE on the first 64 dims
 //     (theta 1e7; with identical t/h/w positions the interleaved mrope reduces to plain RoPE), GQA 16:2, out = o_proj(attn * sigmoid(gate)).
 //   GDN: in_proj_qkv (q16*128 | k16*128 | v32*128) -> causal depthwise conv(4)+silu -> l2norm(q,k), q *= 128^-0.5,
-//     g = -exp(A_log)*softplus(a+dt_bias), beta = sigmoid(b), S = S*exp(g); S += k (x) beta*(v - S^T k); o = S^T q,
-//     then RMSNorm(o)*w*silu(z) and out_proj. Key head of value head h is h/2.
+//     g = A*softplus(a+dt_bias) with A = -exp(A_log) computed once at load, beta = sigmoid(b), S = S*exp(g); S += k (x) beta*(v - S^T k); o = S^T q,
+//     then RMSNorm(o)*w*silu(z) and out_proj. The HF model pairs value head h with key head h/2; the ported step / conv kernels
+//     pair value head h with key head h%16, so at load the 32 value heads are permuted, new = (h%2)*16 + h/2 (see vperm_src).
 //   MoE: softmax over 256 experts, top-8, renormalised; fused gate_up_proj [E,2*512,2048], down_proj [E,2048,512];
 //     plus shared expert scaled by sigmoid(shared_expert_gate(x)).
 #include <cuda_runtime.h>
@@ -88,14 +90,14 @@ __global__ void k_embed(const uint16_t* E, const int* tok, float* x) {
     for (int i = threadIdx.x; i < H; i += blockDim.x) x[(size_t)t * H + i] = __uint_as_float(((uint32_t)r[i]) << 16);
 }
 
-__global__ void k_rmsnorm(const float* x, const float* w, float* out, int dim, int plus1) {
+__global__ void k_rmsnorm(const float* x, const float* w, float* out, int dim) {
     __shared__ float red[256];
     const float* xr = x + (size_t)blockIdx.x * dim;
     float s = 0.f;
     for (int i = threadIdx.x; i < dim; i += 256) s += xr[i] * xr[i];
     s = bsum(s, red, 256);
     const float r = rsqrtf(s / dim + EPS);
-    for (int i = threadIdx.x; i < dim; i += 256) out[(size_t)blockIdx.x * dim + i] = xr[i] * r * (plus1 ? 1.f + w[i] : w[i]);
+    for (int i = threadIdx.x; i < dim; i += 256) out[(size_t)blockIdx.x * dim + i] = xr[i] * r * w[i];
 }
 
 __global__ void k_gdn_conv(float* qkv, const float* cw, float* cs, int n) {
@@ -112,8 +114,8 @@ __global__ void k_gdn_conv(float* qkv, const float* cw, float* cs, int n) {
     cs[c * 3] = s0; cs[c * 3 + 1] = s1; cs[c * 3 + 2] = s2;
 }
 
-__global__ void k_gdn_step(const float* qkv, const float* a_in, const float* b_in, const float* Alog, const float* dtb, float* S, float* out, int n) {
-    const int h = blockIdx.x, j = threadIdx.x, kh = h / 2;
+__global__ void k_gdn_step(const float* qkv, const float* a_in, const float* b_in, const float* A, const float* dtb, float* S, float* out, int n) {
+    const int h = blockIdx.x, j = threadIdx.x, kh = h % LKH;   // value heads are stored permuted (vperm_src)
     __shared__ float qs[LD], ks[LD], red[LD];
     float* Sh = S + (size_t)h * LD * LD;
     for (int t = 0; t < n; ++t) {
@@ -126,7 +128,7 @@ __global__ void k_gdn_step(const float* qkv, const float* a_in, const float* b_i
         __syncthreads();
         const float av = a_in[t * LVH + h] + dtb[h];
         const float sp = av > 20.f ? av : log1pf(expf(av));
-        const float decay = expf(-expf(Alog[h]) * sp);
+        const float decay = expf(A[h] * sp);
         const float beta = 1.f / (1.f + expf(-b_in[t * LVH + h]));
         float kvm = 0.f;
         for (int i = 0; i < LD; ++i) { const float s = Sh[i * LD + j] * decay; Sh[i * LD + j] = s; kvm += s * ks[i]; }
@@ -154,7 +156,7 @@ __global__ void k_attn_prep(const float* qfull, const float* kb, const float* vb
     const bool isq = hh < NH;
     const float v = isq ? qfull[(size_t)t * NH * 2 * HD + hh * 2 * HD + d] : kb[(size_t)t * NKV * HD + (hh - NH) * HD + d];
     const float ss = bsum(v * v, red, 256);
-    const float xn = v * rsqrtf(ss / HD + EPS) * (1.f + (isq ? qnw[d] : knw[d]));
+    const float xn = v * rsqrtf(ss / HD + EPS) * (isq ? qnw[d] : knw[d]);
     sm[d] = xn; __syncthreads();
     float r = xn;
     if (d < ROT) {
@@ -306,6 +308,7 @@ void load_shard(const std::string& path) {
     void* m = mmap(nullptr, st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
     if (m == MAP_FAILED) { perror("mmap"); exit(2); }
     close(fd);
+    fprintf(stderr, "  shard %s: %.2f GiB\n", path.c_str() + path.rfind('/') + 1, (double)st.st_size / (1024.0*1024.0*1024.0));
     const uint8_t* base = (const uint8_t*)m;
     uint64_t n; memcpy(&n, base, 8);
     const uint8_t* data = base + 8 + n;
@@ -353,6 +356,39 @@ void need_shape(const std::string& name, const std::vector<int64_t>& s) {
     if (t.shape != s) { fprintf(stderr, "tensor %s has unexpected shape\n", name.c_str()); exit(2); }
 }
 
+std::vector<uint16_t> host_bf16(const std::string& name, const std::vector<int64_t>& shape) {
+    need_shape(name, shape);
+    const Tensor& t = get(name);
+    if (t.dtype != "BF16") { fprintf(stderr, "tensor %s is %s, expected BF16\n", name.c_str(), t.dtype.c_str()); exit(2); }
+    std::vector<uint16_t> h(t.bytes / 2);
+    memcpy(h.data(), t.p, t.bytes);
+    return h;
+}
+
+uint16_t* dev_bf16(const std::vector<uint16_t>& h) {
+    void* d; CK(cudaMalloc(&d, h.size() * 2)); CK(cudaMemcpy(d, h.data(), h.size() * 2, cudaMemcpyHostToDevice));
+    return (uint16_t*)d;
+}
+
+int vperm_src(int n) { return 2 * (n % LKH) + n / LKH; }
+
+template <class T> void perm_rows(std::vector<T>& v, size_t cols, size_t first, size_t block) {
+    const std::vector<T> src(v.begin() + first * cols, v.begin() + (first + (size_t)LVH * block) * cols);
+    for (int n = 0; n < LVH; ++n)
+        std::copy(src.begin() + (size_t)vperm_src(n) * block * cols, src.begin() + ((size_t)vperm_src(n) + 1) * block * cols,
+                  v.begin() + (first + (size_t)n * block) * cols);
+}
+
+template <class T> void perm_cols(std::vector<T>& v, size_t rows, size_t block) {
+    const size_t cols = (size_t)LVH * block;
+    std::vector<T> row(cols);
+    for (size_t r = 0; r < rows; ++r) {
+        T* p = v.data() + r * cols;
+        std::copy(p, p + cols, row.begin());
+        for (int n = 0; n < LVH; ++n) std::copy(row.begin() + (size_t)vperm_src(n) * block, row.begin() + ((size_t)vperm_src(n) + 1) * block, p + (size_t)n * block);
+    }
+}
+
 uint16_t* up_bf16(const std::string& name, const std::vector<int64_t>& shape) {
     need_shape(name, shape);
     const Tensor& t = get(name);
@@ -363,7 +399,7 @@ uint16_t* up_bf16(const std::string& name, const std::vector<int64_t>& shape) {
     return (uint16_t*)d;
 }
 
-float* up_f32(const std::string& name, size_t count) {
+std::vector<float> host_f32(const std::string& name, size_t count, float (*fn)(float) = nullptr) {
     const Tensor& t = get(name);
     if (t.numel() != count) { fprintf(stderr, "tensor %s has %zu elements, expected %zu\n", name.c_str(), t.numel(), count); exit(2); }
     std::vector<float> h(count);
@@ -372,16 +408,29 @@ float* up_f32(const std::string& name, size_t count) {
         else if (t.dtype == "F16") { uint16_t b; memcpy(&b, t.p + 2 * i, 2); h[i] = h2f(b); }
         else if (t.dtype == "F32") memcpy(&h[i], t.p + 4 * i, 4);
         else { fprintf(stderr, "tensor %s: unsupported dtype %s\n", name.c_str(), t.dtype.c_str()); exit(2); }
+        if (fn) h[i] = fn(h[i]);
     }
+    return h;
+}
+
+float* dev_f32(const std::vector<float>& h) {
+    const size_t count = h.size();
     float* d; CK(cudaMalloc(&d, count * 4)); CK(cudaMemcpy(d, h.data(), count * 4, cudaMemcpyHostToDevice));
     return d;
 }
+
+float* up_f32(const std::string& name, size_t count, float (*fn)(float) = nullptr) { return dev_f32(host_f32(name, count, fn)); }
+
+// zero-centred RMSNorm weight w -> 1 + w, so the norm kernels multiply by the loaded weight directly
+float plus_one(float w) { return 1.f + w; }
+// GDN decay rate A = -exp(A_log), the form gate_softplus takes
+float neg_exp(float a) { return -expf(a); }
 
 // ============================================================ model state
 struct LW {
     bool full = false;
     float *in_ln = 0, *post_ln = 0;
-    uint16_t *qkv = 0, *z = 0, *a = 0, *b = 0, *outp = 0; float *conv = 0, *Alog = 0, *dtb = 0, *gnorm = 0;
+    uint16_t *qkv = 0, *z = 0, *a = 0, *b = 0, *outp = 0; float *conv = 0, *A = 0, *dtb = 0, *gnorm = 0;
     uint16_t *q = 0, *k = 0, *v = 0, *o = 0; float *qn = 0, *kn = 0;
     uint16_t *gate = 0, *gu = 0, *dn = 0, *sg = 0, *su = 0, *sd = 0, *seg = 0;
     float *S = 0, *cs = 0, *Kc = 0, *Vc = 0;
@@ -406,7 +455,7 @@ void gemv(const uint16_t* W, const float* x, float* y, int rows, int cols, int n
 void layer_fwd(int l, int n, int p0) {
     const LW& L = g_L[l]; Dev& d = g_D[gpu_of(l)];
     CK(cudaSetDevice(d.id));
-    k_rmsnorm<<<n, 256>>>(d.x, L.in_ln, d.xn, H, 1);
+    k_rmsnorm<<<n, 256>>>(d.x, L.in_ln, d.xn, H);
     if (L.full) {
         gemv(L.q, d.xn, d.big, NH * 2 * HD, H, n, NH * 2 * HD, 0);
         gemv(L.k, d.xn, d.kb, NKV * HD, H, n, NKV * HD, 0);
@@ -420,11 +469,11 @@ void layer_fwd(int l, int n, int p0) {
         gemv(L.a, d.xn, d.ab, LVH, H, n, LVH, 0);
         gemv(L.b, d.xn, d.bb, LVH, H, n, LVH, 0);
         k_gdn_conv<<<QKV / 256, 256>>>(d.big, L.conv, L.cs, n);
-        k_gdn_step<<<LVH, LD>>>(d.big, d.ab, d.bb, L.Alog, L.dtb, L.S, d.gdn_o, n);
+        k_gdn_step<<<LVH, LD>>>(d.big, d.ab, d.bb, L.A, L.dtb, L.S, d.gdn_o, n);
         k_gdn_norm_gate<<<n * LVH, LD>>>(d.gdn_o, d.big2, L.gnorm);
         gemv(L.outp, d.gdn_o, d.x, H, VALD, n, H, 1);
     }
-    k_rmsnorm<<<n, 256>>>(d.x, L.post_ln, d.xn, H, 1);
+    k_rmsnorm<<<n, 256>>>(d.x, L.post_ln, d.xn, H);
     gemv(L.gate, d.xn, d.rl, NE, H, n, NE, 0);
     k_router<<<n, 256>>>(d.rl, d.idx, d.wt);
     k_moe_gu<<<dim3(MI / 4, n * TOPK), 256>>>(L.gu, d.xn, d.idx, d.eh);
@@ -457,7 +506,7 @@ void forward(const int* toks, int n, int p0, std::vector<float>* logits) {
     Dev& dl = g_D[gpu_of(NL - 1)];
     CK(cudaSetDevice(dl.id));
     if (logits) {
-        k_rmsnorm<<<1, 256>>>(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, H, 1);
+        k_rmsnorm<<<1, 256>>>(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, H);
         gemv(g_head, dl.xn, g_logits, VOC, H, 1, VOC, 0);
         logits->resize(VOC);
         CK(cudaMemcpy(logits->data(), g_logits, (size_t)VOC * 4, cudaMemcpyDeviceToHost));
@@ -505,11 +554,12 @@ void load_model(const std::string& dir, int maxctx) {
     closedir(dp);
     std::sort(shards.begin(), shards.end());
     for (auto& s : shards) load_shard(s);
+    { size_t total_bytes = 0; for (auto& kv : g_t) total_bytes += kv.second.bytes; fprintf(stderr, "total tensor bytes: %zu (%.2f GiB), %zu tensors\n", total_bytes, (double)total_bytes / (1024.0 * 1024.0 * 1024.0), g_t.size()); }
 
     int ndev = 0; CK(cudaGetDeviceCount(&ndev));
     g_ngpu = std::min(ndev, 4);
     if (g_ngpu < 1) { fprintf(stderr, "no GPU\n"); exit(2); }
-    fprintf(stderr, "loading %zu tensors from %zu shards onto %d GPU(s)\n", g_t.size(), shards.size(), g_ngpu);
+    fprintf(stderr, "loading %zu tensors from %zu shards onto %d GPU(s) (of %d visible)\n", g_t.size(), shards.size(), g_ngpu, ndev);
 
     for (int g = 0; g < g_ngpu; ++g) {
         Dev& d = g_D[g]; d.id = g; CK(cudaSetDevice(g));
@@ -529,25 +579,30 @@ void load_model(const std::string& dir, int maxctx) {
         const std::string p = P + "layers." + std::to_string(l) + ".";
         L.full = g_t.count(p + "self_attn.q_proj.weight") > 0;
         if (L.full != (l % 4 == 3)) { fprintf(stderr, "layer %d: layer type disagrees with full_attention_interval\n", l); exit(2); }
-        L.in_ln = up_f32(p + "input_layernorm.weight", H);
-        L.post_ln = up_f32(p + "post_attention_layernorm.weight", H);
+        L.in_ln = up_f32(p + "input_layernorm.weight", H, plus_one);
+        L.post_ln = up_f32(p + "post_attention_layernorm.weight", H, plus_one);
         if (L.full) {
             L.q = up_bf16(p + "self_attn.q_proj.weight", {NH * 2 * HD, H});
             L.k = up_bf16(p + "self_attn.k_proj.weight", {NKV * HD, H});
             L.v = up_bf16(p + "self_attn.v_proj.weight", {NKV * HD, H});
             L.o = up_bf16(p + "self_attn.o_proj.weight", {H, NH * HD});
-            L.qn = up_f32(p + "self_attn.q_norm.weight", HD);
-            L.kn = up_f32(p + "self_attn.k_norm.weight", HD);
+            L.qn = up_f32(p + "self_attn.q_norm.weight", HD, plus_one);
+            L.kn = up_f32(p + "self_attn.k_norm.weight", HD, plus_one);
             dalloc(L.Kc, (size_t)g_maxctx * NKV * HD); dalloc(L.Vc, (size_t)g_maxctx * NKV * HD);
         } else {
-            L.qkv = up_bf16(p + "linear_attn.in_proj_qkv.weight", {QKV, H});
-            L.z = up_bf16(p + "linear_attn.in_proj_z.weight", {VALD, H});
-            L.a = up_bf16(p + "linear_attn.in_proj_a.weight", {LVH, H});
-            L.b = up_bf16(p + "linear_attn.in_proj_b.weight", {LVH, H});
-            L.outp = up_bf16(p + "linear_attn.out_proj.weight", {H, VALD});
-            L.conv = up_f32(p + "linear_attn.conv1d.weight", (size_t)QKV * 4);
-            L.Alog = up_f32(p + "linear_attn.A_log", LVH);
-            L.dtb = up_f32(p + "linear_attn.dt_bias", LVH);
+            // value-head permutation (vperm_src): v rows of in_proj_qkv and their conv1d channels, rows of z / a / b,
+            // A_log and dt_bias, column blocks of out_proj
+            const size_t VOFF = (size_t)2 * LKH * LD;   // first v row / channel of the q|k|v layout
+            std::vector<uint16_t> wqkv = host_bf16(p + "linear_attn.in_proj_qkv.weight", {QKV, H}); perm_rows(wqkv, H, VOFF, LD);
+            std::vector<uint16_t> wz = host_bf16(p + "linear_attn.in_proj_z.weight", {VALD, H}); perm_rows(wz, H, 0, LD);
+            std::vector<uint16_t> wa = host_bf16(p + "linear_attn.in_proj_a.weight", {LVH, H}); perm_rows(wa, H, 0, 1);
+            std::vector<uint16_t> wb = host_bf16(p + "linear_attn.in_proj_b.weight", {LVH, H}); perm_rows(wb, H, 0, 1);
+            std::vector<uint16_t> wo = host_bf16(p + "linear_attn.out_proj.weight", {H, VALD}); perm_cols(wo, H, LD);
+            std::vector<float> cw = host_f32(p + "linear_attn.conv1d.weight", (size_t)QKV * 4); perm_rows(cw, 4, VOFF, LD);
+            std::vector<float> av = host_f32(p + "linear_attn.A_log", LVH, neg_exp); perm_rows(av, 1, 0, 1);   // A = -exp(A_log)
+            std::vector<float> dv = host_f32(p + "linear_attn.dt_bias", LVH); perm_rows(dv, 1, 0, 1);
+            L.qkv = dev_bf16(wqkv); L.z = dev_bf16(wz); L.a = dev_bf16(wa); L.b = dev_bf16(wb); L.outp = dev_bf16(wo);
+            L.conv = dev_f32(cw); L.A = dev_f32(av); L.dtb = dev_f32(dv);
             L.gnorm = up_f32(p + "linear_attn.norm.weight", LD);
             dalloc(L.S, (size_t)LVH * LD * LD); dalloc(L.cs, (size_t)QKV * 3);
         }
@@ -558,12 +613,16 @@ void load_model(const std::string& dir, int maxctx) {
         L.su = up_bf16(p + "mlp.shared_expert.up_proj.weight", {MI, H});
         L.sd = up_bf16(p + "mlp.shared_expert.down_proj.weight", {H, MI});
         L.seg = up_bf16(p + "mlp.shared_expert_gate.weight", {1, H});
-        if (l % 8 == 7) fprintf(stderr, "  layer %d/%d loaded\n", l + 1, NL);
+        if (l % 4 == 3) fprintf(stderr, "  layer %d/%d loaded (%s)\n", l + 1, NL, L.full ? "full_attn" : "gdn");
     }
     CK(cudaSetDevice(gpu_of(NL - 1)));
-    g_fnorm = up_f32(P + "norm.weight", H);
+    g_fnorm = up_f32(P + "norm.weight", H, plus_one);
     g_head = up_bf16("lm_head.weight", {VOC, H});
     dalloc(g_logits, (size_t)VOC);
+    for (int g = 0; g < g_ngpu; ++g) {
+        CK(cudaSetDevice(g)); size_t free_b = 0, total_b = 0; CK(cudaMemGetInfo(&free_b, &total_b));
+        fprintf(stderr, "GPU %d: %.1f / %.1f GiB used\n", g, (double)(total_b - free_b) / (1024.0*1024.0*1024.0), (double)total_b / (1024.0*1024.0*1024.0));
+    }
 }
 }  // namespace
 
@@ -589,18 +648,52 @@ void prefill(const std::vector<int>& toks, int chunk, std::vector<float>& logits
 
 std::vector<int> make_prompt(int n) {
     std::vector<int> t(n); uint32_t s = 12345u;
-    for (int i = 0; i < n; ++i) { s = s * 1664525u + 1013904223u; t[i] = 1000 + (int)((s >> 8) % 100000u); }
+    for (int i = 0; i < n; ++i) { s = s * 1664525u + 1013904223u; t[i] = 1000 + (int)((s >> 8) % 100000u); if (t[i] >= VOC) t[i] = t[i] % VOC; }
     return t;
 }
 }  // namespace
 
+#include "baloon/generate_driver.hpp"
+namespace baloon { namespace model_backend {
+
+// Model backend interface: implemented here, called by the driver (src/driver/generate_cli.cpp).
+void load(const std::string& dir, int maxctx) { load_model(dir, std::max(maxctx, 64)); }
+void reset() { reset_state(); }
+void forward_step(const int* toks, int n, int p0, std::vector<float>* logits) { forward(toks, n, p0, logits); }
+
+int vocab() { return (int)VOC; }
+
+}}  // namespace baloon::model_backend
+
+// Register gen_mb_* implementations via constructor so host-linked gen_mb_impl.cpp dispatches them.
+// CUDA exported symbols are inaccessible to /usr/bin/ld; constructor .init_array entries are collected.
+extern "C" void gen_mb_set_ptrs_(
+    void(*load)(const char*, int),
+    void(*reset)(),
+    void(*fwd)(const int*, int, int, void*),
+    int (*vocab)()
+);
+static void gen_mb_do_register_() __attribute__((constructor));
+static void gen_mb_do_register_() {
+    gen_mb_set_ptrs_(
+        [](const char* d, int m) { load_model(std::string(d), std::max(m, 64)); },
+        []() { reset_state(); },
+        [](const int* t, int n, int p, void* l) { forward(t, n, p, (std::vector<float>*)l); },
+        []() -> int { return VOC; }
+    );
+}
+
+// Standalone command line; built without it (-DBALOON_GENERATE_MODEL_LIBRARY) when linked into the driver.
+#ifndef BALOON_GENERATE_MODEL_LIBRARY
+// ============================================================ model_backend interface (called by generate_cli)
+#include <string>
 int main(int argc, char** argv) {
     std::string model = "/tmp/model"; int P = 512, G = 64; bool bench = false; std::vector<int> ids;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--model") && i + 1 < argc) model = argv[++i];
         else if (!strcmp(argv[i], "--prompt") && i + 1 < argc) P = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--gen") && i + 1 < argc) G = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--ids") && i + 1 < argc) { ids.clear(); for (char* t = strtok(argv[++i], ","); t; t = strtok(nullptr, ",")) ids.push_back(atoi(t)); P = (int)ids.size(); }
+        else if (!strcmp(argv[i], "--ids") && i + 1 < argc) { ids.clear(); for (char* t = strtok(argv[++i], ","); t; t = strtok(nullptr, ",")) { int v = atoi(t); if (v < 0 || v >= VOC) { fprintf(stderr, "token id %%d out of range [0,%%d)\n", v, VOC); return 2; } ids.push_back(v); } P = (int)ids.size(); }
         else if (!strcmp(argv[i], "--bench")) bench = true;
         else { fprintf(stderr, "usage: generate_model --model DIR [--bench] [--prompt N] [--gen N]\n"); return 2; }
     }
@@ -616,6 +709,7 @@ int main(int argc, char** argv) {
     {
         const std::vector<int> pr = make_prompt(24);
         std::vector<float> a, b;
+        fprintf(stderr, "selfcheck: running chunked vs sequential prefill (24 tokens)...\n");
         reset_state(); prefill(pr, NBM, a);
         reset_state(); prefill(pr, 1, b);
         const int ia = argmax_checked(a), ib = argmax_checked(b);
@@ -629,25 +723,33 @@ int main(int argc, char** argv) {
 
     const std::vector<int> prompt = ids.empty() ? make_prompt(P) : ids;
     std::vector<float> logits;
+    t0 = Clock::now();
     reset_state(); prefill(prompt, NBM, logits);   // warm-up pass over the same shapes
     reset_state();
+    fprintf(stderr, "warmup: %.2f s\n", since(t0));
 
     t0 = Clock::now();
     prefill(prompt, NBM, logits);
     const double t_pre = since(t0);
     int cur = argmax_checked(logits);
+    fprintf(stderr, "prefill: %d tokens in %.2f s (%.1f tok/s), first argmax %d\n", P, t_pre, P / t_pre, cur);
     if (cur < 0) { fprintf(stderr, "non-finite logits after prefill\n"); return 4; }
 
     std::vector<int> gen;
     t0 = Clock::now();
     for (int g = 0; g < G; ++g) {
         gen.push_back(cur);
+        if (g == 0) fprintf(stderr, "decode: first token %d\n", cur);
         forward(&cur, 1, P + g, &logits);
         cur = argmax_checked(logits);
         if (cur < 0) { fprintf(stderr, "non-finite logits at decode step %d\n", g); return 4; }
     }
     const double t_dec = since(t0);
+    fprintf(stderr, "decode: last token %d, %d steps in %.2f s\n", gen.back(), G, t_dec);
 
+    printf("prompt:");
+    for (int i = 0; i < (int)prompt.size(); ++i) printf(" %d", prompt[i]);
+    printf("\n");
     printf("generated:");
     for (int i = 0; i < (int)gen.size(); ++i) printf(" %d", gen[i]);
     printf("\n");
@@ -655,3 +757,4 @@ int main(int argc, char** argv) {
     printf("decode: %.2f tok/s\n", G / t_dec);
     return 0;
 }
+#endif  // BALOON_GENERATE_MODEL_LIBRARY
