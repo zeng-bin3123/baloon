@@ -192,3 +192,13 @@ missing:model.language_model.layers.{i}.self_attn.v_proj.weight	k_attn	src/model
 own:k_silu_mul	k_silu_mul	src/model/generate_model.cu	k_silu_mul
 own:k_moe_gu	k_moe_gu	src/model/generate_model.cu	k_moe_gu
 own:k_moe_down	k_moe_down	src/model/generate_model.cu	k_moe_down
+own:k_gemv	k_gemv	src/model/generate_model.cu	k_gemv
+own:k_embed	k_embed	src/model/generate_model.cu	k_embed
+own:k_rmsnorm	k_rmsnorm	src/model/generate_model.cu	k_rmsnorm
+own:k_gdn_conv	k_gdn_conv	src/model/generate_model.cu	k_gdn_conv
+own:k_gdn_step	k_gdn_step	src/model/generate_model.cu	k_gdn_step
+own:k_attn_prep	k_attn_prep	src/model/generate_model.cu	k_attn_prep
+own:k_router	k_router	src/model/generate_model.cu	k_router
+own:k_moe_combine	k_moe_combine	src/model/generate_model.cu	k_moe_combine
+missing:model.language_model.layers.{i}.self_attn.v_proj.weight	k_decode_attn	src/model/text_missing_kernels.cu	k_decode_attn
+missing:model.language_model.layers.{i}.linear_attn.norm.weight	k_gdn_gated_norm	src/model/text_missing_kernels.cu	k_gdn_gated_norm

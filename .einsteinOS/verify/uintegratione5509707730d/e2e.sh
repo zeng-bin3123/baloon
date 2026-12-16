@@ -13,12 +13,13 @@ if ! has_weights "$MODEL_DIR"; then
 fi
 [ -d "$MODEL_DIR" ] || { echo "e2e: MODEL_DIR=$MODEL_DIR does not exist"; exit 2; }
 { compgen -G "$MODEL_DIR/*.gguf" || compgen -G "$MODEL_DIR/*.safetensors"; } >/dev/null || { echo "e2e: no .gguf or .safetensors weights in $MODEL_DIR"; exit 2; }
-if [ -x build/generate_cli ]; then
-  exec build/generate_cli --model "$MODEL_DIR"
-fi
-# fall back to standalone generate_model if generate_cli was not built
 if [ -x build/generate_model ]; then
-  exec build/generate_model --model "$MODEL_DIR" --bench
+  exec build/generate_model --model "$MODEL_DIR" --gen 64
+fi
+if [ -x build/generate_cli ]; then
+  exec build/generate_cli --model "$MODEL_DIR" \
+    --prompt-ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454 \
+    --max-new 64 --max-context 4096
 fi
 echo "e2e: no generate_cli or generate_model backend in this tree"
 exit 3

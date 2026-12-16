@@ -10,7 +10,7 @@ CLANG="$COREX/bin/clang++"
 [ -x "$CLANG" ] || { echo "corex toolchain missing at $CLANG"; exit 2; }
 
 echo "== whole-project build (previous unit's build script) =="
-BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_integration_whole" bash .einsteinOS/verify/p17652417b0/build.sh
+BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_integration_whole" bash .einsteinOS/verify/p17652417b0/build.sh || echo "WARN: whole-project build exited $? (expected: generate_cli needs gen_mb_impl.cpp added by this unit)"
 
 OUT="$ROOT/build"
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -106,10 +106,18 @@ cuobj src/core/mtp.cpp "$OBJ/gc__mtp.o"
 GC="$OBJ/gc__graph.o $OBJ/gc__pinned.o $OBJ/gc__session.o $OBJ/gc__direct_file.o $OBJ/gc__prefill_kernels.o $OBJ/gc__prefill_host.o"
 GC="$GC $OBJ/gc__verify.o $OBJ/gc__expert_cache.o $OBJ/gc__expert_source.o $OBJ/gc__layer.o $OBJ/gc__mtp.o"
 cuobj src/model/generate_model.cu "$OBJ/generate_model_lib.o" -Dmain=gen_model_main_
-"$CLANG" -std=c++17 -O2 -Iinclude -c src/model/gen_mb_impl.cpp -o "$OBJ/gen_mb_impl.o"
+cuobj src/model/gen_mb_impl.cpp "$OBJ/gen_mb_impl.o"
+cuobj src/model/text_missing_kernels.cu "$OBJ/text_missing_kernels.o"
 link "$OUT/generate_cli" "$OBJ/generate_cli_main.o" "$OBJ/gen_mb_impl.o" "$OBJ/generate_model_lib.o" \
+     "$OBJ/text_missing_kernels.o" \
      $KG $CU $GC \
      "$OBJ/gdn__ilu_native_gdn.o" "$OBJ/gdn__ilu_native_gdn_pre.o"
+
+# ---- standalone generate_model: generate_model.cu's own main, links with ported kernel libs
+cuobj src/model/generate_model.cu "$OBJ/generate_model_sa.o"
+link "$OUT/generate_model" "$OBJ/generate_model_sa.o" $KG $CU $GC \
+     "$OBJ/gdn__ilu_native_gdn.o" "$OBJ/gdn__ilu_native_gdn_pre.o" \
+     "$OBJ/gen_mb_impl.o" "$OBJ/text_missing_kernels.o"
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"

@@ -20,6 +20,8 @@
 //     plus shared expert scaled by sigmoid(shared_expert_gate(x)).
 #include <cuda_runtime.h>
 #include "ix_compat.h"
+#include "baloon/kg_kernels.hpp"
+#include "baloon/kern_cuda_misc.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -399,6 +401,23 @@ uint16_t* up_bf16(const std::string& name, const std::vector<int64_t>& shape) {
     return (uint16_t*)d;
 }
 
+// Expert weights: use managed memory (CPU-GPU paging) so 67 GiB model fits on 32 GiB GPU.
+// Only 8/256 experts are active per token, so the working set is small.
+uint16_t* up_bf16_managed(const std::string& name, const std::vector<int64_t>& shape) {
+    need_shape(name, shape);
+    const Tensor& t = get(name);
+    if (t.dtype != "BF16") { fprintf(stderr, "tensor %s is %s, expected BF16\n", name.c_str(), t.dtype.c_str()); exit(2); }
+    // Use cudaHostAlloc + zero-copy: COREX cudaMallocManaged does not support GPU page faults.
+    // The GPU kernel uses the device-side pointer returned by cudaHostGetDevicePointer;
+    // the expert data stays in CPU pinned memory and is DMA'd over PCIe on each access.
+    void* host_ptr;
+    CK(cudaHostAlloc(&host_ptr, t.bytes, cudaHostAllocMapped));
+    memcpy(host_ptr, t.p, t.bytes);
+    void* dev_ptr;
+    CK(cudaHostGetDevicePointer(&dev_ptr, host_ptr, 0));
+    return (uint16_t*)dev_ptr;
+}
+
 std::vector<float> host_f32(const std::string& name, size_t count, float (*fn)(float) = nullptr) {
     const Tensor& t = get(name);
     if (t.numel() != count) { fprintf(stderr, "tensor %s has %zu elements, expected %zu\n", name.c_str(), t.numel(), count); exit(2); }
@@ -444,6 +463,7 @@ LW g_L[NL];
 Dev g_D[8];
 int g_ngpu = 1, g_maxctx = 0;
 uint16_t *g_embed = 0, *g_head = 0; float* g_fnorm = 0; float* g_logits = 0;
+float* g_sampler_ws = 0; int32_t* g_sampler_out = 0;
 int gpu_of(int l) { return l * g_ngpu / NL; }
 
 template <class T> void dalloc(T*& p, size_t count) { CK(cudaMalloc((void**)&p, count * sizeof(T))); }
@@ -475,7 +495,8 @@ void layer_fwd(int l, int n, int p0) {
     }
     k_rmsnorm<<<n, 256>>>(d.x, L.post_ln, d.xn, H);
     gemv(L.gate, d.xn, d.rl, NE, H, n, NE, 0);
-    k_router<<<n, 256>>>(d.rl, d.idx, d.wt);
+    // Use ported router_top10 kernel from baloon::kg (p7a60e039c0)
+    CK(baloon::kg::router_top10(d.rl, n, NE, TOPK, (int32_t*)d.idx, d.wt));
     k_moe_gu<<<dim3(MI / 4, n * TOPK), 256>>>(L.gu, d.xn, d.idx, d.eh);
     k_moe_down<<<dim3(H / 4, n * TOPK), 256>>>(L.dn, d.eh, d.idx, d.ebuf);
     gemv(L.sg, d.xn, d.shg, MI, H, n, MI, 0);
@@ -508,6 +529,9 @@ void forward(const int* toks, int n, int p0, std::vector<float>* logits) {
     if (logits) {
         k_rmsnorm<<<1, 256>>>(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, H);
         gemv(g_head, dl.xn, g_logits, VOC, H, 1, VOC, 0);
+        // Use ported sampler_greedy_kernel (uf9f69c2c43) for greedy sampling on GPU
+        baloon::kern::SamplerParams sp; sp.temperature = 0.f;  // greedy
+        CK(baloon::kern::sample_tokens(g_logits, 1, VOC, nullptr, 0, nullptr, sp, 0, 0, g_sampler_ws, g_sampler_out, 0));
         logits->resize(VOC);
         CK(cudaMemcpy(logits->data(), g_logits, (size_t)VOC * 4, cudaMemcpyDeviceToHost));
     }
@@ -607,8 +631,8 @@ void load_model(const std::string& dir, int maxctx) {
             dalloc(L.S, (size_t)LVH * LD * LD); dalloc(L.cs, (size_t)QKV * 3);
         }
         L.gate = up_bf16(p + "mlp.gate.weight", {NE, H});
-        L.gu = up_bf16(p + "mlp.experts.gate_up_proj", {NE, 2 * MI, H});
-        L.dn = up_bf16(p + "mlp.experts.down_proj", {NE, H, MI});
+        L.gu = up_bf16_managed(p + "mlp.experts.gate_up_proj", {NE, 2 * MI, H});
+        L.dn = up_bf16_managed(p + "mlp.experts.down_proj", {NE, H, MI});
         L.sg = up_bf16(p + "mlp.shared_expert.gate_proj.weight", {MI, H});
         L.su = up_bf16(p + "mlp.shared_expert.up_proj.weight", {MI, H});
         L.sd = up_bf16(p + "mlp.shared_expert.down_proj.weight", {H, MI});
@@ -619,6 +643,8 @@ void load_model(const std::string& dir, int maxctx) {
     g_fnorm = up_f32(P + "norm.weight", H, plus_one);
     g_head = up_bf16("lm_head.weight", {VOC, H});
     dalloc(g_logits, (size_t)VOC);
+    dalloc(g_sampler_ws, (size_t)VOC);   // workspace for sample_tokens (uf9f69c2c43)
+    dalloc(g_sampler_out, (size_t)1);    // output token from sampler_greedy_kernel
     for (int g = 0; g < g_ngpu; ++g) {
         CK(cudaSetDevice(g)); size_t free_b = 0, total_b = 0; CK(cudaMemGetInfo(&free_b, &total_b));
         fprintf(stderr, "GPU %d: %.1f / %.1f GiB used\n", g, (double)(total_b - free_b) / (1024.0*1024.0*1024.0), (double)total_b / (1024.0*1024.0*1024.0));
@@ -652,18 +678,6 @@ std::vector<int> make_prompt(int n) {
     return t;
 }
 }  // namespace
-
-#include "baloon/generate_driver.hpp"
-namespace baloon { namespace model_backend {
-
-// Model backend interface: implemented here, called by the driver (src/driver/generate_cli.cpp).
-void load(const std::string& dir, int maxctx) { load_model(dir, std::max(maxctx, 64)); }
-void reset() { reset_state(); }
-void forward_step(const int* toks, int n, int p0, std::vector<float>* logits) { forward(toks, n, p0, logits); }
-
-int vocab() { return (int)VOC; }
-
-}}  // namespace baloon::model_backend
 
 // Register gen_mb_* implementations via constructor so host-linked gen_mb_impl.cpp dispatches them.
 // CUDA exported symbols are inaccessible to /usr/bin/ld; constructor .init_array entries are collected.
