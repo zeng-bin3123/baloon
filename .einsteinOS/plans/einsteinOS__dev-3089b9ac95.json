@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T05:35:09.864127197Z"
+    "renewed": "2026-12-16T05:53:56.019855721Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1073,9 +1073,9 @@
   "in_progress": {
     "ua9684a588f": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ua96/GdnReferenceKernels.lean does not check in Lean (Axle, lean-4.35.0): -:40:26-40:30: error: No goals to be solved\n-:43:26-43:30: error: No goals to be solved\nlean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:71:68-72:24: error: unexpected identifier; expected '}'",
+      "text": "lean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:91:2-91:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:98:2-98:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n     …\n-:106:2-106:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …\n-:116:2-116:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (¬blob = 0 ∧ blob ≤ pool - kvPerTok * ctx - fixed) ∧\n    { kvBytes := kvPerTok * ctx, stateBytes := state, cacheBytes := pool - kvPerTok * ctx - fixed,\n        cacheSlots := (pool - kvPerTok * ctx - fixed) / blob,\n        vramUsed := pool - (pool - kvPerTok * ctx - fixed) % blob } =\n   …",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f-cont",
-      "base_sha": "c28c517c1804fd8724c641fd27ef9edea8cd25d6"
+      "base_sha": "77f06bd5c9fc2792823b6786aec945776cd46c5c"
     }
   },
   "infra_fails": 0,
