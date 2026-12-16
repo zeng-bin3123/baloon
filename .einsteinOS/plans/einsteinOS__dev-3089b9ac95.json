@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 30033,
     "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T07:06:39.889350169Z"
+    "renewed": "2026-12-16T07:39:52.038384145Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1070,12 +1070,33 @@
       "base_ref": "einsteinOS/dev-3089b9ac95"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ua9684a588f": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ua96/MemoryPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:93:4-93:39: error: unsolved goals\ncase neg\nctx pool blob kvPerTok fixed state : ℕ\nc1 : ¬kvPerTok * ctx + fixed \u003e pool\nc2 : ¬(pool - kvPerTok * ctx - fixed) / blob = 0\n⊢ kvPerTok * ctx + fixed + (pool - kvPerTok * ctx - fixed) = pool",
-      "base_ref": "einsteinOS/dev-3089b9ac95-wip-ua9684a588f-cont",
-      "base_sha": "7bdfa038a693790202350d7c037a48ceff86b743"
+      "pushed": "einsteinOS/dev-3089b9ac95",
+      "sha": "8923864b7f67c84863b955d0532a0a42aeefde5d",
+      "kernel": "executable 43435b98744a",
+      "at": "2026-12-16T07:15:56.310138218Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "7338eeb5-8233-46b9-a9eb-ca8ccb8d3ded",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "24 distinct (ab_proj_kernel conv_cover_kernel down_cover_kernel fused_inject_kernel gate_cover_kernel gdn_beta_gate_kernel gdn_conv_kernel gdn_conv_l2_kernel gdn_out_norm_kernel gdn_step_kernel gdn_step_norm_kernel gr_down_kernel gr_down_multi_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_up_kernel gr_up_multi_kernel gr_write_kernel step_cover_kernel up_cover_kernel upm_cover_kernel) in 6 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/ua9684a588f/build.sh",
+        "lean/ua96/FusedGatedResidualRead.lean",
+        "lean/ua96/FusedGdnStepNorm.lean",
+        "lean/ua96/GatedResidualReference.lean",
+        "lean/ua96/GdnReferenceKernels.lean",
+        "lean/ua96/MemoryPlanner.lean",
+        "lean/ua96/PleDirectReader.lean",
+        "lean/ua96/PleNgram.lean",
+        "lean/ua96/SessionGraphReplay.lean",
+        "lean/ua96/SpecDraftController.lean",
+        "lean/ua96/WeightPackLoader.lean"
+      ]
     }
   },
   "infra_fails": 0,
