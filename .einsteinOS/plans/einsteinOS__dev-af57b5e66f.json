@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 41081,
     "started": "2026-12-17T06:56:30.130772417Z",
-    "renewed": "2026-12-17T16:25:28.999056761Z"
+    "renewed": "2026-12-17T16:26:06.901079597Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1037,6 +1037,16 @@
   },
   "infra_fails": 0,
   "reopen": {
+    "p07483d6c70": {
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/cpu/expert.hpp include/ref/kernels/cpu/iq_avx512.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/cpu/expert.hpp\ninclude/ref/kernels/cpu/iq_avx512.hpp",
+      "base_ref": ""
+    },
+    "pf7b804cf95": {
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
+      "base_ref": ""
+    },
     "u00b8180aa2": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 6 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cpu/q2_avx2.cpp func act_quant_q8_1_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func h2f: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func q2_0_gguf_rows_multi_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func row_multi: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func rows: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func unpack64: no line in .einsteinOS/port/u00b8180aa2.tsv",
@@ -1109,6 +1119,8 @@
     }
   },
   "reopen_count": {
+    "p07483d6c70": 1,
+    "pf7b804cf95": 1,
     "u00b8180aa2": 1,
     "u30ab07cd05": 1,
     "u34082f3355": 1,
