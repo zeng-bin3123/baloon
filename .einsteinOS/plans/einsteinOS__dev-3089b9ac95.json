@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:17:06.604025956Z"
+    "renewed": "2026-12-17T02:20:09.776366275Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1137,9 +1137,9 @@
   "in_progress": {
     "u71db141952": {
       "kind": "lean_copied",
-      "text": "lean_copied: 4 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u71db/RefTokenizerBpe.lean: theorem printable_counts\n  lean/u71db/RefTokenizerBpe.lean: theorem b2u_range\n  lean/u71db/RefTokenizerBpe.lean: theorem b2u_classes\n  lean/u71db/RefTokenizerBpe.lean: theorem b2u_nodup",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u71db/RefTokenizerBpe.lean: theorem b2u_nodup",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u71db141952",
-      "base_sha": "6479efd7087c5158a1c5364b8af71eb6a68f01bf"
+      "base_sha": "f22c6439e9e3e296ceadf2ec6fd11f518c7fa42c"
     },
     "uintegratione5509707730d": {
       "kind": "integration_e2e_not_port",
