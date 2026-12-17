@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 41081,
     "started": "2026-12-17T06:56:30.130772417Z",
-    "renewed": "2026-12-17T16:37:52.328681327Z"
+    "renewed": "2026-12-17T16:38:49.413711816Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -627,7 +627,7 @@
     },
     "AdaptiveExpertResidency.lean": {
       "hash": "8ba69d35b0f3",
-      "pass": true,
+      "pass": false,
       "unit_id": "u6bd5f913be"
     },
     "Bf16GemvDispatch.lean": {
@@ -662,7 +662,7 @@
     },
     "DirectRowReader.lean": {
       "hash": "7fb9f6946718",
-      "pass": true,
+      "pass": false,
       "unit_id": "u6bd5f913be"
     },
     "ElementwiseGlueKernels.lean": {
@@ -672,12 +672,12 @@
     },
     "ExpertBlobAddressing.lean": {
       "hash": "b9e21f4711e0",
-      "pass": true,
+      "pass": false,
       "unit_id": "u6bd5f913be"
     },
     "ExpertCacheResidency.lean": {
       "hash": "5ceaa6b0f36a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u6bd5f913be"
     },
     "ExpertHitCombine.lean": {
@@ -687,7 +687,7 @@
     },
     "ExpertLayoutTable.lean": {
       "hash": "c995ab204329",
-      "pass": true,
+      "pass": false,
       "unit_id": "u6bd5f913be"
     },
     "ExpertPoolDispatch.lean": {
@@ -782,7 +782,7 @@
     },
     "NativeExpertGeometry.lean": {
       "hash": "72e87235af54",
-      "pass": true,
+      "pass": false,
       "unit_id": "u6bd5f913be"
     },
     "NativeFlashAttnContract.lean": {
@@ -852,7 +852,7 @@
     },
     "PinnedArenaResidency.lean": {
       "hash": "95c31513c6d4",
-      "pass": true,
+      "pass": false,
       "unit_id": "u6bd5f913be"
     },
     "PrefillChunkPlanner.lean": {
@@ -990,6 +990,7 @@
     "p17652417b0": 1,
     "u00b8180aa2": 1,
     "u34082f3355": 1,
+    "u6bd5f913be": 1,
     "ube91486083": 1
   },
   "fail_history": {
@@ -1047,6 +1048,11 @@
       "text": "port_incomplete: measured again when the run restarted, 51 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/artifact/dequant.hpp macro REF_GGUF_MAIN_DISABLED: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func bf16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_bf16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_xs: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q2_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q3_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q6_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q8_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func fp16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func get_scale_min_k4: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp const kvalues_iq4nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func read_u16: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp const CHUNK: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Conv: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type IndexRow: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Seg: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::find: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::load: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::pool_bytes: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func file_name: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func now_ms: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func read_at: no line in .einsteinOS/port/u34082f3355.tsv\n  src/kernels/cuda/kv_q8.cu func check: no line in .einsteinOS/port/u34082f3355.tsv\n  … 21 more",
       "base_ref": ""
     },
+    "u6bd5f913be": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 107 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/core/expert_cache.hpp type ExpertCache: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/core/expert_cache.hpp const kNotResident: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/core/expert_cache.hpp func read_expert_profile: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp type ExpertLayout: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func act_quant_any: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func cpu_avx512_ok: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func expert_layout: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func expert_layout_load: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func q2_rows_any: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp type NativeFmt: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp const kNativeActBytes: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp const kNativeHBytes: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_down_rows: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_experts_available: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_fmt: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_gu_rows: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_quant_act: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_quant_h: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::admit: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::close: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::device_slot: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::fill_slot: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::fill_slot_blocking: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::layer_slot_range: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::open: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::open_sized: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::slot_of: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::verify_slot: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::~ExpertCache: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func read_expert_profile: no line in .einsteinOS/port/u6bd5f913be.tsv\n  … 77 more",
+      "base_ref": ""
+    },
     "ube91486083": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 16 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/dequant_bf16.cu type H16: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu macro REF_DQ: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_bf16: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_bf16_supported: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_f16: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_f32: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu kernel dequant_kernel: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func f2bf: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func geometry: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func group32: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func h2f: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func iq_only: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu const kv_iq4nl: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func launch: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func put: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func scale_min_k4: no line in .einsteinOS/port/ube91486083.tsv",
@@ -1078,11 +1084,6 @@
     "u46070c5c24": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_bf16.cu macro REF_MMVF_CASE: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu kernel bf16_f32_mmvf_kernel: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func bf16_gemv_fp32_mmvf: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_block_size: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_warp_sum: no line in .einsteinOS/port/u46070c5c24.tsv",
-      "base_ref": ""
-    },
-    "u6bd5f913be": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 107 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/core/expert_cache.hpp type ExpertCache: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/core/expert_cache.hpp const kNotResident: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/core/expert_cache.hpp func read_expert_profile: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp type ExpertLayout: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func act_quant_any: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func cpu_avx512_ok: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func expert_layout: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func expert_layout_load: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/expert_layout.hpp func q2_rows_any: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp type NativeFmt: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp const kNativeActBytes: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp const kNativeHBytes: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_down_rows: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_experts_available: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_fmt: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_gu_rows: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_quant_act: no line in .einsteinOS/port/u6bd5f913be.tsv\n  include/ref/kernels/cpu/native_expert.hpp func native_quant_h: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::admit: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::close: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::device_slot: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::fill_slot: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::fill_slot_blocking: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::layer_slot_range: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::open: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::open_sized: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::slot_of: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::verify_slot: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func ExpertCache::~ExpertCache: no line in .einsteinOS/port/u6bd5f913be.tsv\n  src/core/expert_cache.cpp func read_expert_profile: no line in .einsteinOS/port/u6bd5f913be.tsv\n  … 77 more",
       "base_ref": ""
     },
     "u739c93b0c3": {
