@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:41:48.490936999Z"
+    "renewed": "2026-12-17T02:42:19.876257277Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -593,7 +593,8 @@
         "VisionBuildConfig.lean",
         "VisionEncoderProtocol.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "12c460b6-0dd5-4a54-bbf3-fb6719eb602e"
     }
   ],
   "state": {
@@ -1180,6 +1181,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u5e341a4ebc": {
+      "compile": "pass",
+      "dev_conv": "12c460b6-0dd5-4a54-bbf3-fb6719eb602e",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
