@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 41081,
     "started": "2026-12-17T06:56:30.130772417Z",
-    "renewed": "2026-12-17T07:41:23.923640759Z"
+    "renewed": "2026-12-17T07:44:22.877747852Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1160,7 +1160,7 @@
       "kind": "integration_direction_closed",
       "text": "integration_direction_closed: the processes of .einsteinOS/verify/uintegratione5509707730d/e2e.sh are the direction src/driver/generate_cli.cpp [port], closed at 12/16 21:28 after 3 verification(s) with no meaningful progress — at most 100% of the model taken in by its runner, kernels of at most 0 unit(s) launched by it, 0 token(s) agreeing; a run in it is not evaluated again\nbuild/generate_cli was built from src/driver/generate_cli.cpp, the rate program's counterpart, so the run is the direction src/driver/generate_cli.cpp [port]\nthe directions this unit's end-to-end runs have taken (measured; each: verifications used of its budget, the most of the model's 66.97 GiB its runner took in, units whose kernels that runner launched itself, tokens agreeing with the model's own implementation):\n  (no process read the model) — 2/3, 0%, 0 unit(s), 0 token(s)\n  src/driver/generate_cli.cpp [port] — 3/3, 100%, 0 unit(s), 0 token(s), closed at 12/16 21:28\n  build/generate_model [port] — 2/3, 100%, 6 unit(s), 0 token(s)\n[THIS RUN BESIDE THE INTEGRATION UNITS OF OTHER REFERENCE COMMITS WHOSE END-TO-END RUNS GENERATED THE IMPLEMENTATION'S TOKENS — measured]\n  this run: src/driver/generate_cli.cpp [port] — 0 generated token(s) agreed, at 0.00 tok/s\n  uintegration01529aaa82b9 (reference commit 01529aaa82b9): src/driver/generate_cli.cpp [port] — its runner took in 100% of the model and launched kernels of 5 unit(s); 8 generated token(s) agreed, at 5.57 tok/s [last run 12/11 11:13:54]\n    src/driver/generate_cli.cpp in this unit's tree: built by 46 build.sh more whose lines naming it define no macro; run by .einsteinOS/verify/uintegratione5509707730d/e2e.sh\n  uintegration6801c77ff6f7 (reference commit 6801c77ff6f7): src/driver/generate_cli.cpp [port] — its runner took in 100% of the model and launched kernels of 5 unit(s); 64 generated token(s) agreed, at 5.49 tok/s [last run 12/14 19:44:59]\n    src/driver/generate_cli.cpp in this unit's tree: built by 46 build.sh more whose lines naming it define no macro; run by .einsteinOS/verify/uintegratione5509707730d/e2e.sh\n",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-uintegratione5509707730d-cont",
-      "base_sha": "a8bd050b66f578b7314ba187e1841bca2eaea62c"
+      "base_sha": "3e6e5de51b259e989f5da62ce3462198c8e63db4"
     }
   },
   "infra_fails": 0,
