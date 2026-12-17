@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:14:39.484054669Z"
+    "renewed": "2026-12-17T02:17:06.604025956Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1136,10 +1136,10 @@
   },
   "in_progress": {
     "u71db141952": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u71db/VisionEncoderProtocol.lean does not check in Lean (Axle, lean-4.35.0): -:43:8-43:69: error: unsolved goals\ncase nil\nout : List ℕ\nh : ∀ y ∈ out, y ≠ 32\n⊢ (if (32 == 32) = true then some ([], out) else none) = some ([], out)\n-:58:69-58:74: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:100:55-100:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d - e ≥ 1\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 1\nwhere\n a := ↑nx\n b := ↑nx * ↑ny\n c := ↑i\n d := ↑(i / nx) * ↑nx\n e := ↑i % ↑nx",
+      "kind": "lean_copied",
+      "text": "lean_copied: 4 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u71db/RefTokenizerBpe.lean: theorem printable_counts\n  lean/u71db/RefTokenizerBpe.lean: theorem b2u_range\n  lean/u71db/RefTokenizerBpe.lean: theorem b2u_classes\n  lean/u71db/RefTokenizerBpe.lean: theorem b2u_nodup",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u71db141952",
-      "base_sha": "ecde36ec37888d940a95e04a00cecf39b3d0d1c1"
+      "base_sha": "6479efd7087c5158a1c5364b8af71eb6a68f01bf"
     },
     "uintegratione5509707730d": {
       "kind": "integration_e2e_not_port",
