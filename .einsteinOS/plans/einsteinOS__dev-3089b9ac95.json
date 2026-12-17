@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 41081,
     "started": "2026-12-17T06:56:30.130772417Z",
-    "renewed": "2026-12-17T15:54:39.326895484Z"
+    "renewed": "2026-12-17T16:12:52.143982483Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1155,6 +1155,14 @@
       "kind": "port_ref_file_unknown",
       "text": "port_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/uintegratione5509707730d.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/program/generate.cpp main → src/model/generate_model.cu:main: src/program/generate.cpp is not one of the unit's reference files\nthe unit's reference files: src/core/device_main.cpp src/kernels/bf16_gemv_parity.cpp src/kernels/cpu/expert_multi_test.cpp src/kernels/cpu/expert_parity.cpp src/kernels/cpu/pool_test.cpp src/kernels/dequant_s2_parity.cpp src/kernels/elementwise_parity.cpp src/kernels/gdn_parity.cpp src/kernels/gr_parity.cpp src/kernels/kv_q8_parity.cpp src/kernels/ple_parity.cpp src/kernels/qsa_parity.cpp (+13 more)",
       "base_ref": ""
+    }
+  },
+  "in_progress": {
+    "uintegratione5509707730d": {
+      "kind": "",
+      "text": "",
+      "base_ref": "einsteinOS/dev-3089b9ac95-wip-uintegratione5509707730d-best",
+      "base_sha": "73266e7bb164921b5135c8161d54c3af8c9c8d3a"
     }
   },
   "infra_fails": 0,
