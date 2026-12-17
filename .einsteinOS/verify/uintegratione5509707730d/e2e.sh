@@ -14,10 +14,15 @@ if ! has_weights "$MODEL_DIR"; then
 fi
 [ -d "$MODEL_DIR" ] || { echo "e2e: MODEL_DIR=$MODEL_DIR does not exist"; exit 2; }
 { compgen -G "$MODEL_DIR/*.gguf" || compgen -G "$MODEL_DIR/*.safetensors"; } >/dev/null || { echo "e2e: no .gguf or .safetensors weights in $MODEL_DIR"; exit 2; }
+# build.sh runs in a temp dir; rebuild in workspace to get generate_model
+if [ ! -x build/generate_model ]; then
+  echo "e2e: build/generate_model not found, rebuilding..."
+  bash .einsteinOS/verify/uintegratione5509707730d/build.sh 2>&1 | tail -5
+fi
 if [ -x build/generate_model ]; then
   exec build/generate_model --model "$MODEL_DIR" \
     --ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454 \
     --gen 64
 fi
-echo "e2e: no generate_model backend in this tree"
+echo "e2e: no generate_model in this tree"
 exit 3
