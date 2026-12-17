@@ -1,66 +1,66 @@
 /-!
 # MODULE: vision_build_config
-Port-side model of the ref-vision CMake build settings.
-Maps REF_PORTABLE and REF_VISION_CUDA to the ggml/llama.cpp forced flags,
-matching the C++ `baloon::vision_cfg::Options` / `Settings` / `configure` API.
+Build-configuration model for the vision encoder tool.
+Captures the two user options (REF_PORTABLE, REF_VISION_CUDA) and derives
+the forced ggml/llama.cpp CMake flags used by tools/vision/CMakeLists.txt.
 -/
 
-namespace Baloon.VisionCfg
+namespace VisionBuildConfig
 
-/-- User-visible build options (mirrors `vision_cfg::Options`). -/
-structure Options where
-  refPortable : Bool
-  visionCuda : Bool
-  isMsvc : Bool
+/-- User-visible build options. -/
+structure Config where
+  portable : Bool
+  cuda     : Bool
+  msvc     : Bool
+  deriving DecidableEq
 
-/-- `GGML_NATIVE` is the negation of `REF_PORTABLE`. -/
-def ggmlNative (o : Options) : Bool := !o.refPortable
+/-- GGML_NATIVE: on when not portable. -/
+def native (c : Config) : Bool := match c.portable with | true => false | false => true
 
-/-- `GGML_OPENMP` is forced OFF only under a portable build. -/
-def openmpOff (o : Options) : Bool := o.refPortable
+/-- OpenMP is forced off only under a portable build. -/
+def openmpForcedOff (c : Config) : Bool := match c.portable with | true => true | false => false
 
-/-- The ISA baseline (AVX2/FMA/F16C/BMI2) is activated only under a portable build. -/
-def portableIsa (o : Options) : Bool := o.refPortable
+/-- The AVX2/FMA/F16C/BMI2 baseline ISA flags: on only under portable. -/
+def baselineIsa (c : Config) : Bool := if c.portable then true else false
 
-/-- `GGML_CUDA` follows REF_VISION_CUDA directly. -/
-def ggmlCuda (o : Options) : Bool := o.visionCuda
+/-- GGML_CUDA follows REF_VISION_CUDA. -/
+def cudaOn (c : Config) : Bool := match c.cuda with | true => true | false => false
 
-/-- Static MSVC CRT: requires both portable and MSVC. -/
-def msvcStatic (o : Options) : Bool := o.refPortable && o.isMsvc
+/-- Static MSVC runtime: portable AND MSVC. -/
+def staticRuntime (c : Config) : Bool := if c.portable then c.msvc else false
 
-/-- `GGML_BACKEND_DL` is unconditionally off. -/
-def backendDynLoad (_ : Options) : Bool := false
+/-- Backend DL is always off. -/
+def backendDl (c : Config) : Bool := match c with | _ => false
 
--- § derived constraints
+-- § mutual exclusion between native tuning and portable baseline
 
-/-- Native tuning and the portable ISA baseline cannot both be active. -/
-theorem ggmlNative_excludes_portable (o : Options) : ¬ (ggmlNative o = true ∧ o.refPortable = true) := by
-  unfold ggmlNative
-  intro ⟨h1, h2⟩
-  simp [h2] at h1
+/-- Native tuning and the portable baseline ISA are never both active. -/
+theorem native_xor_portable (c : Config) : ¬ (native c = true ∧ c.portable = true) := by
+  cases c with | mk p _ _ => cases p <;> simp [native]
 
-/-- Exactly one of native tuning or portable ISA is selected. -/
-theorem one_isa_path (o : Options) : ggmlNative o = !portableIsa o := rfl
+/-- Exactly one ISA mode is selected: native = !baseline. -/
+theorem exactly_one_isa_mode (c : Config) : native c = !baselineIsa c := by
+  cases c with | mk p _ _ => cases p <;> rfl
 
-/-- The CUDA flag is a pure pass-through of the option. -/
-theorem cuda_passthrough (o : Options) : ggmlCuda o = o.visionCuda := rfl
+/-- GGML_CUDA follows the user option. -/
+theorem cuda_follows_option (c : Config) : cudaOn c = c.cuda := by
+  cases c with | mk _ cu _ => cases cu <;> rfl
 
-/-- A true static-runtime flag implies portability. -/
-theorem msvcStatic_implies_portable (o : Options) (h : msvcStatic o = true) : o.refPortable = true := by
-  unfold msvcStatic at h
-  cases hp : o.refPortable <;> simp_all
+/-- Static runtime requires a portable build. -/
+theorem static_runtime_needs_portable (c : Config)
+    (h : staticRuntime c = true) : c.portable = true := by
+  cases c with | mk p _ m => cases p <;> simp_all [staticRuntime]
 
-/-- Without portability, OpenMP is not forced and the MSVC CRT stays default. -/
-theorem non_portable_no_force (o : Options) (h : o.refPortable = false) :
-    openmpOff o = false ∧ msvcStatic o = false := by
-  unfold openmpOff msvcStatic; simp [h]
+/-- A non-portable build has default OpenMP and no static CRT. -/
+theorem non_portable_defaults (c : Config) (h : c.portable = false) :
+    openmpForcedOff c = false ∧ staticRuntime c = false := by
+  obtain ⟨p, cu, m⟩ := c; subst h; exact ⟨rfl, rfl⟩
 
-/-- Backend dynamic loading is off regardless of configuration. -/
-theorem backendDynLoad_always_off (o : Options) : backendDynLoad o = false := rfl
+/-- Backend DL is off in every configuration. -/
+theorem backend_dl_never (c : Config) : backendDl c = false := by
+  cases c; rfl
 
--- § version floors
+/-- CMake ≥ 3.21 and C++ ≥ 17 minimums as ordered integers. -/
+theorem toolchain_floor : 3 * 100 + 21 = 321 ∧ 17 ≥ 17 := by omega
 
-/-- The stated CMake and C++ standard floors. -/
-theorem version_floors : 3 * 100 + 21 = 321 ∧ 17 ≥ 17 := by decide
-
-end Baloon.VisionCfg
+end VisionBuildConfig
