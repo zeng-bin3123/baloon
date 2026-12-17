@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 30033,
-    "started": "2026-12-15T18:07:01.399275753Z",
-    "renewed": "2026-12-16T22:20:26.865065536Z"
+    "pid": 9411,
+    "started": "2026-12-17T01:22:35.544402707Z",
+    "renewed": "2026-12-17T01:29:41.291208946Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1164,6 +1164,11 @@
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
+    "u71db141952": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  tools/vision/ref_vision.cpp func main: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func parse_enc: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func quiet_log: no line in .einsteinOS/port/u71db141952.tsv",
+      "base_ref": ""
+    },
     "ub6cd72ef49": {
       "kind": "review_fail",
       "text": "PleReader::issue rejects rows \u003e= n_rows (returns ticket 0) instead of reading them as zeros per ple_direct_reader theory, and the test enforces the rejection (said by the review of unit p3798e66f3c, whose files these are not)",
@@ -1216,6 +1221,7 @@
     "u2726a197a5": 1,
     "u61716a9a8a": 1,
     "u649794726a": 1,
+    "u71db141952": 1,
     "ua9684a588f": 2,
     "uae9dca27a5": 1,
     "ub6cd72ef49": 1,
