@@ -33,19 +33,18 @@
     "build/generate_model [port]": {
       "key": "build/generate_model [port]",
       "first_at": "2026-12-16T21:51:02.082887735Z",
-      "last_at": "2026-12-17T14:17:49.57637069Z",
-      "verifications": 12,
-      "last_gate": "integration_e2e_not_port",
-      "budget": 18,
+      "last_at": "2026-12-17T15:23:29.677086215Z",
+      "verifications": 13,
+      "budget": 21,
       "best_took_permille": 1000,
-      "best_units": 19,
-      "best_tokens": 0,
+      "best_units": 23,
+      "best_tokens": 64,
       "best_groups": 25,
       "last": {
         "TookPermille": 1000,
-        "Units": 19,
+        "Units": 23,
         "UnitsOf": 23,
-        "Tokens": 0,
+        "Tokens": 64,
         "Groups": 25,
         "GroupsOf": 25,
         "Rank": 0,
@@ -56,9 +55,340 @@
         "Modules": 0,
         "ModulesMeasured": false,
         "ModulesOffered": false,
-        "Rate": 0
+        "Rate": 47058.22596463761
       },
       "last_measured": true,
+      "best_rate": 47058.22596463761,
+      "port_hidden": [
+        {
+          "k": "embed",
+          "v": 0.01369
+        },
+        {
+          "k": "layer0.linear_attn.norm",
+          "v": 0.03412
+        },
+        {
+          "k": "layer0.out",
+          "v": 0.02245
+        },
+        {
+          "k": "layer1.linear_attn.norm",
+          "v": 0.007269
+        },
+        {
+          "k": "layer1.out",
+          "v": 0.03449
+        },
+        {
+          "k": "layer2.linear_attn.norm",
+          "v": 0.02042
+        },
+        {
+          "k": "layer2.out",
+          "v": 0.04182
+        },
+        {
+          "k": "layer3.self_attn.v_proj",
+          "v": 0.5517
+        },
+        {
+          "k": "layer3.out",
+          "v": 0.04129
+        },
+        {
+          "k": "layer4.linear_attn.norm",
+          "v": 0.01021
+        },
+        {
+          "k": "layer4.out",
+          "v": 0.04363
+        },
+        {
+          "k": "layer5.linear_attn.norm",
+          "v": 0.0108
+        },
+        {
+          "k": "layer5.out",
+          "v": 0.04715
+        },
+        {
+          "k": "layer6.linear_attn.norm",
+          "v": 0.01213
+        },
+        {
+          "k": "layer6.out",
+          "v": 0.05093
+        },
+        {
+          "k": "layer7.self_attn.v_proj",
+          "v": 0.4923
+        },
+        {
+          "k": "layer7.out",
+          "v": 0.04735
+        },
+        {
+          "k": "layer8.linear_attn.norm",
+          "v": 0.01106
+        },
+        {
+          "k": "layer8.out",
+          "v": 0.0509
+        },
+        {
+          "k": "layer9.linear_attn.norm",
+          "v": 0.01137
+        },
+        {
+          "k": "layer9.out",
+          "v": 0.05624
+        },
+        {
+          "k": "layer10.linear_attn.norm",
+          "v": 0.01299
+        },
+        {
+          "k": "layer10.out",
+          "v": 0.06175
+        },
+        {
+          "k": "layer11.self_attn.v_proj",
+          "v": 0.4828
+        },
+        {
+          "k": "layer11.out",
+          "v": 0.062
+        },
+        {
+          "k": "layer12.linear_attn.norm",
+          "v": 0.01144
+        },
+        {
+          "k": "layer12.out",
+          "v": 0.06169
+        },
+        {
+          "k": "layer13.linear_attn.norm",
+          "v": 0.01202
+        },
+        {
+          "k": "layer13.out",
+          "v": 0.06277
+        },
+        {
+          "k": "layer14.linear_attn.norm",
+          "v": 0.01117
+        },
+        {
+          "k": "layer14.out",
+          "v": 0.06243
+        },
+        {
+          "k": "layer15.self_attn.v_proj",
+          "v": 0.3499
+        },
+        {
+          "k": "layer15.out",
+          "v": 0.06375
+        },
+        {
+          "k": "layer16.linear_attn.norm",
+          "v": 0.01022
+        },
+        {
+          "k": "layer16.out",
+          "v": 0.06591
+        },
+        {
+          "k": "layer17.linear_attn.norm",
+          "v": 0.008867
+        },
+        {
+          "k": "layer17.out",
+          "v": 0.06513
+        },
+        {
+          "k": "layer18.linear_attn.norm",
+          "v": 0.009801
+        },
+        {
+          "k": "layer18.out",
+          "v": 0.06521
+        },
+        {
+          "k": "layer19.self_attn.v_proj",
+          "v": 0.3846
+        },
+        {
+          "k": "layer19.out",
+          "v": 0.06898
+        },
+        {
+          "k": "layer20.linear_attn.norm",
+          "v": 0.0138
+        },
+        {
+          "k": "layer20.out",
+          "v": 0.07148
+        },
+        {
+          "k": "layer21.linear_attn.norm",
+          "v": 0.0123
+        },
+        {
+          "k": "layer21.out",
+          "v": 0.07733
+        },
+        {
+          "k": "layer22.linear_attn.norm",
+          "v": 0.01446
+        },
+        {
+          "k": "layer22.out",
+          "v": 0.08631
+        },
+        {
+          "k": "layer23.self_attn.v_proj",
+          "v": 0.4338
+        },
+        {
+          "k": "layer23.out",
+          "v": 0.08752
+        },
+        {
+          "k": "layer24.linear_attn.norm",
+          "v": 0.009915
+        },
+        {
+          "k": "layer24.out",
+          "v": 0.08781
+        },
+        {
+          "k": "layer25.linear_attn.norm",
+          "v": 0.01105
+        },
+        {
+          "k": "layer25.out",
+          "v": 0.08986
+        },
+        {
+          "k": "layer26.linear_attn.norm",
+          "v": 0.0115
+        },
+        {
+          "k": "layer26.out",
+          "v": 0.09032
+        },
+        {
+          "k": "layer27.self_attn.v_proj",
+          "v": 0.372
+        },
+        {
+          "k": "layer27.out",
+          "v": 0.09334
+        },
+        {
+          "k": "layer28.linear_attn.norm",
+          "v": 0.01165
+        },
+        {
+          "k": "layer28.out",
+          "v": 0.09903
+        },
+        {
+          "k": "layer29.linear_attn.norm",
+          "v": 0.0131
+        },
+        {
+          "k": "layer29.out",
+          "v": 0.1024
+        },
+        {
+          "k": "layer30.linear_attn.norm",
+          "v": 0.01865
+        },
+        {
+          "k": "layer30.out",
+          "v": 0.11
+        },
+        {
+          "k": "layer31.self_attn.v_proj",
+          "v": 0.4687
+        },
+        {
+          "k": "layer31.out",
+          "v": 0.1153
+        },
+        {
+          "k": "layer32.linear_attn.norm",
+          "v": 0.02154
+        },
+        {
+          "k": "layer32.out",
+          "v": 0.1349
+        },
+        {
+          "k": "layer33.linear_attn.norm",
+          "v": 0.04654
+        },
+        {
+          "k": "layer33.out",
+          "v": 0.1481
+        },
+        {
+          "k": "layer34.linear_attn.norm",
+          "v": 0.02722
+        },
+        {
+          "k": "layer34.out",
+          "v": 0.1872
+        },
+        {
+          "k": "layer35.self_attn.v_proj",
+          "v": 1.05
+        },
+        {
+          "k": "layer35.out",
+          "v": 0.1733
+        },
+        {
+          "k": "layer36.linear_attn.norm",
+          "v": 0.05831
+        },
+        {
+          "k": "layer36.out",
+          "v": 0.1938
+        },
+        {
+          "k": "layer37.linear_attn.norm",
+          "v": 0.06038
+        },
+        {
+          "k": "layer37.out",
+          "v": 0.2317
+        },
+        {
+          "k": "layer38.linear_attn.norm",
+          "v": 0.06928
+        },
+        {
+          "k": "layer38.out",
+          "v": 0.3387
+        },
+        {
+          "k": "layer39.self_attn.v_proj",
+          "v": 1.741
+        },
+        {
+          "k": "layer39.out",
+          "v": 0.4799
+        },
+        {
+          "k": "norm.out",
+          "v": 2.106
+        }
+      ],
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "src/driver/generate_cli.cpp [port]": {
