@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 41081,
     "started": "2026-12-17T06:56:30.130772417Z",
-    "renewed": "2026-12-17T16:36:07.042336611Z"
+    "renewed": "2026-12-17T16:37:52.328681327Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -867,12 +867,12 @@
     },
     "Q2Avx2Fallback.lean": {
       "hash": "c6f5336e67f4",
-      "pass": true,
+      "pass": false,
       "unit_id": "u00b8180aa2"
     },
     "Q2ExpertDotKernel.lean": {
       "hash": "9d4c92cbfd4a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u00b8180aa2"
     },
     "QsaIndexCellMap.lean": {
@@ -988,6 +988,7 @@
   },
   "fix_attempts": {
     "p17652417b0": 1,
+    "u00b8180aa2": 1,
     "u34082f3355": 1,
     "ube91486083": 1
   },
@@ -1036,6 +1037,11 @@
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0",
       "base_sha": "6466ddc0c2eab776c41da779b60ac4b4431583c7"
     },
+    "u00b8180aa2": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 6 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cpu/q2_avx2.cpp func act_quant_q8_1_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func h2f: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func q2_0_gguf_rows_multi_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func row_multi: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func rows: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func unpack64: no line in .einsteinOS/port/u00b8180aa2.tsv",
+      "base_ref": ""
+    },
     "u34082f3355": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 51 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/artifact/dequant.hpp macro REF_GGUF_MAIN_DISABLED: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func bf16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_bf16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_xs: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q2_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q3_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q6_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q8_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func fp16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func get_scale_min_k4: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp const kvalues_iq4nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func read_u16: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp const CHUNK: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Conv: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type IndexRow: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Seg: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::find: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::load: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::pool_bytes: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func file_name: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func now_ms: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func read_at: no line in .einsteinOS/port/u34082f3355.tsv\n  src/kernels/cuda/kv_q8.cu func check: no line in .einsteinOS/port/u34082f3355.tsv\n  … 21 more",
@@ -1057,11 +1063,6 @@
     "pf7b804cf95": {
       "kind": "ref_path_written",
       "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
-      "base_ref": ""
-    },
-    "u00b8180aa2": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 6 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cpu/q2_avx2.cpp func act_quant_q8_1_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func h2f: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func q2_0_gguf_rows_multi_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func row_multi: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func rows: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func unpack64: no line in .einsteinOS/port/u00b8180aa2.tsv",
       "base_ref": ""
     },
     "u30ab07cd05": {
