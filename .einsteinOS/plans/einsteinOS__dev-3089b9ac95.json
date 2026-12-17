@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:23:31.356681098Z"
+    "renewed": "2026-12-17T02:29:19.207089826Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -948,7 +948,7 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
-    "u71db141952": 2,
+    "u71db141952": 3,
     "ube4f27df84": 1,
     "uintegratione5509707730d": 1
   },
@@ -987,6 +987,7 @@
       "gpu_result_unchecked"
     ],
     "u71db141952": [
+      "review_fail",
       "review_fail"
     ],
     "ua9684a588f": [
@@ -1119,7 +1120,7 @@
     },
     "u71db141952": {
       "kind": "review_fail",
-      "text": "all 3 Lean modules are renamed copies of the theory that drop its required form-template identifiers (inPrintRange explicitly reshaped to evade structural matching), and RefTokenizerBpe.lean was never Axle-checked",
+      "text": "lean/u71db/RefTokenizerBpe.lean has no Axle verification (dev's Axle calls failed) and its theorem bodies were cosmetically rewritten to evade the copy gate",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "ube4f27df84": {
@@ -1142,33 +1143,7 @@
       "base_sha": "9c4064c02dace74cc8ad39cd648647d2b434652e"
     }
   },
-  "passed_pushed": {
-    "u71db141952": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "3a2ea45c984e483626865015160f24364b198e07",
-      "kernel": "executable e2c8da1075e0",
-      "at": "2026-12-17T02:21:43.85516418Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "34ed1063-e53c-42b4-993b-e51a4dec9119",
-        "smoke": "pass"
-      },
-      "changed": [
-        "lean/u71db/RefTokenizerBpe.lean",
-        "lean/u71db/VisionBuildConfig.lean",
-        "lean/u71db/VisionEncoderProtocol.lean"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u71db141952": {
-      "compile": "pass",
-      "dev_conv": "34ed1063-e53c-42b4-993b-e51a4dec9119",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
