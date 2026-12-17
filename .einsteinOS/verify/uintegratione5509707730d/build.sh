@@ -42,8 +42,11 @@ KG=""
 for f in src/kernels/gpu/*.cu; do o="$OBJ/kg__$(basename "$f").o"; cuobj "$f" "$o" -Isrc/kernels/gpu; KG="$KG $o"; done
 # flash_short.cu delegates to native_flash_attn_step, which lives in src/native_flash_attn.cu
 cuobj src/native_flash_attn.cu "$OBJ/native_flash_attn.o"; KG="$KG $OBJ/native_flash_attn.o"
+# gdn_parity also runs the text-path kernels of src/model/text_missing_kernels.cu (k_gdn_gated_norm, k_decode_attn)
+cuobj src/model/text_missing_kernels.cu "$OBJ/text_missing_kernels.o"
 for n in bf16_gemv_parity elementwise_parity gdn_parity gr_parity router_top10_parity s2_gemv_parity rope_parity s_gemv_q8k_parity; do
-  cuobj $T/$n.cu "$OBJ/$n.o"; link "$OUT/$n" "$OBJ/$n.o" $KG
+  extra=""; [ "$n" = gdn_parity ] && extra="$OBJ/text_missing_kernels.o"
+  cuobj $T/$n.cu "$OBJ/$n.o"; link "$OUT/$n" "$OBJ/$n.o" $KG $extra
 done
 
 # ---- src/cu library (misc kernels) and its parity executables -----------------------------------------------------------
@@ -108,7 +111,7 @@ cuobj src/model/generate_model.cu "$OBJ/generate_model_lib.o" -DBALOON_GENERATE_
 echo "[host] gen_mb_impl"; "$CLANG" $HFLAGS -c src/model/gen_mb_impl.cpp -o "$OBJ/gen_mb_impl.o"
 cuobj src/model/text_missing_kernels.cu "$OBJ/text_missing_kernels.o"
 link "$OUT/generate_cli" "$OBJ/generate_cli_main.o" "$OBJ/gen_mb_impl.o" "$OBJ/generate_model_lib.o" \
-     "$OBJ/text_missing_kernels.o" \
+     "$OBJ/text_missing_kernels.o" "$OBJ/ilu__ilu_qsa_step.cu.o" \
      $KG $CU $GC \
      "$OBJ/gdn__ilu_native_gdn.o" "$OBJ/gdn__ilu_native_gdn_pre.o"
 
@@ -116,7 +119,7 @@ link "$OUT/generate_cli" "$OBJ/generate_cli_main.o" "$OBJ/gen_mb_impl.o" "$OBJ/g
 cuobj src/model/generate_model.cu "$OBJ/generate_model_sa.o"
 link "$OUT/generate_model" "$OBJ/generate_model_sa.o" $KG $CU $GC \
      "$OBJ/gdn__ilu_native_gdn.o" "$OBJ/gdn__ilu_native_gdn_pre.o" \
-     "$OBJ/gen_mb_impl.o" "$OBJ/text_missing_kernels.o"
+     "$OBJ/gen_mb_impl.o" "$OBJ/text_missing_kernels.o" "$OBJ/ilu__ilu_qsa_step.cu.o"
 
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"

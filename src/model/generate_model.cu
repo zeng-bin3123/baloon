@@ -7,6 +7,7 @@
 #include "baloon/text_missing_kernels.hpp"
 #include "baloon/ilu_native_gdn.hpp"
 #include "baloon/prefill_kernels_api.hpp"
+#include "baloon/qsa_step_kernels.hpp"
 
 // baloon::pk launchers from src/prefill/kernels.cu
 namespace baloon { namespace pk {
@@ -123,6 +124,30 @@ void gemv(const uint16_t* W, const float* x, float* y, int rows, int cols, int n
     }
 }
 
+// per generated token, the RMS of the last row's hidden state after the embedding, after each layer and after the
+// final norm; main prints one "hidden: <name>:<rms> ..." line per generated token (recorded only when g_hidden_on)
+bool g_hidden_on = false;
+std::vector<std::string> g_hidden_lines;
+double row_rms(int dev, const float* row, int len = H) {
+    std::vector<float> h(len);
+    CK(cudaSetDevice(dev)); CK(cudaDeviceSynchronize());
+    CK(cudaMemcpy(h.data(), row, (size_t)len * 4, cudaMemcpyDeviceToHost));
+    double ss = 0; for (int i = 0; i < len; i++) ss += (double)h[i] * h[i];
+    return std::sqrt(ss / len);
+}
+void hidden_add(std::string& line, const char* name, double v) {
+    char b[96]; snprintf(b, sizeof b, " %s:%.4g", name, v); line += b;
+}
+
+bool g_rec = false;     // this forward records a hidden line (set by forward)
+std::string g_hl;       // the line being recorded
+// a module's output for the last token: `len` floats per token starting at `buf`, n tokens
+void hidden_mod(int dev, int l, const char* mod, const float* buf, int n, int len) {
+    if (!g_rec) return;
+    char nm[64]; snprintf(nm, sizeof nm, "layer%d.%s", l, mod);
+    hidden_add(g_hl, nm, row_rms(dev, buf + (size_t)(n - 1) * len, len));
+}
+
 void layer_fwd(int l, int n, int p0) {
     const LW& L = g_L[l]; Dev& d = g_D[gpu_of(l)];
     CK(cudaSetDevice(d.id));
@@ -134,6 +159,7 @@ void layer_fwd(int l, int n, int p0) {
         host_split_q(d.big, d.qo, d.big2, n);
         gemv(L.k, d.xn, d.kb, NKV * HD, H, n, NKV * HD, 0, d.gtmp);
         gemv(L.v, d.xn, d.vb, NKV * HD, H, n, NKV * HD, 0, d.gtmp);
+        hidden_mod(d.id, l, "self_attn.v_proj", d.vb, n, NKV * HD);
         // per-head RMS norm (1+w folded at load)
         // per-head RMS norm: use u1af344a465's rms_rows for q (launches rms_rows_kernel from that unit)
         NK(baloon::pk::rms_rows(d.qo, L.qn, d.qo, n * NH, HD, EPS));
@@ -153,12 +179,11 @@ void layer_fwd(int l, int n, int p0) {
         // KV cache append
         CK(cudaMemcpy(L.Kc + (size_t)p0 * NKV * HD, d.kb, (size_t)n * NKV * HD * 4, cudaMemcpyDeviceToDevice));
         CK(cudaMemcpy(L.Vc + (size_t)p0 * NKV * HD, d.vb, (size_t)n * NKV * HD * 4, cudaMemcpyDeviceToDevice));
-        // decode attention with gating (the missing kernel from text_missing_kernels.cu)
-        CK(baloon::textk::decode_attention(d.qo, L.Kc, L.Vc,
-            d.big2,                            // gate from split_q
-            (size_t)NH * HD,                   // gate_tok_stride
-            (size_t)HD,                        // gate_head_stride
-            d.attn_o, n, p0, g_maxctx));
+        // decode attention (the missing kernel from text_missing_kernels.cu), ungated
+        CK(baloon::textk::decode_attention(d.qo, L.Kc, L.Vc, nullptr, 0, 0, d.attn_o, n, p0, g_maxctx));
+        // output gate attn_o *= sigmoid(gate): the ported qsa_gate_apply_f32_kernel (src/ilu_qsa_step.cu);
+        // d.big2 is [n, NH, HD], the same layout as d.attn_o
+        NK(baloon::qsa_step::qsa_gate_apply_f32(d.attn_o, d.big2, (int64_t)n * NH * HD, nullptr));
         // o_proj accumulated into residual
         gemv(L.o, d.attn_o, d.x, H, NH * HD, n, H, 1, d.gtmp);
     } else {
@@ -177,7 +202,8 @@ void layer_fwd(int l, int n, int p0) {
         for (int ti = 0; ti < n; ti++) {
             float* tq = d.big + (size_t)ti * QKV;
             float* tk = tq + LKH * LD;
-            NK(baloon::ilu_nat::native_gdn_l2_norm(tq, d.nqn, LKH, EPS, rsqrtf((float)LD), d.stream));
+            // q is only l2-normalised here: native_gdn_step already scales its output by 1/sqrt(128)
+            NK(baloon::ilu_nat::native_gdn_l2_norm(tq, d.nqn, LKH, EPS, 1.f, d.stream));
             NK(baloon::ilu_nat::native_gdn_l2_norm(tk, d.nkn, LKH, EPS, 1.f, d.stream));
             CK(cudaMemcpyAsync(tq, d.nqn, LKH * LD * 4, cudaMemcpyDeviceToDevice, d.stream));
             CK(cudaMemcpyAsync(tk, d.nkn, LKH * LD * 4, cudaMemcpyDeviceToDevice, d.stream));
@@ -199,6 +225,7 @@ void layer_fwd(int l, int n, int p0) {
         }
         // gated GDN output norm: y = rmsnorm(o) * w * silu(z) (the missing kernel)
         CK(baloon::textk::gdn_gated_norm(d.gdn_o, d.big2, L.gnorm, d.gdn_o, n * LVH));
+        hidden_mod(d.id, l, "linear_attn.norm", d.gdn_o, n, LVH * LD);
         // out_proj accumulated into residual
         gemv(L.outp, d.gdn_o, d.x, H, VALD, n, H, 1, d.gtmp);
     }
@@ -260,14 +287,31 @@ void forward(const int* toks, int n, int p0, std::vector<float>* logits) {
     CK(cudaMemcpy(d0.tok, toks, n * sizeof(int), cudaMemcpyHostToDevice));
     CK(baloon::kg::embedding_gather(g_embed_f32, VOC, H, d0.tok, n, d0.x));
     CK(cudaDeviceSynchronize());
+    const bool rec = g_hidden_on && logits;
+    g_rec = rec; g_hl = "hidden:";
+    std::string& hl = g_hl;
+    if (rec) hidden_add(hl, "embed", row_rms(d0.id, d0.x + (size_t)(n - 1) * H));
     for (int l = 0; l < NL; l++) {
         if (l > 0 && gpu_of(l) != gpu_of(l - 1)) hop(g_D[gpu_of(l-1)].id, g_D[gpu_of(l-1)].x, g_D[gpu_of(l)].id, g_D[gpu_of(l)].x, (size_t)n * H * 4);
         layer_fwd(l, n, p0);
+        if (rec) {
+            Dev& dd = g_D[gpu_of(l)];
+            CK(cudaSetDevice(dd.id)); CK(cudaDeviceSynchronize());
+            char nm[32]; snprintf(nm, sizeof nm, "layer%d.out", l);
+            hidden_add(hl, nm, row_rms(dd.id, dd.x + (size_t)(n - 1) * H));
+        }
     }
     Dev& dl = g_D[gpu_of(NL - 1)];
     CK(cudaSetDevice(dl.id));
     if (logits) {
         CK(baloon::kg::rms_norm_weighted(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, 1, H, EPS));
+        if (rec) {
+            CK(cudaDeviceSynchronize());
+            hidden_add(hl, "norm.out", row_rms(dl.id, dl.xn));
+            g_hidden_lines.push_back(hl);
+            g_rec = false;
+            CK(cudaSetDevice(dl.id));
+        }
         CK(baloon::kg::f32_to_bf16_bulk(dl.xn, dl.xbf, H));
         CK(baloon::kg::bf16_gemv(dl.xbf, g_head, g_logits, H, VOC));
         logits->resize(VOC);
@@ -555,6 +599,7 @@ int main(int argc, char** argv) {
     std::vector<float> logits;
     reset_state(); prefill(prompt, NBM, logits);
     reset_state();
+    g_hidden_lines.clear(); g_hidden_on = true;  // the prompt's last forward ranks generated token 0
     auto t0 = Clock::now();
     prefill(prompt, NBM, logits);
     int cur = greedy_sample_device();
@@ -568,6 +613,8 @@ int main(int argc, char** argv) {
     double dt = since(t0);
     printf("prompt:"); for (int i=0;i<(int)prompt.size();i++) printf(" %d", prompt[i]); printf("\n");
     printf("generated:"); for (int i=0;i<(int)gen.size();i++) printf(" %d", gen[i]); printf("\n");
+    g_hidden_on = false;
+    for (int i = 0; i < (int)g_hidden_lines.size() && i < (int)gen.size(); i++) printf("%s\n", g_hidden_lines[i].c_str());
     printf("decode: %.2f tok/s\n", G/dt);
     return 0;
 }
