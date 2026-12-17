@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 41081,
     "started": "2026-12-17T06:56:30.130772417Z",
-    "renewed": "2026-12-17T16:48:44.178205039Z"
+    "renewed": "2026-12-17T16:52:24.945847389Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1057,6 +1057,27 @@
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 16 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/dequant_bf16.cu type H16: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu macro REF_DQ: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_bf16: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_bf16_supported: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_f16: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func dequant_f32: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu kernel dequant_kernel: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func f2bf: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func geometry: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func group32: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func h2f: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func iq_only: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu const kv_iq4nl: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func launch: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func put: no line in .einsteinOS/port/ube91486083.tsv\n  src/kernels/cuda/dequant_bf16.cu func scale_min_k4: no line in .einsteinOS/port/ube91486083.tsv",
       "base_ref": ""
+    }
+  },
+  "passed_pushed": {
+    "p2810ea445a": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "b8b44504eb887ffa2b1ecca0b7a4007045e9e2b5",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-17T16:40:10.4607623Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "449beca2-173a-4cd2-84ed-67fc184e9b40",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/p2810ea445a.tsv",
+        ".einsteinOS/verify/p2810ea445a/build.sh",
+        ".einsteinOS/verify/p2810ea445a/test.sh",
+        "tests/k36_vision_tool/test_parse_enc.cpp",
+        "tests/k36_vision_tool/test_quiet_log.cpp"
+      ]
     }
   },
   "infra_fails": 0,
