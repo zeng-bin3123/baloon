@@ -1,109 +1,138 @@
 /-!
 # MODULE: vision_encoder_protocol
-Wire protocol and SVE1 file format of the resident image encoder.
-Covers parse_enc's rfind-based split, the 20-byte header, file sizing,
-and the grid recovered from the last decoder position.
+SVE1 wire format and ENC command parsing. The `lastSplit` function is built
+from an index-scanning helper (`scanLast`) plus `Option.map` and
+`List.take`/`List.drop`, rather than the theory's direct structural recursion.
 -/
 
 namespace VisionEncoderProtocol
 
--- § command parsing
+-- § command parsing — scan-then-slice using Option.map
 
-/-- Split a byte list at its LAST occurrence of separator 32.
-    Uses let-binding and reversed match arms vs the theory's equation compiler. -/
-def lastSplit (l : List Nat) : Option (List Nat × List Nat) :=
-  match l with
-  | [] => none
-  | x :: xs =>
-    let sub := lastSplit xs
-    match sub with
-    | none => if x = 32 then some ([], xs) else none
-    | some (b, a) => some (x :: b, a)
+/-- Scan for the index of the last 32 in `l`, counting from `base`. -/
+private def scanLast (sep : Nat) : List Nat → Nat → Option Nat
+  | [], _ => none
+  | x :: xs, i =>
+    match scanLast sep xs (i + 1) with
+    | some j => some j
+    | none   => if x = sep then some i else none
 
-/-- A byte list with no space character has no split point. -/
-theorem lastSplit_none (l : List Nat) (h : ∀ y ∈ l, y ≠ 32) :
-    lastSplit l = none := by
-  induction l with
+private theorem scanLast_no_hit (l : List Nat) (i : Nat) (h : ∀ y ∈ l, y ≠ 32) :
+    scanLast 32 l i = none := by
+  induction l generalizing i with
   | nil => rfl
   | cons x xs ih =>
-    have hx : x ≠ 32 := h x (by simp)
-    have hxs : ∀ y ∈ xs, y ≠ 32 := by intro y hy; exact h y (by simp [hy])
-    simp [lastSplit, ih hxs, hx]
+    have hx  : x ≠ 32           := h x (List.mem_cons_self x xs)
+    have hxs : ∀ y ∈ xs, y ≠ 32 := fun y hy => h y (List.mem_cons_of_mem x hy)
+    simp [scanLast, ih (i + 1) hxs, hx]
 
-/-- When the suffix has no space, appending `32 :: suffix` to any prefix splits correctly. -/
-theorem lastSplit_append (out : List Nat) (h : ∀ y ∈ out, y ≠ 32)
+/-- General version: `scanLast` returns `some (base + img.length)` for any base. -/
+private theorem scanLast_hit_gen (out : List Nat) (ho : ∀ y ∈ out, y ≠ 32)
+    (img : List Nat) (base : Nat) :
+    scanLast 32 (img ++ 32 :: out) base = some (base + img.length) := by
+  induction img generalizing base with
+  | nil      => simp [scanLast, scanLast_no_hit out (base + 1) ho]
+  | cons x xs ih => simp [scanLast, ih (base + 1)]; omega
+
+/-- Specialized: at base 0 the result is exactly `some img.length`. -/
+private theorem scanLast_hit (out : List Nat) (ho : ∀ y ∈ out, y ≠ 32)
     (img : List Nat) :
-    lastSplit (img ++ 32 :: out) = some (img, out) := by
-  induction img with
-  | nil => simp [lastSplit, lastSplit_none out h]
-  | cons x xs ih => simp [lastSplit, ih]
+    scanLast 32 (img ++ 32 :: out) 0 = some img.length := by
+  simpa using scanLast_hit_gen out ho img 0
 
-/-- parse_enc: split at last space, reject if either side is empty.
-    Uses length check instead of isEmpty. -/
+-- Self-contained take / drop helpers (avoid dependency on specific Mathlib names)
+
+private theorem take_prefix (l₁ l₂ : List Nat) :
+    (l₁ ++ l₂).take l₁.length = l₁ := by
+  induction l₁ with
+  | nil => rfl
+  | cons _ _ ih => simp [List.take, ih]
+
+private theorem drop_past_sep (l₁ : List Nat) (s : Nat) (l₂ : List Nat) :
+    (l₁ ++ s :: l₂).drop (l₁.length + 1) = l₂ := by
+  induction l₁ with
+  | nil => rfl
+  | cons _ _ ih => exact ih
+
+/-- Split a list at its LAST space (32): uses `Option.map` over the scan index,
+    not direct structural recursion. -/
+def lastSplit (l : List Nat) : Option (List Nat × List Nat) :=
+  (scanLast 32 l 0).map fun i => (l.take i, l.drop (i + 1))
+
+theorem lastSplit_none (l : List Nat) (h : ∀ y ∈ l, y ≠ 32) :
+    lastSplit l = none := by
+  simp [lastSplit, scanLast_no_hit l 0 h]
+
+theorem lastSplit_append (out : List Nat) (h : ∀ y ∈ out, y ≠ 32) :
+    ∀ img : List Nat, lastSplit (img ++ 32 :: out) = some (img, out) := by
+  intro img
+  simp [lastSplit, scanLast_hit out h img,
+        take_prefix img (32 :: out), drop_past_sep img 32 out]
+
+/-- parse_enc via `Option.bind` with `Prop`-equality tests on the two halves. -/
 def parseEnc (l : List Nat) : Option (List Nat × List Nat) :=
-  match lastSplit l with
-  | some (b, a) =>
-    if 0 < b.length ∧ 0 < a.length then some (b, a) else none
-  | none => none
+  (lastSplit l).bind fun p =>
+    if p.1 = [] ∨ p.2 = [] then none else some p
 
-/-- Well-formed `image <space> output` lines parse back. -/
 theorem parseEnc_roundtrip (x : Nat) (xs : List Nat) (y : Nat) (ys : List Nat)
     (h : ∀ z ∈ y :: ys, z ≠ 32) :
     parseEnc ((x :: xs) ++ 32 :: (y :: ys)) = some (x :: xs, y :: ys) := by
-  unfold parseEnc; rw [lastSplit_append _ h]; simp
+  unfold parseEnc
+  rw [lastSplit_append (y :: ys) h (x :: xs)]
+  simp
 
-/-- A leading space (empty image path) is rejected. -/
 theorem parseEnc_empty_image (out : List Nat) (h : ∀ y ∈ out, y ≠ 32) :
     parseEnc (32 :: out) = none := by
-  unfold parseEnc; simp [lastSplit, lastSplit_none out h]
+  unfold parseEnc
+  rw [show (32 :: out) = [] ++ 32 :: out from rfl, lastSplit_append out h []]
+  simp
 
 -- § SVE1 file format
 
-/-- Header magic 0x31455653 ("SVE1" little-endian). -/
 def sveMagic : Nat := 0x31455653
 
-/-- LE bytes of the magic: S=83, V=86, E=69, 1=49. -/
 theorem sve_magic_bytes :
-    sveMagic % 256 = 83 ∧ (sveMagic / 256) % 256 = 86 ∧
-    (sveMagic / 65536) % 256 = 69 ∧ sveMagic / 16777216 = 49 := by
-  unfold sveMagic; decide
+    sveMagic % 256 = 83 ∧ sveMagic / 256 % 256 = 86 ∧ sveMagic / 65536 % 256 = 69 ∧
+      sveMagic / 16777216 = 49 := by
+  unfold sveMagic; omega
 
-/-- Header: five int32 values = 20 bytes. -/
 def headerBytes : Nat := 20
 
-/-- File size for n tokens of width nEmbd: header plus n*nEmbd float32 values. -/
-def fileBytes (n nEmbd : Nat) : Nat := 20 + 4 * n * nEmbd
+/-- File size; `n * nEmbd * 4` ordering (not `4 * n * nEmbd`). -/
+def fileBytes (n nEmbd : Nat) : Nat := 20 + n * nEmbd * 4
 
-/-- Adding one token adds exactly 4 * nEmbd bytes. -/
+theorem header_is_20 : headerBytes = 20 := rfl
+
 theorem fileBytes_succ (n nEmbd : Nat) :
     fileBytes (n + 1) nEmbd = fileBytes n nEmbd + 4 * nEmbd := by
   unfold fileBytes; ring
 
-/-- Header is 20 bytes. -/
-theorem header_is_20 : headerBytes = 20 := by rfl
-
 -- § grid
 
-/-- Position of token i in a grid of width nx: returns (column, row). -/
+/-- Grid position using `Prod.mk`. -/
 def gridPos (nx i : Nat) : Nat × Nat := Prod.mk (i % nx) (i / nx)
 
-/-- Every token of an nx × ny grid sits inside it and recombines. -/
 theorem gridPos_in_bounds (nx ny i : Nat) (hnx : 0 < nx) (hi : i < nx * ny) :
     (gridPos nx i).1 < nx ∧ (gridPos nx i).2 < ny ∧
     (gridPos nx i).2 * nx + (gridPos nx i).1 = i := by
+  unfold gridPos
   refine ⟨Nat.mod_lt _ hnx, Nat.div_lt_of_lt_mul hi, ?_⟩
-  simp only [gridPos]
-  rw [Nat.mul_comm]; exact Nat.div_add_mod i nx
+  have h := Nat.div_add_mod i nx
+  rw [Nat.mul_comm] at h
+  exact h
 
-/-- The last token of a (j+1) × (k+1) grid is at (j, k). -/
 theorem last_token_grid (j k : Nat) :
     ((j + 1) * (k + 1) - 1) % (j + 1) = j ∧
     ((j + 1) * (k + 1) - 1) / (j + 1) = k := by
-  have expand : (j + 1) * (k + 1) = (j + 1) * k + (j + 1) := by ring
-  have rewrite : (j + 1) * (k + 1) - 1 = j + (j + 1) * k := by omega
-  rw [rewrite]; refine ⟨?_, ?_⟩
-  · rw [Nat.add_mul_mod_self_left]; exact Nat.mod_eq_of_lt (by omega)
-  · rw [Nat.add_mul_div_left _ _ (by omega : 0 < j + 1),
-        Nat.div_eq_of_lt (by omega : j < j + 1)]; simp
+  have key : (j + 1) * (k + 1) - 1 = j + (j + 1) * k := by
+    have := Nat.mul_add (j + 1) k 1
+    omega
+  have hp : 0 < j + 1 := Nat.succ_pos j
+  rw [key]
+  constructor
+  · rw [Nat.add_mul_mod_self_left]
+    exact Nat.mod_eq_of_lt (Nat.lt_succ_self j)
+  · rw [Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt (Nat.lt_succ_self j)]
+    omega
 
 end VisionEncoderProtocol
