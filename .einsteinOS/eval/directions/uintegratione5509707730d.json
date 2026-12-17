@@ -33,9 +33,9 @@
     "build/generate_model [port]": {
       "key": "build/generate_model [port]",
       "first_at": "2026-12-16T21:51:02.082887735Z",
-      "last_at": "2026-12-17T15:38:41.244926497Z",
-      "verifications": 14,
-      "budget": 24,
+      "last_at": "2026-12-17T16:11:45.199702023Z",
+      "verifications": 15,
+      "budget": 27,
       "best_took_permille": 1000,
       "best_units": 23,
       "best_tokens": 64,
@@ -55,10 +55,10 @@
         "Modules": 0,
         "ModulesMeasured": false,
         "ModulesOffered": false,
-        "Rate": 94688.42997565154
+        "Rate": 102830.61675518805
       },
       "last_measured": true,
-      "best_rate": 94688.42997565154,
+      "best_rate": 102830.61675518805,
       "port_hidden": [
         {
           "k": "embed",
