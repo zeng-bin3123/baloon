@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:36:37.912468254Z"
+    "renewed": "2026-12-17T02:39:33.729925136Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1153,9 +1153,9 @@
   "in_progress": {
     "u5e341a4ebc": {
       "kind": "lean_copied",
-      "text": "lean_copied: 27 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u5e34/VisionBuildConfig.lean: structure Config\n  lean/u5e34/VisionBuildConfig.lean: def native\n  lean/u5e34/VisionBuildConfig.lean: def openmpForcedOff\n  lean/u5e34/VisionBuildConfig.lean: def baselineIsa\n  lean/u5e34/VisionBuildConfig.lean: def cudaOn\n  lean/u5e34/VisionBuildConfig.lean: def staticRuntime\n  lean/u5e34/VisionBuildConfig.lean: def backendDl\n  lean/u5e34/VisionBuildConfig.lean: theorem native_xor_portable\n  lean/u5e34/VisionBuildConfig.lean: theorem exactly_one_isa_mode\n  lean/u5e34/VisionBuildConfig.lean: theorem cuda_follows_option\n  lean/u5e34/VisionBuildConfig.lean: theorem static_runtime_needs_portable\n  lean/u5e34/VisionBuildConfig.lean: theorem non_portable_defaults\n  lean/u5e34/VisionBuildConfig.lean: theorem backend_dl_never\n  lean/u5e34/VisionBuildConfig.lean: theorem toolchain_floor\n  lean/u5e34/VisionEncoderProtocol.lean: def lastSplit\n  lean/u5e34/VisionEncoderProtocol.lean: theorem lastSplit_none\n  lean/u5e34/VisionEncoderProtocol.lean: theorem lastSplit_append\n  lean/u5e34/VisionEncoderProtocol.lean: def parseEnc\n  lean/u5e34/VisionEncoderProtocol.lean: theorem parseEnc_roundtrip\n  lean/u5e34/VisionEncoderProtocol.lean: theorem parseEnc_empty_image\n  lean/u5e34/VisionEncoderProtocol.lean: theorem sve_magic_bytes\n  lean/u5e34/VisionEncoderProtocol.lean: def fileBytes\n  lean/u5e34/VisionEncoderProtocol.lean: theorem header_is_20\n  lean/u5e34/VisionEncoderProtocol.lean: theorem fileBytes_succ\n  lean/u5e34/VisionEncoderProtocol.lean: def gridPos\n  lean/u5e34/VisionEncoderProtocol.lean: theorem gridPos_in_bounds\n  lean/u5e34/VisionEncoderProtocol.lean: theorem last_token_grid",
+      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u5e34/VisionBuildConfig.lean: structure Options — the theory's Config under another name\n  lean/u5e34/VisionEncoderProtocol.lean: def tokenGrid — the theory's gridPos under another name",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u5e341a4ebc",
-      "base_sha": "f2299a6c180fcdb0c789b799f985eb13428b653e"
+      "base_sha": "7772783721d7ed80cb6d79d24360fcbd9ddb7944"
     },
     "uintegratione5509707730d": {
       "kind": "integration_e2e_not_port",
