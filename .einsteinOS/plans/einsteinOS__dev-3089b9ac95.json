@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T01:39:19.101264271Z"
+    "renewed": "2026-12-17T01:43:17.793839742Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1133,9 +1133,9 @@
   "in_progress": {
     "u71db141952": {
       "kind": "lean_copied",
-      "text": "lean_copied: 13 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u71db/VisionEncoderProtocol.lean: def lastSplit\n  lean/u71db/VisionEncoderProtocol.lean: theorem lastSplit_none\n  lean/u71db/VisionEncoderProtocol.lean: theorem lastSplit_append\n  lean/u71db/VisionEncoderProtocol.lean: def parseEnc\n  lean/u71db/VisionEncoderProtocol.lean: theorem parseEnc_roundtrip\n  lean/u71db/VisionEncoderProtocol.lean: theorem parseEnc_empty_image\n  lean/u71db/VisionEncoderProtocol.lean: theorem sve_magic_bytes\n  lean/u71db/VisionEncoderProtocol.lean: def fileBytes\n  lean/u71db/VisionEncoderProtocol.lean: theorem header_is_20\n  lean/u71db/VisionEncoderProtocol.lean: theorem fileBytes_succ\n  lean/u71db/VisionEncoderProtocol.lean: def gridPos\n  lean/u71db/VisionEncoderProtocol.lean: theorem gridPos_in_bounds\n  lean/u71db/VisionEncoderProtocol.lean: theorem last_token_grid",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u71db/RefTokenizerBpe.lean: def inPrintRange — the theory's isPrint under another name",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u71db141952",
-      "base_sha": "97630f7e7125c8f859b8e0bb99e3dea20c87f282"
+      "base_sha": "db9a0dfcaa3be32aef89f18fd3f0082cce452603"
     },
     "uintegratione5509707730d": {
       "kind": "integration_e2e_not_port",
