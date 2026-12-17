@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:51:06.906146693Z"
+    "renewed": "2026-12-17T02:56:06.378815796Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1162,10 +1162,10 @@
   },
   "in_progress": {
     "u5e341a4ebc": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 13 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u5e34/VisionBuildConfig.lean: structure Config\n  lean/u5e34/VisionBuildConfig.lean: def native\n  lean/u5e34/VisionBuildConfig.lean: def openmpForcedOff\n  lean/u5e34/VisionBuildConfig.lean: def baselineIsa\n  lean/u5e34/VisionBuildConfig.lean: def cudaOn\n  lean/u5e34/VisionBuildConfig.lean: def staticRuntime\n  lean/u5e34/VisionBuildConfig.lean: def backendDl\n  lean/u5e34/VisionEncoderProtocol.lean: def lastSplit\n  lean/u5e34/VisionEncoderProtocol.lean: def parseEnc\n  lean/u5e34/VisionEncoderProtocol.lean: theorem parseEnc_empty_image\n  lean/u5e34/VisionEncoderProtocol.lean: theorem sve_magic_bytes\n  lean/u5e34/VisionEncoderProtocol.lean: def fileBytes\n  lean/u5e34/VisionEncoderProtocol.lean: def gridPos",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u5e34/VisionBuildConfig.lean does not check in Lean (Axle, lean-4.35.0): -:59:2-59:9: error: Tactic `subst` failed: invalid equality proof, it is not of the form (x = t) or (t = x)\n  c.portable = false\n\nc : Config\nh : c.portable = false\n⊢ openmpForcedOff c = false ∧ staticRuntime c = false\nlean_unproved: lean/u5e34/VisionEncoderProtocol.lean does not check in Lean (Axle, lean-4.35.0): -:30:29-30:52: error: Function expected at\n  List.mem_cons_self\nbut this term has type\n  ?m.32 ∈ ?m.32 :: ?m.33\n\nNote: Expected a function because this term is being applied to the argument\n  x\n-:56:73-58:21: error: unsolved goals\nx : ℕ\nxs : List ℕ\ny : ℕ\nys : List ℕ\nh : ∀ z ∈ y :: ys, z ≠ 32\nhs : lastSplit (x :: xs ++ 32 :: y :: ys) = some (x :: xs, y :: ys)\n⊢ (match lastSplit (x :: (xs ++ 32 :: y :: ys)) with\n    | none =\u003e none\n    | some (b, a) =\u003e\n      match b, a with\n      | [], x =\u003e none\n      | x, [] =\u003e none\n      | head :: tail, head_1 :: tail_1 =\u003e some (b, a)) =\n …\n-:86:20-86:25: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a + 4*b - c ≥ 1\nwhere\n a := ↑(4 * n) * ↑nEmbd\n b := ↑nEmbd\n c := ↑(4 * (n + 1)) * ↑nEmbd\n-:98:24-98:29: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d - e ≥ 1\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 1\nwhere\n a := ↑nx\n b := ↑nx * ↑ny\n c := ↑i\n d := ↑(i / nx) * ↑nx\n e := ↑i % ↑nx\n-:104:18-104:23: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑j\n b := ↑((j + 1) * (k + 1) - 1) % ↑(j + 1)\n-:104:18-104:23: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑k\n b := ↑((j + 1) * (k + 1) - 1) / ↑(j + 1)",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u5e341a4ebc",
-      "base_sha": "e89459997b2b1474bc60e0bb538b87a4cfeb91de"
+      "base_sha": "16d6b7edfce66ac7372286dfcd847add14edf505"
     },
     "uintegratione5509707730d": {
       "kind": "integration_e2e_not_port",
