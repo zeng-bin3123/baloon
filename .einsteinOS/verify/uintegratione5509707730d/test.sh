@@ -48,6 +48,15 @@ run s_gemv_q8k_parity "$B" ./s_gemv_q8k_parity --selftest
 run sampler_parity "$B" ./sampler_parity --selftest
 run shared_expert_parity "$B" ./shared_expert_parity --selftest
 run suffix_drafter_test "$B" ./suffix_drafter_test
+# text_missing_kernels self-test (both missing kernels vs their scalar CPU references on random data); build.sh is
+# build-link's file, so the binary is built here, with build.sh's corex toolchain, when build/ does not have it.
+if [ ! -x "$B/textk_selftest" ]; then
+  TXK_COREX=/usr/local/corex
+  ( cd "$ROOT" && "$TXK_COREX/bin/clang++" -x cuda --cuda-gpu-arch=ivcore10 --cuda-path="$TXK_COREX" -std=c++17 -D__ILUVATAR__ \
+      -I"$TXK_COREX/include" -Isrc -Iinclude -O2 -DTEXTK_SELFTEST_MAIN src/model/text_missing_kernels.cu \
+      -o "$B/textk_selftest" -L"$TXK_COREX/lib64" -lcudart -lpthread ) || echo "textk_selftest: build failed"
+fi
+run textk_selftest "$B" ./textk_selftest
 echo "passed=$pass failed=$fail elapsed=${SECONDS}s"
 [ $rc -eq 0 ] && echo "ALL INTEGRATION TESTS PASSED" || echo "INTEGRATION TESTS FAILED"
 exit $rc

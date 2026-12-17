@@ -84,8 +84,7 @@ link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OB
 
 # ---- generate_cli: src/driver/generate_cli.cpp + src/model/generate_model.cu + kernel sources of units
 #      p7a60e039c0, u2726a197a5, u1af344a465, uf4e6ff5513, uf9f69c2c43
-cuobj src/model/generate_model.cu "$OBJ/generate_model.o"
-cuobj src/driver/generate_cli.cpp "$OBJ/generate_cli_main.o"
+echo "[host] generate_cli_main"; "$CLANG" $HFLAGS -c src/driver/generate_cli.cpp -o "$OBJ/generate_cli_main.o"
 # u2726a197a5: GDN kernels
 cuobj src/kernels/cuda/ilu_native_gdn.cu "$OBJ/gdn__ilu_native_gdn.o"
 cuobj src/kernels/cuda/ilu_native_gdn_pre.cu "$OBJ/gdn__ilu_native_gdn_pre.o"
@@ -106,7 +105,7 @@ cuobj src/core/mtp.cpp "$OBJ/gc__mtp.o"
 GC="$OBJ/gc__graph.o $OBJ/gc__pinned.o $OBJ/gc__session.o $OBJ/gc__direct_file.o $OBJ/gc__prefill_kernels.o $OBJ/gc__prefill_host.o"
 GC="$GC $OBJ/gc__verify.o $OBJ/gc__expert_cache.o $OBJ/gc__expert_source.o $OBJ/gc__layer.o $OBJ/gc__mtp.o"
 cuobj src/model/generate_model.cu "$OBJ/generate_model_lib.o" -DBALOON_GENERATE_MODEL_LIBRARY
-cuobj src/model/gen_mb_impl.cpp "$OBJ/gen_mb_impl.o"
+echo "[host] gen_mb_impl"; "$CLANG" $HFLAGS -c src/model/gen_mb_impl.cpp -o "$OBJ/gen_mb_impl.o"
 cuobj src/model/text_missing_kernels.cu "$OBJ/text_missing_kernels.o"
 link "$OUT/generate_cli" "$OBJ/generate_cli_main.o" "$OBJ/gen_mb_impl.o" "$OBJ/generate_model_lib.o" \
      "$OBJ/text_missing_kernels.o" \

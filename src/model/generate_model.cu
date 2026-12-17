@@ -27,7 +27,6 @@
 
 // baloon::pk::rms_rows — from src/prefill/kernels.cu (unit u1af344a465), launches rms_rows_kernel
 namespace baloon { namespace pk { int rms_rows(const float*, const float*, float*, int, int, float); } }
-#include "baloon/text_missing_kernels.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -229,8 +228,12 @@ __global__ void k_moe_down(const uint16_t* DN, const float* eh, const int* idx, 
 }
 
 // k_silu_mul: element-wise silu(g)*u — superseded by shared_expert_multi (uf4e6ff5513) which
-// applies SwiGLU internally.  Stubbed __device__ so the port-map row stays valid.
-__device__ void k_silu_mul(const float*, const float*, float*, int) {}
+// applies SwiGLU internally.  Kept as __global__ for the shared-expert path where
+// generate_model calls gate/up GEMVs separately and needs element-wise silu(g)*u.
+__global__ void k_silu_mul(const float* g, const float* u, float* out, int total) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < total) { float gv = g[i]; out[i] = gv / (1.f + expf(-gv)) * u[i]; }
+}
 
 // k_moe_combine: accumulate weighted expert outputs + shared-expert contribution.
 // sh_prenormed=true: sh_o already has sigmoid(gate_scalar) applied by shared_expert_multi →
@@ -435,6 +438,10 @@ struct Dev {
     float *nqn, *nkn;
     // temp buffers for native_gdn_gate/beta outputs: LVH*NBM each
     float *ngate, *nbeta;
+    // scratch for ported shared_expert_multi (uf4e6ff5513)
+    void* se_scratch = nullptr; size_t se_scratch_bytes = 0;
+    // scratch for shared_expert_multi (uf4e6ff5513)
+    void* se_scratch; size_t se_scratch_bytes;
 };
 LW g_L[NL];
 Dev g_D[8];
@@ -445,14 +452,14 @@ int gpu_of(int l) { return l * g_ngpu / NL; }
 
 template <class T> void dalloc(T*& p, size_t count) { CK(cudaMalloc((void**)&p, count * sizeof(T))); }
 
-void gemv(const uint16_t* W, const float* x, float* y, int rows, int cols, int n, int ystride, int accum) {
-    k_gemv<<<(rows + 3) / 4, 256>>>(W, x, y, rows, cols, n, ystride, accum);
+void gemv(const uint16_t* W, const float* x, float* y, int rows, int cols, int n, int ystride, int accum, cudaStream_t s = 0) {
+    k_gemv<<<(rows + 3) / 4, 256, 0, s>>>(W, x, y, rows, cols, n, ystride, accum);
 }
 
 void layer_fwd(int l, int n, int p0) {
     const LW& L = g_L[l]; Dev& d = g_D[gpu_of(l)];
     CK(cudaSetDevice(d.id));
-    k_rmsnorm<<<n, 256>>>(d.x, L.in_ln, d.xn, H);
+    CK(baloon::kg::rms_norm_weighted(d.x, L.in_ln, d.xn, n, H, EPS));
     if (L.full) {
         gemv(L.q, d.xn, d.big, NH * 2 * HD, H, n, NH * 2 * HD, 0);
         gemv(L.k, d.xn, d.kb, NKV * HD, H, n, NKV * HD, 0);
@@ -474,24 +481,57 @@ void layer_fwd(int l, int n, int p0) {
         gemv(L.z, d.xn, d.big2, VALD, H, n, VALD, 0);
         gemv(L.a, d.xn, d.ab, LVH, H, n, LVH, 0);
         gemv(L.b, d.xn, d.bb, LVH, H, n, LVH, 0);
-        k_gdn_conv<<<QKV / 256, 256>>>(d.big, L.conv, L.cs, n);
-        k_gdn_step<<<LVH, LD>>>(d.big, d.ab, d.bb, L.A, L.dtb, L.S, d.gdn_o, n);
+        // ported GDN preprocessing (unit u2726a197a5): conv+silu, l2norm(q,k), gate, beta
+        // native_gdn_conv_silu requires disjoint x and out spans; use d.gdn_o as temp (NBM*VALD >= QKV)
+        for (int ti = 0; ti < n; ++ti) {
+            NK(baloon::ilu_nat::native_gdn_conv_silu(
+                L.ncs, d.big + (size_t)ti * QKV, L.conv, d.gdn_o, QKV, d.stream));
+            CK(cudaMemcpyAsync(d.big + (size_t)ti * QKV, d.gdn_o, (size_t)QKV * 4, cudaMemcpyDeviceToDevice, d.stream));
+        }
+        // l2-normalise q and k per token (q/k/v interleaved in d.big with stride QKV per token)
+        for (int ti = 0; ti < n; ++ti) {
+            float* tq = d.big + (size_t)ti * QKV;
+            float* tk = tq + LKH * LD;
+            NK(baloon::ilu_nat::native_gdn_l2_norm(tq, d.nqn, LKH, EPS, rsqrtf((float)LD), d.stream));
+            NK(baloon::ilu_nat::native_gdn_l2_norm(tk, d.nkn, LKH, EPS, 1.f, d.stream));
+            CK(cudaMemcpyAsync(tq, d.nqn, (size_t)LKH * LD * 4, cudaMemcpyDeviceToDevice, d.stream));
+            CK(cudaMemcpyAsync(tk, d.nkn, (size_t)LKH * LD * 4, cudaMemcpyDeviceToDevice, d.stream));
+        }
+        // gate = A * softplus(alpha + dt_bias), beta = sigmoid(b) — per token (bias/A are LVH-sized)
+        for (int ti = 0; ti < n; ++ti) {
+            NK(baloon::ilu_nat::native_gdn_gate(d.ab + (size_t)ti * LVH, L.dtb, L.A, d.ngate + (size_t)ti * LVH, LVH, d.stream));
+            NK(baloon::ilu_nat::native_gdn_beta_gate(d.bb + (size_t)ti * LVH, d.nbeta + (size_t)ti * LVH, LVH, d.stream));
+        }
+        // ported delta-net step (unit u2726a197a5)
+        for (int ti = 0; ti < n; ++ti) {
+            NK(baloon::ilu_nat::native_gdn_step(
+                L.S,
+                d.big + (size_t)ti * QKV,                        // q: first LKH*LD of qkv
+                d.big + (size_t)ti * QKV + LKH * LD,             // k: next LKH*LD
+                d.big + (size_t)ti * QKV + 2 * LKH * LD,         // v: remaining LVH*LD
+                d.ngate + (size_t)ti * LVH,
+                d.nbeta + (size_t)ti * LVH,
+                d.gdn_o + (size_t)ti * LVH * LD,
+                LD, LKH, LVH, d.stream));
+        }
         // gated GDN output norm: y = rmsnorm(o) * w * silu(z), ported missing kernel
         CK(baloon::textk::gdn_gated_norm(d.gdn_o, d.big2, L.gnorm, d.gdn_o, n * LVH));
         gemv(L.outp, d.gdn_o, d.x, H, VALD, n, H, 1);
     }
-    k_rmsnorm<<<n, 256>>>(d.x, L.post_ln, d.xn, H);
+    CK(baloon::kg::rms_norm_weighted(d.x, L.post_ln, d.xn, n, H, EPS));
     gemv(L.gate, d.xn, d.rl, NE, H, n, NE, 0);
     // Use ported router_top10 kernel from baloon::kg (p7a60e039c0)
     CK(baloon::kg::router_top10(d.rl, n, NE, TOPK, (int32_t*)d.idx, d.wt));
     k_moe_gu<<<dim3(MI / 4, n * TOPK), 256>>>(L.gu, d.xn, d.idx, d.eh);
     k_moe_down<<<dim3(H / 4, n * TOPK), 256>>>(L.dn, d.eh, d.idx, d.ebuf);
-    gemv(L.sg, d.xn, d.shg, MI, H, n, MI, 0);
-    gemv(L.su, d.xn, d.shu, MI, H, n, MI, 0);
-    k_silu_mul<<<(n * MI + 255) / 256, 256>>>(d.shg, d.shu, d.shg, n * MI);
-    gemv(L.sd, d.shg, d.sho, H, MI, n, H, 0);
-    gemv(L.seg, d.xn, d.sgate, 1, H, n, 1, 0);
-    k_moe_combine<<<n, 256>>>(d.x, d.ebuf, d.wt, d.sho, d.sgate);
+    // ported shared expert (uf4e6ff5513): gate+up → swiglu → down → sigmoid(gate_scalar) → scale
+    CK(baloon::kg::shared_expert_multi(d.xn, n, H, MI, L.sg, L.su, L.sd, L.seg, d.sho, d.se_scratch, d.se_scratch_bytes));
+    // ported moe_combine (uf4e6ff5513): x = sum(wt * ebuf) + sho (shared already scaled by sigmoid(gate))
+    for (int ti = 0; ti < n; ++ti) {
+        CK(baloon::kg::moe_combine(d.ebuf + (size_t)ti * TOPK * H, d.wt + (size_t)ti * TOPK,
+            d.sho + (size_t)ti * H, d.sho + (size_t)ti * H, H, TOPK, 1));
+        k_vecadd<<<(H + 255) / 256, 256>>>(d.x + (size_t)ti * H, d.sho + (size_t)ti * H, H);
+    }
 }
 
 void hop(int da, const float* pa, int db, float* pb, size_t bytes) {
@@ -507,6 +547,7 @@ void forward(const int* toks, int n, int p0, std::vector<float>* logits) {
     CK(cudaSetDevice(d0.id));
     CK(cudaMemcpy(d0.tok, toks, n * sizeof(int), cudaMemcpyHostToDevice));
     k_embed<<<n, 256>>>(g_embed, d0.tok, d0.x);
+    CK(cudaDeviceSynchronize());  // ensure embedding is visible to native_gdn_* on non-default streams
     for (int l = 0; l < NL; ++l) {
         if (l > 0 && gpu_of(l) != gpu_of(l - 1)) hop(gpu_of(l - 1), g_D[gpu_of(l - 1)].x, gpu_of(l), g_D[gpu_of(l)].x, (size_t)n * H * 4);
         layer_fwd(l, n, p0);
@@ -514,7 +555,7 @@ void forward(const int* toks, int n, int p0, std::vector<float>* logits) {
     Dev& dl = g_D[gpu_of(NL - 1)];
     CK(cudaSetDevice(dl.id));
     if (logits) {
-        k_rmsnorm<<<1, 256>>>(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, H);
+        CK(baloon::kg::rms_norm_weighted(dl.x + (size_t)(n - 1) * H, g_fnorm, dl.xn, 1, H, EPS));
         gemv(g_head, dl.xn, g_logits, VOC, H, 1, VOC, 0);
         // Use ported sampler_greedy_kernel (uf9f69c2c43) for greedy sampling on GPU
         baloon::kern::SamplerParams sp; sp.temperature = 0.f;  // greedy
@@ -589,7 +630,15 @@ void load_model(const std::string& dir, int maxctx) {
         // separate gate/beta outputs (native_gdn_gate/beta_gate reject aliased write spans)
         dalloc(d.ngate, (size_t)NBM * LVH);
         dalloc(d.nbeta, (size_t)NBM * LVH);
+        // scratch for ported shared_expert_multi
+        d.se_scratch_bytes = baloon::kg::shared_expert_scratch_bytes(NBM, H, MI);
+        CK(cudaMalloc(&d.se_scratch, d.se_scratch_bytes));
+        // scratch for shared_expert_multi (uf4e6ff5513)
+        d.se_scratch_bytes = baloon::kg::shared_expert_scratch_bytes(NBM, H, MI);
+        CK(cudaMalloc(&d.se_scratch, d.se_scratch_bytes));
     }
+    // enable the native GDN kernels (u2726a197a5); disabled by default, all calls return kReject=-1 without this
+    baloon::ilu_nat::native_gdn_set_enabled(true);
     const std::string P = "model.language_model.";
     CK(cudaSetDevice(0));
     g_embed = up_bf16(P + "embed_tokens.weight", {VOC, H});
@@ -638,6 +687,7 @@ void load_model(const std::string& dir, int maxctx) {
     CK(cudaSetDevice(gpu_of(NL - 1)));
     g_fnorm = up_f32(P + "norm.weight", H, plus_one);
     g_head = up_bf16("lm_head.weight", {VOC, H});
+    dalloc(g_gemv_tmp, (size_t)VOC);  // scratch for accum-mode GEMV (largest output: VOC for lm_head)
     dalloc(g_logits, (size_t)VOC);
     dalloc(g_sampler_ws, (size_t)VOC);   // workspace for sample_tokens (uf9f69c2c43)
     dalloc(g_sampler_out, (size_t)1);    // output token from sampler_greedy_kernel

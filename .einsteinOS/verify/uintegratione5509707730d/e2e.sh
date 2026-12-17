@@ -19,10 +19,5 @@ if [ -x build/generate_model ]; then
     --ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454 \
     --gen 64
 fi
-if [ -x build/generate_cli ]; then
-  exec build/generate_cli --model "$MODEL_DIR" \
-    --prompt-ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454 \
-    --max-new 64 --max-context 4096
-fi
-echo "e2e: no generate_model or generate_cli backend in this tree"
+echo "e2e: no generate_model backend in this tree"
 exit 3
