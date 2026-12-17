@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:30:17.404788737Z"
+    "renewed": "2026-12-17T02:30:45.35048126Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -914,8 +914,8 @@
     },
     "StrataTokenizerBpe.lean": {
       "hash": "f5f167c0a28b",
-      "pass": false,
-      "unit_id": "u71db141952"
+      "pass": true,
+      "unit_id": "uf3dc201e67"
     },
     "SuffixDrafter.lean": {
       "hash": "13ce51305fc5",
