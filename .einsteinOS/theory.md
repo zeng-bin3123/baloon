@@ -5164,6 +5164,7 @@ end Ref.Generate.Residency
 /-!
 # MODULE: generate_run_contract
 SOURCES: src/program/generate.cpp
+PROGRAM FACT (the kernel read it from theory conversation e773725a-0c94-4cae-9d8e-0ec679bf71f2): this module's program prints the rate it generates tokens at
 The refusal rules `ref generate` applies before it allocates anything: token-id parsing, the
 prompt/generation/context fit, the int32 position cap, the PCIe share clamp, the routing-trace record
 and its layer index, the logits-dump row count, and the split-GGUF shard enumeration.
