@@ -33,8 +33,8 @@
     "build/generate_model [port]": {
       "key": "build/generate_model [port]",
       "first_at": "2026-12-16T21:51:02.082887735Z",
-      "last_at": "2026-12-17T07:48:26.815155391Z",
-      "verifications": 3,
+      "last_at": "2026-12-17T07:52:13.332734054Z",
+      "verifications": 4,
       "last_gate": "integration_e2e_not_port",
       "budget": 6,
       "best_took_permille": 1000,
