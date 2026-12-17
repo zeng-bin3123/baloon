@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T01:29:41.291208946Z"
+    "renewed": "2026-12-17T01:30:12.49414453Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -892,7 +892,7 @@
     },
     "StrataTokenizerBpe.lean": {
       "hash": "f5f167c0a28b",
-      "pass": true,
+      "pass": false,
       "unit_id": "u71db141952"
     },
     "SuffixDrafter.lean": {
@@ -912,12 +912,12 @@
     },
     "VisionBuildConfig.lean": {
       "hash": "8ad9263904e4",
-      "pass": true,
+      "pass": false,
       "unit_id": "u71db141952"
     },
     "VisionEncoderProtocol.lean": {
       "hash": "9a6783f4f172",
-      "pass": true,
+      "pass": false,
       "unit_id": "u71db141952"
     },
     "WeightPackLoader.lean": {
@@ -947,6 +947,7 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
+    "u71db141952": 1,
     "ube4f27df84": 1,
     "uintegratione5509707730d": 1
   },
@@ -1112,6 +1113,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfcccb31b26/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/pfcccb31b26.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "u71db141952": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  tools/vision/ref_vision.cpp func main: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func parse_enc: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func quiet_log: no line in .einsteinOS/port/u71db141952.tsv",
+      "base_ref": ""
+    },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
@@ -1163,11 +1169,6 @@
       "kind": "review_fail",
       "text": "kv_append_q8_step (kv_q8_kernels.hpp, implemented in src/ilu_kv_q8.cu) quantizes with unrounded 127/amax instead of the stored fp16 scale the kv_cache_q8 theory requires, and this unit's test never exercises it. (said by the review of unit p81030368e8, whose files these are not)",
       "base_ref": "einsteinOS/dev-3089b9ac95"
-    },
-    "u71db141952": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  tools/vision/ref_vision.cpp func main: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func parse_enc: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func quiet_log: no line in .einsteinOS/port/u71db141952.tsv",
-      "base_ref": ""
     },
     "ub6cd72ef49": {
       "kind": "review_fail",
