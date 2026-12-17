@@ -105,7 +105,7 @@ cuobj src/core/layer.cpp "$OBJ/gc__layer.o"
 cuobj src/core/mtp.cpp "$OBJ/gc__mtp.o"
 GC="$OBJ/gc__graph.o $OBJ/gc__pinned.o $OBJ/gc__session.o $OBJ/gc__direct_file.o $OBJ/gc__prefill_kernels.o $OBJ/gc__prefill_host.o"
 GC="$GC $OBJ/gc__verify.o $OBJ/gc__expert_cache.o $OBJ/gc__expert_source.o $OBJ/gc__layer.o $OBJ/gc__mtp.o"
-cuobj src/model/generate_model.cu "$OBJ/generate_model_lib.o" -Dmain=gen_model_main_
+cuobj src/model/generate_model.cu "$OBJ/generate_model_lib.o" -DBALOON_GENERATE_MODEL_LIBRARY
 cuobj src/model/gen_mb_impl.cpp "$OBJ/gen_mb_impl.o"
 cuobj src/model/text_missing_kernels.cu "$OBJ/text_missing_kernels.o"
 link "$OUT/generate_cli" "$OBJ/generate_cli_main.o" "$OBJ/gen_mb_impl.o" "$OBJ/generate_model_lib.o" \

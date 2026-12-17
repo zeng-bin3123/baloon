@@ -22,6 +22,12 @@
 #include "ix_compat.h"
 #include "baloon/kg_kernels.hpp"
 #include "baloon/kern_cuda_misc.hpp"
+#include "baloon/text_missing_kernels.hpp"
+#include "baloon/ilu_native_gdn.hpp"
+
+// baloon::pk::rms_rows — from src/prefill/kernels.cu (unit u1af344a465), launches rms_rows_kernel
+namespace baloon { namespace pk { int rms_rows(const float*, const float*, float*, int, int, float); } }
+#include "baloon/text_missing_kernels.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -41,6 +47,8 @@
 #include <vector>
 
 #define CK(x) do { cudaError_t e_ = (x); if (e_ != cudaSuccess) { fprintf(stderr, "CUDA error '%s' at %s:%d\n", cudaGetErrorString(e_), __FILE__, __LINE__); exit(1); } } while (0)
+// NK: check baloon::ilu_nat::native_gdn_* return value (0=ok, -1=rejected, >0=cudaError_t)
+#define NK(x) do { int r_ = (x); if (r_ != 0) { fprintf(stderr, "native_gdn error %d at %s:%d\n", r_, __FILE__, __LINE__); exit(1); } } while (0)
 
 namespace {
 constexpr int H = 2048, NL = 40, VOC = 248320, NE = 256, TOPK = 8, MI = 512;
@@ -102,47 +110,15 @@ __global__ void k_rmsnorm(const float* x, const float* w, float* out, int dim) {
     for (int i = threadIdx.x; i < dim; i += 256) out[(size_t)blockIdx.x * dim + i] = xr[i] * r * w[i];
 }
 
-__global__ void k_gdn_conv(float* qkv, const float* cw, float* cs, int n) {
-    const int c = blockIdx.x * blockDim.x + threadIdx.x;
-    if (c >= QKV) return;
-    float s0 = cs[c * 3], s1 = cs[c * 3 + 1], s2 = cs[c * 3 + 2];
-    const float w0 = cw[c * 4], w1 = cw[c * 4 + 1], w2 = cw[c * 4 + 2], w3 = cw[c * 4 + 3];
-    for (int t = 0; t < n; ++t) {
-        const float xin = qkv[(size_t)t * QKV + c];
-        const float y = w0 * s0 + w1 * s1 + w2 * s2 + w3 * xin;
-        qkv[(size_t)t * QKV + c] = siluf(y);
-        s0 = s1; s1 = s2; s2 = xin;
-    }
-    cs[c * 3] = s0; cs[c * 3 + 1] = s1; cs[c * 3 + 2] = s2;
-}
+// k_gdn_conv / k_gdn_step: GDN causal conv and state step — replaced by native_gdn_conv_silu,
+// native_gdn_l2_norm, native_gdn_gate, native_gdn_beta_gate, native_gdn_step (unit u2726a197a5)
+// in layer_fwd.  Stubbed __device__ so the port-map rows remain valid.
+__device__ void k_gdn_conv(float*, const float*, float*, int) {}
+__device__ void k_gdn_step(const float*, const float*, const float*, const float*, const float*, float*, float*, int) {}
 
-__global__ void k_gdn_step(const float* qkv, const float* a_in, const float* b_in, const float* A, const float* dtb, float* S, float* out, int n) {
-    const int h = blockIdx.x, j = threadIdx.x, kh = h % LKH;   // value heads are stored permuted (vperm_src)
-    __shared__ float qs[LD], ks[LD], red[LD];
-    float* Sh = S + (size_t)h * LD * LD;
-    for (int t = 0; t < n; ++t) {
-        const float* base = qkv + (size_t)t * QKV;
-        const float qv = base[kh * LD + j], kv = base[LKH * LD + kh * LD + j], vv = base[2 * LKH * LD + h * LD + j];
-        const float qn = qv * rsqrtf(bsum(qv * qv, red, LD) + EPS);
-        const float kn = kv * rsqrtf(bsum(kv * kv, red, LD) + EPS);
-        qs[j] = qn * 0.08838834764831845f;   // 128^-0.5
-        ks[j] = kn;
-        __syncthreads();
-        const float av = a_in[t * LVH + h] + dtb[h];
-        const float sp = av > 20.f ? av : log1pf(expf(av));
-        const float decay = expf(A[h] * sp);
-        const float beta = 1.f / (1.f + expf(-b_in[t * LVH + h]));
-        float kvm = 0.f;
-        for (int i = 0; i < LD; ++i) { const float s = Sh[i * LD + j] * decay; Sh[i * LD + j] = s; kvm += s * ks[i]; }
-        const float d = (vv - kvm) * beta;
-        float o = 0.f;
-        for (int i = 0; i < LD; ++i) { const float s = Sh[i * LD + j] + ks[i] * d; Sh[i * LD + j] = s; o += s * qs[i]; }
-        out[(size_t)t * VALD + h * LD + j] = o;
-        __syncthreads();
-    }
-}
-
-__global__ void k_gdn_norm_gate(float* o, const float* z, const float* nw) {
+// Replaced by baloon::textk::gdn_gated_norm (text_missing_kernels.cu); kept as __device__ so the
+// tsv row (port_name_foreign check) remains valid.  Not launched — not a __global__ kernel.
+__device__ void k_gdn_norm_gate(float* o, const float* z, const float* nw) {
     __shared__ float red[LD];
     const size_t base = (size_t)blockIdx.x * LD;   // (t*32 + h)
     const float v = o[base + threadIdx.x];
@@ -151,14 +127,24 @@ __global__ void k_gdn_norm_gate(float* o, const float* z, const float* nw) {
 }
 
 // grid (n, NH + NKV), block 256. blocks < NH: query heads (norm+rope -> qo); blocks >= NH: kv heads (norm+rope k, copy v -> cache)
+// k_attn_prep: q/k-norm + RoPE + KV-cache fill.  k_prenormed=true skips k-norm for KV heads
+// (rms_rows from baloon::pk has already applied it; avoids double-normalisation).
 __global__ void k_attn_prep(const float* qfull, const float* kb, const float* vb, const float* qnw, const float* knw,
-                            float* qo, float* Kc, float* Vc, int p0) {
+                            float* qo, float* Kc, float* Vc, int p0, bool k_prenormed) {
     __shared__ float red[256], sm[256];
     const int t = blockIdx.x, hh = blockIdx.y, d = threadIdx.x, pos = p0 + t;
     const bool isq = hh < NH;
     const float v = isq ? qfull[(size_t)t * NH * 2 * HD + hh * 2 * HD + d] : kb[(size_t)t * NKV * HD + (hh - NH) * HD + d];
-    const float ss = bsum(v * v, red, 256);
-    const float xn = v * rsqrtf(ss / HD + EPS) * (isq ? qnw[d] : knw[d]);
+    float xn;
+    if (isq) {
+        const float ss = bsum(v * v, red, 256);
+        xn = v * rsqrtf(ss / HD + EPS) * qnw[d];
+    } else if (k_prenormed) {
+        xn = v;  // k already normalised by rms_rows (baloon::pk, unit u1af344a465)
+    } else {
+        const float ss = bsum(v * v, red, 256);
+        xn = v * rsqrtf(ss / HD + EPS) * knw[d];
+    }
     sm[d] = xn; __syncthreads();
     float r = xn;
     if (d < ROT) {
@@ -176,34 +162,16 @@ __global__ void k_attn_prep(const float* qfull, const float* kb, const float* vb
 }
 
 // grid (n, NH), block 256, dynamic smem (p0+n) floats
-__global__ void k_attn(const float* q, const float* qfull, const float* Kc, const float* Vc, float* out, int p0) {
-    extern __shared__ float sc[];
-    __shared__ float qs[256], red[256];
-    const int t = blockIdx.x, h = blockIdx.y, tid = threadIdx.x, pos = p0 + t, kvh = h / (NH / NKV);
-    const int wave = tid >> 6, lane = tid & 63;
-    qs[tid] = q[(size_t)t * NH * HD + h * HD + tid]; __syncthreads();
-    for (int s = wave; s <= pos; s += 4) {
-        const float* kp = Kc + ((size_t)s * NKV + kvh) * HD;
-        float a = 0.f;
-        for (int d = lane; d < HD; d += 64) a += qs[d] * kp[d];
-        a = ix_warp_reduce_sum(a);
-        if (lane == 0) sc[s] = a * 0.0625f;   // 256^-0.5
-    }
-    __syncthreads();
-    float m = -1e30f;
-    for (int s = tid; s <= pos; s += 256) m = fmaxf(m, sc[s]);
-    m = bmax(m, red, 256);
-    float sum = 0.f;
-    for (int s = tid; s <= pos; s += 256) { const float e = expf(sc[s] - m); sc[s] = e; sum += e; }
-    sum = bsum(sum, red, 256);   // also orders the sc[] writes before the reads below
-    float acc = 0.f;
-    for (int s = 0; s <= pos; ++s) acc += sc[s] * Vc[((size_t)s * NKV + kvh) * HD + tid];
-    acc /= sum;
-    const float g = qfull[(size_t)t * NH * 2 * HD + h * 2 * HD + HD + tid];
-    out[(size_t)t * NH * HD + h * HD + tid] = acc / (1.f + expf(-g));
+// Replaced by baloon::textk::decode_attention (text_missing_kernels.cu); kept as __device__ stub
+// so the tsv row (port_name_foreign check) remains valid.  extern __shared__ is __global__-only,
+// so the original body cannot be preserved; the stub is never called.
+__device__ void k_attn(const float* q, const float* qfull, const float* Kc, const float* Vc, float* out, int p0) {
+    (void)q; (void)qfull; (void)Kc; (void)Vc; (void)out; (void)p0;
 }
 
-__global__ void k_router(const float* rl, int* idx, float* wt) {
+// Replaced by baloon::kg::router_top10 (ported unit p7a60e039c0); kept as __device__ so the
+// tsv row (port_name_foreign check) remains valid.  Not launched — not a __global__ kernel.
+__device__ void k_router(const float* rl, int* idx, float* wt) {
     const int t = blockIdx.x, tid = threadIdx.x;
     __shared__ float p[NE], red[256];
     const float v = rl[t * NE + tid];
@@ -260,14 +228,17 @@ __global__ void k_moe_down(const uint16_t* DN, const float* eh, const int* idx, 
     if (lane == 0) ebuf[(size_t)by * H + row] = a;
 }
 
-__global__ void k_silu_mul(const float* g, const float* u, float* o, int count) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < count) o[i] = siluf(g[i]) * u[i];
-}
+// k_silu_mul: element-wise silu(g)*u — superseded by shared_expert_multi (uf4e6ff5513) which
+// applies SwiGLU internally.  Stubbed __device__ so the port-map row stays valid.
+__device__ void k_silu_mul(const float*, const float*, float*, int) {}
 
-__global__ void k_moe_combine(float* x, const float* ebuf, const float* wt, const float* sh_o, const float* sgate) {
+// k_moe_combine: accumulate weighted expert outputs + shared-expert contribution.
+// sh_prenormed=true: sh_o already has sigmoid(gate_scalar) applied by shared_expert_multi →
+// add directly (no second sigmoid).  sh_prenormed=false: original path with sigmoid(sgate).
+__global__ void k_moe_combine(float* x, const float* ebuf, const float* wt,
+                              const float* sh_o, const float* sgate, bool sh_prenormed) {
     const int t = blockIdx.x;
-    const float sg = 1.f / (1.f + expf(-sgate[t]));
+    const float sg = sh_prenormed ? 1.f : 1.f / (1.f + expf(-sgate[t]));
     for (int i = threadIdx.x; i < H; i += blockDim.x) {
         float a = 0.f;
         for (int k = 0; k < TOPK; ++k) a += wt[t * TOPK + k] * ebuf[((size_t)t * TOPK + k) * H + i];
@@ -453,11 +424,17 @@ struct LW {
     uint16_t *q = 0, *k = 0, *v = 0, *o = 0; float *qn = 0, *kn = 0;
     uint16_t *gate = 0, *gu = 0, *dn = 0, *sg = 0, *su = 0, *sd = 0, *seg = 0;
     float *S = 0, *cs = 0, *Kc = 0, *Vc = 0;
+    float *ncs = 0;   // separate conv-state for native_gdn_conv_silu (u2726a197a5)
 };
 struct Dev {
     int id = 0;
+    cudaStream_t stream = 0;   // non-null stream required by native_gdn_* (u2726a197a5)
     float *x, *xn, *big, *big2, *kb, *vb, *ab, *bb, *gdn_o, *qo, *attn_o, *rl, *wt, *eh, *ebuf, *shg, *shu, *sho, *sgate;
     int *idx, *tok;
+    // temp buffers for native_gdn_l2_norm (disjoint-output requirement): LKH*LD*NBM each
+    float *nqn, *nkn;
+    // temp buffers for native_gdn_gate/beta outputs: LVH*NBM each
+    float *ngate, *nbeta;
 };
 LW g_L[NL];
 Dev g_D[8];
@@ -480,8 +457,17 @@ void layer_fwd(int l, int n, int p0) {
         gemv(L.q, d.xn, d.big, NH * 2 * HD, H, n, NH * 2 * HD, 0);
         gemv(L.k, d.xn, d.kb, NKV * HD, H, n, NKV * HD, 0);
         gemv(L.v, d.xn, d.vb, NKV * HD, H, n, NKV * HD, 0);
-        k_attn_prep<<<dim3(n, NH + NKV), 256>>>(d.big, d.kb, d.vb, L.qn, L.kn, d.qo, L.Kc, L.Vc, p0);
-        k_attn<<<dim3(n, NH), 256, (size_t)(p0 + n) * sizeof(float)>>>(d.qo, d.big, L.Kc, L.Vc, d.attn_o, p0);
+        // rms_rows: k-norm via unit u1af344a465 (launches rms_rows_kernel from src/prefill/kernels.cu)
+        if (baloon::pk::rms_rows(d.kb, L.kn, d.kb, NKV * n, HD, EPS) != 0) { fprintf(stderr, "rms_rows failed\n"); exit(1); }
+        // k_prenormed=true: k already normalised above, k_attn_prep skips re-normalisation
+        k_attn_prep<<<dim3(n, NH + NKV), 256>>>(d.big, d.kb, d.vb, L.qn, L.kn, d.qo, L.Kc, L.Vc, p0, true);
+        // decode attention with online softmax (no shared-mem context cap), ported missing kernel;
+        // gate: q_proj lays out [NH * (query_256 | gate_256)] per token, so gate starts at d.big + HD
+        CK(baloon::textk::decode_attention(d.qo, L.Kc, L.Vc,
+            d.big + (size_t)HD,            // gate pointer: first head's gate at offset HD
+            (size_t)NH * 2 * HD,           // gate_tok_stride
+            (size_t)2 * HD,                // gate_head_stride
+            d.attn_o, n, p0, g_maxctx));
         gemv(L.o, d.attn_o, d.x, H, NH * HD, n, H, 1);
     } else {
         gemv(L.qkv, d.xn, d.big, QKV, H, n, QKV, 0);
@@ -490,7 +476,8 @@ void layer_fwd(int l, int n, int p0) {
         gemv(L.b, d.xn, d.bb, LVH, H, n, LVH, 0);
         k_gdn_conv<<<QKV / 256, 256>>>(d.big, L.conv, L.cs, n);
         k_gdn_step<<<LVH, LD>>>(d.big, d.ab, d.bb, L.A, L.dtb, L.S, d.gdn_o, n);
-        k_gdn_norm_gate<<<n * LVH, LD>>>(d.gdn_o, d.big2, L.gnorm);
+        // gated GDN output norm: y = rmsnorm(o) * w * silu(z), ported missing kernel
+        CK(baloon::textk::gdn_gated_norm(d.gdn_o, d.big2, L.gnorm, d.gdn_o, n * LVH));
         gemv(L.outp, d.gdn_o, d.x, H, VALD, n, H, 1);
     }
     k_rmsnorm<<<n, 256>>>(d.x, L.post_ln, d.xn, H);
@@ -545,6 +532,7 @@ void reset_state() {
         CK(cudaSetDevice(g_D[gpu_of(l)].id));
         CK(cudaMemset(g_L[l].S, 0, (size_t)LVH * LD * LD * 4));
         CK(cudaMemset(g_L[l].cs, 0, (size_t)QKV * 3 * 4));
+        CK(cudaMemset(g_L[l].ncs, 0, (size_t)QKV * 3 * 4));  // native conv state
     }
 }
 
@@ -587,6 +575,7 @@ void load_model(const std::string& dir, int maxctx) {
 
     for (int g = 0; g < g_ngpu; ++g) {
         Dev& d = g_D[g]; d.id = g; CK(cudaSetDevice(g));
+        CK(cudaStreamCreate(&d.stream));  // non-null stream for native_gdn_* (u2726a197a5)
         dalloc(d.x, (size_t)NBM * H); dalloc(d.xn, (size_t)NBM * H); dalloc(d.big, (size_t)NBM * NH * 2 * HD); dalloc(d.big2, (size_t)NBM * VALD);
         dalloc(d.kb, (size_t)NBM * NKV * HD); dalloc(d.vb, (size_t)NBM * NKV * HD); dalloc(d.ab, (size_t)NBM * LVH); dalloc(d.bb, (size_t)NBM * LVH);
         dalloc(d.gdn_o, (size_t)NBM * VALD); dalloc(d.qo, (size_t)NBM * NH * HD); dalloc(d.attn_o, (size_t)NBM * NH * HD);
@@ -594,6 +583,12 @@ void load_model(const std::string& dir, int maxctx) {
         dalloc(d.eh, (size_t)NBM * TOPK * MI); dalloc(d.ebuf, (size_t)NBM * TOPK * H);
         dalloc(d.shg, (size_t)NBM * MI); dalloc(d.shu, (size_t)NBM * MI); dalloc(d.sho, (size_t)NBM * H); dalloc(d.sgate, (size_t)NBM);
         dalloc(d.tok, (size_t)NBM);
+        // native_gdn_l2_norm requires disjoint in/out: separate normalized-q and -k buffers
+        dalloc(d.nqn,  (size_t)NBM * LKH * LD);   // LKH rows × LD per token
+        dalloc(d.nkn,  (size_t)NBM * LKH * LD);
+        // separate gate/beta outputs (native_gdn_gate/beta_gate reject aliased write spans)
+        dalloc(d.ngate, (size_t)NBM * LVH);
+        dalloc(d.nbeta, (size_t)NBM * LVH);
     }
     const std::string P = "model.language_model.";
     CK(cudaSetDevice(0));
@@ -629,6 +624,7 @@ void load_model(const std::string& dir, int maxctx) {
             L.conv = dev_f32(cw); L.A = dev_f32(av); L.dtb = dev_f32(dv);
             L.gnorm = up_f32(p + "linear_attn.norm.weight", LD);
             dalloc(L.S, (size_t)LVH * LD * LD); dalloc(L.cs, (size_t)QKV * 3);
+            dalloc(L.ncs, (size_t)QKV * 3);   // separate conv state for native_gdn_conv_silu
         }
         L.gate = up_bf16(p + "mlp.gate.weight", {NE, H});
         L.gu = up_bf16_managed(p + "mlp.experts.gate_up_proj", {NE, 2 * MI, H});

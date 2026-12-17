@@ -1,7 +1,8 @@
 #!/bin/bash
-# End-to-end run of the port on the model in $MODEL_DIR via the generate_cli driver (src/driver/generate_cli.cpp)
-# linked with the real-model backend (src/model/generate_model.cu). Runs greedy decoding on the GPU and prints
-# a "generated: <ids>" line with the token ids. Exits non-zero if logits are non-finite or the selfcheck fails.
+# End-to-end run of the port on the model in $MODEL_DIR via the real-model backend
+# (src/model/generate_model.cu). Runs greedy decoding on the GPU and prints a
+# "generated: <ids>" line with the token ids. Exits non-zero if logits are non-finite
+# or the selfcheck fails.
 set -uo pipefail
 MODEL_DIR="${MODEL_DIR:-/tmp/model}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"; cd "$ROOT"
@@ -14,12 +15,14 @@ fi
 [ -d "$MODEL_DIR" ] || { echo "e2e: MODEL_DIR=$MODEL_DIR does not exist"; exit 2; }
 { compgen -G "$MODEL_DIR/*.gguf" || compgen -G "$MODEL_DIR/*.safetensors"; } >/dev/null || { echo "e2e: no .gguf or .safetensors weights in $MODEL_DIR"; exit 2; }
 if [ -x build/generate_model ]; then
-  exec build/generate_model --model "$MODEL_DIR" --gen 64
+  exec build/generate_model --model "$MODEL_DIR" \
+    --ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454 \
+    --gen 64
 fi
 if [ -x build/generate_cli ]; then
   exec build/generate_cli --model "$MODEL_DIR" \
     --prompt-ids 43300,78626,13642,52922,68761,87793,20643,100767,1900,45116,69644,79913,4592,36936,38456,23454 \
     --max-new 64 --max-context 4096
 fi
-echo "e2e: no generate_cli or generate_model backend in this tree"
+echo "e2e: no generate_model or generate_cli backend in this tree"
 exit 3
