@@ -85,3 +85,11 @@ static void ig_run() {
     ig_run_case(64, 1, true);
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("router_top10_parity", rc); }
+// port alias: RENORM_CLAMP
+#define RENORM_CLAMP ig_RENORM_CLAMP
+// port alias: check
+#define check ig_check
+// port alias: reference
+#define reference ig_reference
+// port alias: run_case
+#define run_case ig_run_case

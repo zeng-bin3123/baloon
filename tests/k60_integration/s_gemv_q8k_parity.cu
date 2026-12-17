@@ -85,3 +85,13 @@ static void ig_run() {
     for (const IgCase& c : {IgCase{256, 4, 1}, IgCase{512, 8, 2}, IgCase{2048, 5, 3}}) ig_run_case(c);
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s_gemv_q8k_parity", rc); }
+// port alias: Case
+#define Case IgCase
+// port alias: check
+#define check ig_check
+// port alias: kIq4Nl
+#define kIq4Nl ig_kIq4Nl
+// port alias: q8k_at
+#define q8k_at ig_q8k_at
+// port alias: weight_at
+#define weight_at ig_weight_at

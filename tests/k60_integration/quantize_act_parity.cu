@@ -120,3 +120,19 @@ static void ig_run() {
     float z[256] = {0}; IgQ8K zk = ig_reference_q8_K(z); ig_check(zk.d == 0.f, "all-zero block has zero scale");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("quantize_act_parity", rc); }
+// port alias: check
+#define check ig_check
+// port alias: f16_bits_to_f32
+#define f16_bits_to_f32 ig_f16_bits_to_f32
+// port alias: f32_to_f16_bits
+#define f32_to_f16_bits ig_f32_to_f16_bits
+// port alias: nearest_int_host
+#define nearest_int_host ig_nearest_int_host
+// port alias: reference_q8_0
+#define reference_q8_0 ig_reference_q8_0
+// port alias: reference_q8_K
+#define reference_q8_K ig_reference_q8_K
+// port alias: run_case
+#define run_case ig_run_case
+// port alias: run_case_k
+#define run_case_k ig_run_case_k

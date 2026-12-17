@@ -73,3 +73,5 @@ static void ig_run() {
     ig_check(inr, "activation codes stay in [-127, 127]");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s2_gemv_q8_parity", rc); }
+// port alias: check
+#define check ig_check

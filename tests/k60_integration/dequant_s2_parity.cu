@@ -73,3 +73,9 @@ static void ig_run() {
     ig_check(in_set, "magnitudes are 1 or 3 times the group scale");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("dequant_s2_parity", rc); }
+// port alias: QK
+#define QK ig_QK
+// port alias: check
+#define check ig_check
+// port alias: kScales
+#define kScales ig_kScales

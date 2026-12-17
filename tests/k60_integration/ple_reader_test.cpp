@@ -71,3 +71,21 @@ static void ig_selftest() {
     std::remove(p.c_str());
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_selftest(); return ig_finish("ple_reader_test", rc); }
+// port alias: CHECK
+#define CHECK IG_CHECK
+// port alias: check_rows
+#define check_rows ig_check_rows
+// port alias: expected_row
+#define expected_row ig_expected_row
+// port alias: g_fail
+#define g_fail ig_failures
+// port alias: k
+#define k ig_k
+// port alias: make_table
+#define make_table ig_make_table
+// port alias: ng
+#define ng ig_ng
+// port alias: real
+#define real ig_real
+// port alias: selftest
+#define selftest ig_selftest

@@ -85,3 +85,23 @@ static void ig_run(const IgOpts& o) {
     ig_check(ig_rel_l1(a.data(), b.data(), a.size()) < 1e-6, "gated residual write agrees with the library");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); const IgOpts o = ig_parse(argc, argv); ig_run(o); return ig_finish("gr_parity", rc); }
+// port alias: Opts
+#define Opts IgOpts
+// port alias: activation_mode_name
+#define activation_mode_name ig_activation_mode_name
+// port alias: bf16_bits
+#define bf16_bits ig_bf16_bits
+// port alias: check
+#define check ig_check
+// port alias: reference
+#define reference ig_reference
+// port alias: rel_diff
+#define rel_diff ig_rel_diff
+// port alias: rel_terms
+#define rel_terms ig_rel_terms
+// port alias: scalar_activation_contract
+#define scalar_activation_contract ig_scalar_activation_contract
+// port alias: select_activation_mode
+#define select_activation_mode ig_select_activation_mode
+// port alias: to_bf16
+#define to_bf16 ig_to_bf16

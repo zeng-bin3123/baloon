@@ -65,3 +65,7 @@ static void ig_run() {
     ig_check(rk::gelu_tanh(6.f) > 5.99f && rk::gelu_tanh(-6.f) > -1e-3f, "gelu saturates to identity / zero");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("elementwise_parity", rc); }
+// port alias: check
+#define check ig_check
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1

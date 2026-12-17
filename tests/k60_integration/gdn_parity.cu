@@ -103,4 +103,27 @@ static void ig_run() {
     ig_ref_step(S1.data(), q.data(), k.data(), v.data(), 0.f, 1.f, 1.f, oa.data(), dk, dv);
     ig_check(ig_rel_l1(S1.data(), v.data(), dv) < 1e-6, "unit key with beta=1 overwrites its row with v");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("gdn_parity", rc); }
+#include "baloon/text_missing_kernels.hpp"
+// the integration unit's own text-path kernels (src/model/text_missing_kernels.cu: k_gdn_gated_norm, k_decode_attn),
+// checked on the device against their scalar CPU references
+static int text_missing_rc() {
+    const int bad = baloon::textk::text_missing_selftest(1234u, true);
+    std::printf("gdn_parity: text_missing_selftest %s (%d failed)\n", bad ? "FAIL" : "ok", bad);
+    return bad ? 1 : 0;
+}
+int main(int argc, char** argv) {
+    int rc = ig_legacy([&] { return legacy_main(argc, argv); });
+    ig_run();
+    const int trc = text_missing_rc();
+    return ig_finish("gdn_parity", rc ? rc : trc);
+}
+// port alias: check
+#define check ig_check
+// port alias: ref_conv
+#define ref_conv ig_ref_conv
+// port alias: ref_step
+#define ref_step ig_ref_step
+// port alias: rel_l1
+#define rel_l1 ig_rel_l1
+// port alias: sigmoid_f
+#define sigmoid_f ig_sigmoid_f

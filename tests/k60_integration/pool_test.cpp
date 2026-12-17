@@ -62,3 +62,9 @@ static void ig_run() {
     ig_check(ig_read_blob("/nonexistent/ig").empty(), "a missing file reads as empty");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("pool_test", rc); }
+// port alias: cpu
+#define cpu ig_cpu
+// port alias: now_ms
+#define now_ms ig_now_ms
+// port alias: read_blob
+#define read_blob ig_read_blob
