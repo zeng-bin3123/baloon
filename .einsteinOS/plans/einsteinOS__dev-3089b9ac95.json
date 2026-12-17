@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T01:44:51.96803243Z"
+    "renewed": "2026-12-17T01:46:25.996518685Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1133,9 +1133,9 @@
   "in_progress": {
     "u71db141952": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u71db/VisionEncoderProtocol.lean does not check in Lean (Axle, lean-4.35.0): -:48:79-50:25: error: unsolved goals\na : ℕ\nas_ : List ℕ\nb : ℕ\nbs : List ℕ\nhsep : ∀ c ∈ b :: bs, c ≠ 32\nhr : rfindSplit 32 (a :: as_ ++ 32 :: b :: bs) = some (a :: as_, b :: bs)\n⊢ (match rfindSplit 32 (a :: (as_ ++ 32 :: b :: bs)) with\n    | none =\u003e none\n    | some (img, out) =\u003e if img = [] ∨ out = [] then none else some (img, out)) =\n    some (a :: as_, b :: bs)\n-:79:44-79:49: error: No goals to be solved\n-:92:33-92:38: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - e ≥ 1\n  c + d ≥ 0\n  b ≥ 0\n  b - c - d ≥ 1\n  a ≥ 1\nwhere\n a := ↑w\n b := ↑w * ↑h\n c := ↑w * ↑(idx / w)\n d := ↑idx % ↑w\n e := ↑(idx % w, idx / w).2 * ↑w",
+      "text": "lean_unproved: lean/u71db/VisionEncoderProtocol.lean does not check in Lean (Axle, lean-4.35.0): -:52:6-52:8: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  rfindSplit 32 (a :: as_ ++ 32 :: b :: bs)\nin the target expression\n  (match rfindSplit 32 (a :: (as_ ++ 32 :: b :: bs)) with\n    | none =\u003e none\n    | some (img, out) =\u003e if (img.isEmpty || out.isEmpty) = true then none else some (img, out)) =\n    some (a :: as_, b :: bs)\n\na : ℕ\nas_ : List ℕ\nb : ℕ\nbs : Lis…\n-:82:35-82:40: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a + 4*b - c ≥ 1\nwhere\n a := ↑(4 * n) * ↑d\n b := ↑d\n c := ↑(4 * (n + 1)) * ↑d",
       "base_ref": "einsteinOS/dev-3089b9ac95-wip-u71db141952",
-      "base_sha": "cdb21ffffcfdab5d23824bc71cf3cce8e6e84ac8"
+      "base_sha": "85ed02117de23b3d1d122bdbcfd64f9d25fdfe12"
     },
     "uintegratione5509707730d": {
       "kind": "integration_e2e_not_port",
