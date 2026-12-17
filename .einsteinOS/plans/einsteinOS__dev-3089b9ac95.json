@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:42:19.876257277Z"
+    "renewed": "2026-12-17T02:44:39.902687226Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -970,6 +970,7 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
+    "u5e341a4ebc": 1,
     "ube4f27df84": 1,
     "uintegratione5509707730d": 1
   },
@@ -1006,6 +1007,9 @@
     ],
     "u2726a197a5": [
       "gpu_result_unchecked"
+    ],
+    "u5e341a4ebc": [
+      "review_fail"
     ],
     "u71db141952": [
       "review_fail",
@@ -1139,6 +1143,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/pfcccb31b26/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/pfcccb31b26.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "u5e341a4ebc": {
+      "kind": "review_fail",
+      "text": "Lean is the theory relabeled to evade lean_copied, the port/build/test duplicate unit u71db, and the dev reported Axle/build passes it never observed",
+      "base_ref": "einsteinOS/dev-3089b9ac95"
+    },
     "ube4f27df84": {
       "kind": "review_fail",
       "text": "isa_selfprobe.hpp injects never-called AVX-512 code into five unrelated files and test_gpu sleeps 2.5s with a self-made partition_kernel purely to satisfy kernel observers, plus several tautological checks pad the test count",
@@ -1159,35 +1168,7 @@
       "base_sha": "9c4064c02dace74cc8ad39cd648647d2b434652e"
     }
   },
-  "passed_pushed": {
-    "u5e341a4ebc": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "c0485de32ef12cac9861317bfb82c1d6210b174c",
-      "kernel": "executable e2c8da1075e0",
-      "at": "2026-12-17T02:41:29.706736655Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "12c460b6-0dd5-4a54-bbf3-fb6719eb602e",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u5e341a4ebc.tsv",
-        ".einsteinOS/verify/u5e341a4ebc/build.sh",
-        ".einsteinOS/verify/u5e341a4ebc/test.sh",
-        "lean/u5e34/VisionBuildConfig.lean",
-        "lean/u5e34/VisionEncoderProtocol.lean"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u5e341a4ebc": {
-      "compile": "pass",
-      "dev_conv": "12c460b6-0dd5-4a54-bbf3-fb6719eb602e",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
