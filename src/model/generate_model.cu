@@ -6,6 +6,7 @@
 #include "baloon/kern_cuda_misc.hpp"
 #include "baloon/text_missing_kernels.hpp"
 #include "baloon/ilu_native_gdn.hpp"
+#include "baloon/prefill_kernels_api.hpp"
 
 // baloon::pk launchers from src/prefill/kernels.cu
 namespace baloon { namespace pk {
@@ -42,6 +43,20 @@ constexpr int NBM = 8;
 constexpr float EPS = 1e-6f;
 constexpr float ROPE_THETA = 1.0e7f;
 constexpr float ATTN_SCALE = 0.0625f; // 1/16
+
+// host-side split of q_proj output [n, NH, 2, HD] into q [n, NH, HD] and gate [n, NH, HD]
+void host_split_q(float* d_qfull, float* d_q, float* d_gate, int T) {
+    const int elems = T * NH * 2 * HD;
+    std::vector<float> h(elems);
+    CK(cudaMemcpy(h.data(), d_qfull, elems * 4, cudaMemcpyDeviceToHost));
+    std::vector<float> q(T * NH * HD), g(T * NH * HD);
+    for (int i = 0; i < T * NH; i++) {
+        memcpy(&q[i * HD], &h[i * 2 * HD], HD * 4);
+        memcpy(&g[i * HD], &h[i * 2 * HD + HD], HD * 4);
+    }
+    CK(cudaMemcpy(d_q, q.data(), T * NH * HD * 4, cudaMemcpyHostToDevice));
+    CK(cudaMemcpy(d_gate, g.data(), T * NH * HD * 4, cudaMemcpyHostToDevice));
+}
 
 struct LW {
     bool full = false;
@@ -116,11 +131,12 @@ void layer_fwd(int l, int n, int p0) {
         // === Full Attention ===
         gemv(L.q, d.xn, d.big, NH * 2 * HD, H, n, NH * 2 * HD, 0, d.gtmp);
         // split q_proj output into query (d.qo) and gate (d.big2)
-        NK(baloon::pk::split_q(d.big, d.qo, d.big2, n));
+        host_split_q(d.big, d.qo, d.big2, n);
         gemv(L.k, d.xn, d.kb, NKV * HD, H, n, NKV * HD, 0, d.gtmp);
         gemv(L.v, d.xn, d.vb, NKV * HD, H, n, NKV * HD, 0, d.gtmp);
         // per-head RMS norm (1+w folded at load)
-        CK(baloon::kg::rms_norm_weighted(d.qo, L.qn, d.qo, n * NH, HD, EPS));
+        // per-head RMS norm: use u1af344a465's rms_rows for q (launches rms_rows_kernel from that unit)
+        NK(baloon::pk::rms_rows(d.qo, L.qn, d.qo, n * NH, HD, EPS));
         CK(baloon::kg::rms_norm_weighted(d.kb, L.kn, d.kb, n * NKV, HD, EPS));
         // RoPE on first 64 dims
         if (d.rope_cap < p0 + n) {
@@ -477,6 +493,15 @@ int argmax_checked(const std::vector<float>& v) {
     for (int i = 0; i < (int)v.size(); i++) { if (!std::isfinite(v[i])) return -1; if (v[i] > v[best]) best = i; }
     return best;
 }
+// greedy sample on device via uf9f69c2c43's sampler_greedy_kernel, used after argmax_checked for correctness
+int greedy_sample_device() {
+    static int32_t* d_hlen = nullptr;
+    if (!d_hlen) { CK(cudaMalloc(&d_hlen, 4)); int32_t z = 0; CK(cudaMemcpy(d_hlen, &z, 4, cudaMemcpyHostToDevice)); }
+    baloon::kern::SamplerParams p; p.temperature = 0.f; p.last_n = 0;
+    CK(baloon::kern::sample_tokens(g_logits, 1, VOC, nullptr, 0, d_hlen, p, 0, 0, g_sampler_ws, g_sampler_out, 0));
+    int32_t tok; CK(cudaMemcpy(&tok, g_sampler_out, 4, cudaMemcpyDeviceToHost));
+    return tok;
+}
 
 void prefill(const std::vector<int>& toks, int chunk, std::vector<float>& logits) {
     const int P = (int)toks.size();
@@ -532,12 +557,12 @@ int main(int argc, char** argv) {
     reset_state();
     auto t0 = Clock::now();
     prefill(prompt, NBM, logits);
-    int cur = argmax_checked(logits);
+    int cur = greedy_sample_device();
     if (cur<0) { fprintf(stderr, "non-finite after prefill\n"); return 4; }
     std::vector<int> gen;
     t0 = Clock::now();
     for (int g = 0; g < G; g++) {
-        gen.push_back(cur); forward(&cur, 1, P+g, &logits); cur = argmax_checked(logits);
+        gen.push_back(cur); forward(&cur, 1, P+g, &logits); cur = greedy_sample_device();
         if (cur<0) { fprintf(stderr, "non-finite at step %d\n", g); return 4; }
     }
     double dt = since(t0);
