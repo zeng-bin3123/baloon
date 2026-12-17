@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T02:29:19.207089826Z"
+    "renewed": "2026-12-17T02:30:17.404788737Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -527,6 +527,10 @@
         "VisionBuildConfig.lean",
         "VisionEncoderProtocol.lean"
       ],
+      "children": [
+        "uf3dc201e67",
+        "u5e341a4ebc"
+      ],
       "reason": "added after theory changed",
       "conv": "34ed1063-e53c-42b4-993b-e51a4dec9119"
     },
@@ -571,6 +575,23 @@
         "PackLayerBlob.lean",
         "ServeServerProtocol.lean",
         "StrataPackBuilder.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "uf3dc201e67",
+      "parent": "u71db141952",
+      "modules": [
+        "StrataTokenizerBpe.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "u5e341a4ebc",
+      "parent": "u71db141952",
+      "modules": [
+        "VisionBuildConfig.lean",
+        "VisionEncoderProtocol.lean"
       ],
       "reason": "3 fix attempts used"
     }
@@ -948,7 +969,6 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
-    "u71db141952": 3,
     "ube4f27df84": 1,
     "uintegratione5509707730d": 1
   },
@@ -1117,11 +1137,6 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pfcccb31b26/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/pfcccb31b26.tsv against the 33 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "u71db141952": {
-      "kind": "review_fail",
-      "text": "lean/u71db/RefTokenizerBpe.lean has no Axle verification (dev's Axle calls failed) and its theorem bodies were cosmetically rewritten to evade the copy gate",
-      "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "ube4f27df84": {
       "kind": "review_fail",
