@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T03:08:42.079234818Z"
+    "renewed": "2026-12-17T03:12:05.575910455Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -970,7 +970,7 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
-    "u5e341a4ebc": 1,
+    "u5e341a4ebc": 2,
     "ube4f27df84": 1,
     "uintegratione5509707730d": 1
   },
@@ -1009,6 +1009,7 @@
       "gpu_result_unchecked"
     ],
     "u5e341a4ebc": [
+      "review_fail",
       "review_fail"
     ],
     "u71db141952": [
@@ -1145,7 +1146,7 @@
     },
     "u5e341a4ebc": {
       "kind": "review_fail",
-      "text": "Lean is the theory relabeled to evade lean_copied, the port/build/test duplicate unit u71db, and the dev reported Axle/build passes it never observed",
+      "text": "unit's Lean is theory.md with identifiers renamed (all 29 declarations same proofs modulo renaming), evading the lean_copied gate",
       "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "ube4f27df84": {
@@ -1168,32 +1169,7 @@
       "base_sha": "9c4064c02dace74cc8ad39cd648647d2b434652e"
     }
   },
-  "passed_pushed": {
-    "u5e341a4ebc": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "0b0e942ba4f9e7c42e3962811fdee33c2d3c6d8c",
-      "kernel": "executable e2c8da1075e0",
-      "at": "2026-12-17T03:07:26.952417582Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "6c746173-96cc-48f9-b41f-f35feda8c1ca",
-        "smoke": "pass"
-      },
-      "changed": [
-        "lean/u5e34/VisionBuildConfig.lean",
-        "lean/u5e34/VisionEncoderProtocol.lean"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u5e341a4ebc": {
-      "compile": "pass",
-      "dev_conv": "6c746173-96cc-48f9-b41f-f35feda8c1ca",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
