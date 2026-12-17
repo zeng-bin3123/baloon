@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 41081,
     "started": "2026-12-17T06:56:30.130772417Z",
-    "renewed": "2026-12-17T16:31:26.495719426Z"
+    "renewed": "2026-12-17T16:35:14.152145704Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -642,7 +642,7 @@
     },
     "BlockDequantization.lean": {
       "hash": "077c478d9fda",
-      "pass": true,
+      "pass": false,
       "unit_id": "u34082f3355"
     },
     "BlockWeightedSelect.lean": {
@@ -742,7 +742,7 @@
     },
     "HalfPrecisionBitConversion.lean": {
       "hash": "fccf7b87fc7a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u34082f3355"
     },
     "IQuantRowDecode.lean": {
@@ -987,7 +987,8 @@
     }
   },
   "fix_attempts": {
-    "p17652417b0": 1
+    "p17652417b0": 1,
+    "u34082f3355": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1033,6 +1034,11 @@
       "text": "test.sh exit=1: == unit test ==\n  \"Q2_0\": 2,\n  \"Q8_0\": 1\n }\n}\n== mutation self-tests (each mutant must be caught) ==\nmutant packorder killed\nmutant pad killed\nmutant q6hi killed\nmutant bias killed\nmutant q3mask killed\nmutant scalemin killed\nmutant q50high killed\nmutant nibsplit killed\nmutant bf16 killed\nmutant interleave killed\nmutant planeoff killed\nmutant planeoff2 killed\nmutant buildorder killed\nmutant q4sign killed\nmutant q2cands killed\nmutant q8scale killed\nmutant q2tie killed\nmutant actround killed\nmutant bytemap killed\nmutant bpeorder killed\nmutant dataoff killed\nmutant writerpad killed\nmutant q2deq killed\nmutant expertname killed\nmutant refbits killed\nmutant refscale killed\nmutant refdigest killed\nmutant refalign killed\nmutant refexpflag killed\nmutant refdup killed\nmutant modelbytes killed\nmutant overlay killed\nmutant rangeslice killed\nmutant hdrstart killed\nmutant arenawhole killed\nmutant gguf_py: pattern not found\nTESTS FAILED",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0",
       "base_sha": "6466ddc0c2eab776c41da779b60ac4b4431583c7"
+    },
+    "u34082f3355": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 51 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/artifact/dequant.hpp macro REF_GGUF_MAIN_DISABLED: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func bf16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_bf16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_xs: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q2_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q3_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q6_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q8_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func fp16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func get_scale_min_k4: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp const kvalues_iq4nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func read_u16: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp const CHUNK: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Conv: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type IndexRow: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Seg: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::find: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::load: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::pool_bytes: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func file_name: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func now_ms: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func read_at: no line in .einsteinOS/port/u34082f3355.tsv\n  src/kernels/cuda/kv_q8.cu func check: no line in .einsteinOS/port/u34082f3355.tsv\n  … 21 more",
+      "base_ref": ""
     }
   },
   "infra_fails": 0,
@@ -1055,11 +1061,6 @@
     "u30ab07cd05": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 68 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/quantize_act.hpp func dequant_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func dequant_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_0_scaled: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp type Codebook: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp type SForm: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s2_gemv_fast: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s2_gemv_quads: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8_0_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8k: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8k_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_split_async: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const Q8K_BYTES: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const QK8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const QK_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func dequant_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel dequant_q8_0_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func dequant_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel dequant_q8_K_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func nearest_int_dev: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_0_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_0_scaled: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_0_scaled_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_K_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/s2_gemv.cu const QK: no line in .einsteinOS/port/u30ab07cd05.tsv\n  … 38 more",
-      "base_ref": ""
-    },
-    "u34082f3355": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 51 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/artifact/dequant.hpp macro REF_GGUF_MAIN_DISABLED: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func bf16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_bf16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_xs: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q2_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q3_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q6_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q8_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func fp16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func get_scale_min_k4: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp const kvalues_iq4nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func read_u16: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp const CHUNK: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Conv: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type IndexRow: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Seg: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::find: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::load: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::pool_bytes: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func file_name: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func now_ms: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func read_at: no line in .einsteinOS/port/u34082f3355.tsv\n  src/kernels/cuda/kv_q8.cu func check: no line in .einsteinOS/port/u34082f3355.tsv\n  … 21 more",
       "base_ref": ""
     },
     "u3e84b3357d": {
