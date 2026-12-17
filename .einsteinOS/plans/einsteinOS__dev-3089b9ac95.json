@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 9411,
     "started": "2026-12-17T01:22:35.544402707Z",
-    "renewed": "2026-12-17T01:54:42.818949344Z"
+    "renewed": "2026-12-17T01:57:53.39688812Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -948,7 +948,7 @@
     "pea19e6d264": 1,
     "pf7b804cf95": 1,
     "pfcccb31b26": 1,
-    "u71db141952": 1,
+    "u71db141952": 2,
     "ube4f27df84": 1,
     "uintegratione5509707730d": 1
   },
@@ -985,6 +985,9 @@
     ],
     "u2726a197a5": [
       "gpu_result_unchecked"
+    ],
+    "u71db141952": [
+      "review_fail"
     ],
     "ua9684a588f": [
       "lean_copied"
@@ -1115,9 +1118,9 @@
       "base_ref": ""
     },
     "u71db141952": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  tools/vision/ref_vision.cpp func main: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func parse_enc: no line in .einsteinOS/port/u71db141952.tsv\n  tools/vision/ref_vision.cpp func quiet_log: no line in .einsteinOS/port/u71db141952.tsv",
-      "base_ref": ""
+      "kind": "review_fail",
+      "text": "all 3 Lean modules are renamed copies of the theory that drop its required form-template identifiers (inPrintRange explicitly reshaped to evade structural matching), and RefTokenizerBpe.lean was never Axle-checked",
+      "base_ref": "einsteinOS/dev-3089b9ac95"
     },
     "ube4f27df84": {
       "kind": "review_fail",
@@ -1139,36 +1142,7 @@
       "base_sha": "9c4064c02dace74cc8ad39cd648647d2b434652e"
     }
   },
-  "passed_pushed": {
-    "u71db141952": {
-      "pushed": "einsteinOS/dev-3089b9ac95",
-      "sha": "c402f7b80b780d3eb434535e2cfb25113a806d1f",
-      "kernel": "executable e2c8da1075e0",
-      "at": "2026-12-17T01:53:53.175131429Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "e67d6aeb-8eb4-4af6-8e32-10221b705269",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u71db141952.tsv",
-        ".einsteinOS/verify/u71db141952/build.sh",
-        ".einsteinOS/verify/u71db141952/test.sh",
-        "lean/u71db/RefTokenizerBpe.lean",
-        "lean/u71db/VisionBuildConfig.lean",
-        "lean/u71db/VisionEncoderProtocol.lean"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u71db141952": {
-      "compile": "pass",
-      "dev_conv": "e67d6aeb-8eb4-4af6-8e32-10221b705269",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p67ab651d04": {
       "kind": "review_fail",
