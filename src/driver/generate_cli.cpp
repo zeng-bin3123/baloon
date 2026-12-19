@@ -1,11 +1,26 @@
 // generate_cli.cpp - entry point of the `generate` driver. Runs the decode loop on the deterministic synthetic backend
 // (the real model backend plugs in through gencli::Drive). Exit codes: 0 ok, 1 run failed, 2 usage error.
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <iostream>
 
 #include "baloon/generate_cli.hpp"
 
 using namespace baloon::gencli;
+
+// mem_mark: snapshot of host RSS (resident set size) at a given point, in KiB; returns 0 when /proc is unreadable.
+static int64_t mem_mark() {
+    int64_t rss = 0;
+    FILE* f = std::fopen("/proc/self/status", "r");
+    if (!f) return 0;
+    char buf[256];
+    while (std::fgets(buf, sizeof(buf), f)) {
+        if (std::strncmp(buf, "VmRSS:", 6) == 0) { rss = std::atoll(buf + 6); break; }
+    }
+    std::fclose(f);
+    return rss;
+}
 
 int main(int argc, char** argv) {
     Options o;
