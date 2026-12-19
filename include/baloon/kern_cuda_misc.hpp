@@ -20,6 +20,11 @@ cudaError_t dequant_bf16(int type, const void* src, uint16_t* dst, int64_t n, cu
 cudaError_t dequant_f16(int type, const void* src, uint16_t* dst, int64_t n, cudaStream_t stream);
 cudaError_t dequant_f32(int type, const void* src, float* dst, int64_t n, cudaStream_t stream);
 
+// ---------------------------------------------------------------------------------------- dequant_s2.cu
+// S2 canonical dequant: Q2_0 blocks (64 elements, 18 bytes: fp16 scale + 16 code bytes),
+// 2-bit codes packed four per byte LSB-first, decoded as (code - 1) * scale.
+cudaError_t dequant_s2(const void* src, float* dst, int64_t n_blocks, cudaStream_t stream);
+
 // ---------------------------------------------------------------------------------------- s_gemv.cu
 // y[row] = sum_i w[row][i] * x[i], w = decode(code) * group scale. bits = 2 (code-1), 4 (IQ4_NL codebook), 8 (int8).
 // codes: row-major, n_in*bits/8 bytes per row. scales: fp16 bits, n_in >> group_shift per row. group = 1 << group_shift
