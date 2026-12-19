@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:48:12.111274351Z"
+    "renewed": "2026-12-19T12:49:08.139883232Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,10 +1089,10 @@
       "base_sha": "3b5dd31c772f684b13745bc96ee5b02fac732bec"
     },
     "ube91486083": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/dequant_bf16.cu) but it wrote no .cu/.cuh file\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 12) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_name_foreign: 1 line(s) of .einsteinOS/port/ube91486083.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/dequant_bf16.cu dequant_kernel → src/kernels/cuda/dequant_s2.cu:dequant_s2_kernel: dequant_s2_kernel is not a name src/kernels/cuda/dequant_bf16.cu defines",
+      "kind": "compile_fail",
+      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\ntest_dequant_s2.cu:(.text+0x7e0): undefined reference to `baloon::kern::dequant_s2(void const*, float*, int, CUstream_st*)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)\n\n[WHERE THE WORKSPACE'S SOURCES WRITE THE FUNCTIONS THE LINK FOUND NO DEFINITION OF — measured from the sources, no object file of the build being in the workspace]\n  baloon::kern::dequant_s2:\n    include/baloon/kern_cuda_misc.hpp:26: cudaError_t dequant_s2(const void* src, float* dst, int64_t n_blocks, cudaStream_t stream);\n      the port map of p5a693eb464, pb61a53ee92, pe1f7ca5c00, pf30daed133, u0063babba8, u293ad55355, u30ab07cd05 writes into this file\n    include/baloon/kg_kernels.hpp:36: cudaError_t dequant_s2(const uint8_t* blocks, float* out, long long n_blocks, cudaStream_t s = 0);\n      the port map of p5a693eb464, pb61a53ee92, pcd027bc02f, pf30daed133, u30ab07cd05, u4decb4e657, ua9684a588f, uf9f69c2c43 writes into this file\n    include/baloon/port_kernels_ref.hpp:57: inline void dequant_s2(const uint8_t* codes, const float* scales, const Codebook\u0026 cb, float* out, int n_in) {\n      the port map of p5a693eb464, p81030368e8, pb61a53ee92, pe1f7ca5c00, pf30daed133, u0063babba8, u30ab07cd05, u41a85163f4, uf4e6ff5513 writes into this file\n    src/kernels/cuda/dequant_s2.cu:36: cudaError_t dequant_s2(const void* src, float* dst, int64_t n_blocks, cudaStream_t s) {\n      the port map of ube91486083 (the unit verified) writes into this file\n\n[WHAT build.sh DID WITH THE FILES THAT DEFINE WHAT THE LINK FOUND NO DEFINITION OF — measured by the probe on build.sh's processes: the files each opened to read and to write]\n  baloon::kern::dequant_s2: defined at src/kernels/cuda/dequant_s2.cu:36 — compiled into /tmp/baloon_unit_ube91_build/dequant_s2-82f3dfc6.o; the link that read /tmp/baloon_unit_ube91_build/test_dequant_s2.o, /tmp/einsteinos_tmp_ube91486083/test_dequant_s2-8b0311/test_dequant_s2-ivcore10.o did not read it\n[THE END OF build.sh'S OUTPUT]\n== compile src/kernels/cuda/dequant_bf16.cu ==\n== compile src/kernels/cuda/dequant_s2.cu ==\n== compile tests/k15_ube91/test_dequant_s2.cu ==\n== link test_dequant_s2 (k15: dequant_kernel + dequant_s2_kernel) ==\n/usr/bin/ld: /tmp/baloon_unit_ube91_build/test_dequant_s2.o: in function `main':\ntest_dequant_s2.cu:(.text+0x7e0): undefined reference to `baloon::kern::dequant_s2(void const*, float*, int, CUstream_st*)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "570b284f9f2ee6252d4dc27dfa9f430f24f65adb"
+      "base_sha": "3652ae79f0329641300b8bd5e9a89e06a61e50f7"
     }
   },
   "infra_fails": 0,
