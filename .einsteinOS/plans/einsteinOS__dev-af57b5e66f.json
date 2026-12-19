@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T08:54:30.160589812Z"
+    "renewed": "2026-12-19T08:59:18.243459391Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1072,9 +1072,9 @@
     },
     "ube91486083": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ube91/GgmlBlockDequant.lean does not check in Lean (Axle, lean-4.35.0): -:50:36-52:69: error: unsolved goals\ngi : ℕ\n⊢ True ∧ True ∧ True\n-:116:32-116:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  0 ≤ a ≤ 65534\n  0 ≤ a - 2*b ≤ 1\n  1 ≤ 65537*a - 2*b - 131072*c ≤ 65536\nwhere\n a := ↑u / 65536\n b := ↑(u / 65536) / 2\n c := ↑(f2bf u) / 2\nlean_unproved: lean/ube91/IQuantRowDecode.lean does not check in Lean (Axle, lean-4.35.0): -:101:76-101:81: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a ≥ 0\n  4*a + b ≤ 3\nwhere\n a := ↑f\n b := ↑(if m \u003c 4 then m + 1 else 4)\n-:103:37-103:42: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b + c ≤ 3\n  a ≥ 0\n  a ≥ 0\nwhere\n a := ↑f\n b := ↑(if 3 ≤ m then 4 else m + 1)\n c := ↑(List.foldr (fun x1 x2 =\u003e x1 + x2) 0 (groupsOf4 f (m + 1 - if 3 ≤ m then 4 else m + 1)))\n-:106:28-106:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 0\n  a ≥ 0\nwhere\n a := ↑f\n-:107:19-107:21: error: Application type mismatch: The argument\n  hg\nhas type\n  g ∈ groupsOf4 f (m + 1 - min 4 (m + 1))\nbut is expected to have type\n  g ∈ groupsOf4 f (m + 1 - min (m + 1) 4)\nin the application\n  h2 g hg\nlean_unproved: lean/ube91/S2CanonicalDequant.lean does not check in Lean (Axle, lean-4.35.0): -:19:43-19:51: error: No goals to be solved",
+      "text": "lean_unproved: lean/ube91/IQuantRowDecode.lean does not check in Lean (Axle, lean-4.35.0): -:101:15-101:27: error(lean.unknownIdentifier): Unknown constant `Nat.le_or_lt`\n-:101:43-101:52: error: Tactic `rcases` failed: `x✝ : ?m.133` is not an inductive datatype\n-:111:27-111:39: error(lean.unknownIdentifier): Unknown constant `Nat.le_or_lt`\n-:111:53-111:62: error: Tactic `rcases` failed: `x✝ : ?m.216` is not an inductive datatype",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "b0b0dd4633fb14540eb677440d709462f4311cc8"
+      "base_sha": "2c70c36aa330b0a17fb237048571602e73ed74f6"
     }
   },
   "infra_fails": 0,
