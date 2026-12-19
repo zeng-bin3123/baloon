@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T14:47:54.65766688Z"
+    "renewed": "2026-12-19T14:53:22.72291588Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1082,12 +1082,31 @@
       "text": "== lean modules ==\nmissing lean/u7663/RouterTopKSelection.lean",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
       "base_sha": "05e80de896c321f45e896c11c30d91333d48ee5d"
-    },
+    }
+  },
+  "passed_pushed": {
     "ub7edb4cd1f": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ub7edb4cd1f.tsv writes a counterpart into: src/ix_bf16_gemv.cu (bf16_gemv_naive_kernel bf16_gemv_pair_warp_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel)",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f-cont",
-      "base_sha": "3719b8bf3568a6117798c5fbf602d4bcc4ece95e"
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "d2556be830db277727243b1b017bacb097b35581",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T14:48:49.447938656Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "23074b36-c2d9-4354-963e-04445d344d8a",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "27 distinct (bf16_gemv_naive_kernel bf16_gemv_pair_warp_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel dequant_flat_kernel dequant_gu_kernel embed_rows_kernel iq_mmvq_kernel native_down_kernel native_gu_kernel native_iq4_xs_mmvq_kernel native_mmvq_multi_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel native_q6_k_mmvq_kernel native_quantize_q8_1_kernel native_small_mmvq_kernel quantize_q8_1_kernel swiglu_entries_kernel) in 15 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/ub7edb4cd1f.tsv",
+        "lean/ub7edb4/Bf16GemvDispatch.lean",
+        "lean/ub7edb4/IqQuantKernels.lean",
+        "src/ix_bf16_gemv.cu",
+        "src/kernels/cuda/bf16_gemv.cu",
+        "src/kernels/cuda/iq_kernels.cu",
+        "src/kernels/cuda/native_mmvq.cu"
+      ]
     }
   },
   "infra_fails": 0,
