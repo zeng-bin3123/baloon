@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:13:37.211157326Z"
+    "renewed": "2026-12-19T10:16:18.52155766Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1095,10 +1095,10 @@
       "base_sha": "7e5bf284b8605a68d824ec9028f22c2ce6a6bcd0"
     },
     "uaa158d17c5": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uaa158/PrefillKernelIndexing.lean does not check in Lean (Axle, lean-4.35.0): -:124:89-124:94: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  i ≥ 0\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  d ≥ 0\n  d - e - f ≤ 0\n  d - f + g - i ≥ 1\n  0 ≤ c ≤ 1\n  0 ≤ b ≤ 1\n  a ≥ 1\nwhere\n a := ↑ps\n b := ↑kvh\n c := ↑kvh'\n d := ↑ps * ↑(page * 2 + kvh)\n e := ↑pos' % ↑ps\n f := ↑ps * ↑(page' * 2 + kvh')\n g := ↑(page' * 2 +…",
+      "kind": "lean_copied",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uaa158/PrefillKernelIndexing.lean: theorem kvRow_injective",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uaa158d17c5",
-      "base_sha": "7e8869b37ac8c3f46f1f8f749b1cddb96af4a193"
+      "base_sha": "92c95df8c409bd9f814306e7e7f45a1060a26d05"
     },
     "ub7edb4cd1f": {
       "kind": "gpu_kernel_not_launched",
@@ -1152,13 +1152,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u46070c5c24": {
-      "compile": "pass",
-      "dev_conv": "25148ded-cd85-40cf-810d-13d695ffeb74",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
