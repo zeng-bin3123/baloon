@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T14:54:23.349440808Z"
+    "renewed": "2026-12-19T14:57:36.224230969Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1073,9 +1073,9 @@
   "in_progress": {
     "u739c93b0c3": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u739c/GatedResidualKernels.lean does not check in Lean (Axle, lean-4.35.0): -:35:4-35:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≤ 0\n  -31 ≤ b - c + 32*d ≤ 0\n  b - e ≥ 1\n  a ≥ 1\n  32*a + b - c ≥ 1\nwhere\n a := ↑nw\n b := ↑(32 * nw) * ↑(i / (32 * nw))\n c := ↑i\n d := ↑(i % (32 * nw)) / 32\n e := ↑(i / (32 * nw)) * ↑(32 * nw)\n-:47:9-47:37: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?m.42 + ?m.43 * n) / n\nin the target expression\n  (d + n * c) / n = c\n\nn c d : ℕ\nhn : 0 \u003c n\nhd : d \u003c n\nh : c * n + d = d + n * c\n⊢ (d + n * c) / n = c\nlean_unproved: lean/u739c/NativeGatedResidualPostops.lean does not check in Lean (Axle, lean-4.35.0): -:42:9-42:37: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?m.42 + ?m.43 * n) / n\nin the target expression\n  (d + n * c) / n = c\n\nn c d : ℕ\nhn : 0 \u003c n\nhd : d \u003c n\nh : c * n + d = d + n * c\n⊢ (d + n * c) / n = c\n-:46:14-46:29: error: don't know how to synthesize implicit argument `c`\n  @post_div n ?m.31 c1 hn hc1\ncontext:\nn s1 c1 s2 c2 : ℕ\nhn : 0 \u003c n\nhc1 : c1 \u003c n\nhc2 : c2 \u003c n\nh : s1 * n + c1 = s2 * n + c2\n⊢ ℕ\n-:46:7-46:10: error: failed to infer `have` declaration type\n-:45:59-51:28: error: unsolved goals\nn s1 c1 s2 c2 : ℕ\nhn : 0 \u003c n\nhc1 : c1 \u003c n\nhc2 : c2 \u003c n\nh : s1 * n + c1 = s2 * n + c2\n⊢ s1 = s2 ∧ c1 = c2\nlean_unproved: lean/u739c/NativeWeightedRmsNorm.lean does not check in Lean (Axle, lean-4.35.0): -:31:49-31:54: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≤ 0\n  b - c + d ≤ -1\n  a ≥ 1\nwhere\n a := ↑B\n b := ↑col % ↑B\n c := ↑col\n d := ↑(col / B) * ↑B\n-:44:4-44:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≤ -1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - c ≥ 1\n  a - d ≥ 1\nwhere\n a := ↑B\n b := ↑m2 * ↑B\n c := ↑(m1 * B + t1) % ↑B\n d := ↑(m2 * B + t2) % ↑B\n-:46:44-46:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - c ≥ 1\n  a - d ≥ 1\nwhere\n a := ↑B\n b := ↑m2 * ↑B\n c := ↑(m1 * B + t1) % ↑B\n d := ↑(m2 * B + t2) % ↑B",
+      "text": "lean_unproved: lean/u739c/NativeGatedResidualPostops.lean does not check in Lean (Axle, lean-4.35.0): -:45:14-45:29: error: don't know how to synthesize implicit argument `c`\n  @post_mod n ?m.31 c1 hn hc1\ncontext:\nn s1 c1 s2 c2 : ℕ\nhn : 0 \u003c n\nhc1 : c1 \u003c n\nhc2 : c2 \u003c n\nh : s1 * n + c1 = s2 * n + c2\n⊢ ℕ\n-:45:7-45:10: error: failed to infer `have` declaration type\n-:44:59-54:14: error: unsolved goals\nn s1 c1 s2 c2 : ℕ\nhn : 0 \u003c n\nhc1 : c1 \u003c n\nhc2 : c2 \u003c n\nh : s1 * n + c1 = s2 * n + c2\n⊢ s1 = s2 ∧ c1 = c2",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u739c93b0c3",
-      "base_sha": "1770aae74e88cc343a249b98cc28e89fc8c5f7f3"
+      "base_sha": "60269f08dfe5c45624516ee8e322e087a1df5ed2"
     },
     "u7663fc74b8": {
       "kind": "compile_fail",
@@ -1110,13 +1110,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "ub7edb4cd1f": {
-      "compile": "pass",
-      "dev_conv": "23074b36-c2d9-4354-963e-04445d344d8a",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
