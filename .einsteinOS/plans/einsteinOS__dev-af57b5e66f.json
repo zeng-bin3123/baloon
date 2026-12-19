@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T14:28:24.164426464Z"
+    "renewed": "2026-12-19T14:30:38.195494357Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1084,10 +1084,10 @@
       "base_sha": "05e80de896c321f45e896c11c30d91333d48ee5d"
     },
     "ub7edb4cd1f": {
-      "kind": "compile_fail",
-      "text": "[cuda] src/kernels/cuda/bf16_gemv.cu\nsrc/kernels/cuda/bf16_gemv.cu:20:20: error: redefinition of 'finish'\ninline cudaError_t finish() { return cudaGetLastError(); }\n                   ^\nsrc/kernels/cuda/bf16_gemv_dispatch.cuh:27:20: note: previous definition is here\ninline cudaError_t finish() { return cudaGetLastError(); }\n                   ^\nsrc/kernels/cuda/bf16_gemv.cu:86:77: error: redefinition of default argument\n                              long long n_in, long long n_out, cudaStream_t s = 0) {\n                                                                            ^   ~\nsrc/kernels/cuda/bf16_gemv_dispatch.cuh:32:69: note: previous definition is here\n                      long long n_in, long long n_out, cudaStream_t s = 0);\n                                                                    ^   ~\nsrc/kernels/cuda/bf16_gemv.cu:102:92: error: redefinition of default argument\n                                    long long n_in, long long n_out, int tpr, cudaStream_t s = 0) {\n                                                                                           ^   ~\nsrc/kernels/cuda/bf16_gemv_dispatch.cuh:36:84: note: previous definition is here\n                            long long n_in, long long n_out, int tpr, cudaStream_t s = 0);\n                                                                                   ^   ~\n3 errors generated when compiling for ivcore10.",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ub7edb4cd1f.tsv writes a counterpart into: src/kernels/cuda/bf16_gemv.cu (bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel)\nport_extra: 7 line(s) of .einsteinOS/port/ub7edb4cd1f.tsv name no definition this unit ports — the map holds exactly the 146 the kernel measured from the reference:\n  src/kernels/cuda/bf16_gemv.cu THREADS → src/ix_bf16_gemv.cu:THREADS: a second line for a definition line 1 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv → src/ix_bf16_gemv.cu:bf16_gemv: a second line for a definition line 2 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_naive_kernel → src/ix_bf16_gemv.cu:bf16_gemv_naive_kernel: a second line for a definition line 3 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_split → src/ix_bf16_gemv.cu:bf16_gemv_split: a second line for a definition line 4 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_split_kernel → src/ix_bf16_gemv.cu:bf16_gemv_split_kernel: a second line for a definition line 5 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_warp_kernel → src/ix_bf16_gemv.cu:bf16_gemv_warp_kernel: a second line for a definition line 6 already maps\n  src/kernels/cuda/bf16_gemv.cu finish → src/ix_bf16_gemv.cu:finish: a second line for a definition line 7 already maps",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f-cont",
-      "base_sha": "5dda09157b893b12ebc81df87195ecaa89f16b89"
+      "base_sha": "35169a858190b36a1659fb2357d81b419c2403fc"
     }
   },
   "infra_fails": 0,
