@@ -18,6 +18,7 @@ namespace baloon {
 namespace gguf_reader {
 
 constexpr uint32_t kMagic = 0x46554747u;  // "GGUF" little-endian
+constexpr uint32_t kGgufVersion = 3u;     // only v3 is accepted
 constexpr uint32_t kDefaultAlignment = 32;
 
 // GGUF metadata value types (ids are part of the file format).
@@ -178,7 +179,7 @@ struct GgufFile {
         Cursor c(data, size);
         if (c.u32() != kMagic) return std::nullopt;
         GgufFile f; f.version = c.u32();
-        if (f.version != 3) return std::nullopt;
+        if (f.version != kGgufVersion) return std::nullopt;
         const uint64_t nt = c.u64(), nkv = c.u64();
         if (!c.ok || nt > (1u << 24) || nkv > (1u << 24)) return std::nullopt;
         for (uint64_t i = 0; i < nkv; ++i) {
