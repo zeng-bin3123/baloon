@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:49:03.638900109Z"
+    "renewed": "2026-12-19T10:49:55.019734022Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,10 +1089,10 @@
       "base_sha": "27118761bbf2e5d4e3857ffcf14eca91025b0b84"
     },
     "ube91486083": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 6 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ube91/GgmlBlockDequant.lean: def supportedTypes\n  lean/ube91/GgmlBlockDequant.lean: def supported\n  lean/ube91/GgmlBlockDequant.lean: def layoutBytes\n  lean/ube91/GgmlBlockDequant.lean: theorem supported_iff\n  lean/ube91/GgmlBlockDequant.lean: def shapeOk\n  lean/ube91/S2CanonicalDequant.lean: theorem multiplier_values",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/ube91/GgmlBlockDequant.lean does not check in Lean (Axle, lean-4.35.0): -:58:36-61:59: error: unsolved goals\ngi : ℕ\n⊢ True ∧ True ∧ True",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "d9c7c850c21e5a661bf1d668759f28c85c90095b"
+      "base_sha": "f9b485c51495a14c0950c1d66a3f89e769ca7a8c"
     }
   },
   "passed_pushed": {
