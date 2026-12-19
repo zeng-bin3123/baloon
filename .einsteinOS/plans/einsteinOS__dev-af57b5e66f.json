@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:55:06.965125847Z"
+    "renewed": "2026-12-19T09:56:00.901998167Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1082,6 +1082,12 @@
     }
   },
   "in_progress": {
+    "u30ab07cd05": {
+      "kind": "compile_fail",
+      "text": "host compiler: /usr/local/corex/bin/clang++\n[header] include/ref/kernels/quantize_act.hpp\n/tmp/baloon_unit_u30ab_build/hdr_check.cpp:1:10: fatal error: 'include/ref/kernels/quantize_act.hpp' file not found\n#include \"include/ref/kernels/quantize_act.hpp\"\n         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n1 error generated.",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u30ab07cd05",
+      "base_sha": "d49fb2f4cc7de4eb81302f3e74310c244225b095"
+    },
     "uaa158d17c5": {
       "kind": "lean_copied",
       "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uaa158/PrefillChunkPlanner.lean: theorem pleShift_chunks\n  lean/uaa158/PrefillKernelIndexing.lean: def clampQ",
