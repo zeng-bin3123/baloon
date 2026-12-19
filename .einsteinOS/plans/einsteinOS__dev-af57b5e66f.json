@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T08:19:10.56007941Z"
+    "renewed": "2026-12-19T08:21:39.804453163Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -616,7 +616,7 @@
         "Q2Avx2Fallback.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "9ea325ab-dda5-462b-8292-d7d934864715"
+      "conv": "b1554143-83ba-4e39-9c6d-50c98b0dc467"
     }
   ],
   "state": {
@@ -1095,6 +1095,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u00b8180aa2": {
+      "compile": "pass",
+      "dev_conv": "b1554143-83ba-4e39-9c6d-50c98b0dc467",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
