@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:18:39.743521292Z"
+    "renewed": "2026-12-19T10:22:09.248274308Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,10 +1083,10 @@
   },
   "in_progress": {
     "u30ab07cd05": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/quantize_act.cu, src/kernels/cuda/s2_gemv.cu, src/kernels/cuda/s2_gemv_fast.cu, src/kernels/cuda/s2_gemv_q8.cu, src/kernels/cuda/s2_gemv_quads.cu, src/kernels/cuda/s_gemv.cu) but it wrote no .cu/.cuh file\nref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/quantize_act.hpp include/ref/kernels/s_gemv.hpp src/kernels/cuda/quantize_act.cu src/kernels/cuda/s2_gemv.cu src/kernels/cuda/s2_gemv_fast.cu src/kernels/cuda/s2_gemv_q8.cu src/kernels/cuda/s2_gemv_quads.cu src/kernels/cuda/s_gemv.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/quantize_act.hpp\ninclude/ref/kernels/s_gemv.hpp",
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/quantize_act.hpp include/ref/kernels/s_gemv.hpp src/kernels/cuda/quantize_act.cu src/kernels/cuda/s2_gemv.cu src/kernels/cuda/s2_gemv_fast.cu src/kernels/cuda/s2_gemv_q8.cu src/kernels/cuda/s2_gemv_quads.cu src/kernels/cuda/s_gemv.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/quantize_act.hpp\ninclude/ref/kernels/s_gemv.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u30ab07cd05",
-      "base_sha": "c2c5156128f397ae8b0b0f44f8454168156f368d"
+      "base_sha": "d898e338ddc0663ea7ef11c5ef2f045182789abe"
     },
     "u3e84b3357d": {
       "kind": "",
