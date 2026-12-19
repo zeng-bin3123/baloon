@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:16:18.52155766Z"
+    "renewed": "2026-12-19T10:18:39.743521292Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1095,10 +1095,10 @@
       "base_sha": "7e5bf284b8605a68d824ec9028f22c2ce6a6bcd0"
     },
     "uaa158d17c5": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uaa158/PrefillKernelIndexing.lean: theorem kvRow_injective",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/uaa158/PrefillKernelIndexing.lean does not check in Lean (Axle, lean-4.35.0): -:132:8-132:9: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  pos % ps + ps * (page * 2 + kvh)\nin the target expression\n  ((page * 2 + kvh) * ps + pos % ps) % ps = pos % ps\n\nps page page' kvh kvh' pos pos' : ℕ\nhps : 0 \u003c ps\nhk : kvh \u003c 2\nhk' : kvh' \u003c 2\nh : pos % ps + ps * (page * 2 + kvh) = pos' % ps + ps * (page' * 2 + kvh')\nhm : pos % ps \u003c ps\nhm' : pos' % ps \u003c ps\nlhs…\n-:134:39-134:44: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  f - g ≥ 1\n  e ≥ 0\n  d ≥ 0\n  d ≥ 0\n  0 ≤ c ≤ 1\n  0 ≤ b ≤ 1\n  a ≥ 1\n  a - d ≥ 1\n  a - d ≥ 1\nwhere\n a := ↑ps\n b := ↑kvh\n c := ↑kvh'\n d := ↑pos' % ↑ps\n e := ↑ps * ↑(page' * 2 + kvh')\n f := ↑(page' * 2 + kvh') * ↑ps\n g := ↑(page * …",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uaa158d17c5",
-      "base_sha": "92c95df8c409bd9f814306e7e7f45a1060a26d05"
+      "base_sha": "4de3d19ef315cf6b208df73b6669e4a12ba1b96a"
     },
     "ub7edb4cd1f": {
       "kind": "gpu_kernel_not_launched",
