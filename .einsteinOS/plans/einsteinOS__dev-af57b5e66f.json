@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:23:35.199221678Z"
+    "renewed": "2026-12-19T10:24:32.677202091Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -867,12 +867,12 @@
     },
     "Q2Avx2Fallback.lean": {
       "hash": "c6f5336e67f4",
-      "pass": false,
+      "pass": true,
       "unit_id": "u00b8180aa2"
     },
     "Q2ExpertDotKernel.lean": {
       "hash": "9d4c92cbfd4a",
-      "pass": false,
+      "pass": true,
       "unit_id": "u00b8180aa2"
     },
     "QsaIndexCellMap.lean": {
@@ -988,7 +988,6 @@
   },
   "fix_attempts": {
     "p17652417b0": 3,
-    "u00b8180aa2": 2,
     "u30ab07cd05": 1,
     "u3e84b3357d": 1,
     "u46070c5c24": 1,
@@ -1044,11 +1043,6 @@
       "kind": "existing_code_fails",
       "text": "the conversation wrote no file, and the code already on the branch for this unit fails on the real machine:\ntest.sh exit=1: [THE LINES OF test.sh'S OUTPUT THAT TELL OF A FAILURE — every one of its whole output, each under the last \"== \" line before it]\n== mutation self-tests (each mutant must be caught) ==\n  TESTS FAILED\n[THE END OF test.sh'S OUTPUT]\n== unit test ==\n  \"Q2_0\": 2,\n  \"Q8_0\": 1\n }\n}\n== mutation self-tests (each mutant must be caught) ==\nmutant packorder killed\nmutant pad killed\nmutant q6hi killed\nmutant bias killed\nmutant q3mask killed\nmutant scalemin killed\nmutant q50high killed\nmutant nibsplit killed\nmutant bf16 killed\nmutant interleave killed\nmutant planeoff killed\nmutant planeoff2 killed\nmutant buildorder killed\nmutant q4sign killed\nmutant q2cands killed\nmutant q8scale killed\nmutant q2tie killed\nmutant actround killed\nmutant bytemap killed\nmutant bpeorder killed\nmutant dataoff killed\nmutant writerpad killed\nmutant q2deq killed\nmutant expertname killed\nmutant refbits killed\nmutant refscale killed\nmutant refdigest killed\nmutant refalign killed\nmutant refexpflag killed\nmutant refdup killed\nmutant modelbytes killed\nmutant overlay killed\nmutant rangeslice killed\nmutant hdrstart killed\nmutant arenawhole killed\nmutant gguf_py: pattern not found\nTESTS FAILED",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0"
-    },
-    "u00b8180aa2": {
-      "kind": "review_fail",
-      "text": "unit adds no code and its smoke test passes on the real machine against a kernel with the dot product removed, outputs zeroed and grouping broken; Q2ExpertDotKernel untested",
-      "base_ref": "einsteinOS/dev-af57b5e66f"
     },
     "u30ab07cd05": {
       "kind": "port_incomplete",
@@ -1114,21 +1108,6 @@
     }
   },
   "passed_pushed": {
-    "u00b8180aa2": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "60733723efa664053922c2baab7629eaa1eacd47",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T09:16:17.551466894Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "e557553c-f55b-4a2e-87e0-8e94481e609f",
-        "smoke": "pass"
-      },
-      "changed": [
-        "tests/u00b8/test_q2_avx2_unit.cpp"
-      ]
-    },
     "u46070c5c24": {
       "pushed": "einsteinOS/dev-af57b5e66f",
       "sha": "a895a89cd0276045aaca3103321881640e2d7350",
