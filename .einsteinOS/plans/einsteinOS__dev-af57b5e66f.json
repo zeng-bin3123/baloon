@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:50:03.966847502Z"
+    "renewed": "2026-12-19T12:55:43.948396255Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1076,12 +1076,6 @@
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95",
       "base_sha": "afc308247a846cd41d3132a224869329b1b6b24e"
     },
-    "u7f1ccea730": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u7f1ccea730/build.sh (line 38), .einsteinOS/verify/u7f1ccea730/test.sh (line 14) read the port map — the kernel checks .einsteinOS/port/u7f1ccea730.tsv against the 24 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7f1ccea730",
-      "base_sha": "07f5b00c55b946d9dfb34ab5b8c700e2d391ada2"
-    },
     "ub7edb4cd1f": {
       "kind": "lean_copied",
       "text": "lean_copied: 48 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ub7edb4/Bf16GemvDispatch.lean: def ssum\n  lean/ub7edb4/Bf16GemvDispatch.lean: def treeStep\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem split_kernel_exact\n  lean/ub7edb4/Bf16GemvDispatch.lean: def dispatch\n  lean/ub7edb4/Bf16GemvDispatch.lean: def dispatchSplit\n  lean/ub7edb4/IqQuantKernels.lean: def fmt\n  lean/ub7edb4/IqQuantKernels.lean: def blockBytes\n  lean/ub7edb4/IqQuantKernels.lean: def blockElems\n  lean/ub7edb4/IqQuantKernels.lean: def rowBytes\n  lean/ub7edb4/IqQuantKernels.lean: def isIQ\n  lean/ub7edb4/IqQuantKernels.lean: def fmtOk\n  lean/ub7edb4/IqQuantKernels.lean: def callOf\n  lean/ub7edb4/IqQuantKernels.lean: theorem grid_tail\n  lean/ub7edb4/IqQuantKernels.lean: structure Layout\n  lean/ub7edb4/IqQuantKernels.lean: def Layout.upOff\n  lean/ub7edb4/IqQuantKernels.lean: def Layout.downOff\n  lean/ub7edb4/IqQuantKernels.lean: def Layout.bytes\n  lean/ub7edb4/IqQuantKernels.lean: def align256\n  lean/ub7edb4/IqQuantKernels.lean: def scratchBytes\n  lean/ub7edb4/IqQuantKernels.lean: def popcount8\n  lean/ub7edb4/IqQuantKernels.lean: def ksigns\n  lean/ub7edb4/IqQuantKernels.lean: def q2Value\n  lean/ub7edb4/IqQuantKernels.lean: theorem q2_code_position\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def dot\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def lsum\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def dp4a\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def blockSpec\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def specDensityOk\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def supported\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def delegatedIQ\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def validShape\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def weightBytes\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def q81Bytes\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def bpi\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem smallK_k_formats\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem kmap_injective\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem kmap_range\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem smallK_grid_covers\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def byteOf\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def toInt8\n  (+8 more)",
@@ -1093,6 +1087,29 @@
       "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\ntest_dequant_s2.cu:(.text+0x7e0): undefined reference to `baloon::kern::dequant_s2(void const*, float*, int, CUstream_st*)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)\n\n[WHERE THE WORKSPACE'S SOURCES WRITE THE FUNCTIONS THE LINK FOUND NO DEFINITION OF — measured from the sources, no object file of the build being in the workspace]\n  baloon::kern::dequant_s2:\n    include/baloon/kern_cuda_misc.hpp:26: cudaError_t dequant_s2(const void* src, float* dst, int64_t n_blocks, cudaStream_t stream);\n      the port map of p5a693eb464, pb61a53ee92, pe1f7ca5c00, pf30daed133, u0063babba8, u293ad55355, u30ab07cd05 writes into this file\n    include/baloon/kg_kernels.hpp:36: cudaError_t dequant_s2(const uint8_t* blocks, float* out, long long n_blocks, cudaStream_t s = 0);\n      the port map of p5a693eb464, pb61a53ee92, pcd027bc02f, pf30daed133, u30ab07cd05, u4decb4e657, ua9684a588f, uf9f69c2c43 writes into this file\n    include/baloon/port_kernels_ref.hpp:57: inline void dequant_s2(const uint8_t* codes, const float* scales, const Codebook\u0026 cb, float* out, int n_in) {\n      the port map of p5a693eb464, p81030368e8, pb61a53ee92, pe1f7ca5c00, pf30daed133, u0063babba8, u30ab07cd05, u41a85163f4, uf4e6ff5513 writes into this file\n    src/kernels/cuda/dequant_s2.cu:36: cudaError_t dequant_s2(const void* src, float* dst, int64_t n_blocks, cudaStream_t s) {\n      the port map of ube91486083 (the unit verified) writes into this file\n\n[WHAT build.sh DID WITH THE FILES THAT DEFINE WHAT THE LINK FOUND NO DEFINITION OF — measured by the probe on build.sh's processes: the files each opened to read and to write]\n  baloon::kern::dequant_s2: defined at src/kernels/cuda/dequant_s2.cu:36 — compiled into /tmp/baloon_unit_ube91_build/dequant_s2-82f3dfc6.o; the link that read /tmp/baloon_unit_ube91_build/test_dequant_s2.o, /tmp/einsteinos_tmp_ube91486083/test_dequant_s2-8b0311/test_dequant_s2-ivcore10.o did not read it\n[THE END OF build.sh'S OUTPUT]\n== compile src/kernels/cuda/dequant_bf16.cu ==\n== compile src/kernels/cuda/dequant_s2.cu ==\n== compile tests/k15_ube91/test_dequant_s2.cu ==\n== link test_dequant_s2 (k15: dequant_kernel + dequant_s2_kernel) ==\n/usr/bin/ld: /tmp/baloon_unit_ube91_build/test_dequant_s2.o: in function `main':\ntest_dequant_s2.cu:(.text+0x7e0): undefined reference to `baloon::kern::dequant_s2(void const*, float*, int, CUstream_st*)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "3652ae79f0329641300b8bd5e9a89e06a61e50f7"
+    }
+  },
+  "passed_pushed": {
+    "u7f1ccea730": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "747c78ca6fc903dde17aa8d971c95774114f6f24",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T12:50:51.525783361Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "70f4e659-cb20-4041-a3a1-fa6962ba27e1",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u7f1ccea730.tsv",
+        ".einsteinOS/verify/u7f1ccea730/build.sh",
+        ".einsteinOS/verify/u7f1ccea730/test.sh",
+        "lean/u7f1c/DenseWeightLoader.lean",
+        "lean/u7f1c/LayerShapeCheck.lean",
+        "lean/u7f1c/NativeDenseOverride.lean",
+        "lean/u7f1c/VramMemoryPlan.lean"
+      ]
     }
   },
   "infra_fails": 0,
