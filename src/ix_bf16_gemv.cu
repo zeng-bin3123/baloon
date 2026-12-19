@@ -7,7 +7,8 @@
 // float tolerance of a double reference. What IS preserved: pair kernel == standalone warp kernel, bitwise (same loop/order).
 // threads_per_row==64 selects warp-per-row (Ref used 32). tpr=32 goes through the shared-memory tree and is correct but slow.
 // STATUS: NOT yet compiled or run on BI-V100.
-#pragma once
+#ifndef IX_BF16_GEMV_CU_INCLUDED
+#define IX_BF16_GEMV_CU_INCLUDED
 #include <cuda_runtime.h>
 #include <cstdint>
 #include "ix_compat.h"
@@ -86,6 +87,9 @@ __global__ void bf16_gemv_pair_warp_kernel(const uint16_t* __restrict__ x, const
 }
 }  // namespace ix_bf
 
+// finish: check the last CUDA error and return it (port of Ref's exit(1) path as a library-safe error return).
+inline cudaError_t finish() { return cudaGetLastError(); }
+
 // Host launchers return cudaError_t (Ref's exit(1) on error is not appropriate for a library).
 inline cudaError_t ix_bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out,
                                 cudaStream_t s = 0) {
@@ -124,3 +128,16 @@ inline cudaError_t ix_bf16_gemv_split(const uint16_t* x, const uint16_t* w, floa
         x, w, y, n_in, n_out, threads_per_row);
     return cudaGetLastError();
 }
+
+// bf16_gemv: reference-compatible host dispatcher (port alias for ix_bf16_gemv; must follow ix_bf16_gemv's definition).
+inline cudaError_t bf16_gemv(const uint16_t* x, const uint16_t* w, float* y,
+                              long long n_in, long long n_out, cudaStream_t s = 0) {
+    return ix_bf16_gemv(x, w, y, n_in, n_out, s);
+}
+// bf16_gemv_split: reference-compatible host dispatcher (port alias for ix_bf16_gemv_split).
+inline cudaError_t bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y,
+                                    long long n_in, long long n_out, int tpr, cudaStream_t s = 0) {
+    return ix_bf16_gemv_split(x, w, y, n_in, n_out, tpr, s);
+}
+
+#endif  // IX_BF16_GEMV_CU_INCLUDED

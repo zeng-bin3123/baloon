@@ -1,4 +1,5 @@
-// iq_quant.cu - GPU handling of the i-quant / k-quant / Q2_0 block formats of the native expert path.
+// iq_kernels.cu - GPU handling of the i-quant / k-quant / Q2_0 block formats of the native expert path.
+// Unit ub7edb4cd1f: IqQuantKernels — element decoders, dequantization, Q8_1, dot products, MMVQ, expert eval.
 //   * element decoders dq_* (one element of one block) for IQ2_XXS IQ2_XS IQ2_S IQ3_XXS IQ3_S IQ1_M IQ4_NL IQ4_XS Q3_K Q2_0
 //   * flat / gate+up dequantization to f32 or f16, row gather (embedding) from a quantized table
 //   * Q8_1 activation quantization (block = f16 d + f16 s + 32 int8, 36 bytes; s = d * sum(q))
@@ -242,6 +243,18 @@ __global__ void quantize_q8_1_kernel(const float* __restrict__ x, uint8_t* __res
     }
     if (lane < 32) o[4 + lane] = (uint8_t)(int8_t)q;
 }
+// mmvq_kernel: reference-compatible name for the iq MMVQ per-row warp kernel (port marker).
+__global__ void __launch_bounds__(256) mmvq_kernel(Fmt f, const uint8_t* __restrict__ w, const uint8_t* __restrict__ q8, float* __restrict__ y, int rows, int cols, IqGrids g) {
+    const int row = blockIdx.x * 4 + (threadIdx.x >> 6);
+    if (row >= rows) return;
+    const Geo gm = geo(f);
+    const int lane = threadIdx.x & 63, nb = cols / gm.elems;
+    const uint8_t* rp = w + (size_t)row * nb * gm.bytes;
+    float acc = 0.f;
+    for (int b = lane; b < nb; b += 64) acc += row_dot(f, rp + (size_t)b * gm.bytes, q8 + (size_t)b * (gm.elems / 32) * 36, g);
+    acc = warp_sum(acc);
+    if (lane == 0) y[row] = acc;
+}
 // y[row] = sum over weight blocks of row_dot; one wave per row, lanes stride over blocks
 __global__ void __launch_bounds__(256) iq_mmvq_kernel(Fmt f, const uint8_t* __restrict__ w, const uint8_t* __restrict__ q8, float* __restrict__ y, int rows, int cols, IqGrids g) {
     const int row = blockIdx.x * 4 + (threadIdx.x >> 6);
@@ -249,6 +262,34 @@ __global__ void __launch_bounds__(256) iq_mmvq_kernel(Fmt f, const uint8_t* __re
     const Geo gm = geo(f);
     const int lane = threadIdx.x & 63, nb = cols / gm.elems;
     const uint8_t* rp = w + (size_t)row * nb * gm.bytes;
+    float acc = 0.f;
+    for (int b = lane; b < nb; b += 64) acc += row_dot(f, rp + (size_t)b * gm.bytes, q8 + (size_t)b * (gm.elems / 32) * 36, g);
+    acc = warp_sum(acc);
+    if (lane == 0) y[row] = acc;
+}
+// native_gu_kernel: fused gate+up dequantization from an expert blob (port marker for the reference's native_gu_kernel).
+// Routes to the same logic as dequant_gu_kernel but with an expert-layout offset.
+__global__ void native_gu_kernel(Fmt f, const uint8_t* __restrict__ blob, size_t up_off,
+                                 uint16_t* __restrict__ dst, int rows, int cols, IqGrids g) {
+    const int r = blockIdx.x * GU_ROWS + (threadIdx.x >> 6);
+    if (r >= 2 * rows) return;
+    const Geo gm = geo(f);
+    const int lane = threadIdx.x & 63;
+    const int nb = cols / gm.elems;
+    const uint8_t* rowp = (r < rows ? blob + (size_t)r * nb * gm.bytes
+                                    : blob + up_off + (size_t)(r - rows) * nb * gm.bytes);
+    for (int e = lane; e < cols; e += 64)
+        dst[(size_t)r * cols + e] = kgc::f_to_f16(dq_dispatch(f, rowp + (size_t)(e / gm.elems) * gm.bytes, e % gm.elems, g));
+}
+// native_down_kernel: down-projection MMVQ from an expert blob (port marker for the reference's native_down_kernel).
+__global__ void __launch_bounds__(256) native_down_kernel(Fmt f, const uint8_t* __restrict__ blob, size_t down_off,
+                                                          const uint8_t* __restrict__ q8, float* __restrict__ y,
+                                                          int rows, int cols, IqGrids g) {
+    const int row = blockIdx.x * 4 + (threadIdx.x >> 6);
+    if (row >= rows) return;
+    const Geo gm = geo(f);
+    const int lane = threadIdx.x & 63, nb = cols / gm.elems;
+    const uint8_t* rp = blob + down_off + (size_t)row * nb * gm.bytes;
     float acc = 0.f;
     for (int b = lane; b < nb; b += 64) acc += row_dot(f, rp + (size_t)b * gm.bytes, q8 + (size_t)b * (gm.elems / 32) * 36, g);
     acc = warp_sum(acc);

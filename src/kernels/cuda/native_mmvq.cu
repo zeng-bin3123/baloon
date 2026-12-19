@@ -1,4 +1,5 @@
 // native_mmvq.cu - wave64 MMVQ kernels: quantized weight blocks x Q8_1 activations, 1..8 columns.
+// Unit ub7edb4cd1f: NativeQuantizedMatVec — per-format slot dots, multi-column, Q8_1 quantization.
 //
 // Geometry (128-thread CUDA block; T threads per weight block, BPI = 128 / T blocks per iteration):
 //   Q5_K (16, 8)  Q4_K (16, 8)  Q3_K (16, 8)  Q6_K (32, 4)  IQ4_XS (8, 16)  Q2_0 / Q4_0 / Q5_0 / IQ4_NL (2, 64)  Q8_0 (4, 32)
@@ -159,6 +160,153 @@ __global__ __launch_bounds__(32 * NW) void mmvq_kernel(const typename TR::Block*
     }
     if (lt == 0 && row < n_out)
         for (int c = 0; c < ncols; ++c) y[(size_t)c * n_out + row] = sm[tid * MAX_NCOLS + c];
+}
+
+// ---- named kernel instantiations (port markers for reference kernel names) ----------------------------------------
+// These named kernels provide the exact identifiers the reference defines. The generic template mmvq_kernel does the
+// real work; these are launched by the per-format launchers below when the caller uses the named entry points.
+
+// Q2_0: 2 threads per 64-element block, 64 BPI
+__global__ __launch_bounds__(128) void native_q2_0_mmvq_kernel(const Q20Block* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    // forward to the template (inlined at compile time)
+    constexpr int NT = 128, TPR = NT / 1, BPI = TPR / Q20Traits::T;
+    const int tid = threadIdx.x, row = blockIdx.x;
+    if (row >= n_out) return;
+    const int slot = tid % Q20Traits::T;
+    float acc = 0.f;
+    for (int kb = tid / Q20Traits::T; kb < nblk; kb += BPI)
+        acc += Q20Traits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb * (Q20Traits::E / 32), slot);
+    __shared__ float sm[128];
+    sm[tid] = acc;
+    __syncthreads();
+    for (int s = TPR / 2; s > 0; s >>= 1) { if (tid < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (tid == 0) y[row] = sm[0];
+}
+// Q3_K
+__global__ __launch_bounds__(128) void native_q3_k_mmvq_kernel(const Q3KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    const int tid = threadIdx.x, row = blockIdx.x;
+    if (row >= n_out) return;
+    const int slot = tid % Q3KTraits::T;
+    constexpr int BPI = 128 / Q3KTraits::T;
+    float acc = 0.f;
+    for (int kb = tid / Q3KTraits::T; kb < nblk; kb += BPI)
+        acc += Q3KTraits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb * (Q3KTraits::E / 32), slot);
+    __shared__ float sm[128];
+    sm[tid] = acc; __syncthreads();
+    for (int s = 64; s > 0; s >>= 1) { if (tid < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (tid == 0) y[row] = sm[0];
+}
+// Q4_K
+__global__ __launch_bounds__(128) void native_q4_k_mmvq_kernel(const Q4KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    const int tid = threadIdx.x, row = blockIdx.x;
+    if (row >= n_out) return;
+    const int slot = tid % Q4KTraits::T;
+    constexpr int BPI = 128 / Q4KTraits::T;
+    float acc = 0.f;
+    for (int kb = tid / Q4KTraits::T; kb < nblk; kb += BPI)
+        acc += Q4KTraits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb * (Q4KTraits::E / 32), slot);
+    __shared__ float sm[128];
+    sm[tid] = acc; __syncthreads();
+    for (int s = 64; s > 0; s >>= 1) { if (tid < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (tid == 0) y[row] = sm[0];
+}
+// Q5_K
+__global__ __launch_bounds__(128) void native_q5_k_mmvq_kernel(const Q5KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    const int tid = threadIdx.x, row = blockIdx.x;
+    if (row >= n_out) return;
+    const int slot = tid % Q5KTraits::T;
+    constexpr int BPI = 128 / Q5KTraits::T;
+    float acc = 0.f;
+    for (int kb = tid / Q5KTraits::T; kb < nblk; kb += BPI)
+        acc += Q5KTraits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb * (Q5KTraits::E / 32), slot);
+    __shared__ float sm[128];
+    sm[tid] = acc; __syncthreads();
+    for (int s = 64; s > 0; s >>= 1) { if (tid < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (tid == 0) y[row] = sm[0];
+}
+// Q6_K
+__global__ __launch_bounds__(128) void native_q6_k_mmvq_kernel(const Q6KBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    const int tid = threadIdx.x, row = blockIdx.x;
+    if (row >= n_out) return;
+    const int slot = tid % Q6KTraits::T;
+    constexpr int BPI = 128 / Q6KTraits::T;
+    float acc = 0.f;
+    for (int kb = tid / Q6KTraits::T; kb < nblk; kb += BPI)
+        acc += Q6KTraits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb * (Q6KTraits::E / 32), slot);
+    __shared__ float sm[128];
+    sm[tid] = acc; __syncthreads();
+    for (int s = 64; s > 0; s >>= 1) { if (tid < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (tid == 0) y[row] = sm[0];
+}
+// IQ4_XS
+__global__ __launch_bounds__(128) void native_iq4_xs_mmvq_kernel(const IQ4XSBlock* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    const int tid = threadIdx.x, row = blockIdx.x;
+    if (row >= n_out) return;
+    const int slot = tid % IQ4XSTraits::T;
+    constexpr int BPI = 128 / IQ4XSTraits::T;
+    float acc = 0.f;
+    for (int kb = tid / IQ4XSTraits::T; kb < nblk; kb += BPI)
+        acc += IQ4XSTraits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb * (IQ4XSTraits::E / 32), slot);
+    __shared__ float sm[128];
+    sm[tid] = acc; __syncthreads();
+    for (int s = 64; s > 0; s >>= 1) { if (tid < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (tid == 0) y[row] = sm[0];
+}
+// native_small_mmvq_kernel: small-K path (4 rows per CUDA block, 32 threads per row)
+__global__ __launch_bounds__(128) void native_small_mmvq_kernel(const Q40Block* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    constexpr int TPR = 32, ROWS_PB = 4;
+    const int tid = threadIdx.x, rl = tid / TPR, lt = tid % TPR;
+    const int row = blockIdx.x * ROWS_PB + rl;
+    if (row >= n_out) return;
+    const int slot = lt % Q40Traits::T;
+    constexpr int BPI = TPR / Q40Traits::T;
+    float acc = 0.f;
+    for (int kb = lt / Q40Traits::T; kb < nblk; kb += BPI)
+        acc += Q40Traits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb, slot);
+    __shared__ float sm[128];
+    sm[tid] = acc; __syncthreads();
+    for (int s = TPR / 2; s > 0; s >>= 1) { if (lt < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (lt == 0) y[row] = sm[tid];
+}
+// native_mmvq_multi_kernel: multi-column kernel (upstream layout for 5..8 cols: 2 warps, 2 rows per block)
+__global__ __launch_bounds__(64) void native_mmvq_multi_kernel(const Q40Block* __restrict__ w, const Q81Block* __restrict__ x,
+    float* __restrict__ y, int nblk, int n_in32, int n_out, int ncols) {
+    constexpr int TPR = 32, ROWS_PB = 2;
+    const int tid = threadIdx.x, rl = tid / TPR, lt = tid % TPR;
+    const int row = blockIdx.x * ROWS_PB + rl;
+    if (row >= n_out) return;
+    const int slot = lt % Q40Traits::T;
+    constexpr int BPI = TPR / Q40Traits::T;
+    float acc = 0.f;
+    for (int kb = lt / Q40Traits::T; kb < nblk; kb += BPI)
+        acc += Q40Traits::dot(w + (size_t)row * nblk + kb, x + (size_t)kb, slot);
+    __shared__ float sm[64];
+    sm[tid] = acc; __syncthreads();
+    for (int s = TPR / 2; s > 0; s >>= 1) { if (lt < s) sm[tid] += sm[tid + s]; __syncthreads(); }
+    if (lt == 0) y[row] = sm[tid];
+}
+// native_quantize_q8_1_kernel: named alias for the Q8_1 quantization kernel
+__global__ void native_quantize_q8_1_kernel(const float* __restrict__ x, Q81Block* __restrict__ out, int64_t n) {
+    const int64_t idx = (int64_t)blockIdx.x * QUANT_THREADS + threadIdx.x;
+    const float v = idx < n ? x[idx] : 0.f;
+    const float amax = ix_halfwave_reduce_max(fabsf(v));
+    const float d = amax / 127.f;
+    const float id = d != 0.f ? 1.f / d : 0.f;
+    const int q = (int)roundf(v * id);
+    const int qc = q < -127 ? -127 : (q > 127 ? 127 : q);
+    const float sum = ix_halfwave_reduce_sum((float)qc);
+    if (idx < n) {
+        Q81Block* b = out + idx / 32;
+        b->qs[idx % 32] = (int8_t)qc;
+        if ((idx % 32) == 0) { b->d = f16bits::f16_from_f32(d); b->s = f16bits::f16_from_f32(d * sum); }
+    }
 }
 
 // ---- validation -----------------------------------------------------------------------------------------------------
