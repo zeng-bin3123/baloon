@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:59:29.004849847Z"
+    "renewed": "2026-12-19T13:01:00.580885039Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1084,9 +1084,9 @@
     },
     "ub7edb4cd1f": {
       "kind": "lean_copied",
-      "text": "lean_copied: 48 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ub7edb4/Bf16GemvDispatch.lean: def ssum\n  lean/ub7edb4/Bf16GemvDispatch.lean: def treeStep\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem split_kernel_exact\n  lean/ub7edb4/Bf16GemvDispatch.lean: def dispatch\n  lean/ub7edb4/Bf16GemvDispatch.lean: def dispatchSplit\n  lean/ub7edb4/IqQuantKernels.lean: def fmt\n  lean/ub7edb4/IqQuantKernels.lean: def blockBytes\n  lean/ub7edb4/IqQuantKernels.lean: def blockElems\n  lean/ub7edb4/IqQuantKernels.lean: def rowBytes\n  lean/ub7edb4/IqQuantKernels.lean: def isIQ\n  lean/ub7edb4/IqQuantKernels.lean: def fmtOk\n  lean/ub7edb4/IqQuantKernels.lean: def callOf\n  lean/ub7edb4/IqQuantKernels.lean: theorem grid_tail\n  lean/ub7edb4/IqQuantKernels.lean: structure Layout\n  lean/ub7edb4/IqQuantKernels.lean: def Layout.upOff\n  lean/ub7edb4/IqQuantKernels.lean: def Layout.downOff\n  lean/ub7edb4/IqQuantKernels.lean: def Layout.bytes\n  lean/ub7edb4/IqQuantKernels.lean: def align256\n  lean/ub7edb4/IqQuantKernels.lean: def scratchBytes\n  lean/ub7edb4/IqQuantKernels.lean: def popcount8\n  lean/ub7edb4/IqQuantKernels.lean: def ksigns\n  lean/ub7edb4/IqQuantKernels.lean: def q2Value\n  lean/ub7edb4/IqQuantKernels.lean: theorem q2_code_position\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def dot\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def lsum\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def dp4a\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def blockSpec\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def specDensityOk\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def supported\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def delegatedIQ\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def validShape\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def weightBytes\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def q81Bytes\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def bpi\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem smallK_k_formats\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem kmap_injective\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem kmap_range\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem smallK_grid_covers\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def byteOf\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def toInt8\n  (+8 more)",
+      "text": "lean_copied: 7 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ub7edb4/IqQuantKernels.lean: theorem align256_bits\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def specDensityOk\n  lean/ub7edb4/NativeQuantizedMatVec.lean: def delegatedIQ\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem k4Scale_bits\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem hi_mask\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem iq4xs_scale_range\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem q3_q6_signed6",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "f3941763cf0b22030a3ca4756494089c2417b0bf"
+      "base_sha": "4bf9b9d44ed408a9403edb877cc33ac2ebc73d0a"
     },
     "ube91486083": {
       "kind": "port_ref_file_unknown",
@@ -1119,13 +1119,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u7f1ccea730": {
-      "compile": "pass",
-      "dev_conv": "70f4e659-cb20-4041-a3a1-fa6962ba27e1",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
