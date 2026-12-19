@@ -118,24 +118,49 @@ theorem kvRow_injective {ps page page' kvh kvh' pos pos' : Nat}
     (hps : 0 < ps) (hk : kvh < 2) (hk' : kvh' < 2)
     (h : kvRow page kvh pos ps = kvRow page' kvh' pos' ps) :
     page = page' ∧ kvh = kvh' ∧ pos % ps = pos' % ps := by
-  simp only [kvRow] at h
-  obtain ⟨ha, ho⟩ := row_split_unique (Nat.mod_lt pos hps) (Nat.mod_lt pos' hps)
-    (by linarith [h])
+  have hm  := Nat.mod_lt pos  hps
+  have hm' := Nat.mod_lt pos' hps
+  -- helper: (r + ps * k) % ps = r  for r < ps
+  -- (simp only [kvRow] normalises to pos%ps + ps*(page*2+kvh) form)
+  have mod_eq : ∀ r k : Nat, r < ps → (r + ps * k) % ps = r := fun r k hr => by
+    have step := Nat.add_mod r (ps * k) ps
+    rw [Nat.mul_mod_right, Nat.add_zero] at step
+    rw [step, Nat.mod_eq_of_lt hr, Nat.mod_eq_of_lt hr]
+  -- helper: (r + ps * k) / ps = k  for r < ps
+  have div_eq : ∀ r k : Nat, r < ps → (r + ps * k) / ps = k := fun r k hr => by
+    have key := Nat.div_add_mod (r + ps * k) ps
+    rw [mod_eq r k hr] at key
+    have hc : ps * ((r + ps * k) / ps) = ps * k := by
+      have := Nat.mul_comm ((r + ps * k) / ps) ps
+      linarith
+    exact Nat.eq_of_mul_eq_mul_left hps hc
+  have hr  : kvRow page  kvh  pos  ps % ps = pos  % ps := by
+    simp only [kvRow]; exact mod_eq _ _ hm
+  have hr' : kvRow page' kvh' pos' ps % ps = pos' % ps := by
+    simp only [kvRow]; exact mod_eq _ _ hm'
+  have hd  : kvRow page  kvh  pos  ps / ps = page  * 2 + kvh  := by
+    simp only [kvRow]; exact div_eq _ _ hm
+  have hd' : kvRow page' kvh' pos' ps / ps = page' * 2 + kvh' := by
+    simp only [kvRow]; exact div_eq _ _ hm'
+  have heqr : pos % ps = pos' % ps :=
+    hr.symm.trans ((congrArg (· % ps) h).trans hr')
+  have heqa : page * 2 + kvh = page' * 2 + kvh' :=
+    hd.symm.trans ((congrArg (· / ps) h).trans hd')
   omega
 
 /-- Clamp to symmetric int8 range [-127, 127]. -/
 def clampQ (q : Int) : Int :=
-  q.max (-127) |>.min 127
+  if q > 127 then 127 else if q < -127 then -127 else q
 
 /-- Clamped codes are symmetric int8. -/
 theorem clampQ_range (q : Int) : -127 ≤ clampQ q ∧ clampQ q ≤ 127 := by
-  simp only [clampQ, Int.max_def, Int.min_def]
-  split <;> split <;> omega
+  unfold clampQ
+  split_ifs <;> omega
 
 /-- In-range values are unchanged by clamp. -/
 theorem clampQ_id {q : Int} (h0 : -127 ≤ q) (h1 : q ≤ 127) : clampQ q = q := by
-  simp only [clampQ, Int.max_def, Int.min_def]
-  split <;> split <;> omega
+  unfold clampQ
+  split_ifs <;> omega
 
 /-- 256-wide head row has 4 scale groups. -/
 theorem kv_scale_groups : 256 / 64 = 4 := rfl
@@ -148,12 +173,12 @@ def convStep (s : Int × Int × Int) (x : Int) : Int × Int × Int := (s.2.1, s.
 /-- After any list ending in a,b,c the history is (a,b,c). -/
 theorem convStep_last_three (s : Int × Int × Int) (xs : List Int) (a b c : Int) :
     (xs ++ [a, b, c]).foldl convStep s = (a, b, c) := by
-  simp [List.foldl_append, convStep]
+  rw [List.foldl_append]; simp [convStep]
 
 /-- Conv state is chunk-invariant. -/
 theorem convStep_chunks (s : Int × Int × Int) (xs ys : List Int) :
-    ys.foldl convStep (xs.foldl convStep s) = (xs ++ ys).foldl convStep s :=
-  (List.foldl_append convStep s xs ys).symm
+    ys.foldl convStep (xs.foldl convStep s) = (xs ++ ys).foldl convStep s := by
+  rw [List.foldl_append]
 
 -- § router arg-max (larger value wins; ties to smaller expert id)
 
@@ -175,11 +200,17 @@ theorem pick_comm (a b : Int) (i j : Nat) (h : i ≠ j) :
 
 /-- Winner probability is ≥ both candidates'. -/
 theorem pick_max (x y : Int × Nat) : x.1 ≤ (pick x y).1 ∧ y.1 ≤ (pick x y).1 := by
-  simp only [pick]; split <;> [simp; rename_i h; omega]
+  simp only [pick]
+  split
+  · rename_i h; constructor <;> omega
+  · rename_i h; constructor <;> omega
 
 /-- Winner is one of the two candidates. -/
 theorem pick_mem (x y : Int × Nat) : pick x y = x ∨ pick x y = y := by
-  simp only [pick]; split <;> [right; left] <;> rfl
+  simp only [pick]
+  split
+  · exact Or.inr rfl
+  · exact Or.inl rfl
 
 -- § projection layouts
 

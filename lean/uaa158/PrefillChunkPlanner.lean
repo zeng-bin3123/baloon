@@ -41,7 +41,7 @@ theorem chunkSizes_bounds {T : Nat} (hT : 0 < T) :
     ∀ fuel n, ∀ c ∈ chunkSizes T fuel n, 0 < c ∧ c ≤ T := by
   intro fuel
   induction fuel with
-  | zero => intro n c hc; simp only [chunkSizes] at hc; exact absurd hc (List.not_mem_nil _)
+  | zero => intro n c hc; simp only [chunkSizes] at hc; nomatch hc
   | succ fuel ih =>
     intro n c hc
     by_cases hn0 : n = 0
@@ -165,8 +165,8 @@ def pleShift : Int × Int → Int → Int × Int :=
 
 /-- Window shift distributes over list concatenation. -/
 theorem pleShift_chunks (w : Int × Int) (xs ys : List Int) :
-    ys.foldl pleShift (xs.foldl pleShift w) = (xs ++ ys).foldl pleShift w :=
-  (List.foldl_append pleShift w xs ys).symm
+    ys.foldl pleShift (xs.foldl pleShift w) = (xs ++ ys).foldl pleShift w := by
+  exact Eq.symm List.foldl_append
 
 /-- After any list ending in a, b, the window holds (a, b). -/
 theorem pleShift_last_two (w : Int × Int) (xs : List Int) (a b : Int) :
