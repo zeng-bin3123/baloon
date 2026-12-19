@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:23:07.322446599Z"
+    "renewed": "2026-12-19T12:28:30.027957527Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1071,10 +1071,10 @@
   },
   "in_progress": {
     "u30ab07cd05": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u30ab07cd05/test.sh still exits 0 with the body of dequant_q8_0_kernel dequant_q8_K_kernel quantize_q8_0_kernel quantize_q8_0_scaled_kernel quantize_q8_K_kernel s2_gemv_fast_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "kind": "compile_fail",
+      "text": "[cuda] src/kernels/cuda/quantize_act.cu\n[cuda] src/kernels/cuda/s_gemv.cu\n[cuda] src/kernels/cuda/s2_gemv_q8.cu\n[cuda] src/kernels/cuda/kv_q8.cu\n[cuda] src/kernels/cuda/s2_gemv.cu\n[cuda] src/kernels/cuda/s2_gemv_fast.cu\n[cuda] src/kernels/cuda/s2_gemv_quads.cu\n[build] /tmp/baloon_unit_u30ab_build/test_u30ab\n/tmp/baloon_unit_u30ab_build/test_u30ab.cu:45:22: error: no matching function for call to '__float_as_int'\n            int q = (__float_as_int(v) \u0026 0x007FFFFF) - 0x00400000;\n                     ^~~~~~~~~~~~~~\n/usr/local/corex-3.2.3/lib/clang/16/include/__clang_cuda_device_functions.h:282:16: note: candidate function not viable: call to __device__ function from __host__ function\n__DEVICE__ int __float_as_int(float __a) { return __nv_float_as_int(__a); }\n               ^\n1 error generated when compiling for ivcore10.",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u30ab07cd05",
-      "base_sha": "aad7b952c6c28c2c311312f33606b27b5954aa60"
+      "base_sha": "6fdbd250c755cce816efe833efcc8f9988c5455d"
     },
     "u7f1ccea730": {
       "kind": "lean_copied",
