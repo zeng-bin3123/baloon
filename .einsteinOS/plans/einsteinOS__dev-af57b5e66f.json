@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:58:27.172028751Z"
+    "renewed": "2026-12-19T11:59:03.173972192Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -988,6 +988,7 @@
   },
   "fix_attempts": {
     "p17652417b0": 3,
+    "pf7b804cf95": 1,
     "u30ab07cd05": 1,
     "u7f1ccea730": 1,
     "ub7edb4cd1f": 1,
@@ -1042,6 +1043,11 @@
       "text": "the conversation wrote no file, and the code already on the branch for this unit fails on the real machine:\ntest.sh exit=1: [THE LINES OF test.sh'S OUTPUT THAT TELL OF A FAILURE — every one of its whole output, each under the last \"== \" line before it]\n== mutation self-tests (each mutant must be caught) ==\n  TESTS FAILED\n[THE END OF test.sh'S OUTPUT]\n== unit test ==\n  \"Q2_0\": 2,\n  \"Q8_0\": 1\n }\n}\n== mutation self-tests (each mutant must be caught) ==\nmutant packorder killed\nmutant pad killed\nmutant q6hi killed\nmutant bias killed\nmutant q3mask killed\nmutant scalemin killed\nmutant q50high killed\nmutant nibsplit killed\nmutant bf16 killed\nmutant interleave killed\nmutant planeoff killed\nmutant planeoff2 killed\nmutant buildorder killed\nmutant q4sign killed\nmutant q2cands killed\nmutant q8scale killed\nmutant q2tie killed\nmutant actround killed\nmutant bytemap killed\nmutant bpeorder killed\nmutant dataoff killed\nmutant writerpad killed\nmutant q2deq killed\nmutant expertname killed\nmutant refbits killed\nmutant refscale killed\nmutant refdigest killed\nmutant refalign killed\nmutant refexpflag killed\nmutant refdup killed\nmutant modelbytes killed\nmutant overlay killed\nmutant rangeslice killed\nmutant hdrstart killed\nmutant arenawhole killed\nmutant gguf_py: pattern not found\nTESTS FAILED",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0"
     },
+    "pf7b804cf95": {
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
+      "base_ref": ""
+    },
     "u30ab07cd05": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 68 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/quantize_act.hpp func dequant_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func dequant_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_0_scaled: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp type Codebook: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp type SForm: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s2_gemv_fast: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s2_gemv_quads: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8_0_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8k: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8k_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_split_async: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const Q8K_BYTES: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const QK8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const QK_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func dequant_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel dequant_q8_0_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func dequant_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel dequant_q8_K_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func nearest_int_dev: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_0_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_0_scaled: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_0_scaled_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_K_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/s2_gemv.cu const QK: no line in .einsteinOS/port/u30ab07cd05.tsv\n  … 38 more",
@@ -1094,11 +1100,6 @@
     "p07483d6c70": {
       "kind": "ref_path_written",
       "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/cpu/expert.hpp include/ref/kernels/cpu/iq_avx512.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/cpu/expert.hpp\ninclude/ref/kernels/cpu/iq_avx512.hpp",
-      "base_ref": ""
-    },
-    "pf7b804cf95": {
-      "kind": "ref_path_written",
-      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
       "base_ref": ""
     },
     "u739c93b0c3": {
@@ -1383,7 +1384,6 @@
     "pd8e380f419": true,
     "pea19e6d264": true,
     "pf30daed133": true,
-    "pf7b804cf95": true,
     "pfcccb31b26": true
   },
   "verify_seen": {
