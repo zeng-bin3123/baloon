@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T07:59:39.084430614Z"
+    "renewed": "2026-12-19T08:03:40.32981222Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1071,6 +1071,12 @@
       "text": "port_count_in_script: .einsteinOS/verify/u00b8180aa2/test.sh (line 9) read the port map — the kernel checks .einsteinOS/port/u00b8180aa2.tsv against the 6 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u00b8180aa2",
       "base_sha": "84ba615422a0b154f944915b22638b5bc5462480"
+    },
+    "u6bd5f913be": {
+      "kind": "compile_fail",
+      "text": "…pu/gr_fused.cu\n[cuda] src/kernels/gpu/gr_native_norm.cu\n[cuda] src/kernels/gpu/gr_native_post.cu\n[cuda] src/kernels/gpu/iq_quant.cu\n[cuda] src/kernels/gpu/moe_native.cu\n[cuda] src/kernels/gpu/ple_native_post.cu\n[cuda] src/kernels/gpu/ple_postops_native.cu\n[cuda] src/kernels/gpu/qsa_indexer_native.cu\n[cuda] src/kernels/gpu/qsa_native.cu\n[cuda] src/kernels/gpu/qsa_native_idx.cu\n[cuda] src/kernels/gpu/qsa_score_native.cu\n[cuda] src/kernels/gpu/qsa_select_native.cu\n[cuda] src/kernels/gpu/rope_core.cu\n[cuda] src/kernels/gpu/rope_native.cu\n[cuda] src/kernels/gpu/router_native.cu\n[cuda] src/kernels/gpu/router_top10_k.cu\n[cuda] src/kernels/gpu/s2_gemv.cu\n[cuda] src/kernels/gpu/s2_gemv_fast.cu\n[cuda] src/kernels/gpu/s2_gemv_q8.cu\n[cuda] src/kernels/gpu/s2_gemv_quads.cu\n[cuda] src/kernels/gpu/shared_expert_batch.cu\n[cuda] src/kernels/gpu/shared_expert_k.cu\n[cuda] src/kernels/gpu/verify_window_kernels.cu\n[cuda] src/native_flash_attn.cu\n[cuda] tests/k32_gpu_kernels/test_kg.cu\ntests/k32_gpu_kernels/test_kg.cu:29:144: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\nstatic void okf(bool c, const char* what, double a, double b) { ++g_checks; if (!c) { ++g_fail; std::printf(\"FAIL: %s (%.9g vs %.9g)\\n\", what, a, b); } }\n                                                                                                                       ~~~~                    ^\n                                                                                                                       %.9f\ntests/k32_gpu_kernels/test_kg.cu:29:147: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\nstatic void okf(bool c, const char* what, double a, double b) { ++g_checks; if (!c) { ++g_fail; std::printf(\"FAIL: %s (%.9g vs %.9g)\\n\", what, a, b); } }\n                                                                                                                               ~~~~               ^\n                                                                                                                               %.9f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/baloon_unit_u6bd_build/test_k32_gpu_kernels\n[build] unit 33 CLI\n[build] unit 33 test\n[object] src/platform/direct_file.cpp\n[object] src/platform/memory.cpp\n[build] unit 34 test\n[cuda] src/prefill/gemm.cu\n[cuda] tests/k35_gemm_dev/test_gemm_dev.cu\n[link] /tmp/baloon_unit_u6bd_build/test_k35_gemm_dev\n[cuda] src/core/pinned.cu\n[build] unit 36 test (expert cache + pinned arena GPU)\ntests/k36_expert_cache/test_expert_cache.cu:261:13: error: no member named 'vocab' in 'baloon::gencli::Drive'\n    CHECK(d.vocab == 100, \"drive vocab\");\n          ~ ^\ntests/k36_expert_cache/test_expert_cache.cu:21:37: note: expanded from macro 'CHECK'\n#define CHECK(cond, msg) do { if (!(cond)) { std::fprintf(stderr, \"FAIL: %s (line %d)\\n\", msg, __LINE__); g_fail = 1; } } while(0)\n                                    ^~~~\n1 error generated when compiling for ivcore10.",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u6bd5f913be",
+      "base_sha": "cd6d66e32c0840b56be45e527be10239606c12d3"
     },
     "ube91486083": {
       "kind": "lean_unproved",
