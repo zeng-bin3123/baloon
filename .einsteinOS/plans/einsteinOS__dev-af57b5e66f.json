@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T14:00:29.368481169Z"
+    "renewed": "2026-12-19T14:01:53.207402166Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -682,7 +682,7 @@
     },
     "ExpertHitCombine.lean": {
       "hash": "f7aa4650ad2a",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "ExpertLayoutTable.lean": {
@@ -692,12 +692,12 @@
     },
     "ExpertPoolDispatch.lean": {
       "hash": "e5f83ae96f81",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "ExpertPoolScheduling.lean": {
       "hash": "1ac07fb69b21",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "FusedGatedDeltaNet.lean": {
@@ -807,7 +807,7 @@
     },
     "NativeMoeCombine.lean": {
       "hash": "67cf8de975dc",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "NativePlePostops.lean": {
@@ -827,7 +827,7 @@
     },
     "NativeRouterWarpTopK.lean": {
       "hash": "e38b8cec88e3",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "NativeWeightedRmsNorm.lean": {
@@ -892,7 +892,7 @@
     },
     "RouterTopKSelection.lean": {
       "hash": "8bfe4731cca1",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "S2CanonicalDequant.lean": {
@@ -922,7 +922,7 @@
     },
     "S2GroupedExpert.lean": {
       "hash": "b8279b44c439",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "SFamilyGemv.lean": {
@@ -942,7 +942,7 @@
     },
     "SharedExpertGate.lean": {
       "hash": "9baa545d14ce",
-      "pass": true,
+      "pass": false,
       "unit_id": "u7663fc74b8"
     },
     "SpecDecodeController.lean": {
@@ -990,6 +990,7 @@
     "p17652417b0": 3,
     "pf7b804cf95": 3,
     "u739c93b0c3": 1,
+    "u7663fc74b8": 1,
     "ub7edb4cd1f": 2
   },
   "fail_history": {
@@ -1057,6 +1058,11 @@
       "text": "port_incomplete: measured again when the run restarted, 129 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/fused_gr.hpp type FusedGrArgs: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp func fused_gr_read: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp func fused_gr_read_multi: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp func fused_gr_supported: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp const kFusedGrMaxT: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp type GrShapes: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp type GrWorkspace: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_read: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_set_fp32_activations: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_set_native_mmvf: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_workspace_bytes: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_workspace_init: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_write: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/native_gr_norm.hpp func native_gr_rms_norm_weighted: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp macro REF_ROPE_HD: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp func build_rope_table: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp func rope_neox_apply: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp func rope_neox_pair: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu const THREADS: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func add_inplace: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel add_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func check_launch: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func copy_from_mapped: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel copy_from_mapped_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func copy_i32_from_mapped: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel copy_i32_from_mapped_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func doorbell_publish: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel doorbell_publish_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func doorbell_ring: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel doorbell_ring_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  … 99 more",
       "base_ref": ""
     },
+    "u7663fc74b8": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 98 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/core/expert_source.hpp type ArenaExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertDispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type FileExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type GpuPlanSink: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_hit_run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJob: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJobMulti: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::drain: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_phase: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi_native: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::worker: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::~ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp macro WIN32_LEAN_AND_MEAN: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_this_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu const S: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu func native_gdn_enabled: no line in .einsteinOS/port/u7663fc74b8.tsv\n  … 68 more",
+      "base_ref": ""
+    },
     "ub7edb4cd1f": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:163:54-163:60: error: failed to synthesize\n  Decidable\n    (dispatchSplit 640 48 32 = some (Except.ok Kernel.warp) ∧\n      (∃ m, dispatchSplit 640 48 48 = some (Except.error m)) ∧\n        (∃ m, dispatchSplit 640 48 0 = some (Except.error m)) ∧ dispatchSplit 640 48 64 = some (Except.ok Kernel.split))\n\nHint: Additional diagnostic information may be available using the `set_option diagnos…\n-:189:24-189:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/ub7edb4/IqQuantKernels.lean does not check in Lean (Axle, lean-4.35.0): -:69:36-69:61: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?x + ?y * ?z) % ?y\nin the target expression\n  step * ((p + b * ipb) % ipb) = p * step\n\ncase snd\nipb step b p : ℕ\nhp : p \u003c ipb\n⊢ step * ((p + b * ipb) % ipb) = p * step",
@@ -1077,11 +1083,6 @@
     "p07483d6c70": {
       "kind": "ref_path_written",
       "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/cpu/expert.hpp include/ref/kernels/cpu/iq_avx512.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/cpu/expert.hpp\ninclude/ref/kernels/cpu/iq_avx512.hpp",
-      "base_ref": ""
-    },
-    "u7663fc74b8": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 98 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/core/expert_source.hpp type ArenaExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertDispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type FileExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type GpuPlanSink: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_hit_run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJob: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJobMulti: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::drain: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_phase: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi_native: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::worker: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::~ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp macro WIN32_LEAN_AND_MEAN: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_this_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu const S: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu func native_gdn_enabled: no line in .einsteinOS/port/u7663fc74b8.tsv\n  … 68 more",
       "base_ref": ""
     },
     "ued2beb8a35": {
