@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:25:19.003964628Z"
+    "renewed": "2026-12-19T13:26:38.507649197Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1069,10 +1069,10 @@
   },
   "in_progress": {
     "ua1c077067b": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 4 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua1c/ChunkedAttnMerge.lean: def n_chunks — the theory's nChunks under another name\n  lean/ua1c/IndexerPooling.lean: def align16_bytes — the theory's align16 under another name\n  lean/ua1c/NativeQsaBufferContracts.lean: def byte_overlap — the theory's overlaps under another name\n  lean/ua1c/NativeQsaBufferContracts.lean: def rope_overlaps — the theory's overlapRope under another name",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ua1c077067b.tsv writes a counterpart into: src/qsa_decode_attn.cu (attn_chunk_kernel attn_merge_kernel)\nport_count_in_script: .einsteinOS/verify/ua1c077067b/build.sh (line 21) read the port map — the kernel checks .einsteinOS/port/ua1c077067b.tsv against the 250 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ua1c077067b",
-      "base_sha": "7c223f33b5698145d71377ec60d91134b6358905"
+      "base_sha": "f2282e84c8c9e5732485e3fd721bf529a59e79ec"
     },
     "ub7edb4cd1f": {
       "kind": "lean_copied",
