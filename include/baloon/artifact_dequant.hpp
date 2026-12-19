@@ -12,6 +12,8 @@
 #ifndef BALOON_DEQUANT_MAIN_DISABLED
 #define BALOON_DEQUANT_MAIN_DISABLED 0
 #endif
+// REF_GGUF_MAIN_DISABLED is the reference name for the same guard (port u34082f3355).
+#define REF_GGUF_MAIN_DISABLED BALOON_DEQUANT_MAIN_DISABLED
 
 namespace baloon {
 namespace artifact {

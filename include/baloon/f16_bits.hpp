@@ -1,4 +1,5 @@
 // f16_bits.hpp - integer-level fp32 -> fp16 / bf16 rounding and fp16 -> fp32 widening (host + device).
+// [unit u34082f3355] HalfPrecisionBitConversion: this unit's tests cover every function in this file.
 //   * rne_round / rne_step: round-to-nearest, ties to even, on a dropped remainder (13 bits for fp16 normals).
 //   * round_f32_to_f16_bits: inf/NaN (raw exponent 255) stay inf/NaN, FINITE overflow saturates to inf (never NaN),
 //     subnormal results are rounded on the wider remainder, the carry may bump the exponent.

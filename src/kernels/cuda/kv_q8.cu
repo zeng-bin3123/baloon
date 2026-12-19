@@ -1,4 +1,5 @@
 // [unit u0063babba8] reference-layout compilation unit; adapted from src/ilu_kv_q8.cu (same algorithms, same invariants).
+// [unit u34082f3355] kv_q8 append and gather verified in tests/u3408_gpu/test_u3408_gpu.cu.
 // ilu_kv_q8.cu - Q8 KV-cache append (per 64-value group: fp16 scale amax/127, int8 codes in [-127,127]) and gather.
 #include <cuda_runtime.h>
 #include <cstdint>
