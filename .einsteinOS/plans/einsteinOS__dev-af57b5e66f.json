@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T15:10:23.487313324Z"
+    "renewed": "2026-12-19T15:16:11.26979846Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1065,10 +1065,10 @@
   },
   "in_progress": {
     "u739c93b0c3": {
-      "kind": "gpu_kernel_not_launched",
-      "text": "gpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (add_kernel broadcast_kernel conv_residual_kernel copy_from_mapped_kernel copy_i32_from_mapped_kernel doorbell_publish_kernel doorbell_ring_kernel doorbell_wait_kernel down_silu embedding_gather_kernel gate_kernel gdn_gate_kernel gr_down_kernel gr_down_multi_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_norm_multi_kernel gr_up_kernel gr_up_multi_kernel gr_write_kernel post pre_gated rms_norm_weighted_kernel rope_neox_kernel scale_kernel silu_kernel to_bf16_kernel to_f16_kernel weighted_rms_norm); kernels its processes launched: add_kernel_test rms_norm_weighted_kernel_test scale_kernel_test; executables the launch probe was in: /tmp/baloon_unit_u739c_build/test_u739c_gpu /usr/bin/bash /usr/bin/dirname /usr/bin/tail /usr/bin/timeout — a test that opens the device and checks on the CPU proves nothing about the kernels",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/u739c93b0c3/test.sh still exits 0 with the body of rms_norm_weighted_kernel silu_kernel to_bf16_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u739c93b0c3",
-      "base_sha": "c370eff89a811770570fc8c5a9c6304737fe1a9d"
+      "base_sha": "a19d9cee8aaf298c11ebc8b107b9d002766d7fb5"
     },
     "u7663fc74b8": {
       "kind": "compile_fail",
