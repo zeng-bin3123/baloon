@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:12:39.269373712Z"
+    "renewed": "2026-12-19T10:13:37.211157326Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -606,7 +606,7 @@
         "Bf16MmvfBlockSelect.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "774ca0b2-8d5d-4c28-9e09-08b9b492201e"
+      "conv": "25148ded-cd85-40cf-810d-13d695ffeb74"
     },
     {
       "id": "u00b8180aa2",
@@ -1152,6 +1152,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u46070c5c24": {
+      "compile": "pass",
+      "dev_conv": "25148ded-cd85-40cf-810d-13d695ffeb74",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
