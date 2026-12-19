@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:29:27.729946162Z"
+    "renewed": "2026-12-19T12:33:35.518010885Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1070,6 +1070,12 @@
     }
   },
   "in_progress": {
+    "pf7b804cf95": {
+      "kind": "",
+      "text": "",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95",
+      "base_sha": "0c96f84158834f2714905edd87297dc908ac779b"
+    },
     "u30ab07cd05": {
       "kind": "compile_fail",
       "text": "[cuda] src/kernels/cuda/quantize_act.cu\n[cuda] src/kernels/cuda/s_gemv.cu\n[cuda] src/kernels/cuda/s2_gemv_q8.cu\n[cuda] src/kernels/cuda/kv_q8.cu\n[cuda] src/kernels/cuda/s2_gemv.cu\n[cuda] src/kernels/cuda/s2_gemv_fast.cu\n[cuda] src/kernels/cuda/s2_gemv_quads.cu\n[build] /tmp/baloon_unit_u30ab_build/test_u30ab\n/tmp/baloon_unit_u30ab_build/test_u30ab.cu:45:22: error: no matching function for call to '__float_as_int'\n            int q = (__float_as_int(v) \u0026 0x007FFFFF) - 0x00400000;\n                     ^~~~~~~~~~~~~~\n/usr/local/corex-3.2.3/lib/clang/16/include/__clang_cuda_device_functions.h:282:16: note: candidate function not viable: call to __device__ function from __host__ function\n__DEVICE__ int __float_as_int(float __a) { return __nv_float_as_int(__a); }\n               ^\n1 error generated when compiling for ivcore10.",
