@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T14:09:46.397068182Z"
+    "renewed": "2026-12-19T14:13:55.968598459Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1081,7 +1081,7 @@
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:190:24-190:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f-cont",
-      "base_sha": "6a6ad58e07222300519355c10ea404c904438231"
+      "base_sha": "b202f336b4dae1d789005b14d204415624aa1f7c"
     }
   },
   "infra_fails": 0,
