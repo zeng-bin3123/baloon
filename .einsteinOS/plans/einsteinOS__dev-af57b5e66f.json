@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:38:10.92140769Z"
+    "renewed": "2026-12-19T11:48:32.648933232Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1078,9 +1078,9 @@
     },
     "u7f1ccea730": {
       "kind": "lean_copied",
-      "text": "lean_copied: 18 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7f1c/DenseWeightLoader.lean: structure Seg\n  lean/u7f1c/DenseWeightLoader.lean: def srcScale\n  lean/u7f1c/DenseWeightLoader.lean: def rowParsed\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_ge\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_mod\n  lean/u7f1c/LayerShapeCheck.lean: def checked2\n  lean/u7f1c/LayerShapeCheck.lean: inductive Kind\n  lean/u7f1c/LayerShapeCheck.lean: def want1Flags\n  lean/u7f1c/NativeDenseOverride.lean: def spanOk\n  lean/u7f1c/NativeDenseOverride.lean: def nextOk\n  lean/u7f1c/NativeDenseOverride.lean: def maxIn\n  lean/u7f1c/NativeDenseOverride.lean: theorem scratch_wide_enough\n  lean/u7f1c/VramMemoryPlan.lean: structure Geometry\n  lean/u7f1c/VramMemoryPlan.lean: def Geometry.nGdnLayers\n  lean/u7f1c/VramMemoryPlan.lean: structure Costs\n  lean/u7f1c/VramMemoryPlan.lean: def indexerBytes\n  lean/u7f1c/VramMemoryPlan.lean: structure Plan\n  lean/u7f1c/VramMemoryPlan.lean: def fixedCost",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7f1c/DenseWeightLoader.lean: theorem short_row_refused",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7f1ccea730",
-      "base_sha": "e9d5d7785114d311adc61ea753f440fba449a282"
+      "base_sha": "e5a4e2b133da9505dbb6b0881fae7070e2ae748b"
     },
     "ub7edb4cd1f": {
       "kind": "kernel_unported",
