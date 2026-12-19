@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:09:42.425132004Z"
+    "renewed": "2026-12-19T12:11:25.853379811Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,10 +1089,10 @@
       "base_sha": "f59506d5585e212ff6e29cd4c3d3245a66494cdc"
     },
     "ube91486083": {
-      "kind": "",
-      "text": "",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/dequant_bf16.cu) but it wrote no .cu/.cuh file\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 12) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_name_foreign: 1 line(s) of .einsteinOS/port/ube91486083.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/dequant_bf16.cu dequant_kernel → src/kernels/cuda/dequant_s2.cu:dequant_s2_kernel: dequant_s2_kernel is not a name src/kernels/cuda/dequant_bf16.cu defines",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "533c470a75aba102c5d869f362e1661b3a207852"
+      "base_sha": "570b284f9f2ee6252d4dc27dfa9f430f24f65adb"
     }
   },
   "infra_fails": 0,
