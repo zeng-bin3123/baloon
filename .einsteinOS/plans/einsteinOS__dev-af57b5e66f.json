@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:09:30.399295073Z"
+    "renewed": "2026-12-19T13:15:09.428853661Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1072,9 +1072,9 @@
     },
     "ua1c077067b": {
       "kind": "lean_copied",
-      "text": "lean_copied: 129 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua1c/BlockWeightedSelect.lean: def weight\n  lean/ua1c/BlockWeightedSelect.lean: def sumW\n  lean/ua1c/BlockWeightedSelect.lean: def cellOf\n  lean/ua1c/BlockWeightedSelect.lean: def identitySel\n  lean/ua1c/BlockWeightedSelect.lean: theorem sumW_completed\n  lean/ua1c/BlockWeightedSelect.lean: theorem sumW_total\n  lean/ua1c/BlockWeightedSelect.lean: theorem tail_weight_lt\n  lean/ua1c/BlockWeightedSelect.lean: theorem tail_weight_zero\n  lean/ua1c/BlockWeightedSelect.lean: theorem cellOf_lt\n  lean/ua1c/BlockWeightedSelect.lean: theorem cellOf_disjoint\n  lean/ua1c/BlockWeightedSelect.lean: theorem identitySel_spec\n  lean/ua1c/BlockWeightedSelect.lean: theorem scoreSlot_lt\n  lean/ua1c/ChunkedAttnMerge.lean: def nChunks\n  lean/ua1c/ChunkedAttnMerge.lean: def nHere\n  lean/ua1c/ChunkedAttnMerge.lean: theorem chunk_of_cell_lt\n  lean/ua1c/ChunkedAttnMerge.lean: theorem cell_live_in_chunk\n  lean/ua1c/ChunkedAttnMerge.lean: theorem chunk_empty_iff\n  lean/ua1c/ChunkedAttnMerge.lean: theorem nHere_le\n  lean/ua1c/ChunkedAttnMerge.lean: theorem gqa_decode\n  lean/ua1c/ChunkedAttnMerge.lean: theorem gqa_general\n  lean/ua1c/ChunkedAttnMerge.lean: theorem gqa_mod_differs\n  lean/ua1c/ChunkedAttnMerge.lean: def scratchFloats\n  lean/ua1c/ChunkedAttnMerge.lean: theorem scratch_fits\n  lean/ua1c/ChunkedAttnMerge.lean: theorem partSlot_lt\n  lean/ua1c/ChunkedAttnMerge.lean: def mergeMax\n  lean/ua1c/ChunkedAttnMerge.lean: theorem mergeMax_ge\n  lean/ua1c/ChunkedAttnMerge.lean: theorem mergeMax_all_sentinel\n  lean/ua1c/IndexerPooling.lean: theorem decomp_unique\n  lean/ua1c/IndexerPooling.lean: def completes\n  lean/ua1c/IndexerPooling.lean: theorem completes_next\n  lean/ua1c/IndexerPooling.lean: theorem noncomplete_same_block\n  lean/ua1c/IndexerPooling.lean: theorem block_first_cell\n  lean/ua1c/IndexerPooling.lean: def tailRow\n  lean/ua1c/IndexerPooling.lean: theorem tailRow_lt\n  lean/ua1c/IndexerPooling.lean: def blockPos\n  lean/ua1c/IndexerPooling.lean: theorem blockPos_le\n  lean/ua1c/IndexerPooling.lean: def nativeRopePos\n  lean/ua1c/IndexerPooling.lean: theorem nativeRopePos_aligned\n  lean/ua1c/IndexerPooling.lean: def nativeWrites\n  lean/ua1c/IndexerPooling.lean: theorem native_pooled_in_bounds\n  (+89 more)",
+      "text": "lean_copied: 4 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua1c/ChunkedAttnMerge.lean: def n_chunks — the theory's nChunks under another name\n  lean/ua1c/IndexerPooling.lean: def align16_bytes — the theory's align16 under another name\n  lean/ua1c/NativeQsaBufferContracts.lean: def byte_overlap — the theory's overlaps under another name\n  lean/ua1c/NativeQsaBufferContracts.lean: def rope_overlaps — the theory's overlapRope under another name",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ua1c077067b",
-      "base_sha": "a099c631d67568e7bdd54d5ee0cd41e4593bb059"
+      "base_sha": "7c223f33b5698145d71377ec60d91134b6358905"
     },
     "ub7edb4cd1f": {
       "kind": "lean_unproved",
