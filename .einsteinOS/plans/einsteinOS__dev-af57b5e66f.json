@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:53:59.172678563Z"
+    "renewed": "2026-12-19T13:57:13.011644723Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1063,6 +1063,14 @@
       "base_sha": "2de8cdce7b570979a0fa7dd85451f136ae91c3a1"
     }
   },
+  "in_progress": {
+    "u739c93b0c3": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 116 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u739c/ElementwiseGlueKernels.lean: def codeAt\n  lean/u739c/ElementwiseGlueKernels.lean: theorem codeAt_lt\n  lean/u739c/ElementwiseGlueKernels.lean: theorem shift_in_byte\n  lean/u739c/ElementwiseGlueKernels.lean: def dequant\n  lean/u739c/ElementwiseGlueKernels.lean: theorem dequant_no_offset\n  lean/u739c/ElementwiseGlueKernels.lean: def gridFor\n  lean/u739c/ElementwiseGlueKernels.lean: theorem gridFor_covers\n  lean/u739c/ElementwiseGlueKernels.lean: theorem gate_head_single\n  lean/u739c/ElementwiseGlueKernels.lean: def rowOf\n  lean/u739c/ElementwiseGlueKernels.lean: def normGrid\n  lean/u739c/ElementwiseGlueKernels.lean: theorem rows_covered\n  lean/u739c/ElementwiseGlueKernels.lean: theorem guarded_write_in_bounds\n  lean/u739c/ElementwiseGlueKernels.lean: theorem qsa_unguarded_overrun\n  lean/u739c/ElementwiseGlueKernels.lean: theorem strideCover\n  lean/u739c/ElementwiseGlueKernels.lean: theorem float4_view\n  lean/u739c/ElementwiseGlueKernels.lean: theorem copy_blocks_le\n  lean/u739c/ElementwiseGlueKernels.lean: def ringMem\n  lean/u739c/ElementwiseGlueKernels.lean: def ringLiteral\n  lean/u739c/ElementwiseGlueKernels.lean: def replay\n  lean/u739c/ElementwiseGlueKernels.lean: theorem replay_mem\n  lean/u739c/ElementwiseGlueKernels.lean: theorem replay_literal_stuck\n  lean/u739c/ElementwiseGlueKernels.lean: def waitDone\n  lean/u739c/ElementwiseGlueKernels.lean: theorem waitDone_spec\n  lean/u739c/ElementwiseGlueKernels.lean: theorem add_then_scale\n  lean/u739c/FusedGatedResidual.lean: theorem geometry\n  lean/u739c/FusedGatedResidual.lean: def supported\n  lean/u739c/FusedGatedResidual.lean: theorem supported_iff\n  lean/u739c/FusedGatedResidual.lean: def downRow\n  lean/u739c/FusedGatedResidual.lean: theorem downRow_cover\n  lean/u739c/FusedGatedResidual.lean: theorem inject_rows\n  lean/u739c/FusedGatedResidual.lean: def upRow\n  lean/u739c/FusedGatedResidual.lean: theorem upRow_cover\n  lean/u739c/FusedGatedResidual.lean: theorem upRow_unique\n  lean/u739c/FusedGatedResidual.lean: def chunkOwner\n  lean/u739c/FusedGatedResidual.lean: theorem chunkOwner_ok\n  lean/u739c/FusedGatedResidual.lean: def applyPrev\n  lean/u739c/FusedGatedResidual.lean: theorem applyPrev_off\n  lean/u739c/FusedGatedResidual.lean: theorem applyPrev_on\n  lean/u739c/FusedGatedResidual.lean: def argsOk\n  lean/u739c/FusedGatedResidual.lean: theorem argsOk_distinct\n  (+76 more)",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u739c93b0c3",
+      "base_sha": "66a16942b3bc4d8368a1081e4d1bb88e6777ea86"
+    }
+  },
   "passed_pushed": {
     "pf7b804cf95": {
       "pushed": "einsteinOS/dev-af57b5e66f",
@@ -1084,13 +1092,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "pf7b804cf95": {
-      "compile": "pass",
-      "dev_conv": "851fadc1-7e23-4dbc-b5a1-98fe90101af6",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
