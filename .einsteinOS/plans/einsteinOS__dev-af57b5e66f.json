@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:28:09.830130566Z"
+    "renewed": "2026-12-19T10:29:21.818125628Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -637,7 +637,7 @@
     },
     "Bf16MmvfBlockSelect.lean": {
       "hash": "5b345834b8db",
-      "pass": false,
+      "pass": true,
       "unit_id": "u46070c5c24"
     },
     "BlockDequantization.lean": {
@@ -990,7 +990,6 @@
     "p17652417b0": 3,
     "u30ab07cd05": 1,
     "u3e84b3357d": 1,
-    "u46070c5c24": 1,
     "uaa158d17c5": 1,
     "ub7edb4cd1f": 1,
     "ube91486083": 1
@@ -1054,11 +1053,6 @@
       "text": "port_incomplete: measured again when the run restarted, 11 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/artifact/gguf_reader.hpp type Cursor: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type GgufFile: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type MetaType: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type MetaValue: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type Qwen4ExpGuard: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type TensorInfo: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp macro WIN32_LEAN_AND_MEAN: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func block_geometry: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func check_architecture: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func ggml_type_name: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func read_value: no line in .einsteinOS/port/u3e84b3357d.tsv",
       "base_ref": ""
     },
-    "u46070c5c24": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_bf16.cu macro REF_MMVF_CASE: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu kernel bf16_f32_mmvf_kernel: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func bf16_gemv_fp32_mmvf: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_block_size: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_warp_sum: no line in .einsteinOS/port/u46070c5c24.tsv",
-      "base_ref": ""
-    },
     "uaa158d17c5": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 22 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel blob_dequant_kernel → src/prefill/kernels_api.cuh:blob_dequant_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gate_attn_kernel → src/prefill/kernels_api.cuh:gate_attn_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gather_rows16_kernel → src/prefill/kernels_api.cuh:gather_rows16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_conv_kernel → src/prefill/kernels_api.cuh:gdn_conv_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_gates_kernel → src/prefill/kernels_api.cuh:gdn_gates_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_l2_kernel → src/prefill/kernels_api.cuh:gdn_l2_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/uaa158d17c5.tsv\n  src/prefill/kernels.cu kernel gr_broadcast_kernel → src/prefill/kernels_api.cuh:gr_broadcast_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_mix_kernel → src/prefill/kernels_api.cuh:gr_mix_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_norm_kernel → src/prefill/kernels_api.cuh:gr_norm_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_silu_kernel → src/prefill/kernels_api.cuh:gr_silu_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_write_kernel → src/prefill/kernels_api.cuh:gr_write_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel kv_append_kernel → src/prefill/kernels_api.cuh:kv_append_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel moe_combine_kernel → src/prefill/kernels_api.cuh:moe_combine_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rms_rows_kernel → src/prefill/kernels_api.cuh:rms_rows_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rope_kernel → src/prefill/kernels_api.cuh:rope_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel route_kernel → src/prefill/kernels_api.cuh:route_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel split_q_kernel → src/prefill/kernels_api.cuh:split_q_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_il_kernel → src/prefill/kernels_api.cuh:swiglu_il_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_pair_kernel → src/prefill/kernels_api.cuh:swiglu_pair_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_bf16_kernel → src/prefill/kernels_api.cuh:to_bf16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_f16_kernel → src/prefill/kernels_api.cuh:to_f16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body",
@@ -1105,29 +1099,6 @@
       "text": "lean_copied: 64 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ube91/GgmlBlockDequant.lean: def geometry\n  lean/ube91/GgmlBlockDequant.lean: def supportedTypes\n  lean/ube91/GgmlBlockDequant.lean: def supported\n  lean/ube91/GgmlBlockDequant.lean: def layoutBytes\n  lean/ube91/GgmlBlockDequant.lean: theorem geometry_matches_layout\n  lean/ube91/GgmlBlockDequant.lean: theorem supported_iff\n  lean/ube91/GgmlBlockDequant.lean: theorem blocks_whole_groups\n  lean/ube91/GgmlBlockDequant.lean: def groupsPerBlock\n  lean/ube91/GgmlBlockDequant.lean: def blockOfGroup\n  lean/ube91/GgmlBlockDequant.lean: theorem kernel_block_indices\n  lean/ube91/GgmlBlockDequant.lean: theorem group_inside_block\n  lean/ube91/GgmlBlockDequant.lean: def shapeOk\n  lean/ube91/GgmlBlockDequant.lean: theorem gpr_exact\n  lean/ube91/GgmlBlockDequant.lean: theorem out_index_inj\n  lean/ube91/GgmlBlockDequant.lean: def iqOnly\n  lean/ube91/GgmlBlockDequant.lean: theorem iq_disjoint\n  lean/ube91/GgmlBlockDequant.lean: theorem bf16_lacks_iq\n  lean/ube91/GgmlBlockDequant.lean: def f2bf\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_nowrap\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_down\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_up\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_tie_even\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_nan_to_negzero\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_nan_to_inf\n  lean/ube91/GgmlBlockDequant.lean: theorem extract_eq\n  lean/ube91/GgmlBlockDequant.lean: theorem nibbles\n  lean/ube91/GgmlBlockDequant.lean: theorem q4_0_range\n  lean/ube91/GgmlBlockDequant.lean: theorem and16\n  lean/ube91/GgmlBlockDequant.lean: theorem q5_0_high_bit_lo\n  lean/ube91/GgmlBlockDequant.lean: theorem q5_0_high_bit_hi\n  lean/ube91/GgmlBlockDequant.lean: theorem or_shift4\n  lean/ube91/GgmlBlockDequant.lean: theorem q6_k_range\n  lean/ube91/GgmlBlockDequant.lean: def scaleMinK4\n  lean/ube91/GgmlBlockDequant.lean: theorem scaleMinK4_lt64\n  lean/ube91/GgmlBlockDequant.lean: theorem q3_k_hmask_fits\n  lean/ube91/GgmlBlockDequant.lean: def kv_iq4nl — the theory's iq4nlTable under another name\n  lean/ube91/IQuantRowDecode.lean: def supported\n  lean/ube91/IQuantRowDecode.lean: theorem supported_set\n  lean/ube91/IQuantRowDecode.lean: theorem block_layouts\n  lean/ube91/IQuantRowDecode.lean: theorem iq2_xxs_xs_reads\n  (+24 more)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "27d61ee527bd17717f57b793fe7a23007c3851a0"
-    }
-  },
-  "passed_pushed": {
-    "u46070c5c24": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "a895a89cd0276045aaca3103321881640e2d7350",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T10:04:46.253233612Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "25148ded-cd85-40cf-810d-13d695ffeb74",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "4 distinct (bf16_f32_mmvf_kernel) in 7 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u46070c5c24.tsv",
-        ".einsteinOS/verify/u46070c5c24/build.sh",
-        ".einsteinOS/verify/u46070c5c24/test.sh",
-        "src/kernels/cuda/native_bf16.cu",
-        "tests/u4607_mmvf/test_mmvf.cu"
-      ]
     }
   },
   "infra_fails": 0,
