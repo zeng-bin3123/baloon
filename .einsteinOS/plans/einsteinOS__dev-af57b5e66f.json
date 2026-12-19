@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T08:24:14.102746886Z"
+    "renewed": "2026-12-19T08:25:36.782013803Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -988,7 +988,7 @@
   },
   "fix_attempts": {
     "p17652417b0": 3,
-    "u00b8180aa2": 1,
+    "u00b8180aa2": 2,
     "u34082f3355": 1,
     "u6bd5f913be": 1,
     "ube91486083": 1
@@ -998,6 +998,9 @@
       "smoke_fail",
       "existing_code_fails",
       "existing_code_fails"
+    ],
+    "u00b8180aa2": [
+      "review_fail"
     ],
     "u3e84b3357d": [
       "nothing_written",
@@ -1040,9 +1043,9 @@
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0"
     },
     "u00b8180aa2": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 6 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cpu/q2_avx2.cpp func act_quant_q8_1_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func h2f: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func q2_0_gguf_rows_multi_avx2: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func row_multi: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func rows: no line in .einsteinOS/port/u00b8180aa2.tsv\n  src/kernels/cpu/q2_avx2.cpp func unpack64: no line in .einsteinOS/port/u00b8180aa2.tsv",
-      "base_ref": ""
+      "kind": "review_fail",
+      "text": "unit adds no code and its smoke test passes on the real machine against a kernel with the dot product removed, outputs zeroed and grouping broken; Q2ExpertDotKernel untested",
+      "base_ref": "einsteinOS/dev-af57b5e66f"
     },
     "u34082f3355": {
       "kind": "port_incomplete",
@@ -1072,26 +1075,6 @@
       "text": "lean_copied: 43 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ube91/GgmlBlockDequant.lean: def supportedTypes\n  lean/ube91/GgmlBlockDequant.lean: def layoutBytes\n  lean/ube91/GgmlBlockDequant.lean: def groupsPerBlock\n  lean/ube91/GgmlBlockDequant.lean: def blockOfGroup\n  lean/ube91/GgmlBlockDequant.lean: theorem kernel_block_indices\n  lean/ube91/GgmlBlockDequant.lean: theorem group_inside_block\n  lean/ube91/GgmlBlockDequant.lean: theorem gpr_exact\n  lean/ube91/GgmlBlockDequant.lean: theorem out_index_inj\n  lean/ube91/GgmlBlockDequant.lean: theorem iq_disjoint\n  lean/ube91/GgmlBlockDequant.lean: theorem bf16_lacks_iq\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_nowrap\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_down\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_up\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_tie_even\n  lean/ube91/GgmlBlockDequant.lean: theorem extract_eq\n  lean/ube91/GgmlBlockDequant.lean: theorem nibbles\n  lean/ube91/GgmlBlockDequant.lean: theorem q4_0_range\n  lean/ube91/GgmlBlockDequant.lean: theorem and16\n  lean/ube91/GgmlBlockDequant.lean: theorem q5_0_high_bit_lo\n  lean/ube91/GgmlBlockDequant.lean: theorem q5_0_high_bit_hi\n  lean/ube91/GgmlBlockDequant.lean: theorem q6_k_range\n  lean/ube91/GgmlBlockDequant.lean: def scaleMinK4\n  lean/ube91/GgmlBlockDequant.lean: theorem scaleMinK4_lt64\n  lean/ube91/IQuantRowDecode.lean: def supported\n  lean/ube91/IQuantRowDecode.lean: theorem supported_set\n  lean/ube91/IQuantRowDecode.lean: theorem block_layouts\n  lean/ube91/IQuantRowDecode.lean: theorem oddScale_range\n  lean/ube91/IQuantRowDecode.lean: theorem packed_word_recompose\n  lean/ube91/IQuantRowDecode.lean: def laneScale\n  lean/ube91/IQuantRowDecode.lean: theorem scales_follow_groups\n  lean/ube91/IQuantRowDecode.lean: theorem maddubs_no_saturation\n  lean/ube91/IQuantRowDecode.lean: theorem block_lane_exact\n  lean/ube91/IQuantRowDecode.lean: def groupsOf4\n  lean/ube91/IQuantRowDecode.lean: theorem groupsOf4_cover\n  lean/ube91/S2CanonicalDequant.lean: def planeCode\n  lean/ube91/S2CanonicalDequant.lean: def kernelCode\n  lean/ube91/S2CanonicalDequant.lean: theorem planeCode_lt\n  lean/ube91/S2CanonicalDequant.lean: theorem kernel_reads_plane\n  lean/ube91/S2CanonicalDequant.lean: theorem out_index_inj\n  lean/ube91/S2CanonicalDequant.lean: theorem block_bytes\n  (+3 more)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "29127da3ba50c9bee7494781df99a8f4eaed04b4"
-    }
-  },
-  "passed_pushed": {
-    "u00b8180aa2": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "af1ec31c87fdc5751d2ad3ef6966d338f6c6554c",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T08:00:40.667085384Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "b1554143-83ba-4e39-9c6d-50c98b0dc467",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u00b8180aa2.tsv",
-        ".einsteinOS/verify/u00b8180aa2/build.sh",
-        ".einsteinOS/verify/u00b8180aa2/test.sh",
-        "tests/u00b8/test_q2_avx2_unit.cpp"
-      ]
     }
   },
   "infra_fails": 0,
