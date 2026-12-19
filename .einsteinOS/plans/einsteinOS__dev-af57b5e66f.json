@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:29:21.818125628Z"
+    "renewed": "2026-12-19T10:35:06.822229599Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,10 +1089,10 @@
       "base_sha": "4de3d19ef315cf6b208df73b6669e4a12ba1b96a"
     },
     "ub7edb4cd1f": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nsrc/ix_bf16_gemv.cu:95:12: error: use of undeclared identifier 'ix_bf16_gemv'; did you mean 'bf16_gemv'?\n    return ix_bf16_gemv(x, w, y, n_in, n_out, s);\n           ^~~~~~~~~~~~\nsrc/ix_bf16_gemv.cu:100:12: error: use of undeclared identifier 'ix_bf16_gemv_split'; did you mean 'bf16_gemv_split'?\n    return ix_bf16_gemv_split(x, w, y, n_in, n_out, tpr, s);\n           ^~~~~~~~~~~~~~~~~~\n[WHERE THE NAMES THE COMPILER CALLS UNDECLARED ARE WRITTEN — measured from the workspace's sources]\n  ix_bf16_gemv:\n    src/ix_bf16_gemv.cu:104: inline cudaError_t ix_bf16_gemv(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out,\n      line 104 of the same file comes after line 95, where the compiler calls it undeclared\n      it is declared there, not used\n    src/ix_bf16_gemv.cu:95: return ix_bf16_gemv(x, w, y, n_in, n_out, s);\n    tests/test_bf16_gemv.cu:31: CK(ix_bf16_gemv(dx, dw, dy, nin, nout)); CK(cudaDeviceSynchronize()); CK(cudaMemcpy(y.data(), dy, nout*4, cudaMemcpyDeviceToHost));\n  ix_bf16_gemv_split:\n    src/ix_bf16_gemv.cu:127: inline cudaError_t ix_bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y, long long n_in, long long n_out,\n      line 127 of the same file comes after line 100, where the compiler calls it undeclared\n      it is declared there, not used\n    src/ix_bf16_gemv.cu:100: return ix_bf16_gemv_split(x, w, y, n_in, n_out, tpr, s);\n    tests/test_bf16_gemv.cu:34: CK(ix_bf16_gemv_split(dx, dw, dyw, nin, nout, 64)); CK(cudaDeviceSynchronize()); CK(cudaMemcpy(yw.data(), dyw, nout*4, cudaMemcpyDeviceToHost));\n    tests/test_bf16_gemv.cu:36: for (int tpr : {32, 128, 256}) { CK(ix_bf16_gemv_split(dx, dw, dy, nin, nout, tpr)); CK(cudaDeviceSynchronize());\n[THE END OF build.sh'S OUTPUT]\n[cuda] src/kernels/cuda/iq_kernels.cu\n[cuda] src/kernels/cuda/native_mmvq.cu\n[cuda] src/ix_bf16_gemv.cu\nsrc/ix_bf16_gemv.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\nsrc/ix_bf16_gemv.cu:95:12: error: use of undeclared identifier 'ix_bf16_gemv'; did you mean 'bf16_gemv'?\n    return ix_bf16_gemv(x, w, y, n_in, n_out, s);\n           ^~~~~~~~~~~~\n           bf16_gemv\nsrc/ix_bf16_gemv.cu:93:20: note: 'bf16_gemv' declared here\ninline cudaError_t bf16_gemv(const uint16_t* x, const uint16_t* w, float* y,\n                   ^\nsrc/ix_bf16_gemv.cu:100:12: error: use of undeclared identifier 'ix_bf16_gemv_split'; did you mean 'bf16_gemv_split'?\n    return ix_bf16_gemv_split(x, w, y, n_in, n_out, tpr, s);\n           ^~~~~~~~~~~~~~~~~~\n           bf16_gemv_split\nsrc/ix_bf16_gemv.cu:98:20: note: 'bf16_gemv_split' declared here\ninline cudaError_t bf16_gemv_split(const uint16_t* x, const uint16_t* w, float* y,\n                   ^\n1 warning and 2 errors generated when compiling for ivcore10.",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/ub7edb4cd1f/test.sh still exits 0 with the body of bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel dequant_flat_kernel dequant_gu_kernel embed_rows_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "cff8213a4711884889e14efa5db6d6bafff2e8c3"
+      "base_sha": "27118761bbf2e5d4e3857ffcf14eca91025b0b84"
     },
     "ube91486083": {
       "kind": "lean_copied",
