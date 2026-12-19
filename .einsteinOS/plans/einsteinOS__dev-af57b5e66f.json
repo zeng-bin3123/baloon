@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:30:59.211213035Z"
+    "renewed": "2026-12-19T11:31:50.821977843Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1074,7 +1074,7 @@
       "kind": "ref_path_written",
       "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/quantize_act.hpp include/ref/kernels/s_gemv.hpp src/kernels/cuda/quantize_act.cu src/kernels/cuda/s2_gemv.cu src/kernels/cuda/s2_gemv_fast.cu src/kernels/cuda/s2_gemv_q8.cu src/kernels/cuda/s2_gemv_quads.cu src/kernels/cuda/s_gemv.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/quantize_act.hpp\ninclude/ref/kernels/s_gemv.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u30ab07cd05",
-      "base_sha": "a1849386b4b3ec94848e689a874b4d5ed0bdc55c"
+      "base_sha": "79b9ee8fccc70ec5e561010dfe3aea21fac7b28d"
     },
     "ub7edb4cd1f": {
       "kind": "gpu_code_missing",
