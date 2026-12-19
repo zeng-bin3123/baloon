@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:34:33.856702037Z"
+    "renewed": "2026-12-19T11:38:10.92140769Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -407,7 +407,7 @@
         "SFamilyGemv.lean"
       ],
       "reason": "initial plan",
-      "conv": "896b022b-68e5-466d-a448-7de50cfd96c8"
+      "conv": "d232114b-0b30-4fe7-932c-0e86ba872d41"
     },
     {
       "id": "ufbd318f91b",
@@ -562,7 +562,7 @@
         "IQuantRowDecode.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "7e47de92-bb11-4dda-86a5-a31ba2f66e34"
+      "conv": "4b3247ba-49b6-4d00-a4aa-8186bb402b35"
     },
     {
       "id": "u3e84b3357d",
@@ -582,7 +582,7 @@
         "Bf16GemvDispatch.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "cbad0649-c130-4828-b648-6a0677264da3"
+      "conv": "eb485ff3-25ba-49e4-a4cf-27c3aab5fd80"
     },
     {
       "id": "u883f305326",
@@ -1078,9 +1078,9 @@
     },
     "u7f1ccea730": {
       "kind": "lean_copied",
-      "text": "lean_copied: 102 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7f1c/DenseWeightLoader.lean: inductive Conv\n  lean/u7f1c/DenseWeightLoader.lean: def outBytes\n  lean/u7f1c/DenseWeightLoader.lean: theorem outBytes_le_double\n  lean/u7f1c/DenseWeightLoader.lean: theorem stage_out_suffices\n  lean/u7f1c/DenseWeightLoader.lean: theorem promoted_sizes\n  lean/u7f1c/DenseWeightLoader.lean: theorem widen_exact_size\n  lean/u7f1c/DenseWeightLoader.lean: theorem halving_additive\n  lean/u7f1c/DenseWeightLoader.lean: theorem chunk_even\n  lean/u7f1c/DenseWeightLoader.lean: theorem odd_tail_trim\n  lean/u7f1c/DenseWeightLoader.lean: theorem bf16_high_one\n  lean/u7f1c/DenseWeightLoader.lean: structure Seg\n  lean/u7f1c/DenseWeightLoader.lean: def srcScale\n  lean/u7f1c/DenseWeightLoader.lean: def quantSegs\n  lean/u7f1c/DenseWeightLoader.lean: def srcSum\n  lean/u7f1c/DenseWeightLoader.lean: def dstSum\n  lean/u7f1c/DenseWeightLoader.lean: theorem quant_src_sum\n  lean/u7f1c/DenseWeightLoader.lean: theorem quant_dst_sum\n  lean/u7f1c/DenseWeightLoader.lean: theorem segment_check_iff\n  lean/u7f1c/DenseWeightLoader.lean: def remapKind\n  lean/u7f1c/DenseWeightLoader.lean: theorem remap_raw\n  lean/u7f1c/DenseWeightLoader.lean: def rowParsed\n  lean/u7f1c/DenseWeightLoader.lean: theorem short_row_refused\n  lean/u7f1c/DenseWeightLoader.lean: def align256\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_ge\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_mod\n  lean/u7f1c/DenseWeightLoader.lean: def place\n  lean/u7f1c/DenseWeightLoader.lean: def keptBytes\n  lean/u7f1c/DenseWeightLoader.lean: theorem place_pool_ge\n  lean/u7f1c/DenseWeightLoader.lean: theorem place_pool_mono\n  lean/u7f1c/DenseWeightLoader.lean: theorem place_aligned\n  lean/u7f1c/LayerShapeCheck.lean: def isQsa\n  lean/u7f1c/LayerShapeCheck.lean: def countQsa\n  lean/u7f1c/LayerShapeCheck.lean: def countGdn\n  lean/u7f1c/LayerShapeCheck.lean: theorem count_split\n  lean/u7f1c/LayerShapeCheck.lean: theorem isQsa_last\n  lean/u7f1c/LayerShapeCheck.lean: theorem isQsa_other\n  lean/u7f1c/LayerShapeCheck.lean: theorem countQsa_step\n  lean/u7f1c/LayerShapeCheck.lean: theorem countQsa_mul\n  lean/u7f1c/LayerShapeCheck.lean: theorem countGdn_mul\n  lean/u7f1c/LayerShapeCheck.lean: theorem split_48\n  (+62 more)",
+      "text": "lean_copied: 18 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7f1c/DenseWeightLoader.lean: structure Seg\n  lean/u7f1c/DenseWeightLoader.lean: def srcScale\n  lean/u7f1c/DenseWeightLoader.lean: def rowParsed\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_ge\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_mod\n  lean/u7f1c/LayerShapeCheck.lean: def checked2\n  lean/u7f1c/LayerShapeCheck.lean: inductive Kind\n  lean/u7f1c/LayerShapeCheck.lean: def want1Flags\n  lean/u7f1c/NativeDenseOverride.lean: def spanOk\n  lean/u7f1c/NativeDenseOverride.lean: def nextOk\n  lean/u7f1c/NativeDenseOverride.lean: def maxIn\n  lean/u7f1c/NativeDenseOverride.lean: theorem scratch_wide_enough\n  lean/u7f1c/VramMemoryPlan.lean: structure Geometry\n  lean/u7f1c/VramMemoryPlan.lean: def Geometry.nGdnLayers\n  lean/u7f1c/VramMemoryPlan.lean: structure Costs\n  lean/u7f1c/VramMemoryPlan.lean: def indexerBytes\n  lean/u7f1c/VramMemoryPlan.lean: structure Plan\n  lean/u7f1c/VramMemoryPlan.lean: def fixedCost",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7f1ccea730",
-      "base_sha": "f6f22e25189b61a05c1115ec80e98e9b07fe3727"
+      "base_sha": "e9d5d7785114d311adc61ea753f440fba449a282"
     },
     "ub7edb4cd1f": {
       "kind": "kernel_unported",
@@ -1120,13 +1120,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "uaa158d17c5": {
-      "compile": "pass",
-      "dev_conv": "d6dbb9d1-474f-4108-9667-46f0ca3148d8",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
