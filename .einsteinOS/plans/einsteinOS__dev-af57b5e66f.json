@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:29:53.892184796Z"
+    "renewed": "2026-12-19T11:30:59.211213035Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,10 +1083,10 @@
       "base_sha": "6d81b7ffc9f5e5bd2b3e9f5286c24a2c63c34ded"
     },
     "ube91486083": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\ntests/k36_ube91/test_dequant_s2.cu:22:25: error: use of undeclared identifier 'f16bits'; did you mean 'baloon::f16bits'?\n    const float scale = f16bits::f32_from_f16((uint16_t)(blk[0] | (blk[1] \u003c\u003c 8)));\n                        ^~~~~~~\ntests/k36_ube91/test_dequant_s2.cu:63:29: error: use of undeclared identifier 'f16bits'; did you mean 'baloon::f16bits'?\n        const uint16_t sc = f16bits::f16_from_f32(kScales[b]);\n                            ^~~~~~~\n[WHERE THE NAMES THE COMPILER CALLS UNDECLARED ARE WRITTEN — measured from the workspace's sources]\n  f16bits:\n    include/baloon/f16_bits.hpp:24: namespace f16bits {\n      it is declared there, not used\n    include/baloon/f16_decode_bf16.hpp:14: namespace f16bits {\n      it is declared there, not used\n    include/baloon/f16_encode_top.hpp:10: namespace f16bits {\n      it is declared there, not used\n[THE END OF build.sh'S OUTPUT]\n[cuda] src/kernels/cuda/dequant_bf16.cu\n[cuda] src/kernels/cuda/dequant_s2.cu\n[host] src/kernels/cpu/iq_avx512.cpp\n[cuda] tests/k36_ube91/test_dequant_s2.cu\ntests/k36_ube91/test_dequant_s2.cu:22:25: error: use of undeclared identifier 'f16bits'; did you mean 'baloon::f16bits'?\n    const float scale = f16bits::f32_from_f16((uint16_t)(blk[0] | (blk[1] \u003c\u003c 8)));\n                        ^~~~~~~\n                        baloon::f16bits\ninclude/baloon/f16_bits.hpp:24:11: note: 'baloon::f16bits' declared here\nnamespace f16bits {\n          ^\ntests/k36_ube91/test_dequant_s2.cu:63:29: error: use of undeclared identifier 'f16bits'; did you mean 'baloon::f16bits'?\n        const uint16_t sc = f16bits::f16_from_f32(kScales[b]);\n                            ^~~~~~~\n                            baloon::f16bits\ninclude/baloon/f16_bits.hpp:24:11: note: 'baloon::f16bits' declared here\nnamespace f16bits {\n          ^\ntests/k36_ube91/test_dequant_s2.cu:93:78: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                std::fprintf(stderr, \"mismatch elem %d: gpu=%g ref=%g\\n\", i, (double)gpu_out[i],\n                                                            ~~               ^~~~~~~~~~~~~~~~~~\n                                                            %f\ntests/k36_ube91/test_dequant_s2.cu:94:30: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                             (double)host_ref[i]);\n                             ^~~~~~~~~~~~~~~~~~~\n2 warnings and 2 errors generated when compiling for ivcore10.",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ube91486083.tsv writes a counterpart into: src/kernels/cuda/dequant_s2.cu (dequant_s2_kernel)\ngpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (dequant_kernel); kernels its processes launched: dequant_s2_kernel; executables the launch probe was in: /tmp/baloon_unit_ube91_build/test_dequant_s2 /usr/bin/bash /usr/bin/dirname /usr/bin/grep /usr/bin/ls /usr/bin/mawk /usr/bin/timeout /usr/bin/wc — a test that opens the device and checks on the CPU proves nothing about the kernels\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 12) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "c5429b749e908326a89acd78c06ee53e4ea3af46"
+      "base_sha": "6c5868671db145c16d1191bd1bb197a399377ff7"
     }
   },
   "passed_pushed": {
