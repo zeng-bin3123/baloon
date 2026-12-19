@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T15:16:11.26979846Z"
+    "renewed": "2026-12-19T15:21:46.736446965Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1064,17 +1064,49 @@
     }
   },
   "in_progress": {
-    "u739c93b0c3": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u739c93b0c3/test.sh still exits 0 with the body of rms_norm_weighted_kernel silu_kernel to_bf16_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u739c93b0c3",
-      "base_sha": "a19d9cee8aaf298c11ebc8b107b9d002766d7fb5"
-    },
     "u7663fc74b8": {
       "kind": "compile_fail",
       "text": "== lean modules ==\nmissing lean/u7663/RouterTopKSelection.lean",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
       "base_sha": "05e80de896c321f45e896c11c30d91333d48ee5d"
+    }
+  },
+  "passed_pushed": {
+    "u739c93b0c3": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "990412843630a70e1395139667ffc2f3700c1caa",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T15:18:36.522872468Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "a342fd4d-698a-417d-829c-ad18b69440cf",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "5 distinct (add_kernel rms_norm_weighted_kernel scale_kernel silu_kernel to_bf16_kernel) in 5 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u739c93b0c3.tsv",
+        ".einsteinOS/verify/u739c93b0c3/build.sh",
+        ".einsteinOS/verify/u739c93b0c3/test.sh",
+        "include/baloon/u739c_fused_gr.hpp",
+        "include/baloon/u739c_gr.hpp",
+        "include/baloon/u739c_native_gr_norm.hpp",
+        "include/baloon/u739c_rope.hpp",
+        "lean/u739c/ElementwiseGlueKernels.lean",
+        "lean/u739c/FusedGatedResidual.lean",
+        "lean/u739c/GatedResidualKernels.lean",
+        "lean/u739c/NativeGatedResidualPostops.lean",
+        "lean/u739c/NativeWeightedRmsNorm.lean",
+        "lean/u739c/RopeNeoxPairing.lean",
+        "src/kernels/cuda/elementwise.cu",
+        "src/kernels/cuda/fused_gr.cu",
+        "src/kernels/cuda/gr.cu",
+        "src/kernels/cuda/native_gr_norm.cu",
+        "src/kernels/cuda/native_gr_postops.cu",
+        "src/kernels/cuda/rope.cu",
+        "src/kernels/cuda/u739c_ple_bridge.cu"
+      ]
     }
   },
   "infra_fails": 0,
