@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:52:20.643166398Z"
+    "renewed": "2026-12-19T09:53:12.231901403Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,10 +1083,10 @@
   },
   "in_progress": {
     "uaa158d17c5": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uaa158/PrefillChunkPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:46:72-46:92: error: Application type mismatch: The argument\n  List.not_mem_nil ?m.38\nhas type\n  False\nbut is expected to have type\n  c ∉ []\nin the application\n  absurd hc (List.not_mem_nil ?m.38)\n-:171:3-171:37: error: Function expected at\n  List.foldl_append\nbut this term has type\n  List.foldl ?m.15 ?m.16 (?m.17 ++ ?m.18) = List.foldl ?m.15 (List.foldl ?m.15 ?m.16 ?m.17) ?m.18\n\nNote: Expected a function because this term is being applied to the argument\n  pleShift\nlean_unproved: lean/uaa158/PrefillKernelIndexing.lean does not check in Lean (Axle, lean-4.35.0): -:125:8-125:20: error: linarith failed to find a contradiction\ncase h1\nps page page' kvh kvh' pos pos' : ℕ\nhps : 0 \u003c ps\nhk : kvh \u003c 2\nhk' : kvh' \u003c 2\nh : pos % ps + ps * (page * 2 + kvh) = pos' % ps + ps * (page' * 2 + kvh')\na✝ : ?m.28 * ps + pos % ps \u003c ?m.29 * ps + pos' % ps\n⊢ False\nfailed\n-:126:2-126:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  i ≥ 0\n  g ≥ 0\n  g - i ≥ 1\n  f ≥ 0\n  e ≥ 0\n  d ≥ 0\n  d ≥ 0\n  0 ≤ c ≤ 1\n  0 ≤ b ≤ 1\n  a ≥ 1\nwhere\n a := ↑ps\n b := ↑kvh\n c := ↑kvh'\n d := ↑pos' % ↑ps\n e := ↑ps * ↑(page' * 2 + kvh')\n f := ↑?m.29\n g := ↑page'\n i := ↑page\n-:130:4-130:7: error(lean.invalidField): Invalid field `max`: The environment does not contain `Int.max`, so it is not possible to project the field `max` from an expression\n  q\nof type `ℤ`\n-:135:2-135:7: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal\n\nHint: If you meant to destruct this conjunction, use the `cases` tactic instead\n\nHint: Use `set_option trace.split.failure true` to display additional diagnostic information\n\nq : ℤ\n⊢ -127 ≤ sorry ∧ sorry ≤ 127\n-:140:2-140:7: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal\n\nHint: Use `set_option trace.split.failure true` to display additional diagnostic information\n\nq : ℤ\nh0 : -127 ≤ q\nh1 : q ≤ 127\n⊢ sorry = q\n-:158:3-158:37: error: Function expected at\n  List.foldl_append\nbut this term has type\n  List.foldl ?m.15 ?m.16 (?m.17 ++ ?m.18) = List.foldl ?m.15 (List.foldl ?m.15 ?m.16 ?m.17) ?m.18\n\nNote: Expected a function because this term is being applied to the argument\n  convStep\n-:180:20-180:55: error: too many tactics\nlean_unproved: lean/uaa158/SamplerChain.lean does not check in Lean (Axle, lean-4.35.0): -:94:34-94:57: error: Function expected at\n  List.mem_cons_self\nbut this term has type\n  ?m.52 ∈ ?m.52 :: ?m.53\n\nNote: Expected a function because this term is being applied to the argument\n  v\n-:121:45-121:48: error(lean.invalidField): Invalid field `min`: The environment does not contain `Int.min`, so it is not possible to project the field `min` from an expression\n  lastN\nof type `ℤ`\n-:130:19-130:22: error(lean.invalidField): Invalid field `min`: The environment does not contain `Int.min`, so it is not possible to project the field `min` from an expression\n  lastN\nof type `ℤ`",
+      "kind": "lean_copied",
+      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uaa158/PrefillChunkPlanner.lean: theorem pleShift_chunks\n  lean/uaa158/PrefillKernelIndexing.lean: def clampQ",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uaa158d17c5",
-      "base_sha": "09aa99f1d20fb02b602a1d7594b0597846c8b826"
+      "base_sha": "ceca3ba37fc5f8e83ce601771db8ce69a3daf761"
     },
     "ube91486083": {
       "kind": "compile_fail",
