@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T08:03:40.32981222Z"
+    "renewed": "2026-12-19T08:16:49.956808227Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -987,7 +987,7 @@
     }
   },
   "fix_attempts": {
-    "p17652417b0": 2,
+    "p17652417b0": 3,
     "u00b8180aa2": 1,
     "u34082f3355": 1,
     "u6bd5f913be": 1,
@@ -996,6 +996,7 @@
   "fail_history": {
     "p17652417b0": [
       "smoke_fail",
+      "existing_code_fails",
       "existing_code_fails"
     ],
     "u3e84b3357d": [
@@ -1060,12 +1061,6 @@
     }
   },
   "in_progress": {
-    "p17652417b0": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0-cont",
-      "base_sha": "dfb6f64acd6816a2510a30a89ce023337651ee00"
-    },
     "u00b8180aa2": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/u00b8180aa2/test.sh (line 9) read the port map — the kernel checks .einsteinOS/port/u00b8180aa2.tsv against the 6 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
