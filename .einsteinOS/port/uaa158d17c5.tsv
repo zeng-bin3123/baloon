@@ -8,7 +8,6 @@ src/kernels/cuda/sampler.cu	sampler_kernel	src/kernels/cuda/sampler.cu	sampler_k
 src/prefill/kernels.cu	N	src/prefill/kernels.cu	N
 src/prefill/kernels.cu	RG	src/prefill/kernels.cu	RG
 src/prefill/kernels.cu	S	src/prefill/kernels.cu	S
-src/prefill/kernels.cu	__launch_bounds__	include/baloon/prefill_kernels_api.hpp	__launch_bounds__
 src/prefill/kernels.cu	bf	include/baloon/prefill_kernels_api.hpp	bf
 src/prefill/kernels.cu	blob_dequant	src/prefill/kernels.cu	blob_dequant
 src/prefill/kernels.cu	blob_dequant_f16	src/prefill/kernels.cu	blob_dequant_f16
@@ -80,3 +79,4 @@ src/prefill/prefill.cpp	bf16_proj	src/prefill/prefill.cpp	bf16_proj
 src/prefill/prefill.cpp	ms_since	src/prefill/prefill.cpp	ms_since
 src/prefill/prefill.cpp	native_proj	src/prefill/prefill.cpp	native_proj
 src/prefill/prefill.cpp	need	src/prefill/prefill.cpp	need
+src/prefill/kernels.cu	gdn_rec_kernel	src/prefill/kernels_api.cuh	gdn_rec_kernel

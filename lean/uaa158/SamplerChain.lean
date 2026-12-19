@@ -70,7 +70,7 @@ theorem amx_scale (c : Int) (hc : 0 < c) : ∀ (l : List Int) (i bi : Nat) (bv :
   | [], _, _, _ => rfl
   | v :: vs, i, bi, bv => by
     simp only [List.map, amx]
-    have hiff : v * c > bv * c ↔ v > bv := Int.mul_lt_mul_right hc
+    have hiff : v * c > bv * c ↔ v > bv := by constructor <;> intro h <;> nlinarith
     by_cases hv : v > bv
     · rw [if_pos (hiff.mpr hv), if_pos hv]; exact amx_scale c hc vs (i + 1) i v
     · rw [if_neg (fun h => hv (hiff.mp h)), if_neg hv]
@@ -89,8 +89,8 @@ theorem amx_keep : ∀ (l : List Int) (i bi : Nat) (bv : Int),
   | [], _, _, _, _ => rfl
   | v :: vs, i, bi, bv, h => by
     simp only [amx]
-    rw [if_neg (by linarith [h v (List.mem_cons_self v vs)])]
-    exact amx_keep vs (i + 1) bi bv (fun y hy => h y (List.mem_cons_of_mem v hy))
+    rw [if_neg (by have := h v (by simp); omega)]
+    exact amx_keep vs (i + 1) bi bv (fun y hy => h y (by simp [hy]))
 
 /-- Temperature-0 bug: all logits become 0 → always picks token 0. -/
 theorem zero_temperature_bug (l : List Int) : argmax (l.map (· * 0)) = 0 := by
@@ -116,7 +116,7 @@ theorem reportBest_valid (wi nv : Nat) (h : 0 < nv) : reportBest wi nv < nv := b
 -- § history window (tail of length min(lastN, len))
 
 /-- History tail window, clamped below by 0. -/
-def window (lastN len : Int) : Int := (lastN.min len).max 0
+def window (lastN len : Int) : Int := max (min lastN len) 0
 
 /-- The window is exactly the tail of the history. -/
 theorem window_tail (lastN len : Int) (hl : 0 ≤ len) :
@@ -124,9 +124,8 @@ theorem window_tail (lastN len : Int) (hl : 0 ≤ len) :
     (len - window lastN len) + window lastN len = len ∧
     window lastN len ≤ len := by
   simp only [window]
-  have h1 := Int.min_le_right lastN len
-  have h2 : (lastN.min len).max 0 ≤ len :=
-    Int.max_le.mpr ⟨hl, h1⟩
+  have h1 : min lastN len ≤ len := min_le_right lastN len
+  have h2 : max (min lastN len) 0 ≤ len := max_le h1 hl
   omega
 
 -- § top-k / top-p bookkeeping
