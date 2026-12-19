@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:03:48.017302483Z"
+    "renewed": "2026-12-19T12:07:50.179929733Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,10 +1089,10 @@
       "base_sha": "3ec50709d57ebbe61c8b7e586df9cb19e8819bd0"
     },
     "ube91486083": {
-      "kind": "compile_fail",
-      "text": "== compile src/kernels/cuda/dequant_bf16.cu ==\nsrc/kernels/cuda/dequant_bf16.cu:10:10: fatal error: 'kern_cu_blocks.cuh' file not found\n#include \"kern_cu_blocks.cuh\"\n         ^~~~~~~~~~~~~~~~~~~~\n1 error generated when compiling for ivcore10.",
+      "kind": "",
+      "text": "",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "5d201572c335a71348308ea9fed0896e4e00be1b"
+      "base_sha": "533c470a75aba102c5d869f362e1661b3a207852"
     }
   },
   "infra_fails": 0,
