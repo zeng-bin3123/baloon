@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:59:07.20281119Z"
+    "renewed": "2026-12-19T10:03:07.332182222Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1090,9 +1090,9 @@
     },
     "uaa158d17c5": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uaa158/PrefillChunkPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:46:9-46:54: error: unsolved goals\ncase zero\nT : ℕ\nhT : 0 \u003c T\nn c : ℕ\nhc : c ∈ []\n⊢ 0 \u003c c ∧ c ≤ T\n-:171:9-171:32: error: Function expected at\n  List.foldl_append\nbut this term has type\n  List.foldl ?m.16 ?m.17 (?m.18 ++ ?m.19) = List.foldl ?m.16 (List.foldl ?m.16 ?m.17 ?m.18) ?m.19\n\nNote: Expected a function because this term is being applied to the argument\n  _\nlean_unproved: lean/uaa158/PrefillKernelIndexing.lean does not check in Lean (Axle, lean-4.35.0): -:124:81-124:82: error: Application type mismatch: The argument\n  h\nhas type\n  pos % ps + ps * (page * 2 + kvh) = pos' % ps + ps * (page' * 2 + kvh')\nbut is expected to have type\n  ?m.28 * ps + pos % ps = ?m.29 * ps + pos' % ps\nin the application\n  row_split_unique (Nat.mod_lt pos hps) (Nat.mod_lt pos' hps) h",
+      "text": "lean_unproved: lean/uaa158/PrefillKernelIndexing.lean does not check in Lean (Axle, lean-4.35.0): -:124:89-124:94: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  i ≥ 0\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  d ≥ 0\n  d - e - f ≤ 0\n  d - f + g - i ≥ 1\n  0 ≤ c ≤ 1\n  0 ≤ b ≤ 1\n  a ≥ 1\nwhere\n a := ↑ps\n b := ↑kvh\n c := ↑kvh'\n d := ↑ps * ↑(page * 2 + kvh)\n e := ↑pos' % ↑ps\n f := ↑ps * ↑(page' * 2 + kvh')\n g := ↑(page' * 2 +…",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uaa158d17c5",
-      "base_sha": "abcadd405248bd1ae0b237f0a783ff6fb66091e2"
+      "base_sha": "7e8869b37ac8c3f46f1f8f749b1cddb96af4a193"
     },
     "ube91486083": {
       "kind": "compile_fail",
