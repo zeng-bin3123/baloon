@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:30:24.599751095Z"
+    "renewed": "2026-12-19T13:36:27.460091047Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1062,17 +1062,46 @@
     }
   },
   "in_progress": {
-    "ua1c077067b": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ua1c077067b.tsv writes a counterpart into: src/qsa_decode_attn.cu (attn_chunk_kernel attn_merge_kernel)\nport_count_in_script: .einsteinOS/verify/ua1c077067b/build.sh (line 21) read the port map — the kernel checks .einsteinOS/port/ua1c077067b.tsv against the 250 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ua1c077067b",
-      "base_sha": "f2282e84c8c9e5732485e3fd721bf529a59e79ec"
-    },
     "ub7edb4cd1f": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:162:54-162:60: error: failed to synthesize\n  Decidable\n    (dispatchSplit 640 48 32 = some (Except.ok Kernel.warp) ∧\n      (∃ m, dispatchSplit 640 48 48 = some (Except.error m)) ∧\n        (∃ m, dispatchSplit 640 48 0 = some (Except.error m)) ∧ dispatchSplit 640 48 64 = some (Except.ok Kernel.split))\n\nHint: Additional diagnostic information may be available using the `set_option diagnos…\n-:188:24-188:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/ub7edb4/IqQuantKernels.lean does not check in Lean (Axle, lean-4.35.0): -:69:36-69:61: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?x + ?y * ?z) % ?y\nin the target expression\n  step * ((p + b * ipb) % ipb) = p * step\n\ncase snd\nipb step b p : ℕ\nhp : p \u003c ipb\n⊢ step * ((p + b * ipb) % ipb) = p * step",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
       "base_sha": "6d8253b1409805318e1e17b30beed425259cb460"
+    }
+  },
+  "passed_pushed": {
+    "ua1c077067b": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "08398ea110c89d46dc837c80764d33c3a1b9b88c",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T13:31:23.489469553Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "4a1b00e1-9249-4b65-a148-fb036b3e8e4c",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "51 distinct (ab_kernel append attend attn_chunk_kernel attn_merge_kernel bcast_kernel blob_kernel block_scores_kernel block_topk_kernel cell_block_kernel commit_kernel conv_kernel copy_idx_kernel dense_kernel embed_kernel gate geometry_kernel hits_kernel indexer_key_append_kernel kv_append_kernel kv_gather_kernel kv_row_kernel l2_kernel map_kernel mma_score_kernel norm order_key_kernel qsa_attend_kernel qsa_gate_apply_f32_kernel qsa_gate_apply_kernel qsa_index_kernel qsa_step_fill_kernel quota_kernel rebase_kernel rows16_kernel select_kernel step_kernel step_norm_kernel top_prob_kernel topk_kernel wait_kernel wave_reduce_kernel window_kernel) in 14 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/ua1c077067b.tsv",
+        ".einsteinOS/verify/ua1c077067b/build.sh",
+        ".einsteinOS/verify/ua1c077067b/test.sh",
+        "lean/ua1c/BlockWeightedSelect.lean",
+        "lean/ua1c/ChunkedAttnMerge.lean",
+        "lean/ua1c/IndexerPooling.lean",
+        "lean/ua1c/NativeFlashAttnContract.lean",
+        "lean/ua1c/NativeQsaBufferContracts.lean",
+        "lean/ua1c/PagedKvLayout.lean",
+        "lean/ua1c/QsaIndexCellMap.lean",
+        "lean/ua1c/QsaStepState.lean",
+        "lean/ua1c/TopkThresholdSelect.lean",
+        "src/kernels/cuda/qsa_decode_attn.cu",
+        "src/kernels/gpu/qsa_native.cu",
+        "src/native_flash_attn.cu",
+        "src/qsa_decode_attn.cu",
+        "tests/ua1c_native_qsa/test_native_qsa_gpu.cu"
+      ]
     }
   },
   "infra_fails": 0,
