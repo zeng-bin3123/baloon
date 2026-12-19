@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:41:29.231183414Z"
+    "renewed": "2026-12-19T12:43:44.26683363Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1071,10 +1071,10 @@
   },
   "in_progress": {
     "pf7b804cf95": {
-      "kind": "",
-      "text": "",
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95",
-      "base_sha": "0c96f84158834f2714905edd87297dc908ac779b"
+      "base_sha": "afc308247a846cd41d3132a224869329b1b6b24e"
     },
     "u7f1ccea730": {
       "kind": "lean_unproved",
