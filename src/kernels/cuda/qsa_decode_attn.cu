@@ -1,9 +1,9 @@
 // qsa_decode_attn.cu - chunked split-K decode attention over selected KV cells for BI-V100 (GQA: 12 query heads per kv head,
 // head_dim 256), with a second kernel merging per-chunk (acc, m, l) partials. Supports a batch (blockIdx.z) and fp16 or
 // int8 + scale KV pools. Cross-lane reductions are 32-lane segmented, independent of the hardware wave width.
-//  partial: grid (n_chunks, n_kv, nq), 256 threads = 8 logical warps. warp w scores cells w, w+8, ..; each lane holds 8 dims.
+//  attn_chunk_kernel: grid (n_chunks, n_kv, nq), 256 threads = 8 logical warps. warp w scores cells w, w+8, ..; each lane holds 8 dims.
 //           then warp w reduces heads w and w+8 over the 64 chunk cells; then thread t owns dimension t of all 12 heads.
-//  merge:   grid (n_head, nq), thread t = dim t: M = max m_c, weights exp(m_c - M) <= 1, result acc / L.
+//  attn_merge_kernel: grid (n_head, nq), thread t = dim t: M = max m_c, weights exp(m_c - M) <= 1, result acc / L.
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 #include <cfloat>
@@ -56,7 +56,7 @@ __device__ __forceinline__ float load1(const void* base, const float* scales, un
 }
 
 template <bool Q8>
-__global__ void __launch_bounds__(THREADS) partial_kernel(QsaArgs a, int nch) {
+__global__ void __launch_bounds__(THREADS) attn_chunk_kernel(QsaArgs a, int nch) {
     __shared__ float sq[G * HD];
     __shared__ float ss[G * CHUNK];
     __shared__ unsigned long long srow[CHUNK];
@@ -137,7 +137,7 @@ __global__ void __launch_bounds__(THREADS) partial_kernel(QsaArgs a, int nch) {
         acc_out[((size_t)chunk * n_head + (size_t)kvh * G + g) * HD + tid] = acc[g];
 }
 
-__global__ void __launch_bounds__(THREADS) merge_kernel(QsaArgs a, int nch) {
+__global__ void __launch_bounds__(THREADS) attn_merge_kernel(QsaArgs a, int nch) {
     const int head = blockIdx.x, qi = blockIdx.y, t = threadIdx.x;
     const int n_head = a.n_kv * G;
     const size_t qbase = (size_t)qi * dev_scratch_floats(a.cap, n_head);
@@ -169,9 +169,9 @@ int qsa_decode_attn_batch(const QsaArgs& a, void* stream) {
     const int nch = n_chunks(a.cap);
     const cudaStream_t s = (cudaStream_t)stream;
     const dim3 grid(nch, a.n_kv, a.nq);
-    if (a.q8) partial_kernel<true><<<grid, THREADS, 0, s>>>(a, nch);
-    else partial_kernel<false><<<grid, THREADS, 0, s>>>(a, nch);
-    merge_kernel<<<dim3(a.n_kv * G, a.nq), THREADS, 0, s>>>(a, nch);
+    if (a.q8) attn_chunk_kernel<true><<<grid, THREADS, 0, s>>>(a, nch);
+    else attn_chunk_kernel<false><<<grid, THREADS, 0, s>>>(a, nch);
+    attn_merge_kernel<<<dim3(a.n_kv * G, a.nq), THREADS, 0, s>>>(a, nch);
     const cudaError_t e = cudaGetLastError();
     return e == cudaSuccess ? 0 : (int)e;
 }

@@ -1,7 +1,7 @@
 // qsa_native.cu - attention-side element operators of the quantized-sparse-attention path:
 //   native_qsa_gate_apply          : out[i] *= sigmoid(gate[i])                      (attention output gate)
 //   native_qsa_rms_norm_weighted   : per head row, x = x * rsqrt(mean(x^2)+eps) * w  (in place, one wave per row, w shared by rows)
-// Buffers are validated (non-null, element counts consistent, no partial overlap between gate and out).
+// Buffers are validated (non-null, element counts consistent, gate and out disjoint or exactly aliased, never partially overlapping).
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
 
@@ -14,8 +14,12 @@ bool overlap(const void* a, size_t an, const void* b, size_t bn) {
     const char* pa = (const char*)a; const char* pb = (const char*)b;
     return pa < pb + bn && pb < pa + an;
 }
-bool elements(long long rows, long long cols) { return rows > 0 && cols > 0 && rows <= (1ll << 31) && cols <= (1 << 20); }
-bool buffers(const void* a, const void* b, size_t bytes) { return valid(a, bytes) && valid(b, bytes) && !overlap(a, bytes, b, bytes); }
+// Both counts positive and the whole matrix addressable with a 32-bit element index: rows * cols <= INT_MAX.
+bool elements(long long rows, long long cols) { return rows > 0 && cols > 0 && rows <= 2147483647ll / cols; }
+// Disjoint spans, or the EXACT same span (an elementwise in-place op is well defined); never a partial overlap.
+bool buffers(const void* a, const void* b, size_t bytes) {
+    return valid(a, bytes) && valid(b, bytes) && (a == b || !overlap(a, bytes, b, bytes));
+}
 cudaError_t check_launch() { return cudaGetLastError(); }
 __device__ __forceinline__ float warp_sum(float v) { return kgc::wave_sum(v); }
 __device__ __forceinline__ float gate_value(float g) { return kgc::sigmoid(g); }
