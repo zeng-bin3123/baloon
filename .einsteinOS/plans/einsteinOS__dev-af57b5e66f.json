@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:15:18.260336654Z"
+    "renewed": "2026-12-19T12:20:20.672878131Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1071,10 +1071,10 @@
   },
   "in_progress": {
     "u30ab07cd05": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/quantize_act.cu, src/kernels/cuda/s2_gemv.cu, src/kernels/cuda/s2_gemv_fast.cu, src/kernels/cuda/s2_gemv_q8.cu, src/kernels/cuda/s2_gemv_quads.cu, src/kernels/cuda/s_gemv.cu) but it wrote no .cu/.cuh file",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/u30ab07cd05/test.sh still exits 0 with the body of dequant_q8_0_kernel dequant_q8_K_kernel quantize_q8_0_kernel quantize_q8_0_scaled_kernel quantize_q8_K_kernel s2_gemv_fast_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u30ab07cd05",
-      "base_sha": "12cefd7409e2fe7f8ea83c3fc6423efd2cd0d654"
+      "base_sha": "aad7b952c6c28c2c311312f33606b27b5954aa60"
     },
     "u7f1ccea730": {
       "kind": "lean_unproved",
