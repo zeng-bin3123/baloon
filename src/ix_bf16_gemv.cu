@@ -12,9 +12,11 @@
 #include <cuda_runtime.h>
 #include <cstdint>
 #include "ix_compat.h"
+#include "kernels/cuda/bf16_gemv_dispatch.cuh"  // baloon::kern dispatch declarations (no conflict: different namespace)
 
 namespace ix_bf {
 constexpr int THREADS = 256;
+static_assert(THREADS == 256, "Lean Bf16GemvDispatch.warpGrid_threshold requires THREADS=256");
 constexpr int WAVES = THREADS / IX_WARP_SIZE;   // 4
 
 __device__ __forceinline__ float wave_sum_f(float v) {

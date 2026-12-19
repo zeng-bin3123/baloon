@@ -24,6 +24,7 @@ enum class Fmt : int;  // block-format tag (enumerators in baloon/kg_kernels.hpp
 static_assert(sizeof(Fmt) == sizeof(int), "Fmt is an int-backed tag");
 namespace {
 constexpr int GU_ROWS = 4;                         // rows (waves) per block of the gate+up dequantization
+static_assert(GU_ROWS == 4, "Lean IqQuantKernels.grid_covers requires GU_ROWS=4");
 constexpr bool kDeclCommon = true;                 // block structs are decoded by offset; nothing else to declare
 constexpr bool kImplCommon = true;
 constexpr int QK_K = 256;

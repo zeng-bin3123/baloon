@@ -4,7 +4,7 @@ src/kernels/cuda/bf16_gemv.cu	bf16_gemv_naive_kernel	src/kernels/cuda/bf16_gemv.
 src/kernels/cuda/bf16_gemv.cu	bf16_gemv_split	src/kernels/cuda/bf16_gemv.cu	bf16_gemv_split
 src/kernels/cuda/bf16_gemv.cu	bf16_gemv_split_kernel	src/kernels/cuda/bf16_gemv.cu	bf16_gemv_split_kernel
 src/kernels/cuda/bf16_gemv.cu	bf16_gemv_warp_kernel	src/kernels/cuda/bf16_gemv.cu	bf16_gemv_warp_kernel
-src/kernels/cuda/bf16_gemv.cu	finish	src/kernels/cuda/bf16_gemv.cu	finish
+src/kernels/cuda/bf16_gemv.cu	finish	src/ix_bf16_gemv.cu	finish
 src/kernels/cuda/iq_kernels.cu	Fmt	src/kernels/cuda/iq_kernels.cu	Fmt
 src/kernels/cuda/iq_kernels.cu	GGML_COMMON_DECL_CUDA	src/kernels/cuda/iq_kernels.cu	GGML_COMMON_DECL_CUDA
 src/kernels/cuda/iq_kernels.cu	GGML_COMMON_IMPL_CUDA	src/kernels/cuda/iq_kernels.cu	GGML_COMMON_IMPL_CUDA

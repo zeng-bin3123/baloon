@@ -158,7 +158,8 @@ theorem dispatchSplit_examples :
     dispatchSplit 640 48 32 = some (.ok .warp) ∧
     (∃ m, dispatchSplit 640 48 48 = some (.error m)) ∧
     (∃ m, dispatchSplit 640 48 0 = some (.error m)) ∧
-    dispatchSplit 640 48 64 = some (.ok .split) := by decide
+    dispatchSplit 640 48 64 = some (.ok .split) := by
+  exact ⟨by rfl, ⟨_, by rfl⟩, ⟨_, by rfl⟩, by rfl⟩
 
 theorem dispatchSplit_accepts_2048 : dispatchSplit 640 48 2048 = some (.ok .split) := by rfl
 
@@ -183,10 +184,11 @@ theorem warpRow_inj (b1 t1 b2 t2 : Nat) (h1 : t1 < 256) (h2 : t2 < 256)
     (h : warpRow b1 t1 = warpRow b2 t2) : b1 = b2 ∧ t1 / 32 = t2 / 32 := by
   simp only [warpRow] at h; omega
 
-theorem warpGrid_threshold : warpGrid 64 = 8 ∧ warpGrid 128 = 16 := by
-  simp only [warpGrid]; omega
+theorem warpGrid_threshold : warpGrid 64 = 8 ∧ warpGrid 128 = 16 :=
+  ⟨rfl, rfl⟩
 
 theorem warp_lanes_consecutive (rowBase it lane : Nat) :
-    (rowBase + it * 32 + (lane + 1)) = (rowBase + it * 32 + lane) + 1 := by linarith
+    (rowBase + it * 32 + (lane + 1)) = (rowBase + it * 32 + lane) + 1 :=
+  (Nat.add_assoc (rowBase + it * 32) lane 1).symm
 
 end Ref.Bf16GemvDispatch
