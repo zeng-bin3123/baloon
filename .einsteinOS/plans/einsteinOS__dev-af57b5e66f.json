@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:32:39.904649497Z"
+    "renewed": "2026-12-19T11:33:41.774612761Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1075,6 +1075,12 @@
       "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/quantize_act.hpp include/ref/kernels/s_gemv.hpp src/kernels/cuda/quantize_act.cu src/kernels/cuda/s2_gemv.cu src/kernels/cuda/s2_gemv_fast.cu src/kernels/cuda/s2_gemv_q8.cu src/kernels/cuda/s2_gemv_quads.cu src/kernels/cuda/s_gemv.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/quantize_act.hpp\ninclude/ref/kernels/s_gemv.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u30ab07cd05",
       "base_sha": "79b9ee8fccc70ec5e561010dfe3aea21fac7b28d"
+    },
+    "u7f1ccea730": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 102 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7f1c/DenseWeightLoader.lean: inductive Conv\n  lean/u7f1c/DenseWeightLoader.lean: def outBytes\n  lean/u7f1c/DenseWeightLoader.lean: theorem outBytes_le_double\n  lean/u7f1c/DenseWeightLoader.lean: theorem stage_out_suffices\n  lean/u7f1c/DenseWeightLoader.lean: theorem promoted_sizes\n  lean/u7f1c/DenseWeightLoader.lean: theorem widen_exact_size\n  lean/u7f1c/DenseWeightLoader.lean: theorem halving_additive\n  lean/u7f1c/DenseWeightLoader.lean: theorem chunk_even\n  lean/u7f1c/DenseWeightLoader.lean: theorem odd_tail_trim\n  lean/u7f1c/DenseWeightLoader.lean: theorem bf16_high_one\n  lean/u7f1c/DenseWeightLoader.lean: structure Seg\n  lean/u7f1c/DenseWeightLoader.lean: def srcScale\n  lean/u7f1c/DenseWeightLoader.lean: def quantSegs\n  lean/u7f1c/DenseWeightLoader.lean: def srcSum\n  lean/u7f1c/DenseWeightLoader.lean: def dstSum\n  lean/u7f1c/DenseWeightLoader.lean: theorem quant_src_sum\n  lean/u7f1c/DenseWeightLoader.lean: theorem quant_dst_sum\n  lean/u7f1c/DenseWeightLoader.lean: theorem segment_check_iff\n  lean/u7f1c/DenseWeightLoader.lean: def remapKind\n  lean/u7f1c/DenseWeightLoader.lean: theorem remap_raw\n  lean/u7f1c/DenseWeightLoader.lean: def rowParsed\n  lean/u7f1c/DenseWeightLoader.lean: theorem short_row_refused\n  lean/u7f1c/DenseWeightLoader.lean: def align256\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_ge\n  lean/u7f1c/DenseWeightLoader.lean: theorem align256_mod\n  lean/u7f1c/DenseWeightLoader.lean: def place\n  lean/u7f1c/DenseWeightLoader.lean: def keptBytes\n  lean/u7f1c/DenseWeightLoader.lean: theorem place_pool_ge\n  lean/u7f1c/DenseWeightLoader.lean: theorem place_pool_mono\n  lean/u7f1c/DenseWeightLoader.lean: theorem place_aligned\n  lean/u7f1c/LayerShapeCheck.lean: def isQsa\n  lean/u7f1c/LayerShapeCheck.lean: def countQsa\n  lean/u7f1c/LayerShapeCheck.lean: def countGdn\n  lean/u7f1c/LayerShapeCheck.lean: theorem count_split\n  lean/u7f1c/LayerShapeCheck.lean: theorem isQsa_last\n  lean/u7f1c/LayerShapeCheck.lean: theorem isQsa_other\n  lean/u7f1c/LayerShapeCheck.lean: theorem countQsa_step\n  lean/u7f1c/LayerShapeCheck.lean: theorem countQsa_mul\n  lean/u7f1c/LayerShapeCheck.lean: theorem countGdn_mul\n  lean/u7f1c/LayerShapeCheck.lean: theorem split_48\n  (+62 more)",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7f1ccea730",
+      "base_sha": "f6f22e25189b61a05c1115ec80e98e9b07fe3727"
     },
     "ub7edb4cd1f": {
       "kind": "kernel_unported",
