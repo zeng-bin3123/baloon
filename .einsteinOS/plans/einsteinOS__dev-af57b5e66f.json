@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T08:34:02.876100789Z"
+    "renewed": "2026-12-19T08:35:18.857514092Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1078,9 +1078,9 @@
     },
     "ube91486083": {
       "kind": "lean_copied",
-      "text": "lean_copied: 43 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ube91/GgmlBlockDequant.lean: def supportedTypes\n  lean/ube91/GgmlBlockDequant.lean: def layoutBytes\n  lean/ube91/GgmlBlockDequant.lean: def groupsPerBlock\n  lean/ube91/GgmlBlockDequant.lean: def blockOfGroup\n  lean/ube91/GgmlBlockDequant.lean: theorem kernel_block_indices\n  lean/ube91/GgmlBlockDequant.lean: theorem group_inside_block\n  lean/ube91/GgmlBlockDequant.lean: theorem gpr_exact\n  lean/ube91/GgmlBlockDequant.lean: theorem out_index_inj\n  lean/ube91/GgmlBlockDequant.lean: theorem iq_disjoint\n  lean/ube91/GgmlBlockDequant.lean: theorem bf16_lacks_iq\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_nowrap\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_down\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_up\n  lean/ube91/GgmlBlockDequant.lean: theorem f2bf_tie_even\n  lean/ube91/GgmlBlockDequant.lean: theorem extract_eq\n  lean/ube91/GgmlBlockDequant.lean: theorem nibbles\n  lean/ube91/GgmlBlockDequant.lean: theorem q4_0_range\n  lean/ube91/GgmlBlockDequant.lean: theorem and16\n  lean/ube91/GgmlBlockDequant.lean: theorem q5_0_high_bit_lo\n  lean/ube91/GgmlBlockDequant.lean: theorem q5_0_high_bit_hi\n  lean/ube91/GgmlBlockDequant.lean: theorem q6_k_range\n  lean/ube91/GgmlBlockDequant.lean: def scaleMinK4\n  lean/ube91/GgmlBlockDequant.lean: theorem scaleMinK4_lt64\n  lean/ube91/IQuantRowDecode.lean: def supported\n  lean/ube91/IQuantRowDecode.lean: theorem supported_set\n  lean/ube91/IQuantRowDecode.lean: theorem block_layouts\n  lean/ube91/IQuantRowDecode.lean: theorem oddScale_range\n  lean/ube91/IQuantRowDecode.lean: theorem packed_word_recompose\n  lean/ube91/IQuantRowDecode.lean: def laneScale\n  lean/ube91/IQuantRowDecode.lean: theorem scales_follow_groups\n  lean/ube91/IQuantRowDecode.lean: theorem maddubs_no_saturation\n  lean/ube91/IQuantRowDecode.lean: theorem block_lane_exact\n  lean/ube91/IQuantRowDecode.lean: def groupsOf4\n  lean/ube91/IQuantRowDecode.lean: theorem groupsOf4_cover\n  lean/ube91/S2CanonicalDequant.lean: def planeCode\n  lean/ube91/S2CanonicalDequant.lean: def kernelCode\n  lean/ube91/S2CanonicalDequant.lean: theorem planeCode_lt\n  lean/ube91/S2CanonicalDequant.lean: theorem kernel_reads_plane\n  lean/ube91/S2CanonicalDequant.lean: theorem out_index_inj\n  lean/ube91/S2CanonicalDequant.lean: theorem block_bytes\n  (+3 more)",
+      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ube91/GgmlBlockDequant.lean: theorem nibbles\n  lean/ube91/S2CanonicalDequant.lean: theorem multiplier_values\n  lean/ube91/S2CanonicalDequant.lean: def grid",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "29127da3ba50c9bee7494781df99a8f4eaed04b4"
+      "base_sha": "c54d7dd6dee09ab9f467da7ae141c14ca700aaed"
     }
   },
   "infra_fails": 0,
