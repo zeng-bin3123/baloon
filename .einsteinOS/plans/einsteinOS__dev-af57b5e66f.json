@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:51:37.144102276Z"
+    "renewed": "2026-12-19T11:56:38.370873093Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -857,12 +857,12 @@
     },
     "PrefillChunkPlanner.lean": {
       "hash": "dec64d8d29bf",
-      "pass": false,
+      "pass": true,
       "unit_id": "uaa158d17c5"
     },
     "PrefillKernelIndexing.lean": {
       "hash": "ac20a3755c55",
-      "pass": false,
+      "pass": true,
       "unit_id": "uaa158d17c5"
     },
     "Q2Avx2Fallback.lean": {
@@ -932,7 +932,7 @@
     },
     "SamplerChain.lean": {
       "hash": "4092d6c911eb",
-      "pass": false,
+      "pass": true,
       "unit_id": "uaa158d17c5"
     },
     "SessionTokenLoop.lean": {
@@ -990,7 +990,6 @@
     "p17652417b0": 3,
     "u30ab07cd05": 1,
     "u7f1ccea730": 1,
-    "uaa158d17c5": 1,
     "ub7edb4cd1f": 1,
     "ube91486083": 1
   },
@@ -1053,11 +1052,6 @@
       "text": "port_incomplete: measured again when the run restarted, 24 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/plan/plan.hpp type Costs: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type DoesNotClose: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type Geometry: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type Plan: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func kv_bytes_per_token: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func make_plan: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func state_bytes: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func to_string: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func vram_pool_bytes: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func LayerView::name: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp type Want1: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp type Want2: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_all: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_layer: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_one: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func fail: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp type DeviceFree: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp alias DevicePtr: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::load: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::served_names: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::~NativeDense: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp type Pending: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func eligible: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/plan/plan_main.cpp func main: no line in .einsteinOS/port/u7f1ccea730.tsv",
       "base_ref": ""
     },
-    "uaa158d17c5": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 22 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel blob_dequant_kernel → src/prefill/kernels_api.cuh:blob_dequant_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gate_attn_kernel → src/prefill/kernels_api.cuh:gate_attn_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gather_rows16_kernel → src/prefill/kernels_api.cuh:gather_rows16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_conv_kernel → src/prefill/kernels_api.cuh:gdn_conv_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_gates_kernel → src/prefill/kernels_api.cuh:gdn_gates_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_l2_kernel → src/prefill/kernels_api.cuh:gdn_l2_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/uaa158d17c5.tsv\n  src/prefill/kernels.cu kernel gr_broadcast_kernel → src/prefill/kernels_api.cuh:gr_broadcast_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_mix_kernel → src/prefill/kernels_api.cuh:gr_mix_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_norm_kernel → src/prefill/kernels_api.cuh:gr_norm_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_silu_kernel → src/prefill/kernels_api.cuh:gr_silu_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_write_kernel → src/prefill/kernels_api.cuh:gr_write_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel kv_append_kernel → src/prefill/kernels_api.cuh:kv_append_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel moe_combine_kernel → src/prefill/kernels_api.cuh:moe_combine_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rms_rows_kernel → src/prefill/kernels_api.cuh:rms_rows_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rope_kernel → src/prefill/kernels_api.cuh:rope_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel route_kernel → src/prefill/kernels_api.cuh:route_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel split_q_kernel → src/prefill/kernels_api.cuh:split_q_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_il_kernel → src/prefill/kernels_api.cuh:swiglu_il_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_pair_kernel → src/prefill/kernels_api.cuh:swiglu_pair_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_bf16_kernel → src/prefill/kernels_api.cuh:to_bf16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_f16_kernel → src/prefill/kernels_api.cuh:to_f16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body",
-      "base_ref": ""
-    },
     "ub7edb4cd1f": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 146 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/bf16_gemv.cu const THREADS: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu func bf16_gemv: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu kernel bf16_gemv_naive_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu func bf16_gemv_split: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu kernel bf16_gemv_split_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu kernel bf16_gemv_warp_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu func finish: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu type Fmt: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu macro GGML_COMMON_DECL_CUDA: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu macro GGML_COMMON_IMPL_CUDA: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu const GU_ROWS: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func check: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func cvt: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu kernel dequant_flat_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu kernel dequant_gu_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_dispatch: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq1_m: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq2_s: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq2_xs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq2_xxs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq3_s: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq3_xxs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq4_nl: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq4_xs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_q2_0: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_q3_k: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu kernel embed_rows_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func get_int_b2: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func get_int_b4: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func get_int_from_table_16: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  … 116 more",
@@ -1093,30 +1087,6 @@
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ube91486083.tsv writes a counterpart into: src/kernels/cuda/dequant_s2.cu (dequant_s2_kernel)\ngpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (dequant_kernel); kernels its processes launched: dequant_s2_kernel; executables the launch probe was in: /tmp/baloon_unit_ube91_build/test_dequant_s2 /usr/bin/bash /usr/bin/dirname /usr/bin/grep /usr/bin/ls /usr/bin/mawk /usr/bin/timeout /usr/bin/wc — a test that opens the device and checks on the CPU proves nothing about the kernels\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 12) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "6c5868671db145c16d1191bd1bb197a399377ff7"
-    }
-  },
-  "passed_pushed": {
-    "uaa158d17c5": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "b0a32c8a60169dfeeb5df4767dad81d30fe3b92c",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T10:53:50.380427622Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "d6dbb9d1-474f-4108-9667-46f0ca3148d8",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "2 distinct (sampler_greedy_kernel sampler_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/uaa158d17c5.tsv",
-        "include/baloon/prefill_kernels_api.hpp",
-        "lean/uaa158/PrefillChunkPlanner.lean",
-        "lean/uaa158/PrefillKernelIndexing.lean",
-        "lean/uaa158/SamplerChain.lean",
-        "src/prefill/kernels_api.cuh"
-      ]
     }
   },
   "infra_fails": 0,
