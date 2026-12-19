@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T11:31:50.821977843Z"
+    "renewed": "2026-12-19T11:32:39.904649497Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1077,10 +1077,10 @@
       "base_sha": "79b9ee8fccc70ec5e561010dfe3aea21fac7b28d"
     },
     "ub7edb4cd1f": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/bf16_gemv.cu, src/kernels/cuda/iq_kernels.cu, src/kernels/cuda/native_mmvq.cu) but it wrote no .cu/.cuh file",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ub7edb4cd1f.tsv writes a counterpart into: src/ix_bf16_gemv.cu (bf16_gemv_naive_kernel bf16_gemv_pair_warp_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel); 1 of these 4 kernel(s) no process of test.sh launched, of the 20 distinct kernels its probe saw launched: src/ix_bf16_gemv.cu (bf16_gemv_pair_warp_kernel)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "6d81b7ffc9f5e5bd2b3e9f5286c24a2c63c34ded"
+      "base_sha": "07a4107400d7d38e5c54aa259ffdd3643f596592"
     },
     "ube91486083": {
       "kind": "kernel_unported",
