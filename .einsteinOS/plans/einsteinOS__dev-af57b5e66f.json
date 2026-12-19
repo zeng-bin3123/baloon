@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T08:43:17.806854606Z"
+    "renewed": "2026-12-19T08:44:06.897225234Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -449,7 +449,7 @@
         "AdaptiveExpertResidency.lean"
       ],
       "reason": "initial plan",
-      "conv": "113e6e23-c0bf-4a8a-b8aa-2dab8281f54b"
+      "conv": "3ffd0b09-952c-4b18-a2ed-eb7a3e721b90"
     },
     {
       "id": "u7663fc74b8",
@@ -1101,6 +1101,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u6bd5f913be": {
+      "compile": "pass",
+      "dev_conv": "3ffd0b09-952c-4b18-a2ed-eb7a3e721b90",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
