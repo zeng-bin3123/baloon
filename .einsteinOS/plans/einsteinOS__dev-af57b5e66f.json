@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:03:21.512316739Z"
+    "renewed": "2026-12-19T13:05:41.044297727Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,10 +1083,10 @@
       "base_sha": "4bf9b9d44ed408a9403edb877cc33ac2ebc73d0a"
     },
     "ube91486083": {
-      "kind": "port_ref_file_unknown",
-      "text": "port_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/ube91486083.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/dequant_s2.cu dequant_s2_kernel → src/kernels/cuda/dequant_s2.cu:dequant_s2_kernel: src/kernels/cuda/dequant_s2.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cuda/dequant_bf16.cu",
+      "kind": "port_extra",
+      "text": "port_extra: 1 line(s) of .einsteinOS/port/ube91486083.tsv name no definition this unit ports — the map holds exactly the 16 the kernel measured from the reference:\n  src/kernels/cuda/dequant_bf16.cu dequant_kernel → src/kernels/cuda/dequant_s2.cu:dequant_kernel: a second line for a definition line 7 already maps",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "4bf4b433d7f96a05016d13bc107e48d6ee6408e0"
+      "base_sha": "9e1663925f13bf3107f4c080f52c3db668ca7634"
     }
   },
   "infra_fails": 0,
