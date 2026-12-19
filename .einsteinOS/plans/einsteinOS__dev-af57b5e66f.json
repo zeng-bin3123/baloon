@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:36:05.008043805Z"
+    "renewed": "2026-12-19T09:39:15.586631503Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -642,7 +642,7 @@
     },
     "BlockDequantization.lean": {
       "hash": "077c478d9fda",
-      "pass": false,
+      "pass": true,
       "unit_id": "u34082f3355"
     },
     "BlockWeightedSelect.lean": {
@@ -742,7 +742,7 @@
     },
     "HalfPrecisionBitConversion.lean": {
       "hash": "fccf7b87fc7a",
-      "pass": false,
+      "pass": true,
       "unit_id": "u34082f3355"
     },
     "IQuantRowDecode.lean": {
@@ -989,7 +989,6 @@
   "fix_attempts": {
     "p17652417b0": 3,
     "u00b8180aa2": 2,
-    "u34082f3355": 1,
     "uaa158d17c5": 1,
     "ube91486083": 1
   },
@@ -1047,11 +1046,6 @@
       "text": "unit adds no code and its smoke test passes on the real machine against a kernel with the dot product removed, outputs zeroed and grouping broken; Q2ExpertDotKernel untested",
       "base_ref": "einsteinOS/dev-af57b5e66f"
     },
-    "u34082f3355": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 51 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/artifact/dequant.hpp macro REF_GGUF_MAIN_DISABLED: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func bf16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_bf16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f16: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_f32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_iq4_xs: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q2_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q3_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q4_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q5_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q6_K: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func dequantize_q8_0: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func fp16_to_fp32: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func get_scale_min_k4: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp const kvalues_iq4nl: no line in .einsteinOS/port/u34082f3355.tsv\n  include/ref/artifact/dequant.hpp func read_u16: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp const CHUNK: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Conv: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type IndexRow: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp type Seg: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::find: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::load: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func WeightTable::pool_bytes: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func file_name: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func now_ms: no line in .einsteinOS/port/u34082f3355.tsv\n  src/core/weights.cpp func read_at: no line in .einsteinOS/port/u34082f3355.tsv\n  src/kernels/cuda/kv_q8.cu func check: no line in .einsteinOS/port/u34082f3355.tsv\n  … 21 more",
-      "base_ref": ""
-    },
     "uaa158d17c5": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 22 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel blob_dequant_kernel → src/prefill/kernels_api.cuh:blob_dequant_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gate_attn_kernel → src/prefill/kernels_api.cuh:gate_attn_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gather_rows16_kernel → src/prefill/kernels_api.cuh:gather_rows16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_conv_kernel → src/prefill/kernels_api.cuh:gdn_conv_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_gates_kernel → src/prefill/kernels_api.cuh:gdn_gates_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_l2_kernel → src/prefill/kernels_api.cuh:gdn_l2_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/uaa158d17c5.tsv\n  src/prefill/kernels.cu kernel gr_broadcast_kernel → src/prefill/kernels_api.cuh:gr_broadcast_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_mix_kernel → src/prefill/kernels_api.cuh:gr_mix_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_norm_kernel → src/prefill/kernels_api.cuh:gr_norm_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_silu_kernel → src/prefill/kernels_api.cuh:gr_silu_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_write_kernel → src/prefill/kernels_api.cuh:gr_write_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel kv_append_kernel → src/prefill/kernels_api.cuh:kv_append_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel moe_combine_kernel → src/prefill/kernels_api.cuh:moe_combine_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rms_rows_kernel → src/prefill/kernels_api.cuh:rms_rows_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rope_kernel → src/prefill/kernels_api.cuh:rope_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel route_kernel → src/prefill/kernels_api.cuh:route_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel split_q_kernel → src/prefill/kernels_api.cuh:split_q_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_il_kernel → src/prefill/kernels_api.cuh:swiglu_il_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_pair_kernel → src/prefill/kernels_api.cuh:swiglu_pair_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_bf16_kernel → src/prefill/kernels_api.cuh:to_bf16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_f16_kernel → src/prefill/kernels_api.cuh:to_f16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body",
@@ -1077,41 +1071,7 @@
       "base_sha": "e6f6503e07f038a8b37d7f0c94557af2c5901d53"
     }
   },
-  "passed_pushed": {
-    "u34082f3355": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "e92b2c1b13c2135d348b48e5d417593462c4c9fa",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T09:02:09.398218061Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "d298d022-1560-4f54-8777-9f1af86b2aec",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "70 distinct (decode_all encode_all kv_append_q8_kernel kv_gather_q8_kernel moe_combine_kernel rows_dot_kernel scalar_gate_kernel scale_rows_kernel swiglu_kernel to_f16_kernel) in 19 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u34082f3355.tsv",
-        ".einsteinOS/verify/u34082f3355/build.sh",
-        ".einsteinOS/verify/u34082f3355/test.sh",
-        "include/baloon/artifact_dequant.hpp",
-        "include/baloon/f16_bits.hpp",
-        "src/kernels/cuda/kv_q8.cu",
-        "src/kernels/gpu/shared_expert_k.cu",
-        "tests/u3408_gpu/test_u3408_gpu.cu",
-        "tests/u3408_halfdeq/test_u3408.cpp"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u34082f3355": {
-      "compile": "pass",
-      "dev_conv": "d298d022-1560-4f54-8777-9f1af86b2aec",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
