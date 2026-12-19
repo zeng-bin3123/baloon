@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:35:18.091232301Z"
+    "renewed": "2026-12-19T09:36:05.008043805Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -551,7 +551,7 @@
         "BlockDequantization.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "c4da188b-df25-4ce4-95be-bcb5cc94566f"
+      "conv": "d298d022-1560-4f54-8777-9f1af86b2aec"
     },
     {
       "id": "ube91486083",
@@ -1105,6 +1105,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u34082f3355": {
+      "compile": "pass",
+      "dev_conv": "d298d022-1560-4f54-8777-9f1af86b2aec",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
