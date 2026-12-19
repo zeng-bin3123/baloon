@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:57:13.011644723Z"
+    "renewed": "2026-12-19T13:59:13.244522843Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -988,7 +988,7 @@
   },
   "fix_attempts": {
     "p17652417b0": 3,
-    "pf7b804cf95": 2,
+    "pf7b804cf95": 3,
     "u739c93b0c3": 1,
     "ub7edb4cd1f": 2
   },
@@ -999,7 +999,8 @@
       "existing_code_fails"
     ],
     "pf7b804cf95": [
-      "ref_path_written"
+      "ref_path_written",
+      "review_fail"
     ],
     "u00b8180aa2": [
       "review_fail"
@@ -1046,10 +1047,10 @@
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0"
     },
     "pf7b804cf95": {
-      "kind": "ref_path_written",
-      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95",
-      "base_sha": "413966767008f924de481593fdec2bdb9be42a11"
+      "kind": "review_fail",
+      "text": "the review changed the unit's files (include/ref/prefill/gemm.hpp, include/ref/prefill/kernels.hpp, include/ref/prefill/prefill.hpp), so its PASS was not of the tree the kernel verified; what it changed:\n--- include/ref/prefill/gemm.hpp\n+// ref/prefill/gemm.hpp — reference specification: Gemm descriptor for one dense prefill projection\n+// C[M][N] = A[M][K] * W[N][K]^T, row-major, f32 accumulate. Tile geometry: 64×64×32.\n+// Overflow-safe accessors: valid(), scratch_bytes(), workspace_bytes(), out_bytes(), flops(), fits().\n+#pragma once\n+#include \u003ccstdint\u003e\n+#include \u003ccstddef\u003e\n+namespace baloon {\n+namespace pfgemm {\n+\n+enum class Elem : uint8_t { F32 = 0, F16 = 1, BF16 = 2 };\n+inline uint64_t elem_bytes(Elem e) { return e == Elem::F32 ? 4u : 2u; }\n+\n+constexpr uint64_t kTileM = 64, kTileN = 64, kTileK = 32;\n+inline uint64_t round_up(uint64_t v, uint64_t a) { const uint64_t r = v % a; return r == 0 ? v : v + (a - r); }\n+inline bool mul_overflows(uint64_t a, uint64_t b) { return a != 0 \u0026\u0026 b \u003e UINT64_MAX / a; }\n+inline bool mul_checked(uint64_t a, uint64_t b, uint64_t* out) {\n+    if (mul_overflows(a, b)) return false; *out = a * b; return true;\n+}\n+\n+// Gemm: validated description of one projection pass. All byte/flop quantities fit in uint64_t when valid() is true.\n+struct Gemm {\n+    uint64_t m = 0, n = 0, k = 0;             // tokens (rows of A), output width (rows of W), reduction width\n+    Elem a_type = Elem::F32, w_type = Elem::F32;\n+\n+    bool valid() const;\n+    uint64_t flops()          const { return 2ull * m * n * k; }\n+    uint64_t out_bytes()      const { return m * n * 4ull; }\n+    uint64_t scratch_bytes()  const;\n+    uint64_t workspace_bytes()const;\n+    bool fits(uint64_t scratch_cap, uint64_t ws_cap) const;\n+};\n+\n+}  // namespace pfgemm\n+}  // namespace baloon\n+\n--- include/ref/prefill/kernels.hpp\n+// ref/prefill/kernels.hpp — reference specification: host entry points of the batched prompt-path CUDA kernels.\n+// All pointers are device pointers; every wrapper launches on the default stream.\n+// Returns 0 on success, a CUDA error code otherwise, -1 on invalid arguments.\n+#pragma once\n+#include \u003ccstdint\u003e\n+namespace baloon {\n+namespace pk {\n+\n+// gr_norm: RMS-normalise the full 4-stream hyper-connection tensor x[T][4][2560] into out[T][4][2560].\n+// eps guards the rsqrt against a zero-norm row (over all 4*2560 = 10240 elements of one token).\n+int gr_norm(const float* x, float* out, int T, float eps);\n+\n+// gr_mix: out[t][d] = sum_{c=0}^{HC-1} coef[t*ld+c] * x[t][c][d].\n+// ld \u003e= HC allows coef rows to be part of a wider matrix; out is [T][N], x is [T][HC][N].\n+int gr_mix(const float* x, const float* coef, int ld, float* out, int T);\n+\n+// gr_write: out[t][c][d] = res[t][c][d] + inj[t*ld+c] * y[t][d].\n+// Broadcasts the injection weight inj across all HC streams, adding the scaled layer output y back to the residual.\n+int gr_write(const float* res, const float* y, const float* inj, int ld, float* out, int T);\n+\n+// gr_broadcast: out[t][c][d] = e[t][d] for all c in [0,HC).\n+// Tiles a single-stream embedding e[T][N] into all HC streams of the hyper-connection tensor.\n+int gr_broadcast(const float* e, float* out, int T);\n+\n+// gr_silu: element-wise SiLU activation: out[i] = x[i] * sigmoid(x[i]).\n+int gr_silu(const float* x, float* out, int64_t n);\n+\n+// gdn_gates: g[i] = -exp(a_log[i%HV]) * softplus(a[i] + dt_bias[i%HV]);  beta[i] = sigmoid(b[i]).\n+// HV=48 value heads; a_log and dt_bias are per-head (length HV); input/output shapes [T][HV].\n+int gdn_gates(const float* a, const float* b, const float* a_log, const float* dt_bias, float* g, float* beta, int T);\n+\n+// gdn_conv: causal width-4 depthwise conv over C=10240 channels + SiLU: out[t][c] = acc*sigmoid(acc).\n+// state[c][3] holds the three most-recent inputs (oldest first) and is updated in-place.\n+// Chunk-split invariant: sequential calls on consecutive slices equal one full call.\n+int gdn_conv(const float* x, const float* w, float* state, float* out, int T);\n+\n+// gdn_recurrence: gated delta-net state update over HV=48 value heads, state layout [row][head][col].\n+// g[t][h] \u003c= 0 is the per-step decay gate; beta[t][h] is the update gate; qkv layout [T][",
+      "base_ref": "einsteinOS/dev-af57b5e66f",
+      "copies": "definitions on einsteinOS/dev-af57b5e66f of names the verdict says, in more than one file (measured by the kernel):\n  gr_write: include/baloon/port_kernels_ref.hpp, src/kernels/gpu/gr_core.cu, src/prefill/kernels.cu\n  round_up: include/baloon/prefill_gemm.hpp, tests/k41_u2e9/test_u2e9.cpp\n  scratch_bytes: include/baloon/kern_geometry.hpp, include/baloon/prefill_gemm.hpp, include/baloon/shared_expert_layout.hpp\n  workspace_bytes: include/baloon/prefill_gemm.hpp, include/baloon/prefill_gemm_dev.hpp\n"
     },
     "u739c93b0c3": {
       "kind": "port_incomplete",
@@ -1069,26 +1070,6 @@
       "text": "lean_copied: 116 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u739c/ElementwiseGlueKernels.lean: def codeAt\n  lean/u739c/ElementwiseGlueKernels.lean: theorem codeAt_lt\n  lean/u739c/ElementwiseGlueKernels.lean: theorem shift_in_byte\n  lean/u739c/ElementwiseGlueKernels.lean: def dequant\n  lean/u739c/ElementwiseGlueKernels.lean: theorem dequant_no_offset\n  lean/u739c/ElementwiseGlueKernels.lean: def gridFor\n  lean/u739c/ElementwiseGlueKernels.lean: theorem gridFor_covers\n  lean/u739c/ElementwiseGlueKernels.lean: theorem gate_head_single\n  lean/u739c/ElementwiseGlueKernels.lean: def rowOf\n  lean/u739c/ElementwiseGlueKernels.lean: def normGrid\n  lean/u739c/ElementwiseGlueKernels.lean: theorem rows_covered\n  lean/u739c/ElementwiseGlueKernels.lean: theorem guarded_write_in_bounds\n  lean/u739c/ElementwiseGlueKernels.lean: theorem qsa_unguarded_overrun\n  lean/u739c/ElementwiseGlueKernels.lean: theorem strideCover\n  lean/u739c/ElementwiseGlueKernels.lean: theorem float4_view\n  lean/u739c/ElementwiseGlueKernels.lean: theorem copy_blocks_le\n  lean/u739c/ElementwiseGlueKernels.lean: def ringMem\n  lean/u739c/ElementwiseGlueKernels.lean: def ringLiteral\n  lean/u739c/ElementwiseGlueKernels.lean: def replay\n  lean/u739c/ElementwiseGlueKernels.lean: theorem replay_mem\n  lean/u739c/ElementwiseGlueKernels.lean: theorem replay_literal_stuck\n  lean/u739c/ElementwiseGlueKernels.lean: def waitDone\n  lean/u739c/ElementwiseGlueKernels.lean: theorem waitDone_spec\n  lean/u739c/ElementwiseGlueKernels.lean: theorem add_then_scale\n  lean/u739c/FusedGatedResidual.lean: theorem geometry\n  lean/u739c/FusedGatedResidual.lean: def supported\n  lean/u739c/FusedGatedResidual.lean: theorem supported_iff\n  lean/u739c/FusedGatedResidual.lean: def downRow\n  lean/u739c/FusedGatedResidual.lean: theorem downRow_cover\n  lean/u739c/FusedGatedResidual.lean: theorem inject_rows\n  lean/u739c/FusedGatedResidual.lean: def upRow\n  lean/u739c/FusedGatedResidual.lean: theorem upRow_cover\n  lean/u739c/FusedGatedResidual.lean: theorem upRow_unique\n  lean/u739c/FusedGatedResidual.lean: def chunkOwner\n  lean/u739c/FusedGatedResidual.lean: theorem chunkOwner_ok\n  lean/u739c/FusedGatedResidual.lean: def applyPrev\n  lean/u739c/FusedGatedResidual.lean: theorem applyPrev_off\n  lean/u739c/FusedGatedResidual.lean: theorem applyPrev_on\n  lean/u739c/FusedGatedResidual.lean: def argsOk\n  lean/u739c/FusedGatedResidual.lean: theorem argsOk_distinct\n  (+76 more)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u739c93b0c3",
       "base_sha": "66a16942b3bc4d8368a1081e4d1bb88e6777ea86"
-    }
-  },
-  "passed_pushed": {
-    "pf7b804cf95": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "314047bdf7af1596f97f43b8195eeb8b829246df",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T13:45:40.148281662Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "851fadc1-7e23-4dbc-b5a1-98fe90101af6",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "smoke": "pass"
-      },
-      "removed": [
-        "include/ref/prefill/gemm.hpp",
-        "include/ref/prefill/kernels.hpp",
-        "include/ref/prefill/prefill.hpp"
-      ]
     }
   },
   "infra_fails": 0,
