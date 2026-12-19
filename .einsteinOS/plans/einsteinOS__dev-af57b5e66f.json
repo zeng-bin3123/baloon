@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:35:06.822229599Z"
+    "renewed": "2026-12-19T10:35:54.775028575Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1077,10 +1077,10 @@
       "base_sha": "d898e338ddc0663ea7ef11c5ef2f045182789abe"
     },
     "u3e84b3357d": {
-      "kind": "",
-      "text": "",
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/u3e84b3357d/test.sh mutates include/baloon/gguf_reader.hpp, which is not among the 0 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (none seen). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u3e84b3357d/build.sh (line 26), .einsteinOS/verify/u3e84b3357d/test.sh (line 25) read the port map — the kernel checks .einsteinOS/port/u3e84b3357d.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u3e84b3357d",
-      "base_sha": "d10e3f13c9b19522cf9a6dc458721872affef34c"
+      "base_sha": "405e699bd5fbd641b9ac68c84020ce46dca644b6"
     },
     "uaa158d17c5": {
       "kind": "lean_unproved",
