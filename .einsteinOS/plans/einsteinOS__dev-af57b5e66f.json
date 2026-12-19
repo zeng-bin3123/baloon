@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:07:50.179929733Z"
+    "renewed": "2026-12-19T12:09:42.425132004Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,10 +1083,10 @@
       "base_sha": "cc56a1a953376c0863d1f960bef8ae83b0d09944"
     },
     "ub7edb4cd1f": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ub7edb4cd1f.tsv writes a counterpart into: src/ix_bf16_gemv.cu (bf16_gemv_naive_kernel bf16_gemv_pair_warp_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel)",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/bf16_gemv.cu, src/kernels/cuda/iq_kernels.cu, src/kernels/cuda/native_mmvq.cu) but it wrote no .cu/.cuh file\nport_extra: 7 line(s) of .einsteinOS/port/ub7edb4cd1f.tsv name no definition this unit ports — the map holds exactly the 146 the kernel measured from the reference:\n  src/kernels/cuda/bf16_gemv.cu THREADS → src/ix_bf16_gemv.cu:THREADS: a second line for a definition line 1 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv → src/ix_bf16_gemv.cu:bf16_gemv: a second line for a definition line 2 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_naive_kernel → src/ix_bf16_gemv.cu:bf16_gemv_naive_kernel: a second line for a definition line 3 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_split → src/ix_bf16_gemv.cu:bf16_gemv_split: a second line for a definition line 4 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_split_kernel → src/ix_bf16_gemv.cu:bf16_gemv_split_kernel: a second line for a definition line 5 already maps\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_warp_kernel → src/ix_bf16_gemv.cu:bf16_gemv_warp_kernel: a second line for a definition line 6 already maps\n  src/kernels/cuda/bf16_gemv.cu finish → src/ix_bf16_gemv.cu:finish: a second line for a definition line 7 already maps",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "3ec50709d57ebbe61c8b7e586df9cb19e8819bd0"
+      "base_sha": "f59506d5585e212ff6e29cd4c3d3245a66494cdc"
     },
     "ube91486083": {
       "kind": "",
