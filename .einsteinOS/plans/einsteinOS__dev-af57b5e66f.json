@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:17:53.695299185Z"
+    "renewed": "2026-12-19T13:19:25.590684253Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1077,10 +1077,10 @@
       "base_sha": "7c223f33b5698145d71377ec60d91134b6358905"
     },
     "ub7edb4cd1f": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:54:58-54:63: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  b ≥ 0\n  b - d ≥ 1\nwhere\n b := ↑k\n d := ↑c\n-:54:4-54:75: error: unsolved goals\ncase pos\nc : ℕ\na : ℤ\nk : ℕ\nih : rsum (fun s =\u003e if c = s then a else 0) k = if c \u003c k then a else 0\nh1 : c \u003c k\n⊢ (a + if c = k then a else 0) = if c \u003c k + 1 then a else 0\n-:57:6-57:44: error: unsolved goals\ncase neg\nc : ℕ\na : ℤ\nk : ℕ\nih : rsum (fun s =\u003e if c = s then a else 0) k = if c \u003c k then a else 0\nh1 : ¬c \u003c k\nh3 : ¬c = k\n⊢ c \u003c k → a = 0\n-:160:54-160:60: error: failed to synthesize\n  Decidable\n    (dispatchSplit 640 48 32 = some (Except.ok Kernel.warp) ∧\n      (∃ m, dispatchSplit 640 48 48 = some (Except.error m)) ∧\n        (∃ m, dispatchSplit 640 48 0 = some (Except.error m)) ∧ dispatchSplit 640 48 64 = some (Except.ok Kernel.split))\n\nHint: Additional diagnostic information may be available using the `set_option diagnos…\n-:188:24-188:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/ub7edb4/IqQuantKernels.lean does not check in Lean (Axle, lean-4.35.0): -:67:2-67:13: error: Tactic `constructor` failed: no applicable constructor found\n\nipb step b p : ℕ\nhp : p \u003c ipb\n⊢ ((b * ipb + p) / ipb, (b * ipb + p) % ipb * step) = (b, p * step)\nlean_unproved: lean/ub7edb4/NativeQuantizedMatVec.lean does not check in Lean (Axle, lean-4.35.0): -:119:19-119:24: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:188:80-188:82: error: unsolved goals\nb : Bool\n⊢ (-if b = true then 1 else 0) % 2 ^ 32 = if b = true then 4294967295 else 0\n-:189:2-189:4: error: unexpected token 'by'; expected command",
+      "kind": "lean_copied",
+      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem warpRow_surj\n  lean/ub7edb4/NativeQuantizedMatVec.lean: theorem bpi_table",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "9c255e9a9f548f07cd91dd28c30c13fe4156b299"
+      "base_sha": "66a2a73260773c36e28a391d1e38817777756e5f"
     }
   },
   "passed_pushed": {
@@ -1112,13 +1112,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "ube91486083": {
-      "compile": "pass",
-      "dev_conv": "81d2049a-c8b5-4cfe-a075-94859669d844",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
