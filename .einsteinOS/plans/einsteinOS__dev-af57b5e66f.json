@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:51:14.807906637Z"
+    "renewed": "2026-12-19T13:53:05.990754644Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -582,7 +582,7 @@
         "Bf16GemvDispatch.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "eb485ff3-25ba-49e4-a4cf-27c3aab5fd80"
+      "conv": "c2290811-9f74-414e-a73c-b0382a2cc548"
     },
     {
       "id": "u883f305326",
@@ -990,7 +990,7 @@
     "p17652417b0": 3,
     "pf7b804cf95": 2,
     "u739c93b0c3": 1,
-    "ub7edb4cd1f": 1
+    "ub7edb4cd1f": 2
   },
   "fail_history": {
     "p17652417b0": [
@@ -1027,7 +1027,8 @@
     "ub7edb4cd1f": [
       "nothing_written",
       "nothing_written",
-      "review_fail"
+      "review_fail",
+      "lean_unproved"
     ],
     "ub848524604": [
       "compile_fail"
@@ -1056,17 +1057,10 @@
       "base_ref": ""
     },
     "ub7edb4cd1f": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 146 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/bf16_gemv.cu const THREADS: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu func bf16_gemv: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu kernel bf16_gemv_naive_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu func bf16_gemv_split: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu kernel bf16_gemv_split_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu kernel bf16_gemv_warp_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/bf16_gemv.cu func finish: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu type Fmt: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu macro GGML_COMMON_DECL_CUDA: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu macro GGML_COMMON_IMPL_CUDA: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu const GU_ROWS: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func check: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func cvt: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu kernel dequant_flat_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu kernel dequant_gu_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_dispatch: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq1_m: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq2_s: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq2_xs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq2_xxs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq3_s: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq3_xxs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq4_nl: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_iq4_xs: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_q2_0: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func dq_q3_k: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu kernel embed_rows_kernel: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func get_int_b2: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func get_int_b4: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  src/kernels/cuda/iq_kernels.cu func get_int_from_table_16: no line in .einsteinOS/port/ub7edb4cd1f.tsv\n  … 116 more",
-      "base_ref": ""
-    }
-  },
-  "in_progress": {
-    "ub7edb4cd1f": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:163:54-163:60: error: failed to synthesize\n  Decidable\n    (dispatchSplit 640 48 32 = some (Except.ok Kernel.warp) ∧\n      (∃ m, dispatchSplit 640 48 48 = some (Except.error m)) ∧\n        (∃ m, dispatchSplit 640 48 0 = some (Except.error m)) ∧ dispatchSplit 640 48 64 = some (Except.ok Kernel.split))\n\nHint: Additional diagnostic information may be available using the `set_option diagnos…\n-:189:24-189:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/ub7edb4/IqQuantKernels.lean does not check in Lean (Axle, lean-4.35.0): -:69:36-69:61: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?x + ?y * ?z) % ?y\nin the target expression\n  step * ((p + b * ipb) % ipb) = p * step\n\ncase snd\nipb step b p : ℕ\nhp : p \u003c ipb\n⊢ step * ((p + b * ipb) % ipb) = p * step",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "19c903df05c263328da046f7cfbd888f2dced879"
+      "base_sha": "2de8cdce7b570979a0fa7dd85451f136ae91c3a1"
     }
   },
   "passed_pushed": {
