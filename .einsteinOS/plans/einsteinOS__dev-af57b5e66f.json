@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:11:25.33353559Z"
+    "renewed": "2026-12-19T10:12:39.269373712Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1099,6 +1099,12 @@
       "text": "lean_unproved: lean/uaa158/PrefillKernelIndexing.lean does not check in Lean (Axle, lean-4.35.0): -:124:89-124:94: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  i ≥ 0\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  d ≥ 0\n  d - e - f ≤ 0\n  d - f + g - i ≥ 1\n  0 ≤ c ≤ 1\n  0 ≤ b ≤ 1\n  a ≥ 1\nwhere\n a := ↑ps\n b := ↑kvh\n c := ↑kvh'\n d := ↑ps * ↑(page * 2 + kvh)\n e := ↑pos' % ↑ps\n f := ↑ps * ↑(page' * 2 + kvh')\n g := ↑(page' * 2 +…",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uaa158d17c5",
       "base_sha": "7e8869b37ac8c3f46f1f8f749b1cddb96af4a193"
+    },
+    "ub7edb4cd1f": {
+      "kind": "gpu_kernel_not_launched",
+      "text": "gpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel dequant_flat_kernel dequant_gu_kernel embed_rows_kernel iq_mmvq_kernel native_down_kernel native_gu_kernel native_iq4_xs_mmvq_kernel native_mmvq_multi_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel native_q6_k_mmvq_kernel native_quantize_q8_1_kernel native_small_mmvq_kernel quantize_q8_1_kernel swiglu_entries_kernel); kernels its processes launched: ub7e_probe_kernel; executables the launch probe was in: /tmp/baloon_unit_ub7e_test/test_ub7e_gpu /usr/bin/bash /usr/bin/cat /usr/bin/dirname /usr/bin/grep /usr/bin/ls /usr/bin/mkdir /usr/bin/rm (+7 more) — a test that opens the device and checks on the CPU proves nothing about the kernels\nport_name_foreign: 3 line(s) of .einsteinOS/port/ub7edb4cd1f.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv → src/ix_bf16_gemv.cu:ix_bf16_gemv: ix_bf16_gemv is not a name src/kernels/cuda/bf16_gemv.cu defines\n  src/kernels/cuda/bf16_gemv.cu bf16_gemv_split → src/ix_bf16_gemv.cu:ix_bf16_gemv_split: ix_bf16_gemv_split is not a name src/kernels/cuda/bf16_gemv.cu defines\n  src/kernels/cuda/iq_kernels.cu mmvq_kernel → src/kernels/cuda/iq_kernels.cu:iq_mmvq_kernel: iq_mmvq_kernel is not a name src/kernels/cuda/iq_kernels.cu defines",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
+      "base_sha": "1ed4c2fd3b7cf90c8149b16afd77c2cb5ef6aabb"
     },
     "ube91486083": {
       "kind": "compile_fail",
