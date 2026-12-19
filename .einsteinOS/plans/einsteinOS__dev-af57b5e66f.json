@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T15:23:22.677355624Z"
+    "renewed": "2026-12-19T15:28:24.352964282Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -667,7 +667,7 @@
     },
     "ElementwiseGlueKernels.lean": {
       "hash": "e4e0b5d94142",
-      "pass": false,
+      "pass": true,
       "unit_id": "u739c93b0c3"
     },
     "ExpertBlobAddressing.lean": {
@@ -707,7 +707,7 @@
     },
     "FusedGatedResidual.lean": {
       "hash": "d901fdb52851",
-      "pass": false,
+      "pass": true,
       "unit_id": "u739c93b0c3"
     },
     "GatedDeltaNetStep.lean": {
@@ -717,7 +717,7 @@
     },
     "GatedResidualKernels.lean": {
       "hash": "040efe225ac1",
-      "pass": false,
+      "pass": true,
       "unit_id": "u739c93b0c3"
     },
     "GdnLayerComposition.lean": {
@@ -797,7 +797,7 @@
     },
     "NativeGatedResidualPostops.lean": {
       "hash": "dbe7260b9543",
-      "pass": false,
+      "pass": true,
       "unit_id": "u739c93b0c3"
     },
     "NativeGdnPreprocess.lean": {
@@ -832,7 +832,7 @@
     },
     "NativeWeightedRmsNorm.lean": {
       "hash": "e6417367a1a2",
-      "pass": false,
+      "pass": true,
       "unit_id": "u739c93b0c3"
     },
     "NgramPleHash.lean": {
@@ -887,7 +887,7 @@
     },
     "RopeNeoxPairing.lean": {
       "hash": "ebc0e3c7a67b",
-      "pass": false,
+      "pass": true,
       "unit_id": "u739c93b0c3"
     },
     "RouterTopKSelection.lean": {
@@ -989,7 +989,6 @@
   "fix_attempts": {
     "p17652417b0": 3,
     "pf7b804cf95": 3,
-    "u739c93b0c3": 1,
     "u7663fc74b8": 1
   },
   "fail_history": {
@@ -1052,11 +1051,6 @@
       "base_ref": "einsteinOS/dev-af57b5e66f",
       "copies": "definitions on einsteinOS/dev-af57b5e66f of names the verdict says, in more than one file (measured by the kernel):\n  gr_write: include/baloon/port_kernels_ref.hpp, src/kernels/gpu/gr_core.cu, src/prefill/kernels.cu\n  round_up: include/baloon/prefill_gemm.hpp, tests/k41_u2e9/test_u2e9.cpp\n  scratch_bytes: include/baloon/kern_geometry.hpp, include/baloon/prefill_gemm.hpp, include/baloon/shared_expert_layout.hpp\n  workspace_bytes: include/baloon/prefill_gemm.hpp, include/baloon/prefill_gemm_dev.hpp\n"
     },
-    "u739c93b0c3": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 129 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/fused_gr.hpp type FusedGrArgs: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp func fused_gr_read: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp func fused_gr_read_multi: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp func fused_gr_supported: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/fused_gr.hpp const kFusedGrMaxT: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp type GrShapes: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp type GrWorkspace: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_read: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_set_fp32_activations: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_set_native_mmvf: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_workspace_bytes: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_workspace_init: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/gr.hpp func gr_write: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/native_gr_norm.hpp func native_gr_rms_norm_weighted: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp macro REF_ROPE_HD: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp func build_rope_table: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp func rope_neox_apply: no line in .einsteinOS/port/u739c93b0c3.tsv\n  include/ref/kernels/rope.hpp func rope_neox_pair: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu const THREADS: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func add_inplace: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel add_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func check_launch: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func copy_from_mapped: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel copy_from_mapped_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func copy_i32_from_mapped: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel copy_i32_from_mapped_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func doorbell_publish: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel doorbell_publish_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu func doorbell_ring: no line in .einsteinOS/port/u739c93b0c3.tsv\n  src/kernels/cuda/elementwise.cu kernel doorbell_ring_kernel: no line in .einsteinOS/port/u739c93b0c3.tsv\n  … 99 more",
-      "base_ref": ""
-    },
     "u7663fc74b8": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 98 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/core/expert_source.hpp type ArenaExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertDispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type FileExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type GpuPlanSink: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_hit_run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJob: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJobMulti: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::drain: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_phase: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi_native: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::worker: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::~ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp macro WIN32_LEAN_AND_MEAN: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_this_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu const S: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu func native_gdn_enabled: no line in .einsteinOS/port/u7663fc74b8.tsv\n  … 68 more",
@@ -1071,52 +1065,7 @@
       "base_sha": "05e80de896c321f45e896c11c30d91333d48ee5d"
     }
   },
-  "passed_pushed": {
-    "u739c93b0c3": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "990412843630a70e1395139667ffc2f3700c1caa",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T15:18:36.522872468Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "a342fd4d-698a-417d-829c-ad18b69440cf",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "5 distinct (add_kernel rms_norm_weighted_kernel scale_kernel silu_kernel to_bf16_kernel) in 5 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u739c93b0c3.tsv",
-        ".einsteinOS/verify/u739c93b0c3/build.sh",
-        ".einsteinOS/verify/u739c93b0c3/test.sh",
-        "include/baloon/u739c_fused_gr.hpp",
-        "include/baloon/u739c_gr.hpp",
-        "include/baloon/u739c_native_gr_norm.hpp",
-        "include/baloon/u739c_rope.hpp",
-        "lean/u739c/ElementwiseGlueKernels.lean",
-        "lean/u739c/FusedGatedResidual.lean",
-        "lean/u739c/GatedResidualKernels.lean",
-        "lean/u739c/NativeGatedResidualPostops.lean",
-        "lean/u739c/NativeWeightedRmsNorm.lean",
-        "lean/u739c/RopeNeoxPairing.lean",
-        "src/kernels/cuda/elementwise.cu",
-        "src/kernels/cuda/fused_gr.cu",
-        "src/kernels/cuda/gr.cu",
-        "src/kernels/cuda/native_gr_norm.cu",
-        "src/kernels/cuda/native_gr_postops.cu",
-        "src/kernels/cuda/rope.cu",
-        "src/kernels/cuda/u739c_ple_bridge.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u739c93b0c3": {
-      "compile": "pass",
-      "dev_conv": "a342fd4d-698a-417d-829c-ad18b69440cf",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
