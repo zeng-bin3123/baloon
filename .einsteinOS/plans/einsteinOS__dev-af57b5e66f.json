@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T14:57:36.224230969Z"
+    "renewed": "2026-12-19T14:59:20.458778931Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -632,7 +632,7 @@
     },
     "Bf16GemvDispatch.lean": {
       "hash": "741fdb9c81af",
-      "pass": false,
+      "pass": true,
       "unit_id": "ub7edb4cd1f"
     },
     "Bf16MmvfBlockSelect.lean": {
@@ -757,7 +757,7 @@
     },
     "IqQuantKernels.lean": {
       "hash": "6f2ea359836c",
-      "pass": false,
+      "pass": true,
       "unit_id": "ub7edb4cd1f"
     },
     "KvQ8Quant.lean": {
@@ -822,7 +822,7 @@
     },
     "NativeQuantizedMatVec.lean": {
       "hash": "6d98f57fd153",
-      "pass": false,
+      "pass": true,
       "unit_id": "ub7edb4cd1f"
     },
     "NativeRouterWarpTopK.lean": {
@@ -990,8 +990,7 @@
     "p17652417b0": 3,
     "pf7b804cf95": 3,
     "u739c93b0c3": 1,
-    "u7663fc74b8": 1,
-    "ub7edb4cd1f": 2
+    "u7663fc74b8": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1062,12 +1061,6 @@
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 98 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/core/expert_source.hpp type ArenaExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertDispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type ExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type FileExpertSource: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp type GpuPlanSink: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_hit_run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/core/expert_source.hpp func expert_pool_dispatch_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJob: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertJobMulti: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp type ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  include/ref/kernels/cpu/pool.hpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::drain: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_phase: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::run_split_multi_native: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::worker: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func ExpertPool::~ExpertPool: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp macro WIN32_LEAN_AND_MEAN: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func physical_cores: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_current_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func pin_this_thread: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cpu/pool.cpp func restore_thread_affinity: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu const S: no line in .einsteinOS/port/u7663fc74b8.tsv\n  src/kernels/cuda/native_gdn.cu func native_gdn_enabled: no line in .einsteinOS/port/u7663fc74b8.tsv\n  … 68 more",
       "base_ref": ""
-    },
-    "ub7edb4cd1f": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:163:54-163:60: error: failed to synthesize\n  Decidable\n    (dispatchSplit 640 48 32 = some (Except.ok Kernel.warp) ∧\n      (∃ m, dispatchSplit 640 48 48 = some (Except.error m)) ∧\n        (∃ m, dispatchSplit 640 48 0 = some (Except.error m)) ∧ dispatchSplit 640 48 64 = some (Except.ok Kernel.split))\n\nHint: Additional diagnostic information may be available using the `set_option diagnos…\n-:189:24-189:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/ub7edb4/IqQuantKernels.lean does not check in Lean (Axle, lean-4.35.0): -:69:36-69:61: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?x + ?y * ?z) % ?y\nin the target expression\n  step * ((p + b * ipb) % ipb) = p * step\n\ncase snd\nipb step b p : ℕ\nhp : p \u003c ipb\n⊢ step * ((p + b * ipb) % ipb) = p * step",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "2de8cdce7b570979a0fa7dd85451f136ae91c3a1"
     }
   },
   "in_progress": {
@@ -1082,31 +1075,6 @@
       "text": "== lean modules ==\nmissing lean/u7663/RouterTopKSelection.lean",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
       "base_sha": "05e80de896c321f45e896c11c30d91333d48ee5d"
-    }
-  },
-  "passed_pushed": {
-    "ub7edb4cd1f": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "d2556be830db277727243b1b017bacb097b35581",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T14:48:49.447938656Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "23074b36-c2d9-4354-963e-04445d344d8a",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "27 distinct (bf16_gemv_naive_kernel bf16_gemv_pair_warp_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel dequant_flat_kernel dequant_gu_kernel embed_rows_kernel iq_mmvq_kernel native_down_kernel native_gu_kernel native_iq4_xs_mmvq_kernel native_mmvq_multi_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel native_q6_k_mmvq_kernel native_quantize_q8_1_kernel native_small_mmvq_kernel quantize_q8_1_kernel swiglu_entries_kernel) in 15 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/ub7edb4cd1f.tsv",
-        "lean/ub7edb4/Bf16GemvDispatch.lean",
-        "lean/ub7edb4/IqQuantKernels.lean",
-        "src/ix_bf16_gemv.cu",
-        "src/kernels/cuda/bf16_gemv.cu",
-        "src/kernels/cuda/iq_kernels.cu",
-        "src/kernels/cuda/native_mmvq.cu"
-      ]
     }
   },
   "infra_fails": 0,
