@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T14:16:01.843513038Z"
+    "renewed": "2026-12-19T14:18:39.339900509Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1084,10 +1084,10 @@
       "base_sha": "05e80de896c321f45e896c11c30d91333d48ee5d"
     },
     "ub7edb4cd1f": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:190:24-190:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/bf16_gemv.cu, src/kernels/cuda/iq_kernels.cu, src/kernels/cuda/native_mmvq.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f-cont",
-      "base_sha": "b202f336b4dae1d789005b14d204415624aa1f7c"
+      "base_sha": "795c38c5540a1bc85edf05a3e3f4a5d27bdf43a4"
     }
   },
   "infra_fails": 0,
