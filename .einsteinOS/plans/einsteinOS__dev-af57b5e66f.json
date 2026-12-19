@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:33:35.518010885Z"
+    "renewed": "2026-12-19T12:34:31.163680713Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1076,12 +1076,6 @@
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95",
       "base_sha": "0c96f84158834f2714905edd87297dc908ac779b"
     },
-    "u30ab07cd05": {
-      "kind": "compile_fail",
-      "text": "[cuda] src/kernels/cuda/quantize_act.cu\n[cuda] src/kernels/cuda/s_gemv.cu\n[cuda] src/kernels/cuda/s2_gemv_q8.cu\n[cuda] src/kernels/cuda/kv_q8.cu\n[cuda] src/kernels/cuda/s2_gemv.cu\n[cuda] src/kernels/cuda/s2_gemv_fast.cu\n[cuda] src/kernels/cuda/s2_gemv_quads.cu\n[build] /tmp/baloon_unit_u30ab_build/test_u30ab\n/tmp/baloon_unit_u30ab_build/test_u30ab.cu:45:22: error: no matching function for call to '__float_as_int'\n            int q = (__float_as_int(v) \u0026 0x007FFFFF) - 0x00400000;\n                     ^~~~~~~~~~~~~~\n/usr/local/corex-3.2.3/lib/clang/16/include/__clang_cuda_device_functions.h:282:16: note: candidate function not viable: call to __device__ function from __host__ function\n__DEVICE__ int __float_as_int(float __a) { return __nv_float_as_int(__a); }\n               ^\n1 error generated when compiling for ivcore10.",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u30ab07cd05",
-      "base_sha": "6fdbd250c755cce816efe833efcc8f9988c5455d"
-    },
     "u7f1ccea730": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/u7f1c/DenseWeightLoader.lean does not check in Lean (Axle, lean-4.35.0): -:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.copy with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.bf16High with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.toF16 with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.widenF16 with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:37:19-37:24: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c + d - e ≥ 1\nwhere\n c := ↑(match Conv.bf16High with\n  | Conv.copy =\u003e 4 * a\n  | Conv.bf16High =\u003e 4 * a / 4 * 2\n  | Conv.toF16 =\u003e 4 * a / 4 * 2\n  | Conv.widenF16 =\u003e 4 * a / 2 * 4)\n d := ↑(match Conv.bf16High with\n  | Conv.copy =\u003e 4 * b\n  | Conv.bf16High =…\n-:71:28-71:38: error: Unexpected term `s.srcBytes`; expected single reference to variable\n-:77:28-77:38: error: Unexpected term `s.dstBytes`; expected single reference to variable\nlean_unproved: lean/u7f1c/LayerShapeCheck.lean does not check in Lean (Axle, lean-4.35.0): -:41:34-41:60: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  isQsa (4 * m + 0)\nin the target expression\n  ((((countQsa (4 * m) + if isQsa (4 * m) = true then 1 else 0) + if false = true then 1 else 0) +\n        if false = true then 1 else 0) +\n      if true = true then 1 else 0) =\n    countQsa (4 * m) + 1\n\nm : ℕ\n⊢ ((((countQsa (4 * m) + if isQsa (4 * m) = true the…\nlean_unproved: lean/u7f1c/NativeDenseOverride.lean does not check in Lean (Axle, lean-4.35.0): -:85:47-85:49: error(lean.unknownIdentifier): Unknown identifier `hd`",
@@ -1099,6 +1093,30 @@
       "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/dequant_bf16.cu) but it wrote no .cu/.cuh file\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 12) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_name_foreign: 1 line(s) of .einsteinOS/port/ube91486083.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/dequant_bf16.cu dequant_kernel → src/kernels/cuda/dequant_s2.cu:dequant_s2_kernel: dequant_s2_kernel is not a name src/kernels/cuda/dequant_bf16.cu defines",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "570b284f9f2ee6252d4dc27dfa9f430f24f65adb"
+    }
+  },
+  "passed_pushed": {
+    "u30ab07cd05": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "7b2d6a4c324d115f72bf0594367c6e41ee7cbed6",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T12:30:12.817305402Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "c98746d0-20dc-40a6-8b6f-f18c5971019d",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "6 distinct (dequant_q8_0_kernel dequant_q8_K_kernel quantize_q8_0_kernel quantize_q8_0_scaled_kernel quantize_q8_K_kernel s2_gemv_fast_kernel) in 3 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u30ab07cd05.tsv",
+        ".einsteinOS/verify/u30ab07cd05/build.sh",
+        ".einsteinOS/verify/u30ab07cd05/test.sh",
+        "src/kernels/cuda/s2_gemv.cu",
+        "src/kernels/cuda/s2_gemv_fast.cu",
+        "src/kernels/cuda/s2_gemv_quads.cu"
+      ]
     }
   },
   "infra_fails": 0,
