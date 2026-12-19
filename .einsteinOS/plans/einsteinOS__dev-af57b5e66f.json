@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:37:38.780295816Z"
+    "renewed": "2026-12-19T13:40:24.033048587Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1062,6 +1062,12 @@
     }
   },
   "in_progress": {
+    "pf7b804cf95": {
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95-cont",
+      "base_sha": "db1b118dcd0097dc5b34dbeb2d1e1faaf0a98fb3"
+    },
     "ub7edb4cd1f": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/ub7edb4/Bf16GemvDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:162:54-162:60: error: failed to synthesize\n  Decidable\n    (dispatchSplit 640 48 32 = some (Except.ok Kernel.warp) ∧\n      (∃ m, dispatchSplit 640 48 48 = some (Except.error m)) ∧\n        (∃ m, dispatchSplit 640 48 0 = some (Except.error m)) ∧ dispatchSplit 640 48 64 = some (Except.ok Kernel.split))\n\nHint: Additional diagnostic information may be available using the `set_option diagnos…\n-:188:24-188:29: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/ub7edb4/IqQuantKernels.lean does not check in Lean (Axle, lean-4.35.0): -:69:36-69:61: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?x + ?y * ?z) % ?y\nin the target expression\n  step * ((p + b * ipb) % ipb) = p * step\n\ncase snd\nipb step b p : ℕ\nhp : p \u003c ipb\n⊢ step * ((p + b * ipb) % ipb) = p * step",
@@ -1105,13 +1111,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "ua1c077067b": {
-      "compile": "pass",
-      "dev_conv": "4a1b00e1-9249-4b65-a148-fb036b3e8e4c",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
