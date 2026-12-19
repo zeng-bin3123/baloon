@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:34:31.163680713Z"
+    "renewed": "2026-12-19T12:35:42.615136521Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,10 +1083,10 @@
       "base_sha": "df4b40d204f66834abdf0415e44dbe72c699db99"
     },
     "ub7edb4cd1f": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/bf16_gemv.cu, src/kernels/cuda/iq_kernels.cu, src/kernels/cuda/native_mmvq.cu) but it wrote no .cu/.cuh file",
+      "kind": "lean_copied",
+      "text": "lean_copied: 111 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ub7edb4/Bf16GemvDispatch.lean: def rsum\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem rsum_succ\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem rsum_congr\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem rsum_zero_fn\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem rsum_add\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem rsum_split\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem rsum_indicator\n  lean/ub7edb4/Bf16GemvDispatch.lean: def ssum\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem ssum_succ\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem strided_partition\n  lean/ub7edb4/Bf16GemvDispatch.lean: def treeStep\n  lean/ub7edb4/Bf16GemvDispatch.lean: def treeReduce\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem treeStep_sum\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem treeReduce_eq\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem tree_read_in_bounds\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem split_kernel_exact\n  lean/ub7edb4/Bf16GemvDispatch.lean: inductive Kernel\n  lean/ub7edb4/Bf16GemvDispatch.lean: def dispatch\n  lean/ub7edb4/Bf16GemvDispatch.lean: def dispatchSplit\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem dispatch_empty\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem dispatch_warp_iff\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem dispatch_naive_small\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem pow2_passes\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem dispatchSplit_examples\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem dispatchSplit_accepts_2048\n  lean/ub7edb4/Bf16GemvDispatch.lean: def warpGrid\n  lean/ub7edb4/Bf16GemvDispatch.lean: def naiveGrid\n  lean/ub7edb4/Bf16GemvDispatch.lean: def warpRow\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem warpGrid_covers\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem naiveGrid_covers\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem warpRow_surj\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem warpRow_inj\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem warpGrid_threshold\n  lean/ub7edb4/Bf16GemvDispatch.lean: theorem warp_lanes_consecutive\n  lean/ub7edb4/IqQuantKernels.lean: def fmt\n  lean/ub7edb4/IqQuantKernels.lean: def blockBytes\n  lean/ub7edb4/IqQuantKernels.lean: def blockElems\n  lean/ub7edb4/IqQuantKernels.lean: def rowBytes\n  lean/ub7edb4/IqQuantKernels.lean: def isIQ\n  lean/ub7edb4/IqQuantKernels.lean: theorem block_layouts\n  (+71 more)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "fce252b0d14a033308d557cb11b7a3e185083ec7"
+      "base_sha": "3b5dd31c772f684b13745bc96ee5b02fac732bec"
     },
     "ube91486083": {
       "kind": "gpu_code_missing",
