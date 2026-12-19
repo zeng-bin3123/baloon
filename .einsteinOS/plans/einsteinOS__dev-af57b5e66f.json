@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:38:54.555011803Z"
+    "renewed": "2026-12-19T12:39:50.504877076Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -622,7 +622,7 @@
   "state": {
     "ActivationQuantize.lean": {
       "hash": "984041fe9547",
-      "pass": false,
+      "pass": true,
       "unit_id": "u30ab07cd05"
     },
     "AdaptiveExpertResidency.lean": {
@@ -762,7 +762,7 @@
     },
     "KvQ8Quant.lean": {
       "hash": "4e3929b19a2c",
-      "pass": false,
+      "pass": true,
       "unit_id": "u30ab07cd05"
     },
     "LayerShapeCheck.lean": {
@@ -902,22 +902,22 @@
     },
     "S2GemvLutStaging.lean": {
       "hash": "4788cc88c8ca",
-      "pass": false,
+      "pass": true,
       "unit_id": "u30ab07cd05"
     },
     "S2GemvNaive.lean": {
       "hash": "b46845860046",
-      "pass": false,
+      "pass": true,
       "unit_id": "u30ab07cd05"
     },
     "S2GemvQ8Activation.lean": {
       "hash": "94aa4497e971",
-      "pass": false,
+      "pass": true,
       "unit_id": "u30ab07cd05"
     },
     "S2GemvQuadRows.lean": {
       "hash": "327d064ae4bb",
-      "pass": false,
+      "pass": true,
       "unit_id": "u30ab07cd05"
     },
     "S2GroupedExpert.lean": {
@@ -927,7 +927,7 @@
     },
     "SFamilyGemv.lean": {
       "hash": "3a82e6f16e60",
-      "pass": false,
+      "pass": true,
       "unit_id": "u30ab07cd05"
     },
     "SamplerChain.lean": {
@@ -989,7 +989,6 @@
   "fix_attempts": {
     "p17652417b0": 3,
     "pf7b804cf95": 1,
-    "u30ab07cd05": 1,
     "u7f1ccea730": 1,
     "ub7edb4cd1f": 1,
     "ube91486083": 1
@@ -1048,11 +1047,6 @@
       "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
       "base_ref": ""
     },
-    "u30ab07cd05": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 68 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/quantize_act.hpp func dequant_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func dequant_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_0_scaled: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/quantize_act.hpp func quantize_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp type Codebook: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp type SForm: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s2_gemv_fast: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s2_gemv_quads: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8_0_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8k: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_q8k_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_split: no line in .einsteinOS/port/u30ab07cd05.tsv\n  include/ref/kernels/s_gemv.hpp func s_gemv_split_async: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const Q8K_BYTES: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const QK8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu const QK_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func dequant_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel dequant_q8_0_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func dequant_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel dequant_q8_K_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func nearest_int_dev: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_0: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_0_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_0_scaled: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_0_scaled_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu func quantize_q8_K: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/quantize_act.cu kernel quantize_q8_K_kernel: no line in .einsteinOS/port/u30ab07cd05.tsv\n  src/kernels/cuda/s2_gemv.cu const QK: no line in .einsteinOS/port/u30ab07cd05.tsv\n  … 38 more",
-      "base_ref": ""
-    },
     "u7f1ccea730": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 24 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/plan/plan.hpp type Costs: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type DoesNotClose: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type Geometry: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type Plan: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func kv_bytes_per_token: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func make_plan: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func state_bytes: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func to_string: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func vram_pool_bytes: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func LayerView::name: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp type Want1: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp type Want2: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_all: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_layer: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_one: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func fail: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp type DeviceFree: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp alias DevicePtr: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::load: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::served_names: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::~NativeDense: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp type Pending: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func eligible: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/plan/plan_main.cpp func main: no line in .einsteinOS/port/u7f1ccea730.tsv",
@@ -1093,30 +1087,6 @@
       "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/dequant_bf16.cu) but it wrote no .cu/.cuh file\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 12) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_name_foreign: 1 line(s) of .einsteinOS/port/ube91486083.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/dequant_bf16.cu dequant_kernel → src/kernels/cuda/dequant_s2.cu:dequant_s2_kernel: dequant_s2_kernel is not a name src/kernels/cuda/dequant_bf16.cu defines",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "570b284f9f2ee6252d4dc27dfa9f430f24f65adb"
-    }
-  },
-  "passed_pushed": {
-    "u30ab07cd05": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "7b2d6a4c324d115f72bf0594367c6e41ee7cbed6",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T12:30:12.817305402Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "c98746d0-20dc-40a6-8b6f-f18c5971019d",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "6 distinct (dequant_q8_0_kernel dequant_q8_K_kernel quantize_q8_0_kernel quantize_q8_0_scaled_kernel quantize_q8_K_kernel s2_gemv_fast_kernel) in 3 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u30ab07cd05.tsv",
-        ".einsteinOS/verify/u30ab07cd05/build.sh",
-        ".einsteinOS/verify/u30ab07cd05/test.sh",
-        "src/kernels/cuda/s2_gemv.cu",
-        "src/kernels/cuda/s2_gemv_fast.cu",
-        "src/kernels/cuda/s2_gemv_quads.cu"
-      ]
     }
   },
   "infra_fails": 0,
