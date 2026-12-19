@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:52:25.84399078Z"
+    "renewed": "2026-12-19T10:53:17.554504766Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,10 +1083,10 @@
       "base_sha": "81290a45d2a954bf89dded3ae47a4bc5e9a2582b"
     },
     "ub7edb4cd1f": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/ub7edb4cd1f/test.sh still exits 0 with the body of bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel dequant_flat_kernel dequant_gu_kernel embed_rows_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/bf16_gemv.cu, src/kernels/cuda/iq_kernels.cu, src/kernels/cuda/native_mmvq.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ub7edb4cd1f",
-      "base_sha": "27118761bbf2e5d4e3857ffcf14eca91025b0b84"
+      "base_sha": "6d81b7ffc9f5e5bd2b3e9f5286c24a2c63c34ded"
     },
     "ube91486083": {
       "kind": "compile_fail",
