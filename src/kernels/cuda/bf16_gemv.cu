@@ -12,6 +12,7 @@ namespace baloon {
 namespace kern {
 
 constexpr int THREADS = 256;                           // threads per CUDA block
+static_assert(THREADS == 256, "Lean Bf16GemvDispatch.warpGrid_threshold requires THREADS=256");
 static constexpr int WAVES = THREADS / IX_WARP_SIZE;   // wavefronts per block (= 4 for wave64)
 
 // finish: check the CUDA error after a launch (port of Ref's exit(1) path as a library error return).

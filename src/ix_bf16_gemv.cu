@@ -12,9 +12,11 @@
 #include <cuda_runtime.h>
 #include <cstdint>
 #include "ix_compat.h"
+#include "kernels/cuda/bf16_gemv_dispatch.cuh"  // baloon::kern dispatch declarations (no conflict: different namespace)
 
 namespace ix_bf {
 constexpr int THREADS = 256;
+static_assert(THREADS == 256, "Lean Bf16GemvDispatch.warpGrid_threshold requires THREADS=256");
 constexpr int WAVES = THREADS / IX_WARP_SIZE;   // 4
 
 __device__ __forceinline__ float wave_sum_f(float v) {
@@ -23,7 +25,7 @@ __device__ __forceinline__ float wave_sum_f(float v) {
     return v;                                   // valid in lane 0 only (as in Ref)
 }
 
-__global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
+static __global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
                                        float* __restrict__ y, long long n_in, long long n_out) {
     const long long o = (long long) blockIdx.x * blockDim.x + threadIdx.x;
     if (o >= n_out) return;
@@ -33,7 +35,7 @@ __global__ void bf16_gemv_naive_kernel(const uint16_t* __restrict__ x, const uin
     y[o] = acc;
 }
 
-__global__ void bf16_gemv_warp_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
+static __global__ void bf16_gemv_warp_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
                                       float* __restrict__ y, long long n_in, long long n_out) {
     const long long o = (long long) blockIdx.x * (blockDim.x >> 6) + (threadIdx.x >> 6);
     if (o >= n_out) return;                       // whole wave exits together (o is wave-uniform)
@@ -46,7 +48,7 @@ __global__ void bf16_gemv_warp_kernel(const uint16_t* __restrict__ x, const uint
 }
 
 // tpr threads per row, shared-memory tree; tpr must be a power of two (<= 1024). Unchanged from Ref (no warp ops).
-__global__ void bf16_gemv_split_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
+static __global__ void bf16_gemv_split_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w,
                                        float* __restrict__ y, long long n_in, long long n_out, int tpr) {
     extern __shared__ float scratch[];
     const long long o = blockIdx.x;
@@ -64,7 +66,7 @@ __global__ void bf16_gemv_split_kernel(const uint16_t* __restrict__ x, const uin
     if (t == 0) y[o] = scratch[0];
 }
 
-__global__ void bf16_gemv_pair_warp_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w1,
+static __global__ void bf16_gemv_pair_warp_kernel(const uint16_t* __restrict__ x, const uint16_t* __restrict__ w1,
                                            float* __restrict__ y1, long long n_out1,
                                            const uint16_t* __restrict__ w2, float* __restrict__ y2,
                                            long long n_out2, long long n_in) {

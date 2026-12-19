@@ -64,7 +64,7 @@ theorem callOf_surj (ipb step b p : Nat) (hp : p < ipb) :
   apply Prod.ext <;> simp only [callOf]
   · rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ (by omega),
         Nat.div_eq_of_lt hp, Nat.zero_add]
-  · rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hp]
+  · rw [Nat.add_comm, Nat.mul_comm b ipb, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hp]
 
 theorem callOf_block_lt (ipb step k nb : Nat) (h : k < nb * ipb) :
     (callOf ipb step k).1 < nb := by

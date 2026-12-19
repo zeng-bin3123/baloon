@@ -23,6 +23,7 @@ namespace kern {
 namespace {
 
 constexpr int MAX_NCOLS = 8;
+static_assert(MAX_NCOLS == 8, "Lean NativeQuantizedMatVec.validShape requires ncols<=8");
 constexpr int WARP = 64;           // hardware wavefront
 constexpr int WARPS = 4;           // 32-thread warps per 128-thread block (upstream geometry)
 constexpr int QUANT_THREADS = 256;
