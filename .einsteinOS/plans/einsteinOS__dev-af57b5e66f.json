@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T08:35:18.857514092Z"
+    "renewed": "2026-12-19T08:41:52.396336482Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1070,17 +1070,34 @@
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u34082f3355",
       "base_sha": "39cb614b52c5964329828da2481d5bea4436ba6f"
     },
-    "u6bd5f913be": {
-      "kind": "gpu_kernel_missing",
-      "text": "gpu_kernel_missing: the unit's modules come from CUDA sources in the reference (src/core/pinned.cu) but its CUDA files define no __global__ kernel: tests/k36_expert_cache/test_expert_cache.cu () — a host header about a kernel is not the kernel; kernels its port map .einsteinOS/port/u6bd5f913be.tsv names: 0; kernels its test launched: none seen\ngpu_unused: test.sh exited 0 but none of its 21 process(es) opened a GPU device (^/dev/(iluvatar|nvidia)[0-9]+$); executables that ran: /tmp/baloon_unit_u6bd_test/test_k36 /usr/bin/bash /usr/bin/timeout /usr/bin/x86_64-linux-gnu-ld.bfd /usr/local/corex-3.2.3/bin/clang-16",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u6bd5f913be",
-      "base_sha": "4ff50afa28f7e55f3aa1ec59761b3207c2faf257"
-    },
     "ube91486083": {
       "kind": "lean_copied",
       "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ube91/GgmlBlockDequant.lean: theorem nibbles\n  lean/ube91/S2CanonicalDequant.lean: theorem multiplier_values\n  lean/ube91/S2CanonicalDequant.lean: def grid",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "c54d7dd6dee09ab9f467da7ae141c14ca700aaed"
+    }
+  },
+  "passed_pushed": {
+    "u6bd5f913be": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "5c04c8ddf82aa01ccb3d3f4b6fbfaa3809f906ad",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T08:37:12.537158639Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "3ffd0b09-952c-4b18-a2ed-eb7a3e721b90",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "1 distinct (k36_index_write) in 13 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u6bd5f913be.tsv",
+        ".einsteinOS/verify/u6bd5f913be/build.sh",
+        ".einsteinOS/verify/u6bd5f913be/test.sh",
+        "src/driver/generate_cli.cpp",
+        "tests/k36_expert_cache/test_expert_cache.cu"
+      ]
     }
   },
   "infra_fails": 0,
