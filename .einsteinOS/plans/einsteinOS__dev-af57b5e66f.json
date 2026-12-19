@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:43:44.26683363Z"
+    "renewed": "2026-12-19T12:48:12.111274351Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1077,10 +1077,10 @@
       "base_sha": "afc308247a846cd41d3132a224869329b1b6b24e"
     },
     "u7f1ccea730": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u7f1c/DenseWeightLoader.lean does not check in Lean (Axle, lean-4.35.0): -:71:28-71:38: error: Unexpected term `s.srcBytes`; expected single reference to variable\n-:77:28-77:38: error: Unexpected term `s.dstBytes`; expected single reference to variable\nlean_unproved: lean/u7f1c/LayerShapeCheck.lean does not check in Lean (Axle, lean-4.35.0): -:35:61-35:66: error: No goals to be solved",
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/u7f1ccea730/build.sh (line 38), .einsteinOS/verify/u7f1ccea730/test.sh (line 14) read the port map — the kernel checks .einsteinOS/port/u7f1ccea730.tsv against the 24 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7f1ccea730",
-      "base_sha": "2d111bb4e01618d0b96d53e04915729c209af774"
+      "base_sha": "07f5b00c55b946d9dfb34ab5b8c700e2d391ada2"
     },
     "ub7edb4cd1f": {
       "kind": "lean_copied",
