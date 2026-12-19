@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:28:30.027957527Z"
+    "renewed": "2026-12-19T12:29:27.729946162Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1077,10 +1077,10 @@
       "base_sha": "6fdbd250c755cce816efe833efcc8f9988c5455d"
     },
     "u7f1ccea730": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 7 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7f1c/DenseWeightLoader.lean: theorem outBytes_le_double\n  lean/u7f1c/DenseWeightLoader.lean: theorem halving_additive\n  lean/u7f1c/DenseWeightLoader.lean: structure Seg\n  lean/u7f1c/NativeDenseOverride.lean: theorem failed_load_untouched\n  lean/u7f1c/VramMemoryPlan.lean: theorem plan_closes\n  lean/u7f1c/VramMemoryPlan.lean: theorem plan_remainder\n  lean/u7f1c/VramMemoryPlan.lean: theorem plan_refuses",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u7f1c/DenseWeightLoader.lean does not check in Lean (Axle, lean-4.35.0): -:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.copy with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.bf16High with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.toF16 with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:22:55-22:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - 2*b ≥ 1\nwhere\n a := ↑(match Conv.widenF16 with\n  | Conv.copy =\u003e n\n  | Conv.bf16High =\u003e n / 4 * 2\n  | Conv.toF16 =\u003e n / 4 * 2\n  | Conv.widenF16 =\u003e n / 2 * 4)\n b := ↑n\n-:37:19-37:24: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c + d - e ≥ 1\nwhere\n c := ↑(match Conv.bf16High with\n  | Conv.copy =\u003e 4 * a\n  | Conv.bf16High =\u003e 4 * a / 4 * 2\n  | Conv.toF16 =\u003e 4 * a / 4 * 2\n  | Conv.widenF16 =\u003e 4 * a / 2 * 4)\n d := ↑(match Conv.bf16High with\n  | Conv.copy =\u003e 4 * b\n  | Conv.bf16High =…\n-:71:28-71:38: error: Unexpected term `s.srcBytes`; expected single reference to variable\n-:77:28-77:38: error: Unexpected term `s.dstBytes`; expected single reference to variable\nlean_unproved: lean/u7f1c/LayerShapeCheck.lean does not check in Lean (Axle, lean-4.35.0): -:41:34-41:60: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  isQsa (4 * m + 0)\nin the target expression\n  ((((countQsa (4 * m) + if isQsa (4 * m) = true then 1 else 0) + if false = true then 1 else 0) +\n        if false = true then 1 else 0) +\n      if true = true then 1 else 0) =\n    countQsa (4 * m) + 1\n\nm : ℕ\n⊢ ((((countQsa (4 * m) + if isQsa (4 * m) = true the…\nlean_unproved: lean/u7f1c/NativeDenseOverride.lean does not check in Lean (Axle, lean-4.35.0): -:85:47-85:49: error(lean.unknownIdentifier): Unknown identifier `hd`",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7f1ccea730",
-      "base_sha": "aa656c0706b147ba90ce9a1e08de00a50908088c"
+      "base_sha": "df4b40d204f66834abdf0415e44dbe72c699db99"
     },
     "ub7edb4cd1f": {
       "kind": "gpu_code_missing",
