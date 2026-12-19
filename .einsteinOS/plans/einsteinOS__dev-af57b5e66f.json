@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:01:07.906123491Z"
+    "renewed": "2026-12-19T09:33:03.280601233Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1064,17 +1064,38 @@
     }
   },
   "in_progress": {
-    "u34082f3355": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/u34082f3355/test.sh mutates include/baloon/artifact_dequant.hpp, include/baloon/f16_bits.hpp, src/kernels/cuda/kv_q8.cu, src/kernels/gpu/shared_expert_k.cu, which is not among the 5 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/u34082f3355.tsv .einsteinOS/verify/u34082f3355/build.sh .einsteinOS/verify/u34082f3355/test.sh tests/u3408_gpu/test_u3408_gpu.cu tests/u3408_halfdeq/test_u3408.cpp). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/u34082f3355/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/u34082f3355.tsv against the 51 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_name_foreign: 1 line(s) of .einsteinOS/port/u34082f3355.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  include/ref/artifact/dequant.hpp REF_GGUF_MAIN_DISABLED → include/baloon/artifact_dequant.hpp:BALOON_DEQUANT_MAIN_DISABLED: BALOON_DEQUANT_MAIN_DISABLED is not a name include/ref/artifact/dequant.hpp defines",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u34082f3355",
-      "base_sha": "39cb614b52c5964329828da2481d5bea4436ba6f"
-    },
     "ube91486083": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/ube91/IQuantRowDecode.lean does not check in Lean (Axle, lean-4.35.0): -:101:15-101:23: error(lean.unknownIdentifier): Unknown identifier `le_or_lt`\n-:101:39-101:48: error: Tactic `rcases` failed: `x✝ : ?m.133` is not an inductive datatype\n-:111:27-111:35: error(lean.unknownIdentifier): Unknown identifier `le_or_lt`\n-:111:49-111:58: error: Tactic `rcases` failed: `x✝ : ?m.216` is not an inductive datatype",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "3485f74a94b5d94c36fe0b4ef4a0fa61cbad2dce"
+    }
+  },
+  "passed_pushed": {
+    "u34082f3355": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "e92b2c1b13c2135d348b48e5d417593462c4c9fa",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T09:02:09.398218061Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "d298d022-1560-4f54-8777-9f1af86b2aec",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "70 distinct (decode_all encode_all kv_append_q8_kernel kv_gather_q8_kernel moe_combine_kernel rows_dot_kernel scalar_gate_kernel scale_rows_kernel swiglu_kernel to_f16_kernel) in 19 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u34082f3355.tsv",
+        ".einsteinOS/verify/u34082f3355/build.sh",
+        ".einsteinOS/verify/u34082f3355/test.sh",
+        "include/baloon/artifact_dequant.hpp",
+        "include/baloon/f16_bits.hpp",
+        "src/kernels/cuda/kv_q8.cu",
+        "src/kernels/gpu/shared_expert_k.cu",
+        "tests/u3408_gpu/test_u3408_gpu.cu",
+        "tests/u3408_halfdeq/test_u3408.cpp"
+      ]
     }
   },
   "infra_fails": 0,
