@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:19:25.590684253Z"
+    "renewed": "2026-12-19T13:25:19.003964628Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -988,7 +988,7 @@
   },
   "fix_attempts": {
     "p17652417b0": 3,
-    "pf7b804cf95": 1,
+    "pf7b804cf95": 2,
     "ua1c077067b": 1,
     "ub7edb4cd1f": 1,
     "ube91486083": 1
@@ -998,6 +998,9 @@
       "smoke_fail",
       "existing_code_fails",
       "existing_code_fails"
+    ],
+    "pf7b804cf95": [
+      "ref_path_written"
     ],
     "u00b8180aa2": [
       "review_fail"
@@ -1045,7 +1048,8 @@
     "pf7b804cf95": {
       "kind": "ref_path_written",
       "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
-      "base_ref": ""
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95",
+      "base_sha": "413966767008f924de481593fdec2bdb9be42a11"
     },
     "ua1c077067b": {
       "kind": "port_incomplete",
@@ -1064,12 +1068,6 @@
     }
   },
   "in_progress": {
-    "pf7b804cf95": {
-      "kind": "ref_path_written",
-      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-pf7b804cf95",
-      "base_sha": "afc308247a846cd41d3132a224869329b1b6b24e"
-    },
     "ua1c077067b": {
       "kind": "lean_copied",
       "text": "lean_copied: 4 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ua1c/ChunkedAttnMerge.lean: def n_chunks — the theory's nChunks under another name\n  lean/ua1c/IndexerPooling.lean: def align16_bytes — the theory's align16 under another name\n  lean/ua1c/NativeQsaBufferContracts.lean: def byte_overlap — the theory's overlaps under another name\n  lean/ua1c/NativeQsaBufferContracts.lean: def rope_overlaps — the theory's overlapRope under another name",
