@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:16:47.974819328Z"
+    "renewed": "2026-12-19T13:17:53.695299185Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -562,7 +562,7 @@
         "IQuantRowDecode.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "4b3247ba-49b6-4d00-a4aa-8186bb402b35"
+      "conv": "81d2049a-c8b5-4cfe-a075-94859669d844"
     },
     {
       "id": "u3e84b3357d",
@@ -1112,6 +1112,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "ube91486083": {
+      "compile": "pass",
+      "dev_conv": "81d2049a-c8b5-4cfe-a075-94859669d844",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "p07483d6c70": {
       "kind": "ref_path_written",
