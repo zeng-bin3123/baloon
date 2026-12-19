@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T13:01:00.580885039Z"
+    "renewed": "2026-12-19T13:03:21.512316739Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -657,7 +657,7 @@
     },
     "DenseWeightLoader.lean": {
       "hash": "1eea3de97a48",
-      "pass": false,
+      "pass": true,
       "unit_id": "u7f1ccea730"
     },
     "DirectRowReader.lean": {
@@ -767,7 +767,7 @@
     },
     "LayerShapeCheck.lean": {
       "hash": "72a3dea364d9",
-      "pass": false,
+      "pass": true,
       "unit_id": "u7f1ccea730"
     },
     "MtpDraftChain.lean": {
@@ -777,7 +777,7 @@
     },
     "NativeDenseOverride.lean": {
       "hash": "d9b2407554ae",
-      "pass": false,
+      "pass": true,
       "unit_id": "u7f1ccea730"
     },
     "NativeExpertGeometry.lean": {
@@ -982,14 +982,13 @@
     },
     "VramMemoryPlan.lean": {
       "hash": "34a35c59a08a",
-      "pass": false,
+      "pass": true,
       "unit_id": "u7f1ccea730"
     }
   },
   "fix_attempts": {
     "p17652417b0": 3,
     "pf7b804cf95": 1,
-    "u7f1ccea730": 1,
     "ua1c077067b": 1,
     "ub7edb4cd1f": 1,
     "ube91486083": 1
@@ -1048,11 +1047,6 @@
       "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
       "base_ref": ""
     },
-    "u7f1ccea730": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 24 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/plan/plan.hpp type Costs: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type DoesNotClose: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type Geometry: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp type Plan: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func kv_bytes_per_token: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func make_plan: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func state_bytes: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func to_string: no line in .einsteinOS/port/u7f1ccea730.tsv\n  include/ref/plan/plan.hpp func vram_pool_bytes: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func LayerView::name: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp type Want1: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp type Want2: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_all: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_layer: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func check_one: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/layout.cpp func fail: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp type DeviceFree: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp alias DevicePtr: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::load: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::served_names: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func NativeDense::~NativeDense: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp type Pending: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/core/native_dense.cpp func eligible: no line in .einsteinOS/port/u7f1ccea730.tsv\n  src/plan/plan_main.cpp func main: no line in .einsteinOS/port/u7f1ccea730.tsv",
-      "base_ref": ""
-    },
     "ua1c077067b": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 250 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/native_qsa.hpp func native_qsa_enabled: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/native_qsa.hpp func native_qsa_gate_apply: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/native_qsa.hpp func native_qsa_rms_norm_weighted: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/native_qsa.hpp func native_qsa_set_enabled: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp type QsaIndexerBuffers: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp type QsaShapes: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp type QsaStep: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func indexer_key_append: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp const kTopkMaxCells: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func kv_append: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func kv_append_step: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func kv_gather: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func kv_gather_step: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_attend: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_attend_step: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_freq_base: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_gate_apply: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_gate_apply_f32: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_index: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_index_step: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_real_shapes: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_rms_eps: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_selection_width: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_step_bytes: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func qsa_step_fill: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func topk_512: no line in .einsteinOS/port/ua1c077067b.tsv\n  include/ref/kernels/qsa.hpp func topk_512_step: no line in .einsteinOS/port/ua1c077067b.tsv\n  src/core/layer.cpp type Cursor: no line in .einsteinOS/port/ua1c077067b.tsv\n  src/core/layer.cpp const EMBEDDING_NAME: no line in .einsteinOS/port/ua1c077067b.tsv\n  src/core/layer.cpp type Planes: no line in .einsteinOS/port/ua1c077067b.tsv\n  … 220 more",
@@ -1093,29 +1087,6 @@
       "text": "port_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/ube91486083.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/kernels/cuda/dequant_s2.cu dequant_s2_kernel → src/kernels/cuda/dequant_s2.cu:dequant_s2_kernel: src/kernels/cuda/dequant_s2.cu is not one of the unit's reference files\nthe unit's reference files: src/kernels/cuda/dequant_bf16.cu",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "4bf4b433d7f96a05016d13bc107e48d6ee6408e0"
-    }
-  },
-  "passed_pushed": {
-    "u7f1ccea730": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "747c78ca6fc903dde17aa8d971c95774114f6f24",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-19T12:50:51.525783361Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "70f4e659-cb20-4041-a3a1-fa6962ba27e1",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u7f1ccea730.tsv",
-        ".einsteinOS/verify/u7f1ccea730/build.sh",
-        ".einsteinOS/verify/u7f1ccea730/test.sh",
-        "lean/u7f1c/DenseWeightLoader.lean",
-        "lean/u7f1c/LayerShapeCheck.lean",
-        "lean/u7f1c/NativeDenseOverride.lean",
-        "lean/u7f1c/VramMemoryPlan.lean"
-      ]
     }
   },
   "infra_fails": 0,
