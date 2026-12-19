@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:56:00.901998167Z"
+    "renewed": "2026-12-19T09:57:14.797158262Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -562,7 +562,7 @@
         "IQuantRowDecode.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "8beb9119-898d-4e8d-9a4a-0551fb8b8c14"
+      "conv": "7e47de92-bb11-4dda-86a5-a31ba2f66e34"
     },
     {
       "id": "u3e84b3357d",
@@ -1089,10 +1089,10 @@
       "base_sha": "d49fb2f4cc7de4eb81302f3e74310c244225b095"
     },
     "uaa158d17c5": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uaa158/PrefillChunkPlanner.lean: theorem pleShift_chunks\n  lean/uaa158/PrefillKernelIndexing.lean: def clampQ",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/uaa158/PrefillChunkPlanner.lean does not check in Lean (Axle, lean-4.35.0): -:46:9-46:54: error: unsolved goals\ncase zero\nT : ℕ\nhT : 0 \u003c T\nn c : ℕ\nhc : c ∈ []\n⊢ 0 \u003c c ∧ c ≤ T\n-:171:9-171:32: error: Function expected at\n  List.foldl_append\nbut this term has type\n  List.foldl ?m.16 ?m.17 (?m.18 ++ ?m.19) = List.foldl ?m.16 (List.foldl ?m.16 ?m.17 ?m.18) ?m.19\n\nNote: Expected a function because this term is being applied to the argument\n  _\nlean_unproved: lean/uaa158/PrefillKernelIndexing.lean does not check in Lean (Axle, lean-4.35.0): -:124:81-124:82: error: Application type mismatch: The argument\n  h\nhas type\n  pos % ps + ps * (page * 2 + kvh) = pos' % ps + ps * (page' * 2 + kvh')\nbut is expected to have type\n  ?m.28 * ps + pos % ps = ?m.29 * ps + pos' % ps\nin the application\n  row_split_unique (Nat.mod_lt pos hps) (Nat.mod_lt pos' hps) h",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uaa158d17c5",
-      "base_sha": "ceca3ba37fc5f8e83ce601771db8ce69a3daf761"
+      "base_sha": "abcadd405248bd1ae0b237f0a783ff6fb66091e2"
     },
     "ube91486083": {
       "kind": "compile_fail",
