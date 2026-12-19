@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T10:10:20.157008416Z"
+    "renewed": "2026-12-19T10:11:25.33353559Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1121,6 +1121,27 @@
       },
       "changed": [
         "tests/u00b8/test_q2_avx2_unit.cpp"
+      ]
+    },
+    "u46070c5c24": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "a895a89cd0276045aaca3103321881640e2d7350",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T10:04:46.253233612Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "25148ded-cd85-40cf-810d-13d695ffeb74",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "4 distinct (bf16_f32_mmvf_kernel) in 7 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u46070c5c24.tsv",
+        ".einsteinOS/verify/u46070c5c24/build.sh",
+        ".einsteinOS/verify/u46070c5c24/test.sh",
+        "src/kernels/cuda/native_bf16.cu",
+        "tests/u4607_mmvf/test_mmvf.cu"
       ]
     }
   },
