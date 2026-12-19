@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:43:05.807983978Z"
+    "renewed": "2026-12-19T09:44:08.411535603Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -637,7 +637,7 @@
     },
     "Bf16MmvfBlockSelect.lean": {
       "hash": "5b345834b8db",
-      "pass": true,
+      "pass": false,
       "unit_id": "u46070c5c24"
     },
     "BlockDequantization.lean": {
@@ -991,6 +991,7 @@
     "u00b8180aa2": 2,
     "u30ab07cd05": 1,
     "u3e84b3357d": 1,
+    "u46070c5c24": 1,
     "uaa158d17c5": 1,
     "ub7edb4cd1f": 1,
     "ube91486083": 1
@@ -1059,6 +1060,11 @@
       "text": "port_incomplete: measured again when the run restarted, 11 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/artifact/gguf_reader.hpp type Cursor: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type GgufFile: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type MetaType: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type MetaValue: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type Qwen4ExpGuard: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp type TensorInfo: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp macro WIN32_LEAN_AND_MEAN: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func block_geometry: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func check_architecture: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func ggml_type_name: no line in .einsteinOS/port/u3e84b3357d.tsv\n  include/ref/artifact/gguf_reader.hpp func read_value: no line in .einsteinOS/port/u3e84b3357d.tsv",
       "base_ref": ""
     },
+    "u46070c5c24": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_bf16.cu macro REF_MMVF_CASE: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu kernel bf16_f32_mmvf_kernel: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func bf16_gemv_fp32_mmvf: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_block_size: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_warp_sum: no line in .einsteinOS/port/u46070c5c24.tsv",
+      "base_ref": ""
+    },
     "uaa158d17c5": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 22 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu kernel blob_dequant_kernel → src/prefill/kernels_api.cuh:blob_dequant_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gate_attn_kernel → src/prefill/kernels_api.cuh:gate_attn_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gather_rows16_kernel → src/prefill/kernels_api.cuh:gather_rows16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_conv_kernel → src/prefill/kernels_api.cuh:gdn_conv_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_gates_kernel → src/prefill/kernels_api.cuh:gdn_gates_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_l2_kernel → src/prefill/kernels_api.cuh:gdn_l2_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gdn_rec_kernel: no line in .einsteinOS/port/uaa158d17c5.tsv\n  src/prefill/kernels.cu kernel gr_broadcast_kernel → src/prefill/kernels_api.cuh:gr_broadcast_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_mix_kernel → src/prefill/kernels_api.cuh:gr_mix_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_norm_kernel → src/prefill/kernels_api.cuh:gr_norm_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_silu_kernel → src/prefill/kernels_api.cuh:gr_silu_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel gr_write_kernel → src/prefill/kernels_api.cuh:gr_write_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel kv_append_kernel → src/prefill/kernels_api.cuh:kv_append_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel moe_combine_kernel → src/prefill/kernels_api.cuh:moe_combine_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rms_rows_kernel → src/prefill/kernels_api.cuh:rms_rows_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel rope_kernel → src/prefill/kernels_api.cuh:rope_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel route_kernel → src/prefill/kernels_api.cuh:route_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel split_q_kernel → src/prefill/kernels_api.cuh:split_q_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_il_kernel → src/prefill/kernels_api.cuh:swiglu_il_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel swiglu_pair_kernel → src/prefill/kernels_api.cuh:swiglu_pair_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_bf16_kernel → src/prefill/kernels_api.cuh:to_bf16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body\n  src/prefill/kernels.cu kernel to_f16_kernel → src/prefill/kernels_api.cuh:to_f16_kernel: only declared there — a kernel's counterpart is a __global__ kernel with a body",
@@ -1099,11 +1105,6 @@
     "pf7b804cf95": {
       "kind": "ref_path_written",
       "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/prefill/gemm.hpp include/ref/prefill/kernels.hpp include/ref/prefill/prefill.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/prefill/gemm.hpp\ninclude/ref/prefill/kernels.hpp\ninclude/ref/prefill/prefill.hpp",
-      "base_ref": ""
-    },
-    "u46070c5c24": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 5 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_bf16.cu macro REF_MMVF_CASE: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu kernel bf16_f32_mmvf_kernel: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func bf16_gemv_fp32_mmvf: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_block_size: no line in .einsteinOS/port/u46070c5c24.tsv\n  src/kernels/cuda/native_bf16.cu func mmvf_warp_sum: no line in .einsteinOS/port/u46070c5c24.tsv",
       "base_ref": ""
     },
     "u739c93b0c3": {
