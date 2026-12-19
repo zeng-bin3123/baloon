@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T12:01:09.325104023Z"
+    "renewed": "2026-12-19T12:02:52.25371699Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,10 +1089,10 @@
       "base_sha": "3ec50709d57ebbe61c8b7e586df9cb19e8819bd0"
     },
     "ube91486083": {
-      "kind": "kernel_unported",
-      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ube91486083.tsv writes a counterpart into: src/kernels/cuda/dequant_s2.cu (dequant_s2_kernel)\ngpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (dequant_kernel); kernels its processes launched: dequant_s2_kernel; executables the launch probe was in: /tmp/baloon_unit_ube91_build/test_dequant_s2 /usr/bin/bash /usr/bin/dirname /usr/bin/grep /usr/bin/ls /usr/bin/mawk /usr/bin/timeout /usr/bin/wc — a test that opens the device and checks on the CPU proves nothing about the kernels\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 12) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "compile_fail",
+      "text": "== compile src/kernels/cuda/dequant_bf16.cu ==\nsrc/kernels/cuda/dequant_bf16.cu:10:10: fatal error: 'kern_cu_blocks.cuh' file not found\n#include \"kern_cu_blocks.cuh\"\n         ^~~~~~~~~~~~~~~~~~~~\n1 error generated when compiling for ivcore10.",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
-      "base_sha": "6c5868671db145c16d1191bd1bb197a399377ff7"
+      "base_sha": "5d201572c335a71348308ea9fed0896e4e00be1b"
     }
   },
   "infra_fails": 0,
