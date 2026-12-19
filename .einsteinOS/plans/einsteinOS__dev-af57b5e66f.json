@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T09:44:08.411535603Z"
+    "renewed": "2026-12-19T09:51:22.341894512Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -571,7 +571,7 @@
         "GgufHeaderParsing.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "e3a4d138-0b77-4b1b-9421-025ca556f99a"
+      "conv": "3f3509c0-c638-4f2c-81af-ff4c0bf96904"
     },
     {
       "id": "ub7edb4cd1f",
@@ -1093,6 +1093,23 @@
       "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/ube91486083.tsv writes a counterpart into: src/kernels/cuda/dequant_s2.cu (dequant_s2_kernel)\ngpu_launch_unmeasured: whether the unit's kernels ran on the device could not be measured: a GPU device was opened but no probed executable imports a launch function the probe watches (cuLaunchKernel cudaLaunch cudaLaunchCooperativeKernel cudaLaunchKernel cudaLaunchKernelExC cudaLaunchKernel_ptsz); the CUDA functions they import: none seen\nport_count_in_script: .einsteinOS/verify/ube91486083/test.sh (line 21) read the port map — the kernel checks .einsteinOS/port/ube91486083.tsv against the 16 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ube91486083",
       "base_sha": "e6f6503e07f038a8b37d7f0c94557af2c5901d53"
+    }
+  },
+  "passed_pushed": {
+    "u00b8180aa2": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "60733723efa664053922c2baab7629eaa1eacd47",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-19T09:16:17.551466894Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "e557553c-f55b-4a2e-87e0-8e94481e609f",
+        "smoke": "pass"
+      },
+      "changed": [
+        "tests/u00b8/test_q2_avx2_unit.cpp"
+      ]
     }
   },
   "infra_fails": 0,
