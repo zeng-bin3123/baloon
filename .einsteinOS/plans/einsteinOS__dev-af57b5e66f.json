@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T05:15:03.759719681Z"
+    "renewed": "2026-12-20T05:19:55.444051712Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1096,12 +1096,30 @@
       "base_sha": "e19bb202f9b7e2ffeb9232c1932dd1579b449547"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ue276b03e23": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/ue276b03e23/test.sh still exits 0 with the body of beta_sigmoid gate_softplus l2_norm skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23-cont",
-      "base_sha": "0451fea8eba0fac36e154e30ba6918b834226264"
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "8d0927933b7ba9a76b16e8f3f41c17fbdfe41d9e",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-20T05:18:26.944072163Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "5f9f6aa2-0981-4135-a5d2-0f707441d9e9",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "4 distinct (beta_sigmoid conv_silu gate_softplus l2_norm) in 5 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/ue276b03e23.tsv",
+        ".einsteinOS/verify/ue276b03e23/build.sh",
+        "include/baloon/native_gdn_step.cuh",
+        "lean/ue276/FusedGatedDeltaNet.lean",
+        "lean/ue276/GatedDeltaNetStep.lean",
+        "lean/ue276/NativeGdnPreprocess.lean",
+        "src/kernels/cuda/ix_gdn_port.cu",
+        "src/kernels/gpu/verify_window_kernels.cu"
+      ]
     }
   },
   "infra_fails": 0,
