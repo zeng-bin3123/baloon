@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T00:43:20.489114177Z"
+    "renewed": "2026-12-20T00:45:10.981337627Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1059,10 +1059,10 @@
   },
   "in_progress": {
     "u7663fc74b8": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7663/NativeRouterWarpTopK.lean: theorem clamp_ensures_positive — the theory's clamp_pos under another name\n  lean/u7663/S2GroupedExpert.lean: theorem align16_ge",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u7663/ExpertPoolDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:8:33-8:38: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 2561\nwhere\n a := ↑kHidden\n-:16:55-16:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c - d ≥ 1\n  a ≥ 0\n  a - b ≤ 0\nwhere\n a := ↑(List.filter (fun x =\u003e x == true) bs).length\n b := ↑bs.length\n c := ↑(List.filter (fun x =\u003e !x) bs).length\n d := ↑(List.filter (fun x =\u003e x) bs).length\n-:16:55-16:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c - d ≥ 1\n  a ≥ 0\n  a - b ≤ 0\nwhere\n a := ↑(List.filter (fun x =\u003e x == true) bs).length\n b := ↑bs.length\n c := ↑(List.filter (fun x =\u003e !x) bs).length\n d := ↑(List.filter (fun x =\u003e x) bs).length\nlean_unproved: lean/u7663/ExpertPoolScheduling.lean does not check in Lean (Axle, lean-4.35.0): -:49:60-49:65: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\n  a - b + c ≥ 1\nwhere\n a := ↑(n + m - 1) % ↑m\n b := ↑(n + m - 1)\n c := ↑n\nlean_unproved: lean/u7663/NativeRouterWarpTopK.lean does not check in Lean (Axle, lean-4.35.0): -:17:91-17:96: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/u7663/RouterTopKSelection.lean does not check in Lean (Axle, lean-4.35.0): -:9:87-9:92: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/u7663/SharedExpertGate.lean does not check in Lean (Axle, lean-4.35.0): -:20:25-20:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e - f ≥ 1\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑w\n b := ↑e2\n c := ↑t1 * ↑w\n d := ↑t2 * ↑w\n e := ↑t2\n f := ↑t1",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
-      "base_sha": "b75b93c42d9bbcc573d1cb1b8d3ae4904b995ee7"
+      "base_sha": "078ff724f125656602929903cda78070313a8323"
     }
   },
   "infra_fails": 0,
