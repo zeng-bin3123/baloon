@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T02:24:01.158053536Z"
+    "renewed": "2026-12-20T02:32:52.748363083Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1069,10 +1069,10 @@
   },
   "in_progress": {
     "ued2beb8a35": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ue2db/GdnLayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:202:41-202:46: error: No goals to be solved",
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/core/layer.hpp include/ref/kernels/fused_gdn.hpp include/ref/kernels/verify_kernels.hpp src/kernels/cuda/fused_gdn.cu src/kernels/cuda/gdn.cu src/kernels/cuda/native_gdn_preprocess.cu src/kernels/cuda/verify_kernels.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/core/layer.hpp\ninclude/ref/kernels/fused_gdn.hpp\ninclude/ref/kernels/verify_kernels.hpp\nport_name_foreign: 7 line(s) of .einsteinOS/port/ued2beb8a35.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  include/ref/kernels/verify_kernels.hpp kVerifyMaxT → include/baloon/verify_window_kernels.hpp:kMaxT: kMaxT is not a name include/ref/kernels/verify_kernels.hpp defines\n  src/kernels/cuda/fused_gdn.cu gdn_ab_kernel → src/kernels/gpu/gdn_fused.cu:ab_kernel: ab_kernel is not a name src/kernels/cuda/fused_gdn.cu defines\n  src/kernels/cuda/fused_gdn.cu gdn_conv_l2_kernel → src/kernels/gpu/gdn_fused.cu:conv_l2_kernel: conv_l2_kernel is not a name src/kernels/cuda/fused_gdn.cu defines\n  src/kernels/cuda/fused_gdn.cu gdn_step_norm_kernel → src/kernels/gpu/gdn_fused.cu:step_norm_kernel: step_norm_kernel is not a name src/kernels/cuda/fused_gdn.cu defines\n  src/kernels/cuda/verify_kernels.cu gdn_ab_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:window_ab_kernel: window_ab_kernel is not a name src/kernels/cuda/verify_kernels.cu defines\n  src/kernels/cuda/verify_kernels.cu gdn_conv_l2_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:window_conv_kernel: window_conv_kernel is not a name src/kernels/cuda/verify_kernels.cu defines\n  src/kernels/cuda/verify_kernels.cu gdn_step_norm_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:window_state_step_kernel: window_state_step_kernel is not a name src/kernels/cuda/verify_kernels.cu defines\nport_incomplete: 3 of the 162 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/verify_kernels.cu RG → src/kernels/gpu/verify_window_kernels.cu:RG: not defined in that file\n  src/kernels/cuda/verify_kernels.cu RPG → src/kernels/gpu/verify_window_kernels.cu:RPG: not defined in that file\n  src/kernels/cuda/verify_kernels.cu S → src/kernels/gpu/verify_window_kernels.cu:S: not defined in that file",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35-cont",
-      "base_sha": "529ff9a240435cb2895499119424159da725a43a"
+      "base_sha": "1a13716084231f3a233f4237b3295459f20a8532"
     }
   },
   "infra_fails": 0,
