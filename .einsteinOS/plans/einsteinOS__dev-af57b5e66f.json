@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T01:50:24.320379682Z"
+    "renewed": "2026-12-20T01:52:03.6388246Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1066,9 +1066,9 @@
   "in_progress": {
     "ued2beb8a35": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ue2db/FusedGatedDeltaNet.lean does not check in Lean (Axle, lean-4.35.0): -:102:2-102:27: error: Type mismatch\n  Nat.div_eq_of_lt ht\nhas type\n  t / 128 = 0\nbut is expected to have type\n  (b + t / 128 \u003c qkHeads) = (b \u003c qkHeads)\nlean_unproved: lean/ue2db/GdnLayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:145:38-145:76: error: unsolved goals\ncase false\nw : WeightRef\nleft✝³ : w.codeBits = 2 ∨ w.codeBits = 4 ∨ w.codeBits = 8\nleft✝² : w.codesBytes \u003e 0\nleft✝¹ : w.scalesBytes \u003e 0\nleft✝ : w.codesBytes + w.scalesBytes + w.offsetBytes = w.bytes\nhiff : w.hasOffset = true ↔ w.offsetBytes ≠ 0\nhz : w.offsetBytes = 0\nhne : w.hasOffset = true\n⊢ False\n-:192:41-192:46: error: No goals to be solved",
+      "text": "lean_unproved: lean/ue2db/GdnLayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:147:34-147:37: error: Application type mismatch: The argument\n  hne\nhas type\n  ¬w.hasOffset = false\nbut is expected to have type\n  ¬?m.91 = ?m.91\nin the application\n  absurd rfl hne\n-:195:41-195:46: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35",
-      "base_sha": "1dddfde1565066378c8cbe6ad2fb3667a2a0faad"
+      "base_sha": "58648b9abe746412198db1bf9b21aeeae0336fae"
     }
   },
   "infra_fails": 0,
