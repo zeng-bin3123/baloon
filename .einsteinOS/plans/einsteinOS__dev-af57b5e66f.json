@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T02:37:38.873317118Z"
+    "renewed": "2026-12-20T02:40:19.717659455Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1069,10 +1069,10 @@
   },
   "in_progress": {
     "ued2beb8a35": {
-      "kind": "compile_fail",
-      "text": "== lean modules ==\n== CUDA sources ==\n[cuda] src/kernels/gpu/gdn_core.cu\n[cuda] src/kernels/gpu/gdn_fused.cu\n[cuda] src/kernels/gpu/gdn_native_pre.cu\n[cuda] src/kernels/gpu/verify_window_kernels.cu\nsrc/kernels/gpu/verify_window_kernels.cu:320:14: error: reference to 'S' is ambiguous\n        C != S * (2 * hk + hv) || !(eps \u003e 0.f) || !std::isfinite(eps))\n             ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:16:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;    // state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:323:41: error: reference to 'S' is ambiguous\n    window_l2_kernel\u003c\u003c\u003cdim3(2 * hk, T), S, 0, strm(stream)\u003e\u003e\u003e(out, C, eps);\n                                        ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:16:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;    // state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:343:38: error: reference to 'RG' is ambiguous\n    gdn_step_norm_multi_kernel\u003c\u003c\u003chv, RG * S, 0, strm(stream)\u003e\u003e\u003e(state, q, k, v, gate, beta, nw, out, T, hk, hv, scale, eps,\n                                     ^\ninclude/baloon/verify_window_kernels.hpp:17:15: note: candidate found by name lookup is 'baloon::vwin::RG'\nconstexpr int RG = 4;             // row groups of the fused step (512 threads = RG * S)\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:17:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::RG'\nconstexpr int RG = 4;     // row groups (512 threads = RG * S)\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:343:43: error: reference to 'S' is ambiguous\n    gdn_step_norm_multi_kernel\u003c\u003c\u003chv, RG * S, 0, strm(stream)\u003e\u003e\u003e(state, q, k, v, gate, beta, nw, out, T, hk, hv, scale, eps,\n                                          ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:16:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;    // state width\n              ^\n4 errors generated when compiling for ivcore10.",
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/core/layer.hpp include/ref/kernels/fused_gdn.hpp include/ref/kernels/verify_kernels.hpp src/kernels/cuda/fused_gdn.cu src/kernels/cuda/gdn.cu src/kernels/cuda/native_gdn_preprocess.cu src/kernels/cuda/verify_kernels.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/core/layer.hpp\ninclude/ref/kernels/fused_gdn.hpp\ninclude/ref/kernels/verify_kernels.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35-cont",
-      "base_sha": "7edae7a6ec3cdc3acf43d63ef82de841e55df621"
+      "base_sha": "06ae9ea55e571846a2607221c529292842c29913"
     }
   },
   "infra_fails": 0,
