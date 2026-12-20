@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T00:39:44.917942201Z"
+    "renewed": "2026-12-20T00:43:20.489114177Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1059,10 +1059,10 @@
   },
   "in_progress": {
     "u7663fc74b8": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u7663/ExpertPoolDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:12:86-13:34: error: unsolved goals\nw : ℕ\nh : w ≠ kHidden\n⊢ ¬w = 2560\n-:21:22-21:27: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑(List.count true hits)\n b := ↑hits.length\nlean_unproved: lean/u7663/ExpertPoolScheduling.lean does not check in Lean (Axle, lean-4.35.0): -:32:38-32:43: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑(parkCount t)\n b := ↑t.length\n-:33:39-33:44: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 2\nwhere\n a := ↑(parkCount t)\n b := ↑t.length\n-:73:60-73:65: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\n  a - b + c ≥ 1\nwhere\n a := ↑(n + m - 1) % ↑m\n b := ↑(n + m - 1)\n c := ↑n\nlean_unproved: lean/u7663/NativeMoeCombine.lean does not check in Lean (Axle, lean-4.35.0): -:40:68-40:73: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/u7663/NativeRouterWarpTopK.lean does not check in Lean (Axle, lean-4.35.0): -:25:91-25:96: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/u7663/RouterTopKSelection.lean does not check in Lean (Axle, lean-4.35.0): -:16:87-16:92: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:27:29-27:34: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 1\n  b ≥ 16\n  -32 ≤ 32*b - c ≤ -1\n  a ≥ 1\nwhere\n a := ↑n\n b := ↑((if n ≤ 512 then n else 512) - 1) / 32\n c := ↑(if n ≤ 512 then n else 512)\n-:47:29-47:34: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 1\n  c ≥ -1\n  -32 ≤ 32*c - d ≤ -1\n  b ≥ 0\n  b - 32*c ≥ 32\n  0 ≤ a ≤ 512\n  a - b ≥ 1\nwhere\n a := ↑ne\n b := ↑e\n c := ↑((if ne ≤ 512 then ne else 512) - 1) / 32\n d := ↑(if ne ≤ 512 then ne else 512)\nlean_unproved: lean/u7663/SharedExpertGate.lean does not check in Lean (Axle, lean-4.35.0): -:41:48-41:56: error: No goals to be solved\n-:36:70-41:79: error: unsolved goals\nw t1 t2 e1 e2 : ℕ\nh1 : e1 \u003c w\nh2 : e2 \u003c w\neq : t1 * w + e1 = t2 * w + e2\nhw : 0 \u003c w\nd1 : (e1 + w * t1) / w = t1\nd2 : (e2 + w * t2) / w = t2\neq' : e1 + w * t1 = e2 + w * t2\nht : t1 = t2\n⊢ t1 = t2 ∧ e1 = e2\n-:52:25-52:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  4*a - b ≥ 1\nwhere\n a := ↑nFF\n b := ↑(if nFF * 4 % 16 = 0 then nFF * 4 else (nFF * 4 / 16 + 1) * 16)",
+      "kind": "lean_copied",
+      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7663/NativeRouterWarpTopK.lean: theorem clamp_ensures_positive — the theory's clamp_pos under another name\n  lean/u7663/S2GroupedExpert.lean: theorem align16_ge",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
-      "base_sha": "bdac4649f41bb8bbd3614c1ede5207a9aeba52d3"
+      "base_sha": "b75b93c42d9bbcc573d1cb1b8d3ae4904b995ee7"
     }
   },
   "infra_fails": 0,
