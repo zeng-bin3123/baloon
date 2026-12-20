@@ -102,3 +102,17 @@ static void ig_run(int argc, char** argv) {
     for (int i = 1; i + 1 < argc; ++i) if (!std::strcmp(argv[i], "--in") || !std::strcmp(argv[i], "--out")) std::printf("ple_parity: fixture %s: %ld bytes\n", argv[i + 1], ig_file_size(argv[i + 1]));
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(argc, argv); return ig_finish("ple_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define ck ig_ck
+#define deq_interleaved ig_deq_interleaved
+#define file_size ig_file_size
+#define gt ig_gt
+#define history_advance_regression ig_history_advance_regression
+#define k ig_k
+#define le ig_le
+#define load_capture ig_load_capture
+#define nonfinite ig_nonfinite
+#define o ig_o
+#define read_at ig_read_at
+#define read_path ig_read_path
+#define rel_l1 ig_rel_l1

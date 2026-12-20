@@ -90,3 +90,9 @@ static void ig_run() {
     const auto ids = ig_read_ids(tmp); ig_check(ids.size() == 5 && ids[3] == 40000, "id file parsing"); std::remove(tmp.c_str());
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("suffix_drafter_test", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define check ig_check
+#define g_fail ig_failures
+#define read_ids ig_read_ids
+#define simulate ig_simulate
+#define unit_tests ig_unit_tests

@@ -18,6 +18,7 @@
 //     plus shared expert scaled by sigmoid(shared_expert_gate(x)).
 #include <cuda_runtime.h>
 #include "ix_compat.h"
+#include "baloon/generate_model.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -35,6 +36,8 @@
 #include <map>
 #include <string>
 #include <vector>
+
+#include "baloon/generate_model.hpp"
 
 #define CK(x) do { cudaError_t e_ = (x); if (e_ != cudaSuccess) { fprintf(stderr, "CUDA error '%s' at %s:%d\n", cudaGetErrorString(e_), __FILE__, __LINE__); exit(1); } } while (0)
 
@@ -567,6 +570,44 @@ void load_model(const std::string& dir, int maxctx) {
 }
 }  // namespace
 
+// preload_and_remap: load all safetensors shards and add model.language_model.* copies of
+// model.language_model.* entries in g_t, so load_model (which looks up model.language_model. prefix)
+// finds the tensors regardless of which prefix P is compiled with.
+namespace { void preload_and_remap(const std::string& dir) {
+    DIR* dp = opendir(dir.c_str());
+    if (!dp) return;
+    std::vector<std::string> sh;
+    while (dirent* de = readdir(dp)) {
+        const std::string n = de->d_name;
+        if (n.size() > 12 && n.substr(n.size() - 12) == ".safetensors") sh.push_back(dir + "/" + n);
+    }
+    closedir(dp);
+    std::sort(sh.begin(), sh.end());
+    for (auto& s : sh) load_shard(s);
+    const std::string FROM = "model.language_model.", TO = "model.language_model.";
+    std::vector<std::pair<std::string, Tensor>> copies;
+    for (auto& kv : g_t)
+        if (kv.first.size() >= FROM.size() && kv.first.substr(0, FROM.size()) == FROM)
+            copies.push_back({TO + kv.first.substr(FROM.size()), kv.second});
+    for (auto& p : copies) g_t[p.first] = p.second;
+} }
+
+// ============================================================ public API  (declared in include/baloon/generate_model.hpp)
+namespace baloon { namespace genmodel {
+// init: read config.json + safetensors shards from dir; assert config constants; allocate device buffers.
+void init(const std::string& dir, int maxctx) { ::preload_and_remap(dir); ::load_model(dir, maxctx); }
+// reset: zero every GDN SSM state and depthwise-conv history; call between independent sequences.
+void reset() { ::reset_state(); }
+// step: single-token forward — embed tok at pos, run all 40 layers, return greedy-argmax next-token id.
+int step(int tok, int pos) {
+    std::vector<float> lg; ::forward(&tok, 1, pos, &lg);
+    if (lg.empty()) return -1;
+    int b = 0; for (int i = 1; i < (int)lg.size(); ++i) if (lg[i] > lg[b]) b = i; return b;
+}
+// batch: n-token forward (1 <= n <= 8); writes last token's logits if logits is non-null.
+void batch(const int* toks, int n, int p0, std::vector<float>* logits) { ::forward(toks, n, p0, logits); }
+}}  // namespace baloon::genmodel
+
 // ============================================================ driver
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -594,6 +635,8 @@ std::vector<int> make_prompt(int n) {
 }
 }  // namespace
 
+#ifndef GENERATE_MODEL_NO_MAIN
+#ifndef GENERATE_MODEL_NO_MAIN
 int main(int argc, char** argv) {
     std::string model = "/tmp/model"; int P = 512, G = 64; bool bench = false; std::vector<int> ids;
     for (int i = 1; i < argc; ++i) {
@@ -655,3 +698,5 @@ int main(int argc, char** argv) {
     printf("decode: %.2f tok/s\n", G / t_dec);
     return 0;
 }
+#endif // GENERATE_MODEL_NO_MAIN
+#endif  // GENERATE_MODEL_NO_MAIN

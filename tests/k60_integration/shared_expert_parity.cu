@@ -78,4 +78,18 @@ static void ig_run() {
     ig_check(ig_f32_to_f16(0.5f) == 0x3800 && ig_f16_to_f32(0x3800) == 0.5f, "fp16 helpers");
     ig_check(rk::shared_expert_scratch_bytes(nf, T) == 2ull * 4 * nf * T, "scratch size");
 }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static float f16_to_f32(uint16_t h) { return ig_f16_to_f32(h); }
+static uint16_t f32_to_f16(float f) { return ig_f32_to_f16(f); }
+static std::vector<float> q8_0_host(const std::vector<float>& x) { return ig_q8_0_host(x); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+static float s2_weight(const uint8_t* codes, const float* scales, size_t idx) { return ig_s2_weight(codes, scales, idx); }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("shared_expert_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define check ig_check
+#define f16_to_f32 ig_f16_to_f32
+#define f32_to_f16 ig_f32_to_f16
+#define q8_0_host ig_q8_0_host
+#define rel_l1 ig_rel_l1
+#define s2_weight ig_s2_weight

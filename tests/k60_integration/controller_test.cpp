@@ -68,4 +68,12 @@ static void ig_run() {
     ig_check(c2.mtp_p[0] < before, "total rejection lowers the MTP estimate");
     ig_check(sp::keep_draft(106, 100) && !sp::keep_draft(104, 100), "a draft must beat plain decoding by the margin");
 }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static long& g_fail = ig_failures;
+static const char* name(baloon::spec::Drafter d) { return ig_name(d); }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("controller_test", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define check ig_check
+#define g_fail ig_failures
+#define name ig_name

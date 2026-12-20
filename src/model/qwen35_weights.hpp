@@ -1,0 +1,147 @@
+// qwen35_weights.hpp - weights part of the hybrid GDN / gated full attention / MoE text model (HF safetensors, bf16).
+// Reads MODEL_DIR/config.json and every *.safetensors header, uploads every text-path tensor group to the device that runs
+// its layer, and hands the gdn / attention / moe / driver parts one LayerWeights per layer with typed device pointers.
+//   Matrices stay BF16, row-major [out, in]: what the bf16-weight x f32-activation mmvf kernel reads.
+//   Vectors become f32 with the load-time fix-ups applied: (1+w) for input/post/final/q/k norms (NOT linear_attn.norm),
+//   ssm_a = -exp(A_log), and, with LoadOptions::permute_gdn_value_heads, the GDN value-head permutation.
+//   visual.* and mtp.* are never loaded.
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace baloon {
+namespace qwen35 {
+
+// ============================================================ config.json
+// Read from text_config when present (multimodal checkpoints), else from the root object.
+struct Config {
+    int hidden_size = 0, num_hidden_layers = 0, vocab_size = 0;
+    int num_experts = 0, num_experts_per_tok = 0, moe_intermediate_size = 0, shared_expert_intermediate_size = 0;
+    int num_attention_heads = 0, num_key_value_heads = 0, head_dim = 0;
+    int linear_num_key_heads = 0, linear_num_value_heads = 0, linear_key_head_dim = 0, linear_value_head_dim = 0;
+    int linear_conv_kernel_dim = 0, full_attention_interval = 0;
+    double rms_norm_eps = 0, rope_theta = 0, partial_rotary_factor = 1;
+    bool tie_word_embeddings = false;
+    std::vector<uint8_t> full_attention;  // per layer: 1 = full_attention, 0 = linear_attention (layer_types, else the interval)
+
+    int lin_q_dim() const { return linear_num_key_heads * linear_key_head_dim; }      // 2048
+    int lin_k_dim() const { return linear_num_key_heads * linear_key_head_dim; }      // 2048
+    int lin_v_dim() const { return linear_num_value_heads * linear_value_head_dim; }  // 4096
+    int lin_qkv_dim() const { return lin_q_dim() + lin_k_dim() + lin_v_dim(); }      // 8192: q | k | v after the conv
+    int q_proj_rows() const { return num_attention_heads * head_dim * 2; }            // 8192: per head [q head_dim | gate head_dim]
+    int kv_dim() const { return num_key_value_heads * head_dim; }                     // 512
+    int attn_out_dim() const { return num_attention_heads * head_dim; }               // 4096
+};
+bool parse_config(const std::string& json_text, Config& cfg, std::string& err);
+bool read_config(const std::string& model_dir, Config& cfg, std::string& err);
+
+// ============================================================ safetensors headers
+struct TensorInfo {
+    std::string file, dtype;
+    std::vector<int64_t> shape;
+    uint64_t offset = 0, bytes = 0;  // absolute byte offset of the data in `file`, and its length
+    size_t numel() const { size_t n = 1; for (int64_t d : shape) n *= (size_t)d; return n; }
+};
+using TensorIndex = std::map<std::string, TensorInfo>;
+size_t dtype_size(const std::string& dtype);  // 0 for an unknown dtype
+// header_json is the JSON after the 8-byte length; data_start = 8 + its length.
+bool parse_safetensors_header(const std::string& file, const std::string& header_json, uint64_t data_start, uint64_t file_size,
+                              TensorIndex& index, std::string& err);
+bool read_safetensors_headers(const std::string& model_dir, TensorIndex& index, std::vector<std::string>& shards, std::string& err);
+// The text model's name prefix, e.g. "model.language_model.": what precedes "embed_tokens.weight". Empty when absent.
+std::string text_prefix(const TensorIndex& index);
+
+// ============================================================ device placement and per-layer pointers
+// Layer l runs on device l * num_devices / num_layers (contiguous, even split). embed_tokens lives on device 0;
+// norm and lm_head on the device of the last layer.
+int device_of_layer(int layer, int num_layers, int num_devices);
+
+struct GdnWeights {           // linear_attention layers
+    const uint16_t* in_proj_qkv = nullptr;  // BF16 [lin_qkv_dim, H]
+    const uint16_t* in_proj_z = nullptr;    // BF16 [lin_v_dim, H]
+    const uint16_t* in_proj_a = nullptr;    // BF16 [Hv, H]
+    const uint16_t* in_proj_b = nullptr;    // BF16 [Hv, H]
+    const uint16_t* out_proj = nullptr;     // BF16 [H, lin_v_dim]
+    const float* conv1d = nullptr;          // f32 [lin_qkv_dim][conv_kernel]
+    const float* dt_bias = nullptr;         // f32 [Hv]
+    const float* ssm_a = nullptr;           // f32 [Hv] = -exp(A_log)
+    const float* norm = nullptr;            // f32 [linear_value_head_dim], used as is (no 1+w)
+};
+struct AttnWeights {          // full_attention layers
+    const uint16_t* q_proj = nullptr;       // BF16 [heads * 2 * head_dim, H]: per head [q | gate]
+    const uint16_t* k_proj = nullptr;       // BF16 [kv_heads * head_dim, H]
+    const uint16_t* v_proj = nullptr;       // BF16 [kv_heads * head_dim, H]
+    const uint16_t* o_proj = nullptr;       // BF16 [H, heads * head_dim]
+    const float* q_norm = nullptr;          // f32 [head_dim] = 1 + w
+    const float* k_norm = nullptr;          // f32 [head_dim] = 1 + w
+};
+struct MoeWeights {           // every layer
+    const uint16_t* gate = nullptr;               // BF16 [E, H] router
+    const uint16_t* gate_up_proj = nullptr;       // BF16 [E, 2*MI, H]: rows 0..MI-1 gate, MI..2MI-1 up
+    const uint16_t* down_proj = nullptr;          // BF16 [E, H, MI]
+    const uint16_t* shared_gate_proj = nullptr;   // BF16 [SI, H]
+    const uint16_t* shared_up_proj = nullptr;     // BF16 [SI, H]
+    const uint16_t* shared_down_proj = nullptr;   // BF16 [H, SI]
+    const uint16_t* shared_expert_gate = nullptr; // BF16 [1, H]
+};
+struct LayerWeights {
+    int index = 0, device = 0;
+    bool full_attention = false;
+    const float* input_norm = nullptr;  // f32 [H] = 1 + w
+    const float* post_norm = nullptr;   // f32 [H] = 1 + w
+    GdnWeights gdn;                     // set when !full_attention
+    AttnWeights attn;                   // set when full_attention
+    MoeWeights moe;
+};
+struct ModelWeights {
+    Config cfg;
+    std::string prefix;
+    int num_devices = 0;
+    bool gdn_value_heads_permuted = false;
+    const uint16_t* embed_tokens = nullptr;  // BF16 [V, H], on embed_device
+    const uint16_t* lm_head = nullptr;       // BF16 [V, H], on head_device
+    const float* final_norm = nullptr;       // f32 [H] = 1 + w, on head_device
+    int embed_device = 0, head_device = 0;
+    std::vector<LayerWeights> layers;
+    std::vector<uint64_t> device_bytes;      // bytes allocated per device
+    size_t tensors_loaded = 0, tensors_unloaded = 0;
+    std::vector<std::pair<int, void*>> allocations;  // (device, pointer), released by free_weights
+};
+
+// ============================================================ load-time fix-ups (host)
+float bf16_to_f32(uint16_t b);
+float f16_to_f32(uint16_t h);
+bool to_f32(const TensorInfo& t, const uint8_t* raw, std::vector<float>& out, std::string& err);
+void norm_offset_inplace(std::vector<float>& w);  // w -> 1 + w   (input/post/final/q/k norms)
+void ssm_a_inplace(std::vector<float>& a_log);    // A_log -> -exp(A_log)
+
+// GDN value-head permutation. HF pairs value head h with key head h / (Hv/Hk); the ported step pairs h % Hk. Stored value
+// head n holds original head gdn_value_head_source(n) = (n % Hk) * (Hv/Hk) + n / Hk, so n % Hk is its original key head.
+int gdn_value_head_source(int stored_head, int value_heads, int key_heads);
+std::vector<int> gdn_value_head_permutation(int value_heads, int key_heads);
+// Row blocks: rows [first_row + n*rows_per_block, +rows_per_block) take the rows of block src_of[n].
+void permute_row_blocks(uint8_t* data, size_t row_bytes, size_t first_row, int nblocks, size_t rows_per_block, const std::vector<int>& src_of);
+// Column blocks: in each of `rows` rows of row_elems elements, columns [first_col + n*cols_per_block, ...) take block src_of[n].
+void permute_col_blocks(uint8_t* data, size_t rows, size_t row_elems, size_t elem_bytes, size_t first_col, int nblocks,
+                        size_t cols_per_block, const std::vector<int>& src_of);
+
+// ============================================================ groups left unloaded
+bool is_unloaded_group(const std::string& name);  // visual.* and mtp.*
+
+// ============================================================ load
+struct LoadOptions {
+    int max_devices = 4;                   // devices used, at most this many visible ones (<= 0: all visible)
+    bool permute_gdn_value_heads = false;  // see gdn_value_head_source
+    bool verbose = true;                   // one summary on stderr
+};
+// On failure err names the tensor or key, everything allocated is released and false is returned.
+bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWeights& mw, std::string& err);
+void free_weights(ModelWeights& mw);
+
+}  // namespace qwen35
+}  // namespace baloon

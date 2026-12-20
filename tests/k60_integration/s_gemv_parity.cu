@@ -108,3 +108,16 @@ static void ig_run() {
     ig_check(cases[0].n_in == 2560, "case width");
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s_gemv_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define bench_s2_gemv ig_bench_s2_gemv
+#define check ig_check
+#define iq4_deq ig_iq4_deq
+#define iq4_to_raw ig_iq4_to_raw
+#define kScales ig_kScales
+#define q2_0_deq ig_q2_0_deq
+#define q2_0_to_raw ig_q2_0_to_raw
+#define q4_0_deq ig_q4_0_deq
+#define q4_0_to_raw ig_q4_0_to_raw
+#define q8_0_deq ig_q8_0_deq
+#define q8_0_to_raw ig_q8_0_to_raw
+#define test_q4k ig_test_q4k

@@ -59,4 +59,14 @@ static void ig_run() {
     const float a[3] = {1.f, 2.f, 3.f}, c[3] = {1.f, 2.f, 3.f}, d[3] = {1.f, 2.f, 4.f};
     ig_check(ig_rel_l1(a, c, 3) == 0.0 && ig_rel_l1(d, a, 3) > 0.1, "relative L1 distinguishes");
 }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static const unsigned cpu = ig_cpu;
+static float f16_at(const std::vector<uint8_t>& blob, size_t i) { return ig_f16_at(blob, i); }
+static std::vector<uint8_t> read_blob(const std::string& path) { return ig_read_blob(path); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define cpu ig_cpu
+#define f16_at ig_f16_at
+#define read_blob ig_read_blob
+#define rel_l1 ig_rel_l1

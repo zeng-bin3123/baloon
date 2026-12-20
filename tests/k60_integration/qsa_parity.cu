@@ -121,3 +121,26 @@ static void ig_run() {
     std::printf("qsa_parity: port layer %s\n", ig_verdict());
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("qsa_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define REF_R ig_REF_R
+#define as_d ig_as_d
+#define as_f ig_as_f
+#define check ig_check
+#define g_bad ig_failures
+#define kOracle ig_kOracle
+#define kOracleN ig_kOracleN
+#define mul_add_plain ig_mul_add_plain
+#define pct ig_pct
+#define ref_attend ig_ref_attend
+#define ref_gate ig_ref_gate
+#define ref_indexer_scores ig_ref_indexer_scores
+#define ref_pooled ig_ref_pooled
+#define ref_pooled_raw ig_ref_pooled_raw
+#define ref_rms_norm ig_ref_rms_norm
+#define ref_rope_neox ig_ref_rope_neox
+#define ref_select ig_ref_select
+#define rel_l1 ig_rel_l1
+#define rel_terms ig_rel_terms
+#define report ig_report
+#define require ig_require
+#define verdict ig_verdict

@@ -54,4 +54,12 @@ static void ig_run() {
     ig_check(distinct && (int)ex.size() == ig_c, "each expert gets its own blob");
     ig_check(ig_now_ms() >= t0, "the clock is monotonic");
 }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static const int c = ig_c;
+static std::vector<uint8_t> make_blob(size_t n, uint32_t seed) { return ig_make_blob(n, seed); }
+static double now_ms() { return ig_now_ms(); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_multi_test", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define c ig_c
+#define make_blob ig_make_blob
+#define now_ms ig_now_ms

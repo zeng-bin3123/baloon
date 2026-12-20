@@ -103,4 +103,16 @@ static void ig_run() {
     ig_ref_step(S1.data(), q.data(), k.data(), v.data(), 0.f, 1.f, 1.f, oa.data(), dk, dv);
     ig_check(ig_rel_l1(S1.data(), v.data(), dv) < 1e-6, "unit key with beta=1 overwrites its row with v");
 }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static void ref_conv(float* hist, const float* x, const float* w, float* out, int channels, int taps) { ig_ref_conv(hist, x, w, out, channels, taps); }
+static void ref_step(float* S, const float* q, const float* k, const float* v, float g, float beta, float scale, float* out, int dk, int dv) { ig_ref_step(S, q, k, v, g, beta, scale, out, dk, dv); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+static float sigmoid_f(float x) { return ig_sigmoid_f(x); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("gdn_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+#define check ig_check
+#define ref_conv ig_ref_conv
+#define ref_step ig_ref_step
+#define rel_l1 ig_rel_l1
+#define sigmoid_f ig_sigmoid_f

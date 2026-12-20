@@ -75,4 +75,12 @@ static void ig_run() {
     for (int o = 0; o < no; ++o) ya[o] *= 2.f;
     ig_check(ig_rel_l1(y2.data(), ya.data(), no) < 1e-6, "gemv is linear in x");
 }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static void reference(const uint16_t* w, const float* x, float* y, int n_in, int n_out) { ig_reference(w, x, y, n_in, n_out); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("bf16_gemv_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases so the port name matches the reference name
+#define check ig_check
+#define reference ig_reference
+#define rel_l1 ig_rel_l1

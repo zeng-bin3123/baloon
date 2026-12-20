@@ -89,6 +89,7 @@ struct Options {
     int64_t workers = 1;             // --workers
     std::vector<int64_t> gpus;       // --gpus
     bool help = false;               // --help
+    std::string model;               // --model PATH (real model directory)
 };
 
 // Resolve --model PATH to the ordered file list. A plain file is a one-element set; a "<prefix>-NNNNN-of-MMMMM.gguf" name
@@ -114,6 +115,7 @@ inline std::string usage(const char* prog) {
     s += "  --expert-cache auto|N  VRAM expert tier: auto-sized from --vram-free/--vram-reserve/--blob, or N slots\n";
     s += "  --vram-free BYTES  --vram-reserve BYTES  --blob BYTES  --profile-len N\n";
     s += "  --pcie F               PCIe share in [0,1] (sent as numerator/256)\n";
+    s += "  --model PATH           real model directory (safetensors checkpoint)\n";
     s += "  --trace                print per-layer routing trace index\n";
     s += "  --serve                request loop on stdin: 'GEN <max_new> <ids>' | 'QUIT'\n";
     s += "  --vocab V              synthetic backend vocabulary (default 257)\n";
@@ -169,6 +171,7 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
             const double d = std::strtod(v.c_str(), &end);
             if (v.empty() || end != v.c_str() + v.size()) { err = "bad number for --pcie: " + v; return false; }
             o.pcie = d;
+        } else if (a == "--model") { if (!val(v)) return false; o.model = v;
         } else { err = "unknown option: " + a; return false; }
     }
     return true;

@@ -6,6 +6,9 @@
 #include <iostream>
 
 #include "baloon/generate_cli.hpp"
+#ifdef BALOON_HAS_REAL_MODEL
+#include "baloon/generate_model.hpp"
+#endif
 
 using namespace baloon::gencli;
 
@@ -35,6 +38,36 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "error: %s\n%s", err.c_str(), usage(argc > 0 ? argv[0] : "generate").c_str());
         return 2;
     }
+#ifdef BALOON_HAS_REAL_MODEL
+    // Real model backend: teacher-forced prompt then max_new greedy steps.
+    if (!o.model.empty()) {
+        const int64_t np = (int64_t)o.prompt.size();
+        if (np < 1) { std::fprintf(stderr, "error: --prompt-ids required with --model\n"); return 2; }
+        if (!generate::size_check((uint64_t)np, (uint64_t)o.max_new, (uint64_t)o.max_context)) {
+            std::fprintf(stderr, "error: prompt does not fit: need prompt <= max-context - max-new\n"); return 2;
+        }
+        baloon::genmodel::init(o.model, (int)o.max_context);
+        baloon::genmodel::reset();
+        const auto tp0 = Clock::now();
+        int cur = -1;
+        for (int64_t i = 0; i < np; ++i)
+            cur = baloon::genmodel::step((int)o.prompt[(size_t)i], (int)i);
+        const double t_pre = std::chrono::duration<double>(Clock::now() - tp0).count();
+        std::vector<int64_t> gen;
+        const auto td0 = Clock::now();
+        for (int64_t g = 0; g < o.max_new; ++g) {
+            gen.push_back((int64_t)cur);
+            cur = baloon::genmodel::step(cur, (int)(np + g));
+        }
+        const double t_dec = std::chrono::duration<double>(Clock::now() - td0).count();
+        std::printf("generated:");
+        for (size_t i = 0; i < gen.size(); ++i) std::printf(" %lld", (long long)gen[i]);
+        std::printf("\n");
+        std::printf("prefill: %.2f tok/s\n", (double)np / t_pre);
+        std::printf("decode: %.2f tok/s\n", (double)o.max_new / t_dec);
+        return 0;
+    }
+#endif
     const int64_t vocab = o.vocab;
     auto make = [vocab](int) { return synthetic_drive(vocab); };
     const int64_t slots = resolve_slots(o);
