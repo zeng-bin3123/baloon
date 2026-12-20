@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T00:58:35.767485588Z"
+    "renewed": "2026-12-20T01:01:31.626583852Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1057,12 +1057,35 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u7663fc74b8": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_gdn.cu, src/kernels/cuda/native_moe.cu, src/kernels/cuda/native_router.cu, src/kernels/cuda/router_top10.cu, src/kernels/cuda/s2_expert_grouped.cu) but it wrote no .cu/.cuh file\nport_incomplete: 2 of the 98 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/native_gdn.cu kernel step → src/kernels/cuda/ilu_native_gdn.cu:native_gdn_step: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/kernels/cuda/native_router.cu kernel route → src/kernels/gpu/router_native.cu:native_router_top10: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
-      "base_sha": "7a092e1b65f5219be38426b36ac2a063a6a7cdde"
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "437554c816f49931f0d09d328b22e5877cb2d4e1",
+      "kernel": "executable 4a31e21d3125",
+      "at": "2026-12-20T01:00:32.270985896Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "6adcb8d7-648a-46f8-bcee-4b6c619f0dc6",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "5 distinct (combine hit_select_kernel native_gdn_step_kernel native_router_kernel router_top10_kernel) in 5 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u7663fc74b8.tsv",
+        ".einsteinOS/verify/u7663fc74b8/build.sh",
+        ".einsteinOS/verify/u7663fc74b8/test.sh",
+        "lean/u7663/ExpertHitCombine.lean",
+        "lean/u7663/ExpertPoolDispatch.lean",
+        "lean/u7663/ExpertPoolScheduling.lean",
+        "lean/u7663/NativeMoeCombine.lean",
+        "lean/u7663/NativeRouterWarpTopK.lean",
+        "lean/u7663/RouterTopKSelection.lean",
+        "lean/u7663/S2GroupedExpert.lean",
+        "lean/u7663/SharedExpertGate.lean",
+        "src/kernels/cuda/u7663_port_kernels.cu",
+        "tests/k10_u7663/test_u7663.cu"
+      ]
     }
   },
   "infra_fails": 0,
