@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-19T15:28:24.352964282Z"
+    "renewed": "2026-12-20T00:26:58.85354597Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1062,7 +1062,7 @@
       "kind": "compile_fail",
       "text": "== lean modules ==\nmissing lean/u7663/RouterTopKSelection.lean",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
-      "base_sha": "05e80de896c321f45e896c11c30d91333d48ee5d"
+      "base_sha": "a66acb29321cf89fd6bd5a4106295dfaa9f1c536"
     }
   },
   "infra_fails": 0,
