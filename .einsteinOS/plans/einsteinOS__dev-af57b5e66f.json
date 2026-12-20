@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T04:59:10.794388815Z"
+    "renewed": "2026-12-20T05:05:33.233772298Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1099,9 +1099,9 @@
   "in_progress": {
     "ue276b03e23": {
       "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu, src/kernels/cuda/native_gdn_preprocess.cu, src/kernels/cuda/verify_kernels.cu) but it wrote no .cu/.cuh file\nport_name_foreign: 3 line(s) of .einsteinOS/port/ue276b03e23.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  src/kernels/cuda/verify_kernels.cu gdn_ab_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:window_ab_kernel: window_ab_kernel is not a name src/kernels/cuda/verify_kernels.cu defines\n  src/kernels/cuda/verify_kernels.cu gdn_conv_l2_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:window_l2_kernel: window_l2_kernel is not a name src/kernels/cuda/verify_kernels.cu defines\n  src/kernels/cuda/verify_kernels.cu gdn_step_norm_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:window_state_step_kernel: window_state_step_kernel is not a name src/kernels/cuda/verify_kernels.cu defines\nport_incomplete: 4 of the 93 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/gdn.cu gdn_beta_gate → src/ix_gdn.cu:gdn_beta_gate: not defined in that file\n  src/kernels/cuda/gdn.cu gdn_l2_norm → src/ix_gdn.cu:gdn_l2_norm: not defined in that file\n  src/kernels/cuda/gdn.cu gdn_out_norm → src/ix_gdn.cu:gdn_out_norm: not defined in that file\n  src/kernels/cuda/gdn.cu gdn_step → src/ix_gdn.cu:gdn_step: not defined in that file",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu, src/kernels/cuda/native_gdn_preprocess.cu, src/kernels/cuda/verify_kernels.cu) but it wrote no .cu/.cuh file\nport_incomplete: 7 of the 93 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/gdn.cu gdn_beta_gate → src/ix_gdn.cu:gdn_beta_gate: not defined in that file\n  src/kernels/cuda/gdn.cu gdn_l2_norm → src/ix_gdn.cu:gdn_l2_norm: not defined in that file\n  src/kernels/cuda/gdn.cu gdn_out_norm → src/ix_gdn.cu:gdn_out_norm: not defined in that file\n  src/kernels/cuda/gdn.cu gdn_step → src/ix_gdn.cu:gdn_step: not defined in that file\n  src/kernels/cuda/verify_kernels.cu kernel gdn_ab_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:gdn_ab_multi_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/kernels/cuda/verify_kernels.cu kernel gdn_conv_l2_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:gdn_conv_l2_multi_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/kernels/cuda/verify_kernels.cu kernel gdn_step_norm_multi_kernel → src/kernels/gpu/verify_window_kernels.cu:gdn_step_norm_multi_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23-cont",
-      "base_sha": "5ce668e3848dfea0d9c89949e9644c9e18a80995"
+      "base_sha": "40ae3d4ff6e3c87f08af05868d579ceefc4c566d"
     }
   },
   "infra_fails": 0,
