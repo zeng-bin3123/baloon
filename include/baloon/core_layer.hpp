@@ -42,6 +42,8 @@ struct WeightRef {
     bool has_offset = false;
     bool native = false;               // native-format tensor
     bool wants_q8k = false;            // K-quant: wants the Q8_K activation image
+    uint64_t group_elems = 64;         // elements sharing one scale (S2 forms: 64)
+    int code_bias = -1;                // code -> signed level bias (S2 forms: -1)
 };
 struct Planes {
     bool ok = false;
@@ -52,7 +54,9 @@ struct Planes {
 Planes plane_ptrs(const WeightRef& w);
 
 enum class Gemv { Native, S2Q80, LegacyQ80, Q8k };
-Gemv sform_of(const WeightRef& w);           // native first, then 2-bit -> Q8_0, then Q8_K for K-quants, else Q8_0
+Gemv sform_of(const WeightRef& w);
+// s2Accept: the fixed attributes s2_gemv_q8 assumes - no offset plane, group 64, bias -1.
+bool s2_accept(const WeightRef& w);           // native first, then 2-bit -> Q8_0, then Q8_K for K-quants, else Q8_0
 struct GemvExec {
     std::function<void(const Planes&)> native, s2q80, legacy_q80, q8k;
 };
@@ -138,7 +142,12 @@ bool ple_applies(bool ready, int layer, int half);
 bool post_writes_r(bool fused_on, int layer, int n_layers);
 
 struct StageFns { std::function<void(int layer)> stage[5]; };
-struct BlockCall { int layer = 0, n_layers = 48, stage_prefix = 0, half = 0; bool gr_supported = true, ple_ready = false; };
+struct BlockCall {
+    int layer = 0, n_layers = 48, stage_prefix = 0, half = 0; bool gr_supported = true, ple_ready = false;
+    int64_t pos_base = 0, pos = 0, max_cells = INT64_MAX;   // RoPE row = pos_base + pos, table holds max_cells rows (QSA only)
+};
+// ropeRowOk (P7 audit of qsa_layer): 0 <= pos_base, 0 <= pos, pos_base + pos < max_cells.
+bool rope_row_ok(int64_t pos_base, int64_t pos, int64_t max_cells);
 struct BlockHooks { StageFns stages; std::function<void()> gr_write; std::function<void()> ple; };
 struct BlockResult { uint32_t stage_mask = 0; bool fused = false, wrote_r = false, ple_ran = false; };
 
@@ -152,7 +161,8 @@ bool qsa_layer(const BlockCall& c, const BlockHooks& h, BlockResult* r = nullptr
 // Top-k by descending logit (ties: lower index first); weights = softmax over the selected logits.
 bool moe_route(const float* logits, int n_expert, int k, int32_t* idx, float* w);
 void moe_shared(const float* shared, float gate_logit, int n, float* out);                   // sigmoid(gate) * shared
-void moe_combine_parts(const float* parts, const float* w, int k, int n, float* out);        // sum_p w_p * parts_p
+bool moe_k_ok(int k);                                                                        // kOk: 1 <= k <= 64
+bool moe_combine_parts(const float* parts, const float* w, int k, int n, float* out);        // sum_p w_p * parts_p; false if !moe_k_ok
 void moe_finish(const float* resid, const float* moe, const float* shared, int n, float* out);
 bool moe_layer(const float* logits, int n_expert, int k, const std::function<void(int expert, float* out)>& expert_fn,
                const float* shared, float shared_gate, const float* resid, int n, float* out);
@@ -182,6 +192,8 @@ bool ple_finish_token(PleRun& r, float* resid, float scale);
 
 // ---- doorbell ring ------------------------------------------------------------------------------------------------------
 struct Doorbell { std::atomic<uint64_t>* word = nullptr; };
+// Mapped-pinned bytes of the doorbell block: x_f (n_embd floats), ids (k), weights (k), seq, flag.
+uint64_t doorbell_bytes(uint64_t n_embd, uint64_t k);
 void doorbell_init(Doorbell* d);
 void doorbell_reset(Doorbell* d);
 void doorbell_free(Doorbell* d);
@@ -214,6 +226,10 @@ constexpr int kDumpSlots = 11;
 uint64_t dump_stride_floats(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk);
 struct DumpSlot { uint64_t off, len; };
 DumpSlot dump_slot(int i, uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk);
+uint64_t dump_vs_off(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk);      // gathered v_scratch slot
+uint64_t dump_kpool_off(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk);   // k_pool slot (`base` in qsa_layer)
+// The k_pool dump is enqueued before v_scratch/ids/step and lies inside their range, so the host never holds it.
+bool dump_kpool_shadowed(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk);
 void dump_half(const float* src, uint64_t n, uint16_t* dst);   // fp32 -> fp16 bits (round to nearest even)
 
 }  // namespace core
