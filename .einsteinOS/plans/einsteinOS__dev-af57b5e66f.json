@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T04:31:57.773507793Z"
+    "renewed": "2026-12-20T04:33:20.860482253Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1087,10 +1087,10 @@
   },
   "in_progress": {
     "ue276b03e23": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ue276/FusedGatedDeltaNet.lean: theorem ab_grid_covers",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/ue276/FusedGatedDeltaNet.lean does not check in Lean (Axle, lean-4.35.0): -:133:39-133:44: error: No goals to be solved\n-:148:14-148:54: error: No goals to be solved\nlean_unproved: lean/ue276/GatedDeltaNetStep.lean does not check in Lean (Axle, lean-4.35.0): -:73:4-73:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  c - 32*d ≤ -1\n  b ≥ 0\n  0 ≤ b - 32*d ≤ 31\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑S\n b := ↑j\n c := ↑(j / 32) * ↑JTHREADS\n d := ↑j / 32\nlean_unproved: lean/ue276/NativeGatedDeltaNet.lean does not check in Lean (Axle, lean-4.35.0): -:102:24-102:29: error: No goals to be solved\nlean_unproved: lean/ue276/NativeGdnPreprocess.lean does not check in Lean (Axle, lean-4.35.0): -:89:25-89:30: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23",
-      "base_sha": "dd60fb17cf602cdc1bd14da48f9fad87b10e9827"
+      "base_sha": "f560c6f62e3d2a5854b5c2ed7f5945442eabc50a"
     }
   },
   "infra_fails": 0,
