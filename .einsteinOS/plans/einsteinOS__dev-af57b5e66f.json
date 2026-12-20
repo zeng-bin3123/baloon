@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 39853,
     "started": "2026-12-20T19:34:14.8101691Z",
-    "renewed": "2026-12-20T19:40:21.763396045Z"
+    "renewed": "2026-12-20T19:51:10.901628536Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1101,6 +1101,25 @@
       "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nsrc/driver/generate_cli.cpp:46:14: error: use of undeclared identifier 'generate'; did you mean 'baloon::generate'?\n        if (!generate::size_check((uint64_t)np, (uint64_t)o.max_new, (uint64_t)o.max_context)) {\n             ^~~~~~~~\nsrc/driver/generate_cli.cpp:49:17: error: no member named 'genmodel' in namespace 'baloon'\n        baloon::genmodel::init(o.model, (int)o.max_context);\n        ~~~~~~~~^\nsrc/driver/generate_cli.cpp:50:17: error: no member named 'genmodel' in namespace 'baloon'\n        baloon::genmodel::reset();\n        ~~~~~~~~^\nsrc/driver/generate_cli.cpp:54:27: error: no member named 'genmodel' in namespace 'baloon'\n            cur = baloon::genmodel::step((int)o.prompt[(size_t)i], (int)i);\n                  ~~~~~~~~^\nsrc/driver/generate_cli.cpp:60:27: error: no member named 'genmodel' in namespace 'baloon'\n            cur = baloon::genmodel::step(cur, (int)(np + g));\n                  ~~~~~~~~^\n[WHERE THE NAMES THE COMPILER CALLS UNDECLARED ARE WRITTEN — measured from the workspace's sources]\n  generate:\n    include/baloon/generate_driver_accounting.hpp:11: namespace generate {\n      it is declared there, not used\n    include/baloon/serve_http.hpp:114: virtual GenResult generate(const std::vector\u003cuint32_t\u003e\u0026 prompt, uint64_t max_new, const TokenSink\u0026 sink) = 0;\n      it is declared there, not used\n    include/baloon/serve_http.hpp:121: GenResult generate(const std::vector\u003cuint32_t\u003e\u0026 prompt, uint64_t max_new, const TokenSink\u0026 sink) override {\n      it is declared there, not used\n    include/baloon/serve_http.hpp:151: GenResult generate(const std::vector\u003cuint32_t\u003e\u0026 prompt, uint64_t max_new, const TokenSink\u0026 sink) override {\n      it is declared there, not used\n[THE END OF build.sh'S OUTPUT]\n…pe 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/core/weights.cpp\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/ref-device\n[cuda] tests/k39_integration/pinned_capture.cu\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/pinned_capture\n[cuda] src/model/generate_model.cu\nsrc/model/generate_model.cu:656:39: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    fprintf(stderr, \"load: %.1f s\\n\", since(t0));\n                           ~~~~       ^~~~~~~~~\n                           %.1f\nsrc/model/generate_model.cu:669:102: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        fprintf(stderr, \"selfcheck: chunked vs sequential prefill rel L2 = %.3e, argmax %d vs %d\\n\", rel, ia, ib);\n                                                                           ~~~~                      ^~~\n                                                                           %.3f\nsrc/model/generate_model.cu:697:37: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"prefill: %.2f tok/s\\n\", P / t_pre);\n                     ~~~~           ^~~~~~~~~\n                     %.2f\nsrc/model/generate_model.cu:698:36: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"decode: %.2f tok/s\\n\", G / t_dec);\n                    ~~~~           ^~~~~~~~~\n                    %.2f\n4 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/generate_model\n[cuda] src/model/model_weights.cu\n[cuda] src/model/generate_model.cu\nsrc/driver/generate_cli.cpp:46:14: error: use of undeclared identifier 'generate'; did you mean 'baloon::generate'?\n        if (!generate::size_check((uint64_t)np, (uint64_t)o.max_new, (uint64_t)o.max_context)) {\n             ^~~~~~~~\n             baloon::generate\ninclude/baloon/generate_driver_accounting.hpp:11:11: note: 'baloon::generate' declared here\nnamespace generate {\n          ^\nsrc/driver/generate_cli.cpp:49:17: error: no member named 'genmodel' in namespace 'baloon'\n        baloon::genmodel::init(o.model, (int)o.max_context);\n        ~~~~~~~~^\nsrc/driver/generate_cli.cpp:50:17: error: no member named 'genmodel' in namespace 'baloon'\n        baloon::genmodel::reset();\n        ~~~~~~~~^\nsrc/driver/generate_cli.cpp:54:27: error: no member named 'genmodel' in namespace 'baloon'\n            cur = baloon::genmodel::step((int)o.prompt[(size_t)i], (int)i);\n                  ~~~~~~~~^\nsrc/driver/generate_cli.cpp:60:27: error: no member named 'genmodel' in namespace 'baloon'\n            cur = baloon::genmodel::step(cur, (int)(np + g));\n                  ~~~~~~~~^\n5 errors generated.",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uintegration07b4a6263ab9",
       "base_sha": "ef3f3a58d04c569cd84190e32de937ecb4e9d54a"
+    }
+  },
+  "passed_pushed": {
+    "p17652417b0": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "8180299aa41d98d55772958bfe7b2f5d9bd11e8f",
+      "kernel": "executable 401deeed591b",
+      "at": "2026-12-20T19:46:25.771756947Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "68226e62-aa88-46d6-8037-f9d220b72576",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p17652417b0/test.sh",
+        ".gitignore",
+        "tests/k37_pytools/test_pytools.py"
+      ]
     }
   },
   "infra_fails": 0,
