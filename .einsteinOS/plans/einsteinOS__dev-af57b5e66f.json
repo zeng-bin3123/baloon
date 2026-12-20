@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T03:42:50.605224125Z"
+    "renewed": "2026-12-20T03:45:33.080540643Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1087,9 +1087,9 @@
   "in_progress": {
     "u656867c84d": {
       "kind": "lean_copied",
-      "text": "lean_copied: 50 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u6568/GdnLayerComposition.lean: def align16\n  lean/u6568/GdnLayerComposition.lean: theorem align16_ge\n  lean/u6568/GdnLayerComposition.lean: theorem align16_mod\n  lean/u6568/GdnLayerComposition.lean: theorem align16_lt\n  lean/u6568/GdnLayerComposition.lean: theorem align16_of_aligned\n  lean/u6568/GdnLayerComposition.lean: def q8kBytes\n  lean/u6568/GdnLayerComposition.lean: theorem q8kBytes_blocks\n  lean/u6568/GdnLayerComposition.lean: def carveTotal\n  lean/u6568/GdnLayerComposition.lean: def carveOffsets\n  lean/u6568/GdnLayerComposition.lean: theorem carveOffsets_length\n  lean/u6568/GdnLayerComposition.lean: theorem carveOffsets_aligned\n  lean/u6568/GdnLayerComposition.lean: theorem carveOffsets_ge\n  lean/u6568/GdnLayerComposition.lean: theorem carve_fits\n  lean/u6568/GdnLayerComposition.lean: theorem carve_disjoint\n  lean/u6568/GdnLayerComposition.lean: structure Geometry\n  lean/u6568/GdnLayerComposition.lean: def gdnParts\n  lean/u6568/GdnLayerComposition.lean: theorem gdnParts_length\n  lean/u6568/GdnLayerComposition.lean: theorem gdn_layout_sound\n  lean/u6568/GdnLayerComposition.lean: structure WeightRef\n  lean/u6568/GdnLayerComposition.lean: def PlanesOk\n  lean/u6568/GdnLayerComposition.lean: def scalesAt\n  lean/u6568/GdnLayerComposition.lean: def offsetAt\n  lean/u6568/GdnLayerComposition.lean: theorem planes_partition\n  lean/u6568/GdnLayerComposition.lean: theorem planes_no_offset\n  lean/u6568/GdnLayerComposition.lean: theorem fp16_rederived_rejected\n  lean/u6568/GdnLayerComposition.lean: inductive Act\n  lean/u6568/GdnLayerComposition.lean: def chooseAct\n  lean/u6568/GdnLayerComposition.lean: theorem s2_never_q8k\n  lean/u6568/GdnLayerComposition.lean: theorem legacy_gets_q8_0\n  lean/u6568/GdnLayerComposition.lean: theorem kquant_gets_q8k\n  lean/u6568/GdnLayerComposition.lean: theorem native_iff\n  lean/u6568/GdnLayerComposition.lean: def s2Accept\n  lean/u6568/GdnLayerComposition.lean: theorem codeBits_insufficient\n  lean/u6568/GdnLayerComposition.lean: def runStage\n  lean/u6568/GdnLayerComposition.lean: theorem runStage_prefix\n  lean/u6568/GdnLayerComposition.lean: theorem runStage_all\n  lean/u6568/GdnLayerComposition.lean: theorem runStage_mixer\n  lean/u6568/GdnLayerComposition.lean: theorem runStage_ffn\n  lean/u6568/GdnLayerComposition.lean: theorem halves_partition\n  lean/u6568/GdnLayerComposition.lean: def ropeRowOk\n  (+10 more)",
+      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u6568/GdnLayerComposition.lean: def roundUp16 — the theory's align16 under another name\n  lean/u6568/GdnLayerComposition.lean: def strideF — the theory's dumpStride under another name\n  lean/u6568/GdnLayerComposition.lean: def vsAt — the theory's vsOff under another name",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u656867c84d",
-      "base_sha": "16cfabf4428d0c7985d87a49d8cd4ed94f872b39"
+      "base_sha": "69d2a60d25ce38d49025c3710196a7681a38df25"
     }
   },
   "infra_fails": 0,
