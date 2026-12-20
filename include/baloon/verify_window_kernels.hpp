@@ -13,10 +13,7 @@
 namespace baloon {
 namespace vwin {
 
-constexpr int S = 128;            // gated-delta-net state width
-constexpr int RG = 4;             // row groups of the fused step (512 threads = RG * S)
-constexpr int RPG = 32;           // rows per group (RG * RPG = S)
-constexpr uint32_t kMaxT = 8;     // widest verify window
+constexpr uint32_t kVerifyMaxT = 8;     // widest verify window
 constexpr int kTaps = 4;          // 3 history entries + current input
 constexpr int kIdentMax = 1024;   // ident_hits: at most 1024 entries
 constexpr int kRebaseMax = 128;   // rebase_ptrs: 128 threads

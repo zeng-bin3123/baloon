@@ -133,18 +133,21 @@ theorem planes_partition (w : WeightRef) (h : PlanesOk w) :
     offsetAt w + w.offsetBytes = w.bytes := by
   obtain ⟨_, _, _, hsum, _⟩ := h; simp only [scalesAt, offsetAt]; omega
 
+/-- `has_offset = false` exactly when the offset plane is empty (`offset_bytes = 0`). -/
 theorem planes_no_offset (w : WeightRef) (h : PlanesOk w) :
     w.hasOffset = false ↔ w.offsetBytes = 0 := by
   obtain ⟨_, _, _, _, hiff⟩ := h
   constructor
-  · intro hf; by_contra hne
-    have := hiff.mpr hne; rw [hf] at this; exact Bool.false_ne_true this
-  · intro hz; by_contra hne
-    have hne' : w.hasOffset = true := by
-      cases hb : w.hasOffset with
-      | false => exact absurd hb (by rwa [hb] at hne)
-      | true => rfl
-    exact absurd hz (hiff.mp hne')
+  · intro hf
+    apply Decidable.byContradiction
+    intro hne
+    have h1 := hiff.mpr hne
+    rw [hf] at h1
+    exact Bool.false_ne_true h1
+  · intro hz
+    cases hb : w.hasOffset with
+    | false => rfl
+    | true => exact absurd hz (hiff.mp hb)
 
 theorem fp16_rederived_rejected (codes s off bytes : Nat) (hs : s ≠ 0)
     (hreal : codes + s + off = bytes) : codes + 2 * s + off ≠ bytes := by
@@ -194,7 +197,10 @@ def runStage (pre half i : Nat) : Bool :=
 
 theorem runStage_prefix (pre half i : Nat) (hp : 0 < pre) :
     runStage pre half i = true ↔ i < pre := by
-  simp only [runStage, if_pos hp]; simp; omega
+  simp only [runStage, if_pos hp]
+  constructor
+  · intro h; have := of_decide_eq_true h; omega
+  · intro h; apply decide_eq_true; omega
 
 theorem runStage_all (i : Nat) : runStage 0 0 i = true := by
   unfold runStage; split <;> simp_all
@@ -205,10 +211,14 @@ theorem runStage_mixer (i : Nat) : runStage 0 1 i = true ↔ i ≤ 2 := by
 theorem runStage_ffn (i : Nat) : runStage 0 2 i = true ↔ 3 ≤ i := by
   unfold runStage; split <;> simp_all <;> omega
 
+/-- The two split halves cover each stage exactly once: each of the five stages runs in
+exactly one of the two halves (`half = 1` for the mixer, `half = 2` for the FFN). -/
 theorem halves_partition (i : Nat) (hi : i < 5) :
     (runStage 0 1 i = true ∨ runStage 0 2 i = true) ∧
     ¬(runStage 0 1 i = true ∧ runStage 0 2 i = true) := by
-  rw [runStage_mixer, runStage_ffn]; omega
+  constructor
+  · rw [runStage_mixer, runStage_ffn]; omega
+  · rw [runStage_mixer, runStage_ffn]; omega
 
 def ropeRowOk (posBase pos maxCells : Int) : Prop :=
   posBase + pos < maxCells ∧ 0 ≤ posBase
