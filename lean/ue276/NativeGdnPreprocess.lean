@@ -89,7 +89,7 @@ theorem disjoint_adjacent (a an bn : Nat) : disjoint a an (a + an) bn = true := 
 theorem conv_pairs_checked :
     ((List.range 3).flatMap (fun i => (List.range i).map (fun j => (i, j)))) =
       [(1, 0), (2, 0), (2, 1)] := by
-  simp only [List.range_succ, List.range_zero, List.flatMap_cons, List.flatMap_nil,
-             List.map_cons, List.map_nil]
+  simp only [List.range_succ, List.range_zero, List.nil_append, List.cons_append,
+             List.flatMap_cons, List.flatMap_nil, List.map_cons, List.map_nil, List.append_nil]
 
 end Ref.NativeGdnPre

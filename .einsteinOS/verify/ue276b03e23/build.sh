@@ -24,6 +24,8 @@ CUDA_SOURCES=(
   src/kernels/cuda/ilu_native_gdn.cu
   src/verify_kernels.cu
   src/ix_gdn.cu
+  src/kernels/cuda/ix_gdn_port.cu
+  src/kernels/gpu/verify_window_kernels.cu
 )
 for f in "${CUDA_SOURCES[@]}"; do
   [ -f "$f" ] || { echo "missing: $f"; exit 1; }

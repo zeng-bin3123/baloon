@@ -128,7 +128,7 @@ theorem abRow_lt {hv row : Nat} (h : row < 2 * hv) : (abRow hv row).2 < hv := by
 
 theorem abRow_pair (hv r : Nat) (hr : r < hv) :
     abRow hv r = (false, r) ∧ abRow hv (hv + r) = (true, r) := by
-  constructor <;> (unfold abRow; simp; omega)
+  constructor <;> (unfold abRow; simp <;> omega)
 
 theorem ab_grid_covers (hv : Nat) : 2 * hv ≤ (2 * hv + 7) / 8 * 8 := by
   have h := Nat.div_add_mod (2 * hv + 7) 8; omega
