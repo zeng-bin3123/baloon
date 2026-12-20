@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T00:52:43.415952312Z"
+    "renewed": "2026-12-20T00:54:55.028767098Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1060,9 +1060,9 @@
   "in_progress": {
     "u7663fc74b8": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u7663/SharedExpertGate.lean does not check in Lean (Axle, lean-4.35.0): -:26:44-26:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≤ -1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑w\n b := ↑e2\n c := ↑(t2 * w + e2 - e1)\n d := ↑(t1 * w + e1 - e2)\n-:27:4-27:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑w\n b := ↑e2\n c := ↑t1 * ↑w\n d := ↑t2 * ↑w",
+      "text": "lean_unproved: lean/u7663/SharedExpertGate.lean does not check in Lean (Axle, lean-4.35.0): -:21:24-21:29: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b + c - d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑w\n b := ↑e\n c := ↑t * ↑w\n d := ↑(t + 1) * ↑w\n-:25:24-25:29: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  d ≥ 0\n  d - e + f - g ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 1\n  a - d ≥ 1\n  a - e ≥ 1\nwhere\n a := ↑w\n b := ↑t2\n c := ↑t1\n d := ↑e1\n e := ↑e2\n f := ↑t1 * ↑w\n g := ↑t2 * ↑w",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
-      "base_sha": "14670c767292b2d1f6871afa204acad2c7c68696"
+      "base_sha": "9e21cd081655457339dcde4cc059314d825f6966"
     }
   },
   "infra_fails": 0,
