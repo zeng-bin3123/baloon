@@ -82,10 +82,13 @@ Gemv sform_of(const WeightRef& w) {
     }
 }
 
+bool s2_accept(const WeightRef& w) { return !w.has_offset && w.group_elems == 64 && w.code_bias == -1; }
+
 bool gemv_quantized(const WeightRef& w, const GemvExec& exec, Gemv* chosen) {
     const Planes p = plane_ptrs(w);
     if (!p.ok) return false;
     const Gemv g = sform_of(w);
+    if (g == Gemv::S2Q80 && !s2_accept(w)) return false;   // S2 guard: s2_gemv_q8 cannot read this tensor
     if (chosen) *chosen = g;
     const std::function<void(const Planes&)>* fn = nullptr;
     switch (g) {
@@ -265,8 +268,12 @@ bool gdn_layer(const BlockCall& c, const BlockHooks& h, BlockResult* r) {
     if (r) *r = x;
     return true;
 }
+bool rope_row_ok(int64_t pos_base, int64_t pos, int64_t max_cells) {
+    return pos_base >= 0 && pos >= 0 && pos_base < max_cells && pos < max_cells - pos_base;   // no overflow in pos_base + pos
+}
 bool qsa_layer(const BlockCall& c, const BlockHooks& h, BlockResult* r) {
     if (!is_qsa_layer(c.layer)) return false;
+    if (!rope_row_ok(c.pos_base, c.pos, c.max_cells)) return false;   // P7: RoPE would read outside the table
     const BlockResult x = block_layer(c, h);
     if (r) *r = x;
     return true;
@@ -274,7 +281,7 @@ bool qsa_layer(const BlockCall& c, const BlockHooks& h, BlockResult* r) {
 
 // ---- MoE ------------------------------------------------------------------------------------------------------------------------
 bool moe_route(const float* logits, int n_expert, int k, int32_t* idx, float* w) {
-    if (!logits || !idx || !w || n_expert <= 0 || k <= 0 || k > n_expert || k > 64) return false;   // k in 1..64 (moe_split::k_valid)
+    if (!logits || !idx || !w || n_expert <= 0 || !moe_k_ok(k) || k > n_expert) return false;   // k in 1..64 (moe_split::k_valid)
     std::vector<int32_t> order((size_t)n_expert);
     for (int i = 0; i < n_expert; ++i) order[(size_t)i] = i;
     std::stable_sort(order.begin(), order.end(), [&](int32_t a, int32_t b) { return logits[a] > logits[b]; });
@@ -288,12 +295,15 @@ void moe_shared(const float* shared, float gate_logit, int n, float* out) {
     const float g = 1.0f / (1.0f + std::exp(-gate_logit));
     for (int j = 0; j < n; ++j) out[j] = g * shared[j];
 }
-void moe_combine_parts(const float* parts, const float* w, int k, int n, float* out) {
+bool moe_k_ok(int k) { return k >= 1 && k <= 64; }
+bool moe_combine_parts(const float* parts, const float* w, int k, int n, float* out) {
+    if (!moe_k_ok(k) || !parts || !w || !out || n <= 0) return false;
     for (int j = 0; j < n; ++j) {
         double a = 0;
         for (int p = 0; p < k; ++p) a += (double)w[p] * (double)parts[(size_t)p * n + j];
         out[j] = (float)a;
     }
+    return true;
 }
 void moe_finish(const float* resid, const float* moe, const float* shared, int n, float* out) {
     for (int j = 0; j < n; ++j) out[j] = resid[j] + moe[j] + shared[j];
@@ -386,6 +396,7 @@ bool ple_finish_token(PleRun& r, float* resid, float scale) {
 }
 
 // ---- doorbell ----------------------------------------------------------------------------------------------------------------------
+uint64_t doorbell_bytes(uint64_t n_embd, uint64_t k) { return n_embd * 4 + k * 4 + k * 4 + 4 + 4; }
 void doorbell_init(Doorbell* d) {
     if (!d) return;
     if (d->word) delete d->word;
@@ -444,13 +455,27 @@ std::string stage_timing_report() {
 }
 
 // ---- debug dump ------------------------------------------------------------------------------------------------------------------------
-uint64_t dump_stride_floats(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk) { return 2 * n + 2 * hc + a + 5 * nvk + 8; }
+// One layer's stride is where the last slot of the dump_slot table ends.
+uint64_t dump_stride_floats(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk) {
+    const DumpSlot s = dump_slot(kDumpSlots - 1, n, hc, a, nvk);
+    return s.off + s.len;
+}
 DumpSlot dump_slot(int i, uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk) {
     const uint64_t len[kDumpSlots] = {n, n, hc, hc, a, nvk, nvk, 8, nvk, nvk, nvk};
     if (i < 0 || i >= kDumpSlots) return {0, 0};
     uint64_t off = 0;
     for (int j = 0; j < i; ++j) off += len[j];
     return {off, len[i]};
+}
+// v_scratch is gathered where slot 7 (the 8-float ids/step block) starts; k_pool starts right after that block.
+uint64_t dump_vs_off(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk) { return dump_slot(7, n, hc, a, nvk).off; }
+uint64_t dump_kpool_off(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk) {
+    const DumpSlot s = dump_slot(7, n, hc, a, nvk);
+    return s.off + s.len;
+}
+bool dump_kpool_shadowed(uint64_t n, uint64_t hc, uint64_t a, uint64_t nvk) {
+    const uint64_t vs = dump_vs_off(n, hc, a, nvk), kp = dump_kpool_off(n, hc, a, nvk);
+    return vs <= kp && kp + nvk / 2 == vs + nvk / 2 + 4 + 4 && kp + 3 * nvk <= dump_stride_floats(n, hc, a, nvk);
 }
 void dump_half(const float* src, uint64_t n, uint16_t* dst) {
     for (uint64_t i = 0; i < n; ++i) dst[i] = f16::float_to_half(src[i]);

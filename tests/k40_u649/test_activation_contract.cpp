@@ -33,7 +33,8 @@ int main() {
         ex.legacy_q80 = [&](const Planes&) { ++hit[2]; };
         ex.q8k = [&](const Planes&) { ++hit[3]; };
         Gemv ch = Gemv::Native;
-        CHECK(gemv_quantized(mk(32, 8, 4, 2), ex, &ch) && ch == Gemv::S2Q80 && hit[1] == 1 && seen_scales == 32);
+        CHECK(!gemv_quantized(mk(32, 8, 4, 2), ex, &ch) && hit[1] == 0);   // S2 with an offset plane fails s2_accept
+        CHECK(gemv_quantized(mk(32, 8, 0, 2), ex, &ch) && ch == Gemv::S2Q80 && hit[1] == 1 && seen_scales == 32);
         CHECK(gemv_quantized(mk(32, 8, 0, 4, false, true), ex, &ch) && ch == Gemv::Q8k && hit[3] == 1);
         CHECK(gemv_quantized(mk(32, 8, 0, 8), ex, &ch) && ch == Gemv::LegacyQ80 && hit[2] == 1);
         CHECK(gemv_quantized(mk(32, 8, 0, 4, true), ex, &ch) && ch == Gemv::Native && hit[0] == 1);
