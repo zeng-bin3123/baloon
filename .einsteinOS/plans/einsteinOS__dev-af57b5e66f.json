@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T03:14:27.93694331Z"
+    "renewed": "2026-12-20T03:17:25.311243548Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1072,7 +1072,7 @@
       "kind": "ref_path_written",
       "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/core/layer.hpp include/ref/kernels/fused_gdn.hpp include/ref/kernels/verify_kernels.hpp src/kernels/cuda/fused_gdn.cu src/kernels/cuda/gdn.cu src/kernels/cuda/native_gdn_preprocess.cu src/kernels/cuda/verify_kernels.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/core/layer.hpp\ninclude/ref/kernels/fused_gdn.hpp\ninclude/ref/kernels/verify_kernels.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35-cont",
-      "base_sha": "b5dce7254dc7a79680fd2c09fd6f849ab4b2a821"
+      "base_sha": "3492fe3f0f2ac2a76c6887855f4c7f54fbe4ea7b"
     }
   },
   "infra_fails": 0,
