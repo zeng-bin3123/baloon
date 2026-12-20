@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T05:12:46.017768373Z"
+    "renewed": "2026-12-20T05:15:03.759719681Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1098,10 +1098,10 @@
   },
   "in_progress": {
     "ue276b03e23": {
-      "kind": "gpu_not_compiled",
-      "text": "gpu_not_compiled: build.sh ran no CUDA compile of src/kernels/gpu/verify_window_kernels.cu, include/baloon/native_gdn_step.cuh (included by: none) (CUDA compiles seen: ilu_native_gdn.cu src/kernels/cuda/ilu_native_gdn.cu ilu_native_gdn_pre.cu src/kernels/cuda/ilu_native_gdn_pre.cu ix_gdn.cu src/ix_gdn.cu ix_gdn_port.cu src/kernels/cuda/ix_gdn_port.cu test_ue276_gpu.cu /tmp/baloon_unit_ue276_build/test_ue276_gpu.cu verify_kernels.cu src/verify_kernels.cu ilu_native_gdn.cu src/kernels/cuda/ilu_native_gdn.cu ilu_native_gdn_pre.cu src/kernels/cuda/ilu_native_gdn_pre.cu ix_gdn.cu src/ix_gdn.cu ix_gdn_port.cu src/kernels/cuda/ix_gdn_port.cu test_ue276_gpu.cu /tmp/baloon_unit_ue276_build/test_ue276_gpu.cu verify_kernels.cu src/verify_kernels.cu /tmp/baloon_unit_ue276_build/test_ue276_gpu.cu src/ix_gdn.cu src/kernels/cuda/ilu_native_gdn.cu src/kernels/cuda/ilu_native_gdn_pre.cu src/kernels/cuda/ix_gdn_port.cu src/verify_kernels.cu)",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/ue276b03e23/test.sh still exits 0 with the body of beta_sigmoid gate_softplus l2_norm skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23-cont",
-      "base_sha": "401f8d51734dfa2c9cfc6226aaf07b59b4cd1db8"
+      "base_sha": "0451fea8eba0fac36e154e30ba6918b834226264"
     }
   },
   "infra_fails": 0,
