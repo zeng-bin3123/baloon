@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T03:17:25.311243548Z"
+    "renewed": "2026-12-20T03:34:51.950554764Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -492,7 +492,7 @@
         "GdnLayerComposition.lean"
       ],
       "reason": "initial plan",
-      "conv": "b4b34f90-1227-4ef4-84c1-a7bcc42d0947"
+      "conv": "34a447c4-0a05-4394-a7bd-af29cb7e4202"
     },
     {
       "id": "u739c93b0c3",
@@ -990,7 +990,7 @@
     "p07483d6c70": 1,
     "p17652417b0": 3,
     "pf7b804cf95": 3,
-    "ued2beb8a35": 2
+    "ued2beb8a35": 3
   },
   "fail_history": {
     "p17652417b0": [
@@ -1035,7 +1035,8 @@
       "compile_fail"
     ],
     "ued2beb8a35": [
-      "lean_unproved"
+      "lean_unproved",
+      "gpu_code_missing"
     ],
     "ufbd318f91b": [
       "compile_fail",
@@ -1061,18 +1062,10 @@
       "copies": "definitions on einsteinOS/dev-af57b5e66f of names the verdict says, in more than one file (measured by the kernel):\n  gr_write: include/baloon/port_kernels_ref.hpp, src/kernels/gpu/gr_core.cu, src/prefill/kernels.cu\n  round_up: include/baloon/prefill_gemm.hpp, tests/k41_u2e9/test_u2e9.cpp\n  scratch_bytes: include/baloon/kern_geometry.hpp, include/baloon/prefill_gemm.hpp, include/baloon/shared_expert_layout.hpp\n  workspace_bytes: include/baloon/prefill_gemm.hpp, include/baloon/prefill_gemm_dev.hpp\n"
     },
     "ued2beb8a35": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ue2db/GdnLayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:147:37-147:52: error: Type mismatch: The rewritten hypothesis\n  hne\nhas type\n  ¬false = false\nbut is expected to have type\n  ¬w.hasOffset = false\n-:199:41-199:46: error: No goals to be solved",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/fused_gdn.cu, src/kernels/cuda/gdn.cu, src/kernels/cuda/native_gdn_preprocess.cu, src/kernels/cuda/verify_kernels.cu) but it wrote no .cu/.cuh file\nref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/core/layer.hpp include/ref/kernels/fused_gdn.hpp include/ref/kernels/verify_kernels.hpp src/kernels/cuda/fused_gdn.cu src/kernels/cuda/gdn.cu src/kernels/cuda/native_gdn_preprocess.cu src/kernels/cuda/verify_kernels.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/core/layer.hpp\ninclude/ref/kernels/fused_gdn.hpp\ninclude/ref/kernels/verify_kernels.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35",
-      "base_sha": "bb8afe8327678dd2f6654a2cc387b287edc98440"
-    }
-  },
-  "in_progress": {
-    "ued2beb8a35": {
-      "kind": "ref_path_written",
-      "text": "ref_path_written: 3 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/core/layer.hpp include/ref/kernels/fused_gdn.hpp include/ref/kernels/verify_kernels.hpp src/kernels/cuda/fused_gdn.cu src/kernels/cuda/gdn.cu src/kernels/cuda/native_gdn_preprocess.cu src/kernels/cuda/verify_kernels.cu) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/core/layer.hpp\ninclude/ref/kernels/fused_gdn.hpp\ninclude/ref/kernels/verify_kernels.hpp",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35-cont",
-      "base_sha": "3492fe3f0f2ac2a76c6887855f4c7f54fbe4ea7b"
+      "base_sha": "c2f813fb73c4de6177e220147e4d2d3017f5e986"
     }
   },
   "infra_fails": 0,
