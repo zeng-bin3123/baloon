@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T03:48:01.316028506Z"
+    "renewed": "2026-12-20T03:52:16.824255502Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -746,8 +746,8 @@
     },
     "GdnLayerComposition.lean": {
       "hash": "c3aed69ef6dc",
-      "pass": false,
-      "unit_id": "ued2beb8a35"
+      "pass": true,
+      "unit_id": "u656867c84d"
     },
     "GenerateRunContract.lean": {
       "hash": "65c915ec2e3b",
@@ -1085,38 +1085,7 @@
       "copies": "definitions on einsteinOS/dev-af57b5e66f of names the verdict says, in more than one file (measured by the kernel):\n  gr_write: include/baloon/port_kernels_ref.hpp, src/kernels/gpu/gr_core.cu, src/prefill/kernels.cu\n  round_up: include/baloon/prefill_gemm.hpp, tests/k41_u2e9/test_u2e9.cpp\n  scratch_bytes: include/baloon/kern_geometry.hpp, include/baloon/prefill_gemm.hpp, include/baloon/shared_expert_layout.hpp\n  workspace_bytes: include/baloon/prefill_gemm.hpp, include/baloon/prefill_gemm_dev.hpp\n"
     }
   },
-  "passed_pushed": {
-    "u656867c84d": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "a94b2f2e86c67a2cdb2f74a516026987ec014e29",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-20T03:46:53.34905148Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "ce3fa4d1-f1fc-4128-a6b6-74559b7eab12",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u656867c84d.tsv",
-        ".einsteinOS/verify/u656867c84d/build.sh",
-        ".einsteinOS/verify/u656867c84d/test.sh",
-        "include/baloon/core_layer.hpp",
-        "lean/u6568/GdnLayerComposition.lean",
-        "src/core/layer.cpp",
-        "tests/k40_u649/test_activation_contract.cpp",
-        "tests/u6568/test_gdn_layer_composition.cpp"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u656867c84d": {
-      "compile": "pass",
-      "dev_conv": "ce3fa4d1-f1fc-4128-a6b6-74559b7eab12",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p07483d6c70": 1,
     "pf7b804cf95": 1,
