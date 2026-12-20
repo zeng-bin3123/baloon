@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 10926,
-    "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T08:33:59.127285789Z"
+    "pid": 39853,
+    "started": "2026-12-20T19:34:14.8101691Z",
+    "renewed": "2026-12-20T19:38:54.802945628Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1098,6 +1098,13 @@
     }
   },
   "infra_fails": 0,
+  "reopen": {
+    "uaa158d17c5": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 22 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu blob_dequant_kernel → src/prefill/kernels_api.cuh:blob_dequant_kernel: not defined in that file\n  src/prefill/kernels.cu gate_attn_kernel → src/prefill/kernels_api.cuh:gate_attn_kernel: not defined in that file\n  src/prefill/kernels.cu gather_rows16_kernel → src/prefill/kernels_api.cuh:gather_rows16_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_conv_kernel → src/prefill/kernels_api.cuh:gdn_conv_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_gates_kernel → src/prefill/kernels_api.cuh:gdn_gates_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_l2_kernel → src/prefill/kernels_api.cuh:gdn_l2_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_rec_kernel → src/prefill/kernels_api.cuh:gdn_rec_kernel: not defined in that file\n  src/prefill/kernels.cu gr_broadcast_kernel → src/prefill/kernels_api.cuh:gr_broadcast_kernel: not defined in that file\n  src/prefill/kernels.cu gr_mix_kernel → src/prefill/kernels_api.cuh:gr_mix_kernel: not defined in that file\n  src/prefill/kernels.cu gr_norm_kernel → src/prefill/kernels_api.cuh:gr_norm_kernel: not defined in that file\n  src/prefill/kernels.cu gr_silu_kernel → src/prefill/kernels_api.cuh:gr_silu_kernel: not defined in that file\n  src/prefill/kernels.cu gr_write_kernel → src/prefill/kernels_api.cuh:gr_write_kernel: not defined in that file\n  src/prefill/kernels.cu kv_append_kernel → src/prefill/kernels_api.cuh:kv_append_kernel: not defined in that file\n  src/prefill/kernels.cu moe_combine_kernel → src/prefill/kernels_api.cuh:moe_combine_kernel: not defined in that file\n  src/prefill/kernels.cu rms_rows_kernel → src/prefill/kernels_api.cuh:rms_rows_kernel: not defined in that file\n  src/prefill/kernels.cu rope_kernel → src/prefill/kernels_api.cuh:rope_kernel: not defined in that file\n  src/prefill/kernels.cu route_kernel → src/prefill/kernels_api.cuh:route_kernel: not defined in that file\n  src/prefill/kernels.cu split_q_kernel → src/prefill/kernels_api.cuh:split_q_kernel: not defined in that file\n  src/prefill/kernels.cu swiglu_il_kernel → src/prefill/kernels_api.cuh:swiglu_il_kernel: not defined in that file\n  src/prefill/kernels.cu swiglu_pair_kernel → src/prefill/kernels_api.cuh:swiglu_pair_kernel: not defined in that file\n  src/prefill/kernels.cu to_bf16_kernel → src/prefill/kernels_api.cuh:to_bf16_kernel: not defined in that file\n  src/prefill/kernels.cu to_f16_kernel → src/prefill/kernels_api.cuh:to_f16_kernel: not defined in that file",
+      "base_ref": ""
+    }
+  },
   "reopen_count": {
     "p07483d6c70": 1,
     "pf7b804cf95": 1,
@@ -1111,7 +1118,7 @@
     "u7663fc74b8": 1,
     "u7f1ccea730": 1,
     "ua1c077067b": 1,
-    "uaa158d17c5": 1,
+    "uaa158d17c5": 2,
     "ub7edb4cd1f": 1,
     "ube91486083": 1,
     "ued2beb8a35": 1
