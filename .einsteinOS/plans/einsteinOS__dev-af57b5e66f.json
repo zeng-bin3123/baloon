@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T00:33:22.152171675Z"
+    "renewed": "2026-12-20T00:38:03.104333882Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1060,9 +1060,9 @@
   "in_progress": {
     "u7663fc74b8": {
       "kind": "lean_copied",
-      "text": "lean_copied: 148 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7663/ExpertHitCombine.lean: structure HState\n  lean/u7663/ExpertHitCombine.lean: def launch\n  lean/u7663/ExpertHitCombine.lean: def cpuOut\n  lean/u7663/ExpertHitCombine.lean: def combineHits\n  lean/u7663/ExpertHitCombine.lean: theorem combine_without_launch\n  lean/u7663/ExpertHitCombine.lean: theorem launch_no_hits\n  lean/u7663/ExpertHitCombine.lean: theorem stale_row_zero\n  lean/u7663/ExpertHitCombine.lean: theorem ready_late_count\n  lean/u7663/ExpertHitCombine.lean: def hitsReady\n  lean/u7663/ExpertPoolDispatch.lean: def geometryOk\n  lean/u7663/ExpertPoolDispatch.lean: theorem geometry_refused\n  lean/u7663/ExpertPoolDispatch.lean: def jobRows\n  lean/u7663/ExpertPoolDispatch.lean: def hitRows\n  lean/u7663/ExpertPoolDispatch.lean: theorem jobRows_nodup\n  lean/u7663/ExpertPoolDispatch.lean: def combine\n  lean/u7663/ExpertPoolDispatch.lean: def poolPart\n  lean/u7663/ExpertPoolDispatch.lean: theorem double_weight_differs\n  lean/u7663/ExpertPoolDispatch.lean: structure DState\n  lean/u7663/ExpertPoolDispatch.lean: inductive Outcome\n  lean/u7663/ExpertPoolDispatch.lean: def step\n  lean/u7663/ExpertPoolDispatch.lean: theorem failed_is_fixed\n  lean/u7663/ExpertPoolDispatch.lean: def run\n  lean/u7663/ExpertPoolDispatch.lean: theorem clear_msg_keeps_latch\n  lean/u7663/ExpertPoolDispatch.lean: theorem ok_counts\n  lean/u7663/ExpertPoolDispatch.lean: theorem entry_token_lt\n  lean/u7663/ExpertPoolDispatch.lean: theorem entry_slot_lt\n  lean/u7663/ExpertPoolDispatch.lean: def pcieShare\n  lean/u7663/ExpertPoolScheduling.lean: def skipFirst\n  lean/u7663/ExpertPoolScheduling.lean: theorem skipFirst_length\n  lean/u7663/ExpertPoolScheduling.lean: def workerCount\n  lean/u7663/ExpertPoolScheduling.lean: def claims\n  lean/u7663/ExpertPoolScheduling.lean: def nParked\n  lean/u7663/ExpertPoolScheduling.lean: def ParkState.inv\n  lean/u7663/ExpertPoolScheduling.lean: def setAt\n  lean/u7663/ExpertPoolScheduling.lean: theorem nParked_le\n  lean/u7663/ExpertPoolScheduling.lean: def partsFor\n  lean/u7663/ExpertPoolScheduling.lean: def rangeLo\n  lean/u7663/ExpertPoolScheduling.lean: def segEnd\n  lean/u7663/ExpertPoolScheduling.lean: theorem multi_tasks_tile\n  lean/u7663/ExpertPoolScheduling.lean: def batchesOf\n  (+108 more)",
+      "text": "lean_copied: 7 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7663/ExpertPoolDispatch.lean: def gpuShare — the theory's pcieShare under another name\n  lean/u7663/NativeMoeCombine.lean: def ivlOverlap — the theory's overlaps under another name\n  lean/u7663/RouterTopKSelection.lean: def launchThreads — the theory's threads under another name\n  lean/u7663/S2GroupedExpert.lean: def align16\n  lean/u7663/SharedExpertGate.lean: theorem warp_partials — the theory's gate_warps under another name\n  lean/u7663/SharedExpertGate.lean: def a16 — the theory's align16 under another name\n  lean/u7663/SharedExpertGate.lean: def multiOk — the theory's multiTokensOk under another name",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-u7663fc74b8",
-      "base_sha": "a887ead1ad377c042197faf891e53a0bd76224da"
+      "base_sha": "8ddba8eba4f2c6a2a42d8b6cde28d7814bc8d64d"
     }
   },
   "infra_fails": 0,
