@@ -1,6 +1,7 @@
 // gr.hpp — reference specification: gated residual / hyper-connection workspace and kernels.
 // gr_read (norm + down + gate + up + mean + inject) and gr_write (residual + scaled block output).
 #pragma once
+#include <cmath>
 #include <cstdint>
 #include <cstddef>
 
