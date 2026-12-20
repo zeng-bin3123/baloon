@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T04:07:00.279483313Z"
+    "renewed": "2026-12-20T04:12:13.666411277Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1088,9 +1088,9 @@
   "in_progress": {
     "ue276b03e23": {
       "kind": "lean_copied",
-      "text": "lean_copied: 47 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ue276/FusedGatedDeltaNet.lean: def dot\n  lean/ue276/FusedGatedDeltaNet.lean: def rowOf\n  lean/ue276/FusedGatedDeltaNet.lean: def twoPassCol\n  lean/ue276/FusedGatedDeltaNet.lean: def fusedCol\n  lean/ue276/FusedGatedDeltaNet.lean: theorem fused_readout_eq\n  lean/ue276/FusedGatedDeltaNet.lean: def histShift\n  lean/ue276/FusedGatedDeltaNet.lean: def convSum\n  lean/ue276/FusedGatedDeltaNet.lean: def isQkChannel\n  lean/ue276/FusedGatedDeltaNet.lean: def convL2Valid\n  lean/ue276/FusedGatedDeltaNet.lean: def abRow\n  lean/ue276/FusedGatedDeltaNet.lean: theorem ab_grid_covers\n  lean/ue276/FusedGatedDeltaNet.lean: def lowHalf\n  lean/ue276/FusedGatedDeltaNet.lean: def highHalf\n  lean/ue276/GatedDeltaNetStep.lean: def dot\n  lean/ue276/GatedDeltaNetStep.lean: def stateIdx\n  lean/ue276/GatedDeltaNetStep.lean: def gridX\n  lean/ue276/GatedDeltaNetStep.lean: def gridY\n  lean/ue276/GatedDeltaNetStep.lean: def srcHead\n  lean/ue276/GatedDeltaNetStep.lean: def decay\n  lean/ue276/GatedDeltaNetStep.lean: def rank1\n  lean/ue276/GatedDeltaNetStep.lean: def colUpdate\n  lean/ue276/GatedDeltaNetStep.lean: def convOut\n  lean/ue276/GatedDeltaNetStep.lean: def convSlide\n  lean/ue276/GatedDeltaNetStep.lean: def softplusBranch\n  lean/ue276/GatedDeltaNetStep.lean: def stepLaunches\n  lean/ue276/GatedDeltaNetStep.lean: def l2Launches\n  lean/ue276/GatedDeltaNetStep.lean: theorem beta_gate_covers\n  lean/ue276/NativeGatedDeltaNet.lean: def laneRow\n  lean/ue276/NativeGatedDeltaNet.lean: def colOf\n  lean/ue276/NativeGatedDeltaNet.lean: def dot\n  lean/ue276/NativeGatedDeltaNet.lean: def sum\n  lean/ue276/NativeGatedDeltaNet.lean: def shardUpdate\n  lean/ue276/NativeGatedDeltaNet.lean: def validSpan\n  lean/ue276/NativeGatedDeltaNet.lean: def overlap\n  lean/ue276/NativeGatedDeltaNet.lean: def shapeOk\n  lean/ue276/NativeGdnPreprocess.lean: def convWindow\n  lean/ue276/NativeGdnPreprocess.lean: def dot\n  lean/ue276/NativeGdnPreprocess.lean: def shiftHist\n  lean/ue276/NativeGdnPreprocess.lean: theorem hist_slots\n  lean/ue276/NativeGdnPreprocess.lean: def rmsDenom\n  (+7 more)",
+      "text": "lean_copied: 10 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ue276/FusedGatedDeltaNet.lean: theorem histShift_three\n  lean/ue276/FusedGatedDeltaNet.lean: def isQkChannel\n  lean/ue276/GatedDeltaNetStep.lean: theorem decay_before_contract\n  lean/ue276/GatedDeltaNetStep.lean: theorem readout_uses_updated\n  lean/ue276/GatedDeltaNetStep.lean: def convOut\n  lean/ue276/GatedDeltaNetStep.lean: def convSlide\n  lean/ue276/GatedDeltaNetStep.lean: theorem convOut_four\n  lean/ue276/NativeGdnPreprocess.lean: theorem l2_threads_cover\n  lean/ue276/NativeGdnPreprocess.lean: def gate\n  lean/ue276/NativeGdnPreprocess.lean: theorem conv_pairs_checked",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23",
-      "base_sha": "f26a123ac6809bc35c4fd20f67b9a5cfa4377741"
+      "base_sha": "cdc2feda2adfcf6eece7c1da03d7c9bdb2ea1bd0"
     }
   },
   "infra_fails": 0,
