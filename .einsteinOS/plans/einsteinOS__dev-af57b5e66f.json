@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T04:18:29.084565754Z"
+    "renewed": "2026-12-20T04:24:14.298084316Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1087,10 +1087,10 @@
   },
   "in_progress": {
     "ue276b03e23": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 14 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ue276/FusedGatedDeltaNet.lean: def dot\n  lean/ue276/FusedGatedDeltaNet.lean: theorem rowOf_cover\n  lean/ue276/FusedGatedDeltaNet.lean: theorem zipWith_map_left\n  lean/ue276/FusedGatedDeltaNet.lean: theorem fused_readout_eq\n  lean/ue276/FusedGatedDeltaNet.lean: theorem ab_grid_covers\n  lean/ue276/GatedDeltaNetStep.lean: def dot\n  lean/ue276/GatedDeltaNetStep.lean: theorem decay_length\n  lean/ue276/GatedDeltaNetStep.lean: theorem zipWith_fst\n  lean/ue276/GatedDeltaNetStep.lean: theorem zero_beta_is_decay\n  lean/ue276/GatedDeltaNetStep.lean: theorem convSlide_length\n  lean/ue276/GatedDeltaNetStep.lean: theorem beta_gate_covers\n  lean/ue276/NativeGatedDeltaNet.lean: def dot\n  lean/ue276/NativeGatedDeltaNet.lean: theorem shardUpdate_append\n  lean/ue276/NativeGdnPreprocess.lean: def dot",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/ue276/GatedDeltaNetStep.lean does not check in Lean (Axle, lean-4.35.0): -:31:33-31:38: error: No goals to be solved\n-:51:75-51:80: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  k ≥ 0\n  g ≥ 0\n  g - k ≥ 1\n  f ≥ 0\n  e ≥ 0\n  d ≥ 1\n  d - f ≥ 1\n  c ≥ 0\n  b ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - c ≥ 1\nwhere\n a := ↑hv\n b := ↑h\n c := ↑h'\n d := ↑S\n e := ↑(have ih := i' * hv + h';\n  ih * S + j)\n f := ↑((i' * hv + h') * S + j) % ↑S\n g := ↑(i' *…\n-:75:4-75:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  c - 32*d ≤ -1\n  b ≥ 0\n  0 ≤ b - 32*d ≤ 31\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑S\n b := ↑j\n c := ↑(j / 32) * ↑JTHREADS\n d := ↑j / 32\n-:144:90-145:26: error: unsolved goals\na b c x w0 w1 w2 w3 : ℤ\n⊢ (match [a, b, c] ++ [x], [w0, w1, w2, w3] with\n    | a :: as, b :: bs =\u003e a * b + dot as bs\n    | x, x_1 =\u003e 0) =\n    a * w0 + b * w1 + c * w2 + x * w3\nlean_unproved: lean/ue276/NativeGatedDeltaNet.lean does not check in Lean (Axle, lean-4.35.0): -:10:42-10:56: error: `simp` made no progress\n-:10:42-10:56: error: `simp` made no progress\n-:9:92-10:66: error: unsolved goals\ncase refine_3\ni : ℕ\nhi : i \u003c 128\n⊢ i % 32 + i / 32 * 32 = i\n-:23:40-23:52: error: `simp` made no progress\n-:22:93-23:62: error: unsolved goals\ncase refine_3\nc : ℕ\nhc : c \u003c 128\n⊢ c % 4 + c / 4 * 4 = c\n-:96:24-96:29: error: No goals to be solved\nlean_unproved: lean/ue276/NativeGdnPreprocess.lean does not check in Lean (Axle, lean-4.35.0): -:89:25-89:30: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23",
-      "base_sha": "c2e065ed51eb2cf2a96940ca2453ac38a3fdf51d"
+      "base_sha": "7486c16d5b40be13894cfe150794dcadf70aa6e3"
     }
   },
   "infra_fails": 0,
