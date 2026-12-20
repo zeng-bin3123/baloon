@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 39853,
     "started": "2026-12-20T19:34:14.8101691Z",
-    "renewed": "2026-12-20T19:39:48.930262161Z"
+    "renewed": "2026-12-20T19:40:21.763396045Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1013,7 +1013,7 @@
   },
   "fix_attempts": {
     "p07483d6c70": 1,
-    "p17652417b0": 3,
+    "p17652417b0": 1,
     "pf7b804cf95": 3,
     "uaa158d17c5": 1
   },
@@ -1079,9 +1079,9 @@
       "base_ref": ""
     },
     "p17652417b0": {
-      "kind": "existing_code_fails",
-      "text": "the conversation wrote no file, and the code already on the branch for this unit fails on the real machine:\ntest.sh exit=1: [THE LINES OF test.sh'S OUTPUT THAT TELL OF A FAILURE — every one of its whole output, each under the last \"== \" line before it]\n== mutation self-tests (each mutant must be caught) ==\n  TESTS FAILED\n[THE END OF test.sh'S OUTPUT]\n== unit test ==\n  \"Q2_0\": 2,\n  \"Q8_0\": 1\n }\n}\n== mutation self-tests (each mutant must be caught) ==\nmutant packorder killed\nmutant pad killed\nmutant q6hi killed\nmutant bias killed\nmutant q3mask killed\nmutant scalemin killed\nmutant q50high killed\nmutant nibsplit killed\nmutant bf16 killed\nmutant interleave killed\nmutant planeoff killed\nmutant planeoff2 killed\nmutant buildorder killed\nmutant q4sign killed\nmutant q2cands killed\nmutant q8scale killed\nmutant q2tie killed\nmutant actround killed\nmutant bytemap killed\nmutant bpeorder killed\nmutant dataoff killed\nmutant writerpad killed\nmutant q2deq killed\nmutant expertname killed\nmutant refbits killed\nmutant refscale killed\nmutant refdigest killed\nmutant refalign killed\nmutant refexpflag killed\nmutant refdup killed\nmutant modelbytes killed\nmutant overlay killed\nmutant rangeslice killed\nmutant hdrstart killed\nmutant arenawhole killed\nmutant gguf_py: pattern not found\nTESTS FAILED",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-p17652417b0"
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh (line 25) read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": ""
     },
     "pf7b804cf95": {
       "kind": "review_fail",
@@ -1104,13 +1104,6 @@
     }
   },
   "infra_fails": 0,
-  "reopen": {
-    "p17652417b0": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p17652417b0/test.sh (line 25) read the port map — the kernel checks .einsteinOS/port/p17652417b0.tsv against the 88 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
-    }
-  },
   "reopen_count": {
     "p07483d6c70": 1,
     "p17652417b0": 1,
