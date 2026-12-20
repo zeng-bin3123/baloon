@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T01:54:28.541674435Z"
+    "renewed": "2026-12-20T02:02:10.457572342Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1065,6 +1065,14 @@
       "text": "lean_unproved: lean/ue2db/GdnLayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:147:37-147:52: error: Type mismatch: The rewritten hypothesis\n  hne\nhas type\n  ¬false = false\nbut is expected to have type\n  ¬w.hasOffset = false\n-:199:41-199:46: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35",
       "base_sha": "bb8afe8327678dd2f6654a2cc387b287edc98440"
+    }
+  },
+  "in_progress": {
+    "ued2beb8a35": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ue2db/GdnLayerComposition.lean: theorem planes_no_offset",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35-cont",
+      "base_sha": "2c03db957f1e63cf66bfc3cee1e67f471725cc8c"
     }
   },
   "infra_fails": 0,
