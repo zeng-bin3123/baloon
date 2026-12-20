@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T01:28:14.769769899Z"
+    "renewed": "2026-12-20T01:30:15.153303456Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1071,35 +1071,7 @@
       "base_sha": "f677f6cee3e8272ca156e6236fadca2686906ef4"
     }
   },
-  "passed_pushed": {
-    "p07483d6c70": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "f92416129296b533eacc31f5925f3612adfff55a",
-      "kernel": "executable 4a31e21d3125",
-      "at": "2026-12-20T01:26:30.403770172Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "80226c83-5cc9-4a6b-8380-0fba2cea73cc",
-        "smoke": "pass"
-      },
-      "changed": [
-        "include/baloon/u739c_gr.hpp"
-      ],
-      "removed": [
-        "include/ref/kernels/cpu/expert.hpp",
-        "include/ref/kernels/cpu/iq_avx512.hpp"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "p07483d6c70": {
-      "compile": "pass",
-      "dev_conv": "80226c83-5cc9-4a6b-8380-0fba2cea73cc",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p07483d6c70": 1,
     "pf7b804cf95": 1,
@@ -1352,6 +1324,7 @@
     }
   ],
   "port_pass": {
+    "p07483d6c70": true,
     "p150f8257d5": true,
     "p23c45d5e6e": true,
     "p2810ea445a": true,
