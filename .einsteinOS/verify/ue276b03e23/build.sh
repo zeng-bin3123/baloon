@@ -24,6 +24,8 @@ CUDA_SOURCES=(
   src/kernels/cuda/ilu_native_gdn.cu
   src/verify_kernels.cu
   src/ix_gdn.cu
+  src/kernels/cuda/ix_gdn_port.cu
+  src/kernels/gpu/verify_window_kernels.cu
 )
 for f in "${CUDA_SOURCES[@]}"; do
   [ -f "$f" ] || { echo "missing: $f"; exit 1; }
@@ -100,10 +102,13 @@ int main() {
     cudaMalloc(&d_raw, N * sizeof(float));
     cudaMalloc(&d_beta, N * sizeof(float));
     cudaMemcpy(d_raw, h_raw, N * sizeof(float), cudaMemcpyHostToDevice);
+    cudaMemset(d_beta, 0, N * sizeof(float));
     rc = baloon::ilu_nat::native_gdn_beta_gate(d_raw, d_beta, N, stream);
     cudaStreamSynchronize(stream);
     if (rc != 0) { fprintf(stderr, "beta_gate returned %d\n", rc); return 1; }
     cudaMemcpy(h_beta, d_beta, N * sizeof(float), cudaMemcpyDeviceToHost);
+    { bool any_nonzero = false; for (int i = 0; i < N; ++i) if (h_beta[i] != 0.0f) { any_nonzero = true; break; }
+      if (!any_nonzero) { fprintf(stderr, "beta_gate: output is all zeros (kernel did not write)\n"); return 1; } }
     for (int i = 0; i < N; ++i) {
         float expected = cpu_sigmoid(h_raw[i]);
         if (fabsf(h_beta[i] - expected) > 1e-5f) {
@@ -123,10 +128,13 @@ int main() {
     cudaMemcpy(d_alpha, h_alpha, N * sizeof(float), cudaMemcpyHostToDevice);
     cudaMemcpy(d_bias, h_bias, N * sizeof(float), cudaMemcpyHostToDevice);
     cudaMemcpy(d_aneg, h_aneg, N * sizeof(float), cudaMemcpyHostToDevice);
+    cudaMemset(d_gate, 0, N * sizeof(float));
     rc = baloon::ilu_nat::native_gdn_gate(d_alpha, d_bias, d_aneg, d_gate, N, stream);
     cudaStreamSynchronize(stream);
     if (rc != 0) { fprintf(stderr, "gate returned %d\n", rc); return 1; }
     cudaMemcpy(h_gate, d_gate, N * sizeof(float), cudaMemcpyDeviceToHost);
+    { bool any_nonzero = false; for (int i = 0; i < N; ++i) if (h_gate[i] != 0.0f) { any_nonzero = true; break; }
+      if (!any_nonzero) { fprintf(stderr, "gate: output is all zeros (kernel did not write)\n"); return 1; } }
     for (int i = 0; i < N; ++i) {
         float v = h_alpha[i] + h_bias[i];
         float sp = cpu_softplus(v);
@@ -145,11 +153,14 @@ int main() {
     cudaMalloc(&d_in, COLS * sizeof(float));
     cudaMalloc(&d_norm, COLS * sizeof(float));
     cudaMemcpy(d_in, h_in, COLS * sizeof(float), cudaMemcpyHostToDevice);
+    cudaMemset(d_norm, 0, COLS * sizeof(float));
     float eps = 1e-5f, scale = 1.0f / sqrtf(128.0f);
     rc = baloon::ilu_nat::native_gdn_l2_norm(d_in, d_norm, 1, eps, scale, stream);
     cudaStreamSynchronize(stream);
     if (rc != 0) { fprintf(stderr, "l2_norm returned %d\n", rc); return 1; }
     cudaMemcpy(h_norm, d_norm, COLS * sizeof(float), cudaMemcpyDeviceToHost);
+    { bool any_nonzero = false; for (int i = 0; i < COLS; ++i) if (h_norm[i] != 0.0f) { any_nonzero = true; break; }
+      if (!any_nonzero) { fprintf(stderr, "l2_norm: output is all zeros (kernel did not write)\n"); return 1; } }
     float ss = 0.0f;
     for (int i = 0; i < COLS; ++i) ss += h_in[i] * h_in[i];
     float l2_inv = 1.0f / sqrtf(ss + eps) * scale;

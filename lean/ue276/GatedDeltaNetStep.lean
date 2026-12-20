@@ -65,10 +65,8 @@ def gridY (n : Nat) : Nat := (n + MAX_H - 1) / MAX_H
 
 theorem grid_covers_columns {S j : Nat} (hj : j < S) :
     ∃ bx tx, bx < gridX S ∧ tx < JTHREADS ∧ bx * JTHREADS + tx = j := by
-  refine ⟨j / 32, j % 32, ?_, ?_, ?_⟩
-  · unfold gridX; omega
-  · omega
-  · omega
+  unfold gridX JTHREADS
+  exact ⟨j / 32, j % 32, by omega, by omega, by omega⟩
 
 theorem gridY_eq_heads (hv : Nat) : gridY hv = hv := by unfold gridY MAX_H; omega
 theorem gridX_threads_ge (S : Nat) : S ≤ gridX S * JTHREADS := by unfold gridX JTHREADS; omega
