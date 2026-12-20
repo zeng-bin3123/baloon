@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T01:16:36.787360759Z"
+    "renewed": "2026-12-20T01:18:13.19306961Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1069,6 +1069,12 @@
       "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/cpu/expert.hpp include/ref/kernels/cpu/iq_avx512.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/cpu/expert.hpp\ninclude/ref/kernels/cpu/iq_avx512.hpp",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-p07483d6c70",
       "base_sha": "1a13bc2eb413c676cc22c40c3ac134754ec5cffe"
+    },
+    "ued2beb8a35": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 162 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ue2db/FusedGatedDeltaNet.lean: def dot\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem dot_scale_left\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem dot_append\n  lean/ue2db/FusedGatedDeltaNet.lean: def rowOf\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem geometry_consistent\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem rowOf_cover\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem rowOf_unique\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem rowOf_lt\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem four_partials\n  lean/ue2db/FusedGatedDeltaNet.lean: def twoPassCol\n  lean/ue2db/FusedGatedDeltaNet.lean: def fusedCol\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem zipWith_map_left\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem fused_eq_twoPass\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem fused_readout_eq\n  lean/ue2db/FusedGatedDeltaNet.lean: def histShift\n  lean/ue2db/FusedGatedDeltaNet.lean: def convSum\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem histShift_three\n  lean/ue2db/FusedGatedDeltaNet.lean: def isQkChannel\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem qk_by_block\n  lean/ue2db/FusedGatedDeltaNet.lean: def convL2Valid\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem convL2Valid_heads\n  lean/ue2db/FusedGatedDeltaNet.lean: def abRow\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem abRow_lt\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem abRow_pair\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem ab_grid_covers\n  lean/ue2db/FusedGatedDeltaNet.lean: def lowHalf\n  lean/ue2db/FusedGatedDeltaNet.lean: def highHalf\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem halves_aligned\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem halves_reconstruct\n  lean/ue2db/FusedGatedDeltaNet.lean: theorem step_norm_heads_valid\n  lean/ue2db/GatedDeltaNetStep.lean: def dot\n  lean/ue2db/GatedDeltaNetStep.lean: theorem lin_bound\n  lean/ue2db/GatedDeltaNetStep.lean: theorem dot_scale_left\n  lean/ue2db/GatedDeltaNetStep.lean: def stateIdx\n  lean/ue2db/GatedDeltaNetStep.lean: theorem col_addr_eq\n  lean/ue2db/GatedDeltaNetStep.lean: theorem stateIdx_lt\n  lean/ue2db/GatedDeltaNetStep.lean: theorem stateIdx_inj\n  lean/ue2db/GatedDeltaNetStep.lean: def gridX\n  lean/ue2db/GatedDeltaNetStep.lean: def gridY\n  lean/ue2db/GatedDeltaNetStep.lean: theorem grid_covers_columns\n  (+122 more)",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35",
+      "base_sha": "85e289644928456386c17c3c251eb9508ba3f4a6"
     }
   },
   "infra_fails": 0,
