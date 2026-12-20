@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T01:08:36.173176863Z"
+    "renewed": "2026-12-20T01:09:11.803153404Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -987,6 +987,7 @@
     }
   },
   "fix_attempts": {
+    "p07483d6c70": 1,
     "p17652417b0": 3,
     "pf7b804cf95": 3,
     "ued2beb8a35": 1
@@ -1040,6 +1041,11 @@
     ]
   },
   "last_failure": {
+    "p07483d6c70": {
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/cpu/expert.hpp include/ref/kernels/cpu/iq_avx512.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/cpu/expert.hpp\ninclude/ref/kernels/cpu/iq_avx512.hpp",
+      "base_ref": ""
+    },
     "p17652417b0": {
       "kind": "existing_code_fails",
       "text": "the conversation wrote no file, and the code already on the branch for this unit fails on the real machine:\ntest.sh exit=1: [THE LINES OF test.sh'S OUTPUT THAT TELL OF A FAILURE — every one of its whole output, each under the last \"== \" line before it]\n== mutation self-tests (each mutant must be caught) ==\n  TESTS FAILED\n[THE END OF test.sh'S OUTPUT]\n== unit test ==\n  \"Q2_0\": 2,\n  \"Q8_0\": 1\n }\n}\n== mutation self-tests (each mutant must be caught) ==\nmutant packorder killed\nmutant pad killed\nmutant q6hi killed\nmutant bias killed\nmutant q3mask killed\nmutant scalemin killed\nmutant q50high killed\nmutant nibsplit killed\nmutant bf16 killed\nmutant interleave killed\nmutant planeoff killed\nmutant planeoff2 killed\nmutant buildorder killed\nmutant q4sign killed\nmutant q2cands killed\nmutant q8scale killed\nmutant q2tie killed\nmutant actround killed\nmutant bytemap killed\nmutant bpeorder killed\nmutant dataoff killed\nmutant writerpad killed\nmutant q2deq killed\nmutant expertname killed\nmutant refbits killed\nmutant refscale killed\nmutant refdigest killed\nmutant refalign killed\nmutant refexpflag killed\nmutant refdup killed\nmutant modelbytes killed\nmutant overlay killed\nmutant rangeslice killed\nmutant hdrstart killed\nmutant arenawhole killed\nmutant gguf_py: pattern not found\nTESTS FAILED",
@@ -1058,13 +1064,6 @@
     }
   },
   "infra_fails": 0,
-  "reopen": {
-    "p07483d6c70": {
-      "kind": "ref_path_written",
-      "text": "ref_path_written: 2 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/cpu/expert.hpp include/ref/kernels/cpu/iq_avx512.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/cpu/expert.hpp\ninclude/ref/kernels/cpu/iq_avx512.hpp",
-      "base_ref": ""
-    }
-  },
   "reopen_count": {
     "p07483d6c70": 1,
     "pf7b804cf95": 1,
@@ -1317,7 +1316,6 @@
     }
   ],
   "port_pass": {
-    "p07483d6c70": true,
     "p150f8257d5": true,
     "p23c45d5e6e": true,
     "p2810ea445a": true,
