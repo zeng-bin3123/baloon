@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T04:46:55.397071427Z"
+    "renewed": "2026-12-20T04:53:16.452219602Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1094,6 +1094,14 @@
       "text": "lean_unproved: lean/ue276/FusedGatedDeltaNet.lean does not check in Lean (Axle, lean-4.35.0): -:133:39-133:44: error: No goals to be solved\nlean_unproved: lean/ue276/GatedDeltaNetStep.lean does not check in Lean (Axle, lean-4.35.0): -:71:18-71:23: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c - d ≥ 0\n  b ≥ 0\n  0 ≤ b - 32*c ≤ 31\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑S\n b := ↑j\n c := ↑j / 32\n d := ↑(S + JTHREADS - 1) / ↑JTHREADS\n-:72:4-72:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  b ≥ 0\n  0 ≤ b - 32*c ≤ 31\n  b - 32*c - d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑S\n b := ↑j\n c := ↑j / 32\n d := ↑JTHREADS\n-:73:4-73:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  c - 32*d ≤ -1\n  b ≥ 0\n  0 ≤ b - 32*d ≤ 31\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑S\n b := ↑j\n c := ↑(j / 32) * ↑JTHREADS\n d := ↑j / 32\nlean_unproved: lean/ue276/NativeGdnPreprocess.lean does not check in Lean (Axle, lean-4.35.0): -:93:34-95:41: error: unsolved goals\n⊢ List.flatMap (fun i =\u003e List.map (fun j =\u003e (i, j)) (List.range i)) ([] ++ [0] ++ [1] ++ [2]) = [(1, 0), (2, 0), (2, 1)]",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23",
       "base_sha": "e19bb202f9b7e2ffeb9232c1932dd1579b449547"
+    }
+  },
+  "in_progress": {
+    "ue276b03e23": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ue276/NativeGdnPreprocess.lean: theorem conv_pairs_checked",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-ue276b03e23-cont",
+      "base_sha": "2b162557396b3a75b25d3337b66e8866ece72bd4"
     }
   },
   "infra_fails": 0,
