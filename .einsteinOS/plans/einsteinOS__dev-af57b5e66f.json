@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 10926,
     "started": "2026-12-19T06:37:59.870939298Z",
-    "renewed": "2026-12-20T01:52:03.6388246Z"
+    "renewed": "2026-12-20T01:54:28.541674435Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -492,7 +492,7 @@
         "GdnLayerComposition.lean"
       ],
       "reason": "initial plan",
-      "conv": "362d2c03-4ef0-45af-867d-516587522c4a"
+      "conv": "b4b34f90-1227-4ef4-84c1-a7bcc42d0947"
     },
     {
       "id": "u739c93b0c3",
@@ -990,7 +990,7 @@
     "p07483d6c70": 1,
     "p17652417b0": 3,
     "pf7b804cf95": 3,
-    "ued2beb8a35": 1
+    "ued2beb8a35": 2
   },
   "fail_history": {
     "p17652417b0": [
@@ -1034,6 +1034,9 @@
     "ub848524604": [
       "compile_fail"
     ],
+    "ued2beb8a35": [
+      "lean_unproved"
+    ],
     "ufbd318f91b": [
       "compile_fail",
       "compile_fail",
@@ -1058,17 +1061,10 @@
       "copies": "definitions on einsteinOS/dev-af57b5e66f of names the verdict says, in more than one file (measured by the kernel):\n  gr_write: include/baloon/port_kernels_ref.hpp, src/kernels/gpu/gr_core.cu, src/prefill/kernels.cu\n  round_up: include/baloon/prefill_gemm.hpp, tests/k41_u2e9/test_u2e9.cpp\n  scratch_bytes: include/baloon/kern_geometry.hpp, include/baloon/prefill_gemm.hpp, include/baloon/shared_expert_layout.hpp\n  workspace_bytes: include/baloon/prefill_gemm.hpp, include/baloon/prefill_gemm_dev.hpp\n"
     },
     "ued2beb8a35": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 162 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/core/layer.hpp type BlockBuffers: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp type Doorbell: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp type GdnBuffers: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp type MoEBuffers: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp type PleRun: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp type QsaBuffers: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp type QsaState: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func block_buffers_bytes: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func block_buffers_init: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func block_layer: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func block_layer_post: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func block_layer_pre: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func doorbell_free: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func doorbell_init: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func doorbell_reset: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func embed_row: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func gdn_buffers_bytes: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func gdn_buffers_init: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func gdn_buffers_zero_state: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func gdn_layer: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_fused_gr: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_fast_attn: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_fast_select: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_fused_gdn: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_fused_gr: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_native_bf16: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_native_flash_attn_short: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_publish_kernel: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_set_shared_early: no line in .einsteinOS/port/ued2beb8a35.tsv\n  include/ref/core/layer.hpp func layer_shared_early: no line in .einsteinOS/port/ued2beb8a35.tsv\n  … 132 more",
-      "base_ref": ""
-    }
-  },
-  "in_progress": {
-    "ued2beb8a35": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ue2db/GdnLayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:147:34-147:37: error: Application type mismatch: The argument\n  hne\nhas type\n  ¬w.hasOffset = false\nbut is expected to have type\n  ¬?m.91 = ?m.91\nin the application\n  absurd rfl hne\n-:195:41-195:46: error: No goals to be solved",
+      "text": "lean_unproved: lean/ue2db/GdnLayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:147:37-147:52: error: Type mismatch: The rewritten hypothesis\n  hne\nhas type\n  ¬false = false\nbut is expected to have type\n  ¬w.hasOffset = false\n-:199:41-199:46: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-ued2beb8a35",
-      "base_sha": "58648b9abe746412198db1bf9b21aeeae0336fae"
+      "base_sha": "bb8afe8327678dd2f6654a2cc387b287edc98440"
     }
   },
   "infra_fails": 0,
