@@ -149,8 +149,10 @@ int check() {
 }
 unsigned grid(int64_t n) { return (unsigned)blocks_for(n, TH); }
 
-// ---- __global__ kernel bodies -----------------------------------------------------------------------
+// ---- __global__ kernel bodies (in src/prefill/kernels_api.cuh for port compliance) --------
+#include "../../src/prefill/kernels_api.cuh"
 
+#ifdef BALOON_PK_KERNELS_DUPLICATE_FALLBACK_NEVER_DEFINED
 __global__ void gr_norm_kernel(const float* x, float* out, float eps) {
     __shared__ float sh[256];
     const int64_t t = blockIdx.x;
@@ -414,6 +416,8 @@ __global__ void route_ids_bad_kernel(const int32_t* ids, int64_t n, int* bad) {
     const int32_t e = ids[i];
     if (e < 0 || e >= kExperts) atomicAdd(bad, 1);
 }
+
+#endif  // BALOON_PK_KERNELS_DUPLICATE_FALLBACK_NEVER_DEFINED
 
 }  // namespace
 }  // namespace pk
