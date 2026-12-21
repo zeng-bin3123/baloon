@@ -4,8 +4,8 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-21T06:48:36.602275134Z",
-      "last_at": "2026-12-21T16:54:04.962264952Z",
-      "verifications": 8,
+      "last_at": "2026-12-21T17:05:15.001439757Z",
+      "verifications": 9,
       "last_gate": "integration_wrong_tokens",
       "budget": 9,
       "best_took_permille": 1000,
@@ -22,18 +22,18 @@
         "GroupsOf": 17,
         "Rank": 1,
         "PortRank": 2,
-        "PortGap": 0.19069999999999965,
+        "PortGap": 0.125,
         "Hidden": 41,
         "HiddenMeasured": true,
         "Modules": 0,
         "ModulesMeasured": false,
         "ModulesOffered": false,
-        "Rate": 1.3868064665285442,
+        "Rate": 1.377825222149236,
         "RateCounted": true
       },
       "last_measured": true,
       "best_port_rank": 2,
-      "best_port_gap": 0.1258999999999979,
+      "best_port_gap": 0.125,
       "best_hidden": 41,
       "hidden_seen": true,
       "best_rate": 1.5629040570211403,
@@ -208,7 +208,7 @@
           "v": 1.97248
         }
       ],
-      "closed_at": "0001-01-01T00:00:00Z"
+      "closed_at": "2026-12-21T17:05:15.001439757Z"
     }
   }
 }
