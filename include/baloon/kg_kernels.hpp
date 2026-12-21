@@ -92,6 +92,8 @@ bool native_router_enabled();
 void native_router_set_enabled(bool on);
 cudaError_t native_router_top10(const float* logits, int n_tokens, int n_expert, int k, int32_t* ids, float* weights, cudaStream_t s = 0);
 void shared_expert_set_native_bf16(bool on);
+// gate[i] = silu(gate[i]) * up[i] for i < n (the shared-expert swiglu_kernel).
+cudaError_t swiglu_inplace(float* gate, const float* up, long long n, cudaStream_t s = 0);
 size_t shared_expert_scratch_bytes(int n_tok, int n_embd, int n_ff);
 cudaError_t shared_expert_multi(const float* x, int n_tok, int n_embd, int n_ff, const uint16_t* gate_w, const uint16_t* up_w, const uint16_t* down_w,
                                 const uint16_t* gate_scalar_w, float* out, void* scratch, size_t scratch_bytes, cudaStream_t s = 0);

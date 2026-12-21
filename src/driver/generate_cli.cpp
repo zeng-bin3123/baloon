@@ -68,6 +68,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "model: %s (%d safetensors file(s))\n", o.model.c_str(), nfiles);
         baloon::genmodel::init(o.model, (int)o.max_context);
         baloon::genmodel::reset();
+        baloon::genmodel::diag_from((int)np - 1);   // the steps whose outputs are the generated tokens
         // The forward part, once per prompt token and then once per generated token.
         auto fwd = [](int tok, int pos) { return (int64_t)baloon::genmodel::step(tok, pos); };
         int64_t bad = -1, first = -1;
@@ -84,10 +85,19 @@ int main(int argc, char** argv) {
             return 1;
         }
         const double t_dec = std::chrono::duration<double>(Clock::now() - td0).count();
-        // The line the end-to-end run reads: "generated:" then every generated token id, space separated.
+        // The lines the end-to-end run reads: "prompt:" with every prompt token id the forward part was called with, then
+        // "generated:" with every generated token id, space separated; the judge reruns the reference on the prompt ids.
+        std::printf("prompt:");
+        for (const int64_t t : o.prompt) std::printf(" %lld", (long long)t);
+        std::printf("\n");
         std::printf("generated:");
         for (const int64_t t : gen) std::printf(" %lld", (long long)t);
         std::printf("\n");
+        // per generated token k, in order: its step's hidden-state RMS per layer and its largest logits
+        const auto& dh = baloon::genmodel::diag_hidden();
+        const auto& dl = baloon::genmodel::diag_logits();
+        for (size_t k = 0; k < gen.size() && k < dh.size(); ++k) std::printf("hidden: %s\n", dh[k].c_str());
+        for (size_t k = 0; k < gen.size() && k < dl.size(); ++k) std::printf("logits: %s\n", dl[k].c_str());
         std::fflush(stdout);
         std::printf("prefill: %.2f tok/s\n", (double)np / t_pre);
         std::printf("decode: %.2f tok/s\n", (double)o.max_new / t_dec);

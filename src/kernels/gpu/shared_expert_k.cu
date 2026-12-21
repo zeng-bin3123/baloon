@@ -18,18 +18,6 @@ bool native_bf16 = false;
 
 __device__ __forceinline__ float warp_sum_d(float v) { return kgc::wave_sum(v); }
 
-// y[t*rows + o] = dot(w[o], x[t*cols ..]) one wave per (row o, token t = blockIdx.y)
-__global__ void rows_dot_kernel(const uint16_t* __restrict__ w, const float* __restrict__ x, float* __restrict__ y, int rows, int cols) {
-    const int o = blockIdx.x * 4 + (threadIdx.x >> 6);
-    if (o >= rows) return;
-    const int lane = threadIdx.x & 63;
-    const float* xt = x + (size_t)blockIdx.y * cols;
-    const uint16_t* r = w + (size_t)o * cols;
-    float acc = 0.f;
-    for (int c = lane; c < cols; c += 64) acc += kgc::bf16_to_f(r[c]) * xt[c];
-    acc = kgc::wave_sum(acc);
-    if (lane == 0) y[(size_t)blockIdx.y * rows + o] = acc;
-}
 // h = silu(gate) * up, written over `gate` (element-wise, so in place is exact)
 __global__ void swiglu_kernel(float* gate, const float* __restrict__ up, long long n) {
     const long long i = (long long)blockIdx.x * blockDim.x + threadIdx.x;
@@ -104,6 +92,13 @@ size_t shared_expert_scratch_bytes(int n_tok, int n_embd, int n_ff) {
     if (n_tok <= 0 || n_ff <= 0) return 0;
     return (size_t)shared_expert::scratch_bytes((uint64_t)n_tok, (uint64_t)n_ff);
 }
+// swiglu_inplace: gate[i] = silu(gate[i]) * up[i] for i < n, by the swiglu_kernel above.
+cudaError_t swiglu_inplace(float* gate, const float* up, long long n, cudaStream_t s) {
+    if (n <= 0) return cudaSuccess;
+    swiglu_kernel<<<(unsigned)((n + 255) / 256), 256, 0, s>>>(gate, up, n);
+    return cudaGetLastError();
+}
+
 cudaError_t shared_expert_multi(const float* x, int n_tok, int n_embd, int n_ff, const uint16_t* gate_w, const uint16_t* up_w,
                                 const uint16_t* down_w, const uint16_t* gate_scalar_w, float* out, void* scratch, size_t scratch_bytes,
                                 cudaStream_t s) {
@@ -116,12 +111,20 @@ cudaError_t shared_expert_multi(const float* x, int n_tok, int n_embd, int n_ff,
     float* up = (float*)(base + shared_expert::off_up(n_tok, n_ff));
     float* g = (float*)(base + shared_expert::off_gate_slots(n_tok, n_ff));
     const long long nf = (long long)n_tok * n_ff;
-    rows_dot_kernel<<<dim3((n_ff + 3) / 4, n_tok), THREADS, 0, s>>>(gate_w, x, gt, n_ff, n_embd);
-    rows_dot_kernel<<<dim3((n_ff + 3) / 4, n_tok), THREADS, 0, s>>>(up_w, x, up, n_ff, n_embd);
+    // gate / up projections per token by bf16_f32_mmvf_kernel: gt[t][o] = dot(gate_w[o], x[t]), up[t][o] = dot(up_w[o], x[t])
+    for (int t = 0; t < n_tok; ++t) {
+        const float* xt = x + (size_t)t * n_embd;
+        cudaError_t e = bf16_gemv_fp32_mmvf(gate_w, xt, gt + (size_t)t * n_ff, n_ff, n_embd, s);
+        if (e == cudaSuccess) e = bf16_gemv_fp32_mmvf(up_w, xt, up + (size_t)t * n_ff, n_ff, n_embd, s);
+        if (e != cudaSuccess) return e;
+    }
     if (native_bf16) native_swiglu_kernel<<<(unsigned)((nf + 255) / 256), 256, 0, s>>>(gt, up, nf);
     else { swiglu_kernel<<<(unsigned)((nf + 255) / 256), 256, 0, s>>>(gt, up, nf); to_f16_kernel<<<(unsigned)((nf + 255) / 256), 256, 0, s>>>(gt, nf); }
     // down projection: out[t][o] = dot(down_w[o][0..ff), h[t]), h lives in the gate region
-    rows_dot_kernel<<<dim3((n_embd + 3) / 4, n_tok), THREADS, 0, s>>>(down_w, gt, out, n_embd, n_ff);
+    for (int t = 0; t < n_tok; ++t) {
+        const cudaError_t e = bf16_gemv_fp32_mmvf(down_w, gt + (size_t)t * n_ff, out + (size_t)t * n_embd, n_embd, n_ff, s);
+        if (e != cudaSuccess) return e;
+    }
     if (native_bf16) native_scalar_sigmoid_kernel<<<n_tok, THREADS, 0, s>>>(x, gate_scalar_w, g, n_embd);
     else scalar_gate_kernel<<<n_tok, THREADS, 0, s>>>(x, gate_scalar_w, g, n_embd);
     const long long total = (long long)n_tok * n_embd;

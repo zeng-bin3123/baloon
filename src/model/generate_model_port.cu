@@ -28,6 +28,7 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc,
 #include "qwen35_gdn.hpp"
 #include "qwen35_attn.hpp"
 #include "qwen35_moe.hpp"
+#include "qwen35_bf16.hpp"
 #include "baloon/kg_kernels.hpp"
 #include "baloon/kern_cuda_misc.hpp"
 
@@ -72,7 +73,9 @@ struct DevBuf {
     float* x  = nullptr;   // hidden state [H]
     float* nx = nullptr;   // normed hidden [H]
     float* y  = nullptr;   // mixer output [H]
+    uint16_t* bits = nullptr;  // [H] bf16 bits for the rounding of nx
     float* logits = nullptr;  // lm_head output [VOC] — only on the head device
+    uint16_t* logit_bits = nullptr;  // [VOC] bf16 bits for the rounding of the logits — head device only
     cudaStream_t stream = nullptr;
 };
 DevBuf g_dev[4];
@@ -85,12 +88,6 @@ float* g_sampler_ws = nullptr;        // workspace: n_vocab floats
 int32_t* g_sampler_history = nullptr; // dummy history (device)
 int32_t* g_sampler_hist_len = nullptr;// device: 0 for greedy (no history)
 int32_t* g_sampler_out = nullptr;     // output token (device)
-
-// BF16 embedding: out[d] = bf16_to_f32(embed[token * dim + d])
-__global__ void bf16_embed(const uint16_t* __restrict__ embed, int token, float* __restrict__ out, int dim) {
-    const int d = blockIdx.x * blockDim.x + threadIdx.x;
-    if (d < dim) out[d] = __uint_as_float(((uint32_t)embed[(size_t)token * dim + d]) << 16);
-}
 
 // copy x between devices through host (small: 2048 floats = 8 KiB)
 static float g_xfer[H];
@@ -128,9 +125,11 @@ void init(const std::string& dir, int maxctx) {
         CKP(cudaMalloc(&g_dev[d].x,  H * sizeof(float)));
         CKP(cudaMalloc(&g_dev[d].nx, H * sizeof(float)));
         CKP(cudaMalloc(&g_dev[d].y,  H * sizeof(float)));
+        CKP(cudaMalloc(&g_dev[d].bits, H * sizeof(uint16_t)));
     }
     CKP(cudaSetDevice(g_mw.head_device));
     CKP(cudaMalloc(&g_dev[g_mw.head_device].logits, (size_t)VOC * sizeof(float)));
+    CKP(cudaMalloc(&g_dev[g_mw.head_device].logit_bits, (size_t)VOC * sizeof(uint16_t)));
     g_host_logits.resize(VOC);
 
     // ---- GDN state and scratch -------------------------------------------------------------------------
@@ -206,11 +205,34 @@ void reset() {
     for (int d = 0; d < g_ndev; ++d) CKP(cudaStreamSynchronize(g_dev[d].stream));
 }
 
+// ---- diagnostics: hidden-state RMS per layer and the largest logits of the steps at position >= g_diag_from -------------
+int g_diag_from = 1 << 30;
+std::vector<std::string> g_diag_hidden, g_diag_logits;
+void diag_from(int pos) { g_diag_from = pos; g_diag_hidden.clear(); g_diag_logits.clear(); }
+const std::vector<std::string>& diag_hidden() { return g_diag_hidden; }
+const std::vector<std::string>& diag_logits() { return g_diag_logits; }
+
+// "name:rms " of the n floats at dev_ptr (synchronises the stream s)
+static void diag_rms(std::string& line, const char* name, const float* dev_ptr, int n, cudaStream_t s) {
+    std::vector<float> h((size_t)n);
+    CKP(cudaMemcpyAsync(h.data(), dev_ptr, sizeof(float) * (size_t)n, cudaMemcpyDeviceToHost, s));
+    CKP(cudaStreamSynchronize(s));
+    double ss = 0;
+    for (float v : h) ss += (double)v * v;
+    char buf[64];
+    std::snprintf(buf, sizeof buf, "%s%s:%.6g", line.empty() ? "" : " ", name, std::sqrt(ss / n));
+    line += buf;
+}
+
 int step(int tok, int pos) {
+    const bool diag = pos >= g_diag_from;
+    std::string hid;
     // ---- embedding (device 0) --------------------------------------------------------------------------
     const int ed = g_mw.embed_device;
     CKP(cudaSetDevice(ed));
-    bf16_embed<<<(H + 255) / 256, 256, 0, g_dev[ed].stream>>>(g_mw.embed_tokens, tok, g_dev[ed].x, H);
+    // embedding row tok of embed_tokens (BF16) to f32 by the dequant kernel, plain BF16 conversion (type 30)
+    CKP(baloon::kern::dequant_f32(30, g_mw.embed_tokens + (size_t)tok * H, g_dev[ed].x, H, g_dev[ed].stream));
+    if (diag) diag_rms(hid, "embed", g_dev[ed].x, H, g_dev[ed].stream);
 
     // ---- 40 layers -------------------------------------------------------------------------------------
     int prev_dev = ed;
@@ -229,6 +251,8 @@ int step(int tok, int pos) {
 
         // input_layernorm
         CKP(kg::rms_norm_weighted(x, g_mw.layers[l].input_norm, nx, 1, H, EPS, s));
+        // nx is the input of the mixer's projections: bf16, as the implementation holds it
+        CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
 
         // mixer: GDN or full attention
         if (g_mw.layers[l].full_attention) {
@@ -253,12 +277,15 @@ int step(int tok, int pos) {
 
         // post_attention_layernorm
         CKP(kg::rms_norm_weighted(x, g_mw.layers[l].post_norm, nx, 1, H, EPS, s));
+        // nx is the input of the router, the experts and the shared expert: bf16
+        CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
 
         // MoE
         CKP(qwen35::moe_forward(g_moe, l, nx, y, &g_moe_scratch[dev], s));
 
         // residual add: x += y
         CKP(kg::add_inplace(x, y, H, s));
+        if (diag) { char nm[24]; std::snprintf(nm, sizeof nm, "layer%d.out", l); diag_rms(hid, nm, x, H, s); }
 
         prev_dev = dev;
     }
@@ -271,7 +298,29 @@ int step(int tok, int pos) {
         cross_device(g_dev[hd].x, hd, g_dev[prev_dev].x, prev_dev, hs, g_dev[prev_dev].stream);
 
     CKP(kg::rms_norm_weighted(g_dev[hd].x, g_mw.final_norm, g_dev[hd].nx, 1, H, EPS, hs));
+    // the lm_head input: bf16
+    CKP(qwen35::round_bf16_inplace(g_dev[hd].nx, g_dev[hd].bits, H, hs));
     CKP(kg::bf16_gemv_fp32_mmvf(g_mw.lm_head, g_dev[hd].nx, g_dev[hd].logits, VOC, H, hs));
+    // the implementation's lm_head output is a bf16 tensor and its argmax takes the first of equal values: round the
+    // logits to bf16 so equal bf16 logits tie here too (sampler_greedy_kernel's argmax takes the lowest index of a tie)
+    CKP(qwen35::round_bf16_inplace(g_dev[hd].logits, g_dev[hd].logit_bits, VOC, hs));
+    if (diag) {
+        diag_rms(hid, "norm.out", g_dev[hd].nx, H, hs);
+        g_diag_hidden.push_back(hid);
+        std::vector<float> lg((size_t)VOC);
+        CKP(cudaMemcpyAsync(lg.data(), g_dev[hd].logits, sizeof(float) * (size_t)VOC, cudaMemcpyDeviceToHost, hs));
+        CKP(cudaStreamSynchronize(hs));
+        std::vector<int> idx((size_t)VOC);
+        for (int i = 0; i < VOC; ++i) idx[(size_t)i] = i;
+        std::partial_sort(idx.begin(), idx.begin() + 8, idx.end(), [&](int a, int b) { return lg[(size_t)a] > lg[(size_t)b] || (lg[(size_t)a] == lg[(size_t)b] && a < b); });
+        std::string line;
+        for (int k = 0; k < 8; ++k) {
+            char buf[48];
+            std::snprintf(buf, sizeof buf, "%s%d:%.6g", k ? " " : "", idx[(size_t)k], lg[(size_t)idx[(size_t)k]]);
+            line += buf;
+        }
+        g_diag_logits.push_back(line);
+    }
 
     // ---- greedy argmax via the ported sampler kernel (uaa158d17c5) ----------------------------------------
     baloon::kern::SamplerParams sp;

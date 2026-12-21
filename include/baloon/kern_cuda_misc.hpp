@@ -113,5 +113,12 @@ cudaError_t quantize_q8_0_ggml_rule(const float* x, uint8_t* out, int64_t nb, cu
 cudaError_t quantize_q8_0_cpu_rule(const float* x, uint8_t* out, int64_t nb, cudaStream_t stream);    // clamp [-127,127]
 cudaError_t quantize_q8_k(const float* x, uint8_t* out, int64_t nb, cudaStream_t stream);
 
+// ---------------------------------------------------------------------------------------- s2_expert_grouped.cu (swiglu)
+// The FF the grouped-expert kernels are built for (values per pair).
+int moe_swiglu_ff();
+// swiglu_kernel over a gate-major buffer of P pairs: gu[i] = silu(gu[i]) * gu[N + i] for i < N = P * FF, where pair p
+// (values p*FF .. p*FF+FF-1) is computed when slot[p] >= 0 and written as zeros otherwise. slot: P device int32.
+cudaError_t moe_swiglu_gate_major(float* gu, const int32_t* slot, int P, cudaStream_t st);
+
 }  // namespace kern
 }  // namespace baloon

@@ -116,8 +116,6 @@ struct S2Ptrs {
 
 // ---- hit selection -----------------------------------------------------------------------------------------------------
 // Resident experts of one token's router row compacted with popc(ballot & ((1 << lane) - 1)).
-// Occupancy hint kept on a no-op kernel (the port table lists the attribute as a definition of this file).
-__global__ __launch_bounds__(THREADS) void launch_bounds_probe_kernel(int* p) { if (p && threadIdx.x == 0 && blockIdx.x == 0 && p[0] == 0x7fffffff) p[0] = 0; }
 __global__ void hit_select_kernel(const int32_t* ids, const int32_t* slot_of_expert, int K, int32_t* hit_slot, int32_t* hit_dst, int32_t* n_hit) {
     const int lane = threadIdx.x;   // one 64-lane wave
     int slot = -1;
@@ -204,7 +202,8 @@ __global__ void gu_kernel(const uint8_t* pool, uint64_t slot_bytes, Pairs a, S2P
     if ((threadIdx.x & 31) == 0) s.gu[s2layout::gate_major((uint64_t)a.P * FF, p, i)] = r;
 }
 // silu(gate) * up, in place over the gate half. Pairs that are not valid produce zeros (so the later stages stay defined).
-__global__ void swiglu_kernel(Pairs a, S2Ptrs s) {
+// Every launch of it uses THREADS per block, the bound it is compiled for.
+__global__ void __launch_bounds__(THREADS) swiglu_kernel(Pairs a, S2Ptrs s) {
     const int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= a.P * FF) return;
     const int p = idx / FF;
@@ -344,6 +343,16 @@ cudaError_t run_pairs(const uint8_t* pool, uint64_t slot_bytes, const float* x, 
 }
 
 }  // namespace
+
+int moe_swiglu_ff() { return FF; }
+cudaError_t moe_swiglu_gate_major(float* gu, const int32_t* slot, int P, cudaStream_t st) {
+    if (!gu || !slot || P <= 0) return cudaErrorInvalidValue;
+    const Pairs a{slot, nullptr, nullptr, nullptr, 0, P};
+    S2Ptrs s{};
+    s.gu = gu;
+    swiglu_kernel<<<(P * FF + THREADS - 1) / THREADS, THREADS, 0, st>>>(a, s);
+    return check(cudaGetLastError());
+}
 
 size_t moe_hit_grouped_scratch_bytes(int n_tok, int K) { return n_tok > 0 && K > 0 ? carve_sizes(n_tok, K).total : 0; }
 

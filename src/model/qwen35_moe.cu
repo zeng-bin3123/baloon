@@ -2,24 +2,12 @@
 #include "qwen35_moe.hpp"
 
 #include "baloon/kg_kernels.hpp"
+#include "baloon/kern_cuda_misc.hpp"
+
+#include <algorithm>
 
 namespace baloon {
 namespace qwen35 {
-namespace {
-constexpr int kThreads = 256;
-
-// Same expression as the u34082f3355 swiglu_kernel (h = silu(gate) * up, written over gate), applied to the n_used expert
-// slices of gu at once: slice i is gu[i*2*n_ff ..], gate = its first n_ff values, up = the next n_ff.
-__global__ void swiglu_kernel(float* __restrict__ gu, int n_ff, long long n) {
-    const long long t = (long long)blockIdx.x * blockDim.x + threadIdx.x;
-    if (t >= n) return;
-    const long long i = t / n_ff, j = t % n_ff;
-    float* gate = gu + i * 2 * n_ff;
-    const float g = gate[j];
-    gate[j] = (g / (1.0f + expf(-g))) * gate[n_ff + j];
-}
-}  // namespace
-
 bool moe_config_valid(const MoeConfig& c) {
     if (c.n_layers <= 0 || c.n_layers > MoeModel::kMaxLayers) return false;
     if (c.n_embd <= 0 || c.n_ff <= 0 || c.n_ff_shared <= 0) return false;
@@ -39,7 +27,7 @@ bool moe_model_valid(const MoeModel& m) {
 
 void moe_scratch_free(MoeScratch* sc) {
     if (!sc) return;
-    cudaFree(sc->logits); cudaFree(sc->ids); cudaFree(sc->weights); cudaFree(sc->gu); cudaFree(sc->parts);
+    cudaFree(sc->logits); cudaFree(sc->ids); cudaFree(sc->weights); cudaFree(sc->gu); cudaFree(sc->swiglu_slot); cudaFree(sc->xr); cudaFree(sc->bf); cudaFree(sc->parts);
     cudaFree(sc->shared); cudaFree(sc->sh_scratch);
     if (sc->ids_host) cudaFreeHost(sc->ids_host);
     *sc = MoeScratch{};
@@ -55,7 +43,14 @@ cudaError_t moe_scratch_alloc(const MoeConfig& cfg, MoeScratch* sc) {
     if (e == cudaSuccess) e = cudaMalloc(&sc->ids, sizeof(int32_t) * cfg.n_used);
     if (e == cudaSuccess) e = cudaMalloc(&sc->weights, sizeof(float) * cfg.n_used);
     if (e == cudaSuccess) e = cudaMallocHost(&sc->ids_host, sizeof(int32_t) * cfg.n_used);
-    if (e == cudaSuccess) e = cudaMalloc(&sc->gu, sizeof(float) * (size_t)cfg.n_used * 2 * cfg.n_ff);
+    const int ff = kern::moe_swiglu_ff();
+    sc->swiglu_pairs = (cfg.n_used * cfg.n_ff + ff - 1) / ff;
+    if (e == cudaSuccess) e = cudaMalloc(&sc->gu, sizeof(float) * 2 * (size_t)sc->swiglu_pairs * ff);
+    if (e == cudaSuccess) e = cudaMemset(sc->gu, 0, sizeof(float) * 2 * (size_t)sc->swiglu_pairs * ff);   // the tail stays finite
+    if (e == cudaSuccess) e = cudaMalloc(&sc->swiglu_slot, sizeof(int32_t) * sc->swiglu_pairs);
+    if (e == cudaSuccess) e = cudaMalloc(&sc->xr, sizeof(float) * cfg.n_embd);
+    if (e == cudaSuccess) e = cudaMalloc(&sc->bf, sizeof(uint16_t) * (size_t)std::max(cfg.n_embd, cfg.n_used * cfg.n_ff));
+    if (e == cudaSuccess) e = cudaMemset(sc->swiglu_slot, 0, sizeof(int32_t) * sc->swiglu_pairs);
     if (e == cudaSuccess) e = cudaMalloc(&sc->parts, sizeof(float) * (size_t)cfg.n_used * cfg.n_embd);
     if (e == cudaSuccess) e = cudaMalloc(&sc->shared, sizeof(float) * cfg.n_embd);
     if (e == cudaSuccess) e = cudaMalloc(&sc->sh_scratch, sc->sh_scratch_bytes);   // cudaMalloc is 256-byte aligned
@@ -79,23 +74,39 @@ cudaError_t moe_route(const MoeLayerWeights& w, const float* x, MoeScratch* sc, 
     return cudaSuccess;
 }
 
+// y = bf16(x) held as f32: f32_to_bf16_bulk (to_bf16_kernel, ties to even) then dequant_f32 of BF16 (type 30).
+static cudaError_t round_bf16(const float* x, uint16_t* bits, float* y, long long n, cudaStream_t s) {
+    cudaError_t e = kg::f32_to_bf16_bulk(x, bits, n, s);
+    if (e == cudaSuccess) e = kern::dequant_f32(30, bits, y, n, s);
+    return e;
+}
+
 cudaError_t moe_experts(const MoeLayerWeights& w, const float* x, MoeScratch* sc, cudaStream_t s) {
-    if (!sc || !sc->gu || !sc->parts || !sc->ids_host || !x || !w.gate_up || !w.down) return cudaErrorInvalidValue;
+    if (!sc || !sc->gu || !sc->swiglu_slot || !sc->xr || !sc->bf || !sc->parts || !sc->ids_host || !x || !w.gate_up || !w.down)
+        return cudaErrorInvalidValue;
     const MoeConfig& c = sc->cfg;
-    const int gu_rows = 2 * c.n_ff;
-    cudaError_t e = cudaSuccess;
+    const size_t N = (size_t)sc->swiglu_pairs * kern::moe_swiglu_ff();   // the up half starts at gu + N
+    // the experts read the post_attention_layernorm output as the implementation's bf16 hidden state holds it
+    cudaError_t e = round_bf16(x, sc->bf, sc->xr, c.n_embd, s);
+    x = sc->xr;
+    // gate rows 0..n_ff-1 and up rows n_ff..2*n_ff-1 of expert ex's gate_up_proj, into the gate and up halves
     for (int i = 0; i < c.n_used && e == cudaSuccess; ++i) {
         const int ex = sc->ids_host[i];
         if (ex < 0 || ex >= c.n_expert) return cudaErrorInvalidValue;
-        e = kg::bf16_gemv_fp32_mmvf(moe_expert_gate_up(c, w.gate_up, ex), x, sc->gu + (size_t)i * gu_rows, gu_rows, c.n_embd, s);
+        const uint16_t* gw = moe_expert_gate_up(c, w.gate_up, ex);
+        e = kg::bf16_gemv_fp32_mmvf(gw, x, sc->gu + (size_t)i * c.n_ff, c.n_ff, c.n_embd, s);
+        if (e == cudaSuccess)
+            e = kg::bf16_gemv_fp32_mmvf(gw + (size_t)c.n_ff * c.n_embd, x, sc->gu + N + (size_t)i * c.n_ff, c.n_ff, c.n_embd, s);
     }
     if (e != cudaSuccess) return e;
-    const long long n = (long long)c.n_used * c.n_ff;
-    swiglu_kernel<<<(unsigned)((n + kThreads - 1) / kThreads), kThreads, 0, s>>>(sc->gu, c.n_ff, n);
-    e = cudaGetLastError();
+    // h = silu(gate) * up over all n_used * n_ff values at once, written over the gate half (the tail past
+    // n_used * n_ff is computed from unused values and never read)
+    if (e == cudaSuccess) e = kern::moe_swiglu_gate_major(sc->gu, sc->swiglu_slot, sc->swiglu_pairs, s);
+    // h rounded to bf16, as the implementation's bf16 act(gate) * up product is, before the down projection reads it
+    if (e == cudaSuccess) e = round_bf16(sc->gu, sc->bf, sc->gu, (long long)c.n_used * c.n_ff, s);
     for (int i = 0; i < c.n_used && e == cudaSuccess; ++i) {
         const int ex = sc->ids_host[i];
-        e = kg::bf16_gemv_fp32_mmvf(moe_expert_down(c, w.down, ex), sc->gu + (size_t)i * gu_rows, sc->parts + (size_t)i * c.n_embd,
+        e = kg::bf16_gemv_fp32_mmvf(moe_expert_down(c, w.down, ex), sc->gu + (size_t)i * c.n_ff, sc->parts + (size_t)i * c.n_embd,
                                     c.n_embd, c.n_ff, s);
     }
     return e;

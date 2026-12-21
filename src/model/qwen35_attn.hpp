@@ -130,6 +130,7 @@ private:
     float* attn_scratch_ = nullptr;   // per-chunk (acc, m, l) partials of the attention kernel
     float* opad_ = nullptr;       // [2 * 12][256] attention output in the kernel's padded head order
     float* attn_ = nullptr;       // [16][256] attention output per query head
+    uint16_t* bits_ = nullptr;    // [16][256] bf16 bits for the rounding of the o_proj input
 };
 
 }  // namespace qwen35

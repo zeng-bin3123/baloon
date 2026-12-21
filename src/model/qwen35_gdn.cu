@@ -7,9 +7,12 @@
 #include <cuda_runtime.h>
 
 #include <cmath>
+#include <vector>
 
 #include "baloon/ilu_native_gdn.hpp"
 #include "baloon/kg_kernels.hpp"
+#include "baloon/prefill_kernels_api.hpp"
+#include "qwen35_bf16.hpp"
 
 // gdn_step_kernel's host entry (file scope in src/kernels/cuda/ix_gdn_port.cu): state [S][h_v][S]; per (h, j):
 // s_i *= exp(gate[h]); d = (v - sum_i s_i k_i) * beta[h]; s_i += k_i d; o = sum_i s_i q_i; q/k head of h is h % h_k.
@@ -19,12 +22,6 @@ cudaError_t gdn_step(float* state, const float* q, const float* k, const float* 
 namespace baloon {
 namespace qwen35 {
 namespace {
-
-// silu(z) = z * sigmoid(z): out_norm leaves y = RMSNorm(o) * w * sigmoid(z), so multiplying by z gives RMSNorm(o) * w * silu(z).
-__global__ void gdn_silu_gate_finish(float* __restrict__ y, const float* __restrict__ z, int n) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) y[i] *= z[i];
-}
 
 int code(cudaError_t e) { return e == cudaSuccess ? 0 : (int)e; }
 
@@ -82,16 +79,20 @@ int gdn_scratch_alloc(GdnScratch* sc) {
         {&sc->qkv, kGdnQkvDim}, {&sc->conv, kGdnQkvDim}, {&sc->qn, kGdnKeyDim}, {&sc->kn, kGdnKeyDim},
         {&sc->qx, kGdnValueDim}, {&sc->kx, kGdnValueDim}, {&sc->z, kGdnValueDim}, {&sc->a, kGdnValueHeads},
         {&sc->b, kGdnValueHeads}, {&sc->beta, kGdnValueHeads}, {&sc->gate, kGdnValueHeads}, {&sc->o, kGdnValueDim},
-        {&sc->y, kGdnValueDim},
+        {&sc->y, kGdnValueDim}, {&sc->gate_open, kGdnValueDim},
     };
     for (const Buf& b : bufs) GDN_TRY(code(cudaMalloc((void**)b.p, b.n * sizeof(float))));
+    const std::vector<float> inf((size_t)kGdnValueDim, INFINITY);
+    GDN_TRY(code(cudaMemcpy(sc->gate_open, inf.data(), inf.size() * sizeof(float), cudaMemcpyHostToDevice)));
+    GDN_TRY(code(cudaMalloc((void**)&sc->bits, kGdnValueDim * sizeof(uint16_t))));
     return 0;
 }
 
 void gdn_scratch_free(GdnScratch* sc) {
     if (!sc) return;
-    float* ps[] = {sc->qkv, sc->conv, sc->qn, sc->kn, sc->qx, sc->kx, sc->z, sc->a, sc->b, sc->beta, sc->gate, sc->o, sc->y};
+    float* ps[] = {sc->qkv, sc->conv, sc->qn, sc->kn, sc->qx, sc->kx, sc->z, sc->a, sc->b, sc->beta, sc->gate, sc->o, sc->y, sc->gate_open};
     for (float* p : ps) cudaFree(p);
+    cudaFree(sc->bits);
     *sc = GdnScratch{};
 }
 
@@ -132,13 +133,14 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
     GDN_TRY(expand_heads(sc.kn, sc.kx, s));
     GDN_TRY(code(::gdn_step(st.ssm, sc.qx, sc.kx, v, sc.gate, sc.beta, sc.o, kGdnHeadDim, kGdnValueHeads, kGdnValueHeads, s)));
 
-    // out_norm applies RMSNorm(o) * w * silu(z) with eps 1e-6: the ported out_norm gives RMSNorm(o) * w * sigmoid(z) per
-    // 128-wide head row, and the finishing multiply by z makes the gate silu(z).
-    GDN_TRY(ilu_nat::native_gdn_out_norm(sc.o, sc.z, w.norm, sc.y, kGdnValueHeads, kGdnEps, vs));
-    gdn_silu_gate_finish<<<(kGdnValueDim + 255) / 256, 256, 0, s>>>(sc.y, sc.z, kGdnValueDim);
-    GDN_TRY(code(cudaGetLastError()));
+    // gated RMSNorm, y = RMSNorm(o) * w * silu(z) per 128-wide value head, eps 1e-6: out_norm (linear_attn.norm used
+    // as is) with its sigmoid gate held open (+inf) gives RMSNorm(o) * w, then swiglu_pair writes silu(z) * that over y
+    // (on the default stream, which orders against the blocking stream s).
+    GDN_TRY(ilu_nat::native_gdn_out_norm(sc.o, sc.gate_open, w.norm, sc.y, kGdnValueHeads, kGdnEps, vs));
+    GDN_TRY(pk::swiglu_pair(sc.z, sc.y, sc.y, kGdnValueDim));
 
-    // then out_proj through mmvf: out[2048] = out_proj[2048, 4096] . y[4096].
+    // then out_proj through mmvf on y rounded to bf16, as the implementation holds it: out[2048] = out_proj[2048, 4096] . y[4096].
+    GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));
     return mmvf(w.out_proj, sc.y, out, kGdnHidden, kGdnValueDim, s);
 }
 

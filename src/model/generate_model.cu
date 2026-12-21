@@ -5,6 +5,7 @@
 #include "ix_compat.h"
 #include "baloon/generate_model.hpp"
 #include "baloon/kg_kernels.hpp"
+#include "baloon/kern_cuda_misc.hpp"
 #include "qwen35_gdn.hpp"
 #include "qwen35_attn.hpp"
 #include "qwen35_moe.hpp"
@@ -36,13 +37,6 @@ constexpr int H = 2048, NL = 40, VOC = 248320, NE = 256, TOPK = 8, MI = 512;
 constexpr int NH = 16, NKV = 2, HD = 256;
 constexpr int LKH = 16, LVH = 32, LD = 128, QKV = 8192, VALD = 4096;
 constexpr float EPS = 1e-6f;
-
-// BF16 embedding row gather (no ported unit covers BF16→f32 row gather).
-__global__ void k_embed(const uint16_t* E, int tok, float* x) {
-    const uint16_t* r = E + (size_t)tok * H;
-    for (int i = threadIdx.x; i < H; i += blockDim.x)
-        x[i] = __uint_as_float(((uint32_t)r[i]) << 16);
-}
 
 // ============================================================ safetensors parser (kept from the previous version)
 struct Tensor { std::string dtype; std::vector<int64_t> shape; const uint8_t* p = nullptr; size_t bytes = 0;
@@ -213,8 +207,8 @@ void hop(int da, const float* pa, int db, float* pb, size_t bytes) {
 // ============================================================ forward
 int forward_one(int tok, int pos) {
     CK(cudaSetDevice(g_devs[0].id));
-    k_embed<<<1, 256, 0, g_devs[0].stream>>>(g_embed, tok, g_devs[0].x);
-    CK(cudaGetLastError());
+    // embedding row tok (BF16) to f32 by the dequant kernel, plain BF16 conversion (type 30)
+    CK(baloon::kern::dequant_f32(30, g_embed + (size_t)tok * H, g_devs[0].x, H, g_devs[0].stream));
 
     for (int l = 0; l < NL; ++l) {
         const int d = dev_of(l);

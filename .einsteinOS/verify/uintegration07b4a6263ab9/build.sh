@@ -106,6 +106,10 @@ MW=""
 if [ -f src/model/model_weights.cu ]; then
     cuobj src/model/model_weights.cu "$OBJ/model_weights.o"; MW="$OBJ/model_weights.o"
 fi
+# the prefill kernels (swiglu_pair_kernel for the MoE and GDN gates)
+cuobj src/prefill/kernels.cu "$OBJ/pk_kernels.o"
+# the grouped-expert kernels (swiglu_kernel for the routed experts)
+cuobj src/kernels/cuda/s2_expert_grouped.cu "$OBJ/s2_grouped.o"
 # the port backend itself
 cuobj src/model/generate_model_port.cu "$OBJ/genmodel_port.o" -Isrc/model
 
@@ -119,7 +123,7 @@ if [ -f include/baloon/generate_model.hpp ]; then
     grep -q BALOON_Q35W_DEF src/model/qwen35_weights.cu || Q35="${Q35/$OBJ\/q35__qwen35_weights.cu.o/}"
     # $KG already carries native_flash_attn.o (appended after the kg loop) and the link below names it again: keep one
     KG="${KG/ $OBJ\/native_flash_attn.o/}"
-    link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_port.o" $Q35 $KG $GDN_K $QSA_K "$OBJ/native_flash_attn.o" "$OBJ/cu_sampler.o" $MW
+    link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_port.o" $Q35 $KG $GDN_K $QSA_K "$OBJ/native_flash_attn.o" "$OBJ/cu_sampler.o" "$OBJ/cu__dequant_bf16.cu.o" "$OBJ/pk_kernels.o" "$OBJ/s2_grouped.o" $MW
 fi
 
 # ---- ported kernel objects for the real-model backend -----------------------------------------------------------------------
@@ -142,7 +146,7 @@ if [ -f include/baloon/generate_model.hpp ]; then
     # generate_cli stays the one linked above with generate_model_port.cu (the ported kernels); relinking it with
     # generate_model.cu here made the e2e runner the non-port backend (gate=integration_e2e_not_port).
     cuobj src/model/generate_model.cu "$OBJ/genmodel_sa.o"
-    link "$OUT/generate_model" "$OBJ/genmodel_sa.o" $KG
+    link "$OUT/generate_model" "$OBJ/genmodel_sa.o" $KG "$OBJ/cu__dequant_bf16.cu.o" "$OBJ/pk_kernels.o" "$OBJ/s2_grouped.o"
 fi
 
 rm -rf "$OBJ"

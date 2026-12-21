@@ -67,7 +67,12 @@ struct MoeScratch {
     int32_t* ids = nullptr;         // [n_used]              selected experts, router order
     float* weights = nullptr;       // [n_used]              renormalised routing weights
     int32_t* ids_host = nullptr;    // [n_used] pinned host  copy of ids (expert slices are addressed from the host)
-    float* gu = nullptr;            // [n_used][2*n_ff]      gate | up of each selected expert, then silu(gate)*up over gate
+    float* gu = nullptr;            // [2][N]                gate-major: gate of expert slot i at [i*n_ff], up at [N + i*n_ff],
+                                    //                       N = swiglu_pairs * FF; then silu(gate)*up over the gate half
+    int32_t* swiglu_slot = nullptr; // [swiglu_pairs]        zeros: every pair of the swiglu launch is valid
+    int swiglu_pairs = 0;           // ceil(n_used * n_ff / FF), FF = kern::moe_swiglu_ff()
+    float* xr = nullptr;            // [n_embd]              the experts' input rounded to bf16 (held as f32)
+    uint16_t* bf = nullptr;         // [max(n_embd, n_used*n_ff)] bf16 bits on the way to xr and to the rounded h
     float* parts = nullptr;         // [n_used][n_embd]      down projection of each selected expert
     float* shared = nullptr;        // [n_embd]              gated shared expert output
     void* sh_scratch = nullptr;     // kg::shared_expert scratch

@@ -2,10 +2,13 @@
 #include "qwen35_attn.hpp"
 
 #include <cstdio>
+#include <cstdint>
+#include <vector>
 
 #include "baloon/decode_attn_kernels.hpp"
 #include "baloon/kg_kernels.hpp"
 #include "baloon/qsa_step_kernels.hpp"
+#include "qwen35_bf16.hpp"
 
 namespace baloon {
 namespace qwen35 {
@@ -22,31 +25,6 @@ static_assert(HD % 64 == 0, "one block of HD threads per head");
 // Query head h of kv group h / 8 sits at row (h / 8) * 12 + h % 8 of the kernel's [n_kv * 12][256] query block; rows 8..11 of each
 // group stay zero and their outputs are dropped.
 __host__ __device__ __forceinline__ int pad_slot(int h) { return (h / kGroup) * G + h % kGroup; }
-
-// grid kAttnHeads, block HD: per head the first 256 rows of q_proj are the query, the next 256 the gate.
-__global__ void split_q_gate_kernel(const float* __restrict__ qfull, float* __restrict__ qpad, float* __restrict__ gate) {
-    const int h = blockIdx.x, d = threadIdx.x;
-    const float* src = qfull + (size_t)h * 2 * HD;
-    qpad[(size_t)pad_slot(h) * HD + d] = src[d];
-    gate[(size_t)h * HD + d] = src[HD + d];
-}
-
-// grid kAttnHeads, block HD: query head h's output from its padded row.
-__global__ void gather_heads_kernel(const float* __restrict__ opad, float* __restrict__ out) {
-    const int h = blockIdx.x, d = threadIdx.x;
-    out[(size_t)h * HD + d] = opad[(size_t)pad_slot(h) * HD + d];
-}
-
-__global__ void iota_kernel(int32_t* ids, int n) {
-    const int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) ids[i] = i;
-}
-
-// One thread: the step's position for the rope kernel and its attended-cell count for the attention kernel.
-__global__ void set_step_kernel(int32_t* step, int pos) {
-    step[0] = pos;
-    step[1] = pos + 1;
-}
 
 int fail(const char* what) {
     std::fprintf(stderr, "qwen35_attn: %s\n", what);
@@ -96,9 +74,12 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
     if (!rc) rc = dev_alloc(&attn_scratch_, (size_t)attn_kernels::qsa_scratch_floats(ctx, kPadHeads), "alloc attention scratch");
     if (!rc) rc = dev_alloc(&opad_, (size_t)kPadHeads * HD, "alloc opad");
     if (!rc) rc = dev_alloc(&attn_, (size_t)kAttnHeads * HD, "alloc attn");
+    if (!rc) rc = dev_alloc(&bits_, (size_t)kAttnHeads * HD, "alloc bf16 bits");
     if (!rc) {
-        iota_kernel<<<(ctx + 255) / 256, 256, 0, s>>>(ids_, ctx);
-        rc = ck(cudaGetLastError(), "iota ids");
+        std::vector<int32_t> iota((size_t)ctx);
+        for (int i = 0; i < ctx; ++i) iota[(size_t)i] = i;
+        rc = ck(cudaMemcpyAsync(ids_, iota.data(), sizeof(int32_t) * (size_t)ctx, cudaMemcpyHostToDevice, s), "ids");
+        if (!rc) rc = ck(cudaStreamSynchronize(s), "ids sync");
     }
     if (!rc) rc = ck(kg::build_rope_table(rope_tbl_, ctx, kAttnRot, kAttnRopeTheta, s), "build_rope_table");
     if (!rc) rc = ck(cudaMemsetAsync(qpad_, 0, (size_t)kPadHeads * HD * sizeof(float), s), "zero qpad");
@@ -113,6 +94,8 @@ void AttnWorkspace::release() {
     for (float** p : fs) { if (*p) cudaFree(*p); *p = nullptr; }
     int32_t** is[] = {&step_, &page_table_, &ids_};
     for (int32_t** p : is) { if (*p) cudaFree(*p); *p = nullptr; }
+    if (bits_) cudaFree(bits_);
+    bits_ = nullptr;
     ctx_ = 0;
 }
 
@@ -123,7 +106,16 @@ int AttnWorkspace::project(const AttnLayerWeights& w, const float* x, cudaStream
     if (!rc) rc = ck(kg::bf16_gemv_fp32_mmvf(w.k_proj, x, kraw_, (long long)kAttnKvHeads * HD, kAttnHidden, s), "k_proj mmvf");
     if (!rc) rc = ck(kg::bf16_gemv_fp32_mmvf(w.v_proj, x, vraw_, (long long)kAttnKvHeads * HD, kAttnHidden, s), "v_proj mmvf");
     if (rc) return rc;
-    split_q_gate_kernel<<<kAttnHeads, HD, 0, s>>>(qfull_, qpad_, gate_);
+    // per head the first 256 rows of q_proj are the query, the next 256 the gate: query head h goes to padded row
+    // pad_slot(h) (heads of kv group g are contiguous there from row g * G), its gate to row h of gate_.
+    {
+        const size_t row = (size_t)HD * sizeof(float);
+        for (int g = 0; g < kAttnKvHeads; ++g)
+            if (int rc = ck(cudaMemcpy2DAsync(qpad_ + (size_t)pad_slot(g * kGroup) * HD, row, qfull_ + (size_t)g * kGroup * 2 * HD,
+                                              2 * row, row, kGroup, cudaMemcpyDeviceToDevice, s), "split q")) return rc;
+        if (int rc = ck(cudaMemcpy2DAsync(gate_, row, qfull_ + HD, 2 * row, row, kAttnHeads, cudaMemcpyDeviceToDevice, s),
+                        "split gate")) return rc;
+    }
     return ck(cudaGetLastError(), "split_q_gate");
 }
 
@@ -131,7 +123,11 @@ int AttnWorkspace::qk_norm_rope(const AttnLayerWeights& w, int pos, cudaStream_t
     if (!ctx_) return fail("qk_norm_rope: workspace not initialised");
     if (!w.valid()) return fail("qk_norm_rope: null weight");
     if (pos < 0 || pos >= ctx_) return fail("qk_norm_rope: pos outside the context");
-    set_step_kernel<<<1, 1, 0, s>>>(step_, pos);
+    // the step's position for the rope kernel and its attended-cell count for the attention kernel
+    {
+        const int32_t step[2] = {pos, pos + 1};
+        if (int rc = ck(cudaMemcpyAsync(step_, step, sizeof(step), cudaMemcpyHostToDevice, s), "step")) return rc;
+    }
     int rc = ck(cudaGetLastError(), "set_step");
     // (1+w) RMSNorm per head row; the padding rows of qpad are zero and normalise to zero.
     if (!rc) rc = ck(kg::rms_norm_weighted(qpad_, w.q_norm_1pw, qn_, kPadHeads, HD, kAttnNormEps, s), "q_norm");
@@ -194,7 +190,10 @@ int AttnWorkspace::attend(const AttnKvCache& c, int pos, cudaStream_t s) {
     const attn_kernels::QsaArgs a = pools.per_call(qn_, ids_, step_ + 1, attn_scratch_, opad_, 1, pos + 1, kAttnScale);
     const int rc = attn_kernels::qsa_decode_attn_step(a, s);
     if (rc) return rc < 0 ? fail("attend: attention rejected") : ck((cudaError_t)rc, "attention");
-    gather_heads_kernel<<<kAttnHeads, HD, 0, s>>>(opad_, attn_);
+    // query head h's output from its padded row: the heads of kv group g are contiguous from row g * G
+    for (int g = 0; g < kAttnKvHeads; ++g)
+        if (int rc = ck(cudaMemcpyAsync(attn_ + (size_t)g * kGroup * HD, opad_ + (size_t)pad_slot(g * kGroup) * HD,
+                                        sizeof(float) * (size_t)kGroup * HD, cudaMemcpyDeviceToDevice, s), "gather heads")) return rc;
     return ck(cudaGetLastError(), "gather heads");
 }
 
@@ -204,6 +203,8 @@ int AttnWorkspace::gate_out_proj(const AttnLayerWeights& w, float* y, cudaStream
     const int64_t n = (int64_t)kAttnHeads * HD;
     const int rc = qsa_step::qsa_gate_apply_f32(attn_, gate_, n, s);
     if (rc) return rc < 0 ? fail("gate_out_proj: gate rejected") : ck((cudaError_t)rc, "gate apply");
+    // the o_proj input: bf16, as the implementation holds it
+    if (int r = ck(round_bf16_inplace(attn_, bits_, n, s), "o_proj input bf16")) return r;
     return ck(kg::bf16_gemv_fp32_mmvf(w.o_proj, attn_, y, kAttnHidden, n, s), "o_proj mmvf");
 }
 

@@ -8,7 +8,7 @@
 //   beta = sigmoid(b)                   beta_sigmoid                (baloon::ilu_nat::native_gdn_beta_gate)
 //   g = softplus(a + dt_bias) * a_neg   gate_softplus               (baloon::ilu_nat::native_gdn_gate); exp(g) is the decay
 //   recurrent step over the state       gdn_step_kernel             (::gdn_step of src/kernels/cuda/ix_gdn_port.cu)
-//   RMSNorm(o) * w * silu(z), eps 1e-6  out_norm                    (baloon::ilu_nat::native_gdn_out_norm, then * z)
+//   RMSNorm(o) * w * silu(z), eps 1e-6  out_norm (gate open), swiglu_pair_kernel (baloon::ilu_nat::native_gdn_out_norm, pk::swiglu_pair)
 //   out_proj [2048 x 4096]              bf16_f32_mmvf_kernel
 //
 // Head pairing: HF repeats each q/k head for two value heads (value head h reads q/k head h/2), while the ported step
@@ -83,6 +83,8 @@ struct GdnScratch {
     float* gate = nullptr;   // [32] log of the decay
     float* o = nullptr;      // [4096] step output
     float* y = nullptr;      // [4096] gated norm output
+    uint16_t* bits = nullptr; // [4096] bf16 bits for the rounding of the out_proj input
+    float* gate_open = nullptr; // [4096] +inf: out_norm's gate sigmoid(+inf) = 1 exactly, so out_norm gives RMSNorm(o) * w
 };
 
 // Allocates the state on the current device and zeroes it. Returns 0 or a cudaError_t value.
