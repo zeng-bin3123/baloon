@@ -18,7 +18,7 @@ inline int64_t blocks_for(int64_t n, int64_t t) { return (n + t - 1) / t; }
 #define BALOON_PK_GEOMETRY_IN_TU 1
 #define BALOON_PK_DEFINE_KERNELS 1
 #include "baloon/prefill_kernels_api.hpp"
-#include "kernels_api.cuh"
+// kernels_api.cuh is now included from inside the hpp (in the anonymous namespace)
 
 // Device code (helpers and the kernel bodies) lives in baloon/prefill_kernels_api.hpp behind BALOON_PK_DEFINE_KERNELS.
 // Helpers injected: block_sum (block halving-tree reduction), warp_sum, warp_max (lane reductions),
