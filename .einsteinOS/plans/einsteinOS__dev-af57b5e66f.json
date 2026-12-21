@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 26384,
     "started": "2026-12-21T02:16:34.041125762Z",
-    "renewed": "2026-12-21T03:58:40.9204466Z"
+    "renewed": "2026-12-21T05:23:44.57982346Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1122,6 +1122,23 @@
         ".einsteinOS/verify/p17652417b0/test.sh",
         ".gitignore",
         "tests/k37_pytools/test_pytools.py"
+      ]
+    },
+    "uaa158d17c5": {
+      "pushed": "einsteinOS/dev-af57b5e66f",
+      "sha": "cff4f188caf9e1de2c219138374e30e5d96a1c48",
+      "kernel": "executable 401deeed591b",
+      "at": "2026-12-21T04:47:53.267106119Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "f0a915d1-5103-492a-9877-515688ab98ee",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "2 distinct (sampler_greedy_kernel sampler_kernel) in 6 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        "src/kernels/cuda/sampler.cu"
       ]
     }
   },
