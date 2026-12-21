@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 26384,
     "started": "2026-12-21T02:16:34.041125762Z",
-    "renewed": "2026-12-21T03:56:12.213286776Z"
+    "renewed": "2026-12-21T03:58:40.9204466Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1015,7 +1015,7 @@
     "p07483d6c70": 1,
     "p17652417b0": 1,
     "pf7b804cf95": 3,
-    "uaa158d17c5": 1
+    "uaa158d17c5": 2
   },
   "fail_history": {
     "p17652417b0": [
@@ -1049,6 +1049,9 @@
       "kernel_unported",
       "smoke_fail",
       "smoke_fail"
+    ],
+    "uaa158d17c5": [
+      "review_fail"
     ],
     "ub7edb4cd1f": [
       "nothing_written",
@@ -1090,9 +1093,9 @@
       "copies": "definitions on einsteinOS/dev-af57b5e66f of names the verdict says, in more than one file (measured by the kernel):\n  gr_write: include/baloon/port_kernels_ref.hpp, src/kernels/gpu/gr_core.cu, src/prefill/kernels.cu\n  round_up: include/baloon/prefill_gemm.hpp, tests/k41_u2e9/test_u2e9.cpp\n  scratch_bytes: include/baloon/kern_geometry.hpp, include/baloon/prefill_gemm.hpp, include/baloon/shared_expert_layout.hpp\n  workspace_bytes: include/baloon/prefill_gemm.hpp, include/baloon/prefill_gemm_dev.hpp\n"
     },
     "uaa158d17c5": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 22 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/prefill/kernels.cu blob_dequant_kernel → src/prefill/kernels_api.cuh:blob_dequant_kernel: not defined in that file\n  src/prefill/kernels.cu gate_attn_kernel → src/prefill/kernels_api.cuh:gate_attn_kernel: not defined in that file\n  src/prefill/kernels.cu gather_rows16_kernel → src/prefill/kernels_api.cuh:gather_rows16_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_conv_kernel → src/prefill/kernels_api.cuh:gdn_conv_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_gates_kernel → src/prefill/kernels_api.cuh:gdn_gates_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_l2_kernel → src/prefill/kernels_api.cuh:gdn_l2_kernel: not defined in that file\n  src/prefill/kernels.cu gdn_rec_kernel → src/prefill/kernels_api.cuh:gdn_rec_kernel: not defined in that file\n  src/prefill/kernels.cu gr_broadcast_kernel → src/prefill/kernels_api.cuh:gr_broadcast_kernel: not defined in that file\n  src/prefill/kernels.cu gr_mix_kernel → src/prefill/kernels_api.cuh:gr_mix_kernel: not defined in that file\n  src/prefill/kernels.cu gr_norm_kernel → src/prefill/kernels_api.cuh:gr_norm_kernel: not defined in that file\n  src/prefill/kernels.cu gr_silu_kernel → src/prefill/kernels_api.cuh:gr_silu_kernel: not defined in that file\n  src/prefill/kernels.cu gr_write_kernel → src/prefill/kernels_api.cuh:gr_write_kernel: not defined in that file\n  src/prefill/kernels.cu kv_append_kernel → src/prefill/kernels_api.cuh:kv_append_kernel: not defined in that file\n  src/prefill/kernels.cu moe_combine_kernel → src/prefill/kernels_api.cuh:moe_combine_kernel: not defined in that file\n  src/prefill/kernels.cu rms_rows_kernel → src/prefill/kernels_api.cuh:rms_rows_kernel: not defined in that file\n  src/prefill/kernels.cu rope_kernel → src/prefill/kernels_api.cuh:rope_kernel: not defined in that file\n  src/prefill/kernels.cu route_kernel → src/prefill/kernels_api.cuh:route_kernel: not defined in that file\n  src/prefill/kernels.cu split_q_kernel → src/prefill/kernels_api.cuh:split_q_kernel: not defined in that file\n  src/prefill/kernels.cu swiglu_il_kernel → src/prefill/kernels_api.cuh:swiglu_il_kernel: not defined in that file\n  src/prefill/kernels.cu swiglu_pair_kernel → src/prefill/kernels_api.cuh:swiglu_pair_kernel: not defined in that file\n  src/prefill/kernels.cu to_bf16_kernel → src/prefill/kernels_api.cuh:to_bf16_kernel: not defined in that file\n  src/prefill/kernels.cu to_f16_kernel → src/prefill/kernels_api.cuh:to_f16_kernel: not defined in that file",
-      "base_ref": ""
+      "kind": "review_fail",
+      "text": "22 port-map counterparts (prefill __global__ kernels mapped to src/prefill/kernels_api.cuh) are absent in the unit's files as delivered — that file is a 3-line stub — and sampler.cu's penalty/temperature/top-p order contradicts the theory's chain order",
+      "base_ref": "einsteinOS/dev-af57b5e66f"
     }
   },
   "in_progress": {
@@ -1120,35 +1123,9 @@
         ".gitignore",
         "tests/k37_pytools/test_pytools.py"
       ]
-    },
-    "uaa158d17c5": {
-      "pushed": "einsteinOS/dev-af57b5e66f",
-      "sha": "4562bb52ed86fa3af1fa5181548256c237d116cc",
-      "kernel": "executable 401deeed591b",
-      "at": "2026-12-21T03:20:10.973480205Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "669344d3-7ff9-455c-8e6b-ec21fb42d6eb",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "2 distinct (sampler_greedy_kernel sampler_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        "include/baloon/prefill_kernels_api.hpp",
-        "src/prefill/kernels.cu",
-        "src/prefill/kernels_api.cuh"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "uaa158d17c5": {
-      "compile": "pass",
-      "dev_conv": "669344d3-7ff9-455c-8e6b-ec21fb42d6eb",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p07483d6c70": 1,
     "p17652417b0": 1,
