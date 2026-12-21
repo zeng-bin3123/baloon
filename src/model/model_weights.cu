@@ -2,6 +2,10 @@
 // (qwen35_weights.cu) into whatever links model_weights.o, so the generate program gets the loader with it.
 #include "baloon/model_weights.hpp"
 
+// The weights part compiled into this object is a private copy in baloon::qwen35_mw: model_weights.o then links beside
+// qwen35_weights.o without defining any baloon::qwen35 symbol twice, and links without it with verify_config resolved.
+#define BALOON_QWEN35_WEIGHTS_EMBEDDED
+#define qwen35 qwen35_mw
 #include "qwen35_weights.cu"
 
 #include <dirent.h>

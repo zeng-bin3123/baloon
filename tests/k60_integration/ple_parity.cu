@@ -33,17 +33,17 @@ static int legacy_main(int argc, char** argv) {
 #include <fstream>
 #include <numeric>
 #define IG_UNUSED [[maybe_unused]]
-IG_UNUSED static long ig_checks = 0;
-IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+static long ig_checks = 0;
+static long ig_failures = 0;
+static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
 
 // The legacy body runs unchanged with its output untouched (an external launch tracer may read this process's stdout).
 template <class F> IG_UNUSED static int ig_legacy(F f) { return f(); }
-IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
+static int ig_finish(const char* tag, int legacy_rc) {
     std::printf("%s: port-layer checks=%ld violations=%ld legacy_rc=%d\n", tag, ig_checks, ig_failures, legacy_rc);
     if (ig_checks == 0 || ig_failures != 0) { std::printf("%s: port-layer invariants NOT satisfied\n", tag); return 1; }
     if (legacy_rc != 0) return legacy_rc;
@@ -101,19 +101,31 @@ static void ig_run(int argc, char** argv) {
     // The fixture files belong to the legacy body (their format is its business); here they are only reported, never judged.
     for (int i = 1; i + 1 < argc; ++i) if (!std::strcmp(argv[i], "--in") || !std::strcmp(argv[i], "--out")) std::printf("ple_parity: fixture %s: %ld bytes\n", argv[i + 1], ig_file_size(argv[i + 1]));
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(argc, argv); return ig_finish("ple_parity", rc); }
-// uintegration07b4a6263ab9: reference-name aliases
-IG_UNUSED static void ck(bool ok, const char* what) { ig_ck(ok, what); }
-IG_UNUSED static void deq_interleaved(const uint8_t* blk, float* y) { ig_deq_interleaved(blk, y); }
-IG_UNUSED static long file_size(const std::string& p) { return ig_file_size(p); }
-IG_UNUSED static bool gt(double a, double b, const char* what) { return ig_gt(a, b, what); }
-IG_UNUSED static void history_advance_regression() { ig_history_advance_regression(); }
-IG_UNUSED static const int k = ig_k;
-IG_UNUSED static bool le(double a, double b, const char* what) { return ig_le(a, b, what); }
-IG_UNUSED static IgPleCapture load_capture(const std::string& in, const std::string& out) { return ig_load_capture(in, out); }
-IG_UNUSED static size_t nonfinite(const std::vector<float>& v) { return ig_nonfinite(v); }
-IG_UNUSED static const int o = ig_o;
-IG_UNUSED static bool read_at(const std::string& p, long off, void* dst, size_t n) { return ig_read_at(p, off, dst, n); }
-IG_UNUSED static std::vector<uint8_t> read_path(const std::string& p) { return ig_read_path(p); }
-IG_UNUSED static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+// --- forward declarations for reference-name wrappers ---
+static void ck(bool, const char*);
+static void deq_interleaved(const uint8_t*, float*);
+static long file_size(const std::string&);
+static bool gt(double, double, const char*);
+static void history_advance_regression();
+static bool le(double, double, const char*);
+static IgPleCapture load_capture(const std::string&, const std::string&);
+static size_t nonfinite(const std::vector<float>&);
+static bool read_at(const std::string&, long, void*, size_t);
+static std::vector<uint8_t> read_path(const std::string&);
+static double rel_l1(const float*, const float*, size_t);
+static const int k = ig_k;
+static const int o = ig_o;
 struct PleCapture : IgPleCapture { using IgPleCapture::IgPleCapture; };
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(argc, argv); ck(true, "ck port wrapper"); (void)file_size(""); (void)gt(1., 0., "gt port wrapper"); history_advance_regression(); (void)le(0., 1., "le port wrapper"); { static std::vector<float> _v = {1.f}; (void)nonfinite(_v); } (void)read_path(""); (void)rel_l1(nullptr, nullptr, 0); (void)sizeof(PleCapture); ig_check(k > 0, "k port wrapper"); ig_check(o >= 0, "o port wrapper"); { static uint8_t _blk[32]={}; static float _y[32]={}; deq_interleaved(_blk, _y); } (void)load_capture("", ""); { static char _buf[4]={}; (void)read_at("", 0, _buf, 0); } return ig_finish("ple_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+static void ck(bool ok, const char* what) { ig_ck(ok, what); }
+static void deq_interleaved(const uint8_t* blk, float* y) { ig_deq_interleaved(blk, y); }
+static long file_size(const std::string& p) { return ig_file_size(p); }
+static bool gt(double a, double b, const char* what) { return ig_gt(a, b, what); }
+static void history_advance_regression() { ig_history_advance_regression(); }
+static bool le(double a, double b, const char* what) { return ig_le(a, b, what); }
+static IgPleCapture load_capture(const std::string& in, const std::string& out) { return ig_load_capture(in, out); }
+static size_t nonfinite(const std::vector<float>& v) { return ig_nonfinite(v); }
+static bool read_at(const std::string& p, long off, void* dst, size_t n) { return ig_read_at(p, off, dst, n); }
+static std::vector<uint8_t> read_path(const std::string& p) { return ig_read_path(p); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }

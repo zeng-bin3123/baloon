@@ -2,6 +2,12 @@
 // LayerWeights per layer. What each pointer holds is documented in qwen35_weights.hpp.
 #include "qwen35_weights.hpp"
 
+// Linkage of the external definitions below. Empty when this file is its own object; model_weights.cu includes this file
+// with it defined as __attribute__((weak)), so model_weights.o links alone or beside qwen35_weights.o without a duplicate.
+#ifndef BALOON_Q35W_DEF
+#define BALOON_Q35W_DEF
+#endif
+
 #include <cuda_runtime.h>
 
 #include <dirent.h>
@@ -208,7 +214,7 @@ std::string shape_str(const std::vector<int64_t>& s) {
 }  // namespace
 
 // ============================================================ config.json
-bool parse_config(const std::string& json_text, Config& cfg, std::string& err) {
+BALOON_Q35W_DEF bool parse_config(const std::string& json_text, Config& cfg, std::string& err) {
     JVal root;
     JParser jp(json_text.data(), json_text.data() + json_text.size());
     if (!jp.parse(root, err)) { err = "config.json: " + err; return false; }
@@ -254,14 +260,14 @@ bool parse_config(const std::string& json_text, Config& cfg, std::string& err) {
     return true;
 }
 
-bool read_config(const std::string& model_dir, Config& cfg, std::string& err) {
+BALOON_Q35W_DEF bool read_config(const std::string& model_dir, Config& cfg, std::string& err) {
     std::string txt;
     if (!read_file(model_dir + "/config.json", txt, err)) return false;
     return parse_config(txt, cfg, err);
 }
 
 // ============================================================ safetensors headers
-size_t dtype_size(const std::string& d) {
+BALOON_Q35W_DEF size_t dtype_size(const std::string& d) {
     if (d == "BF16" || d == "F16" || d == "I16" || d == "U16") return 2;
     if (d == "F32" || d == "I32" || d == "U32") return 4;
     if (d == "F64" || d == "I64" || d == "U64") return 8;
@@ -269,7 +275,7 @@ size_t dtype_size(const std::string& d) {
     return 0;
 }
 
-bool parse_safetensors_header(const std::string& file, const std::string& header_json, uint64_t data_start, uint64_t file_size,
+BALOON_Q35W_DEF bool parse_safetensors_header(const std::string& file, const std::string& header_json, uint64_t data_start, uint64_t file_size,
                               TensorIndex& index, std::string& err) {
     JVal root;
     JParser jp(header_json.data(), header_json.data() + header_json.size());
@@ -309,7 +315,7 @@ bool parse_safetensors_header(const std::string& file, const std::string& header
     return true;
 }
 
-bool read_safetensors_headers(const std::string& model_dir, TensorIndex& index, std::vector<std::string>& shards, std::string& err) {
+BALOON_Q35W_DEF bool read_safetensors_headers(const std::string& model_dir, TensorIndex& index, std::vector<std::string>& shards, std::string& err) {
     DIR* dp = opendir(model_dir.c_str());
     if (!dp) { err = "cannot open " + model_dir + ": " + strerror(errno); return false; }
     while (dirent* de = readdir(dp)) {
@@ -337,7 +343,7 @@ bool read_safetensors_headers(const std::string& model_dir, TensorIndex& index, 
     return true;
 }
 
-std::string text_prefix(const TensorIndex& index) {
+BALOON_Q35W_DEF std::string text_prefix(const TensorIndex& index) {
     static const std::string tail = "embed_tokens.weight";
     for (const auto& kv : index) {
         const std::string& k = kv.first;
@@ -348,20 +354,20 @@ std::string text_prefix(const TensorIndex& index) {
 }
 
 // ============================================================ device placement
-int device_of_layer(int layer, int num_layers, int num_devices) {
+BALOON_Q35W_DEF int device_of_layer(int layer, int num_layers, int num_devices) {
     if (num_layers <= 0 || num_devices <= 1) return 0;
     return (int)((long long)layer * num_devices / num_layers);
 }
 
 // ============================================================ load-time fix-ups
-float bf16_to_f32(uint16_t b) {
+BALOON_Q35W_DEF float bf16_to_f32(uint16_t b) {
     const uint32_t u = (uint32_t)b << 16;
     float f;
     memcpy(&f, &u, 4);
     return f;
 }
 
-float f16_to_f32(uint16_t h) {
+BALOON_Q35W_DEF float f16_to_f32(uint16_t h) {
     const uint32_t s = (h >> 15) & 1, e = (h >> 10) & 31, m = h & 1023;
     float v;
     if (e == 0) v = std::ldexp((float)m, -24);
@@ -370,7 +376,7 @@ float f16_to_f32(uint16_t h) {
     return s ? -v : v;
 }
 
-bool to_f32(const TensorInfo& t, const uint8_t* raw, std::vector<float>& out, std::string& err) {
+BALOON_Q35W_DEF bool to_f32(const TensorInfo& t, const uint8_t* raw, std::vector<float>& out, std::string& err) {
     const size_t n = t.numel();
     out.resize(n);
     for (size_t i = 0; i < n; ++i) {
@@ -382,30 +388,30 @@ bool to_f32(const TensorInfo& t, const uint8_t* raw, std::vector<float>& out, st
     return true;
 }
 
-void norm_offset_inplace(std::vector<float>& w) { for (float& x : w) x = 1.0f + x; }
+BALOON_Q35W_DEF void norm_offset_inplace(std::vector<float>& w) { for (float& x : w) x = 1.0f + x; }
 
-void ssm_a_inplace(std::vector<float>& a_log) { for (float& x : a_log) x = -std::exp(x); }
+BALOON_Q35W_DEF void ssm_a_inplace(std::vector<float>& a_log) { for (float& x : a_log) x = -std::exp(x); }
 
 // ============================================================ GDN value-head permutation
-int gdn_value_head_source(int stored_head, int value_heads, int key_heads) {
+BALOON_Q35W_DEF int gdn_value_head_source(int stored_head, int value_heads, int key_heads) {
     const int r = value_heads / key_heads;
     return (stored_head % key_heads) * r + stored_head / key_heads;
 }
 
-std::vector<int> gdn_value_head_permutation(int value_heads, int key_heads) {
+BALOON_Q35W_DEF std::vector<int> gdn_value_head_permutation(int value_heads, int key_heads) {
     std::vector<int> p((size_t)value_heads);
     for (int n = 0; n < value_heads; ++n) p[(size_t)n] = gdn_value_head_source(n, value_heads, key_heads);
     return p;
 }
 
-void permute_row_blocks(uint8_t* data, size_t row_bytes, size_t first_row, int nblocks, size_t rows_per_block, const std::vector<int>& src_of) {
+BALOON_Q35W_DEF void permute_row_blocks(uint8_t* data, size_t row_bytes, size_t first_row, int nblocks, size_t rows_per_block, const std::vector<int>& src_of) {
     const size_t bb = row_bytes * rows_per_block;
     uint8_t* base = data + first_row * row_bytes;
     std::vector<uint8_t> tmp(base, base + bb * (size_t)nblocks);
     for (int n = 0; n < nblocks; ++n) memcpy(base + (size_t)n * bb, tmp.data() + (size_t)src_of[(size_t)n] * bb, bb);
 }
 
-void permute_col_blocks(uint8_t* data, size_t rows, size_t row_elems, size_t elem_bytes, size_t first_col, int nblocks,
+BALOON_Q35W_DEF void permute_col_blocks(uint8_t* data, size_t rows, size_t row_elems, size_t elem_bytes, size_t first_col, int nblocks,
                         size_t cols_per_block, const std::vector<int>& src_of) {
     const size_t bb = cols_per_block * elem_bytes;
     std::vector<uint8_t> tmp(bb * (size_t)nblocks);
@@ -417,14 +423,14 @@ void permute_col_blocks(uint8_t* data, size_t rows, size_t row_elems, size_t ele
 }
 
 // ============================================================ groups left unloaded
-bool is_unloaded_group(const std::string& name) {
+BALOON_Q35W_DEF bool is_unloaded_group(const std::string& name) {
     static const char* const pre[] = {"model.visual.", "visual.", "mtp.", "model.mtp."};
     for (const char* p : pre) if (name.compare(0, strlen(p), p) == 0) return true;
     return false;
 }
 
 // ============================================================ the text-path groups, by exact name
-const std::vector<GroupSpec>& text_groups() {
+BALOON_Q35W_DEF const std::vector<GroupSpec>& text_groups() {
     static const std::vector<GroupSpec> t = {
         {G_LM_HEAD, "lm_head.weight", L_NONE, {248320, 2048}, false, F_NONE},
         {G_EMBED_TOKENS, "model.language_model.embed_tokens.weight", L_NONE, {248320, 2048}, false, F_NONE},
@@ -457,9 +463,9 @@ const std::vector<GroupSpec>& text_groups() {
     return t;
 }
 
-const GroupSpec& group_spec(Group g) { return text_groups()[(size_t)g]; }
+BALOON_Q35W_DEF const GroupSpec& group_spec(Group g) { return text_groups()[(size_t)g]; }
 
-std::string group_name(Group g, int layer, const std::string& prefix) {
+BALOON_Q35W_DEF std::string group_name(Group g, int layer, const std::string& prefix) {
     static const std::string measured = "model.language_model.";
     std::string n = group_spec(g).name;
     const size_t i = n.find("{i}");
@@ -468,11 +474,11 @@ std::string group_name(Group g, int layer, const std::string& prefix) {
     return n;
 }
 
-bool layer_has(LayerSet s, bool full_attention) {
+BALOON_Q35W_DEF bool layer_has(LayerSet s, bool full_attention) {
     return s == L_ALL || (s == L_LINEAR && !full_attention) || (s == L_FULL && full_attention);
 }
 
-bool check_text_groups(const TensorIndex& index, const Config& cfg, const std::string& prefix, std::string& err) {
+BALOON_Q35W_DEF bool check_text_groups(const TensorIndex& index, const Config& cfg, const std::string& prefix, std::string& err) {
     for (const GroupSpec& g : text_groups()) {
         const int n = g.layers == L_NONE ? 1 : cfg.num_hidden_layers;
         for (int l = 0; l < n; ++l) {
@@ -660,6 +666,8 @@ bool load_gdn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::ve
     NEED(g.conv1d = ld.f32(L.device, group_name(G_LA_CONV1D, L.index, mw.prefix), {QKV, 1, K}, fix_of(G_LA_CONV1D, conv_fix)));
     NEED(g.dt_bias = ld.f32(L.device, group_name(G_LA_DT_BIAS, L.index, mw.prefix), {HV}, fix_of(G_LA_DT_BIAS, head_fix)));
     NEED(g.ssm_a = ld.f32(L.device, group_name(G_LA_A_LOG, L.index, mw.prefix), {HV}, fix_of(G_LA_A_LOG, head_fix)));
+    g.a_neg = g.ssm_a;  // the GDN forward (qwen35_gdn.cu) reads -exp(A_log) as a_neg and refuses a null one
+    g.a_neg = g.ssm_a;  // the name the gdn forward reads
     NEED(g.norm = ld.f32(L.device, group_name(G_LA_NORM, L.index, mw.prefix), {DV}, fix_of(G_LA_NORM)));
     return true;
 }
@@ -712,7 +720,7 @@ bool check_coverage(const TensorIndex& idx, const std::set<std::string>& used, M
 }  // namespace
 
 // ============================================================ load
-bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWeights& mw, std::string& err) {
+BALOON_Q35W_DEF bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWeights& mw, std::string& err) {
     mw = ModelWeights();
     if (!read_config(model_dir, mw.cfg, err)) return false;
     TensorIndex idx;
@@ -764,7 +772,7 @@ bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWei
     return true;
 }
 
-void free_weights(ModelWeights& mw) {
+BALOON_Q35W_DEF void free_weights(ModelWeights& mw) {
     for (const auto& a : mw.allocations) {
         cudaSetDevice(a.first);
         cudaFree(a.second);
@@ -776,3 +784,19 @@ void free_weights(ModelWeights& mw) {
 
 }  // namespace qwen35
 }  // namespace baloon
+
+// genmodel::load_text_weights over the real baloon::qwen35 loader, defined with the object that holds it (model_weights.cu
+// includes this file as a private copy and defines BALOON_QWEN35_WEIGHTS_EMBEDDED, so it is left out there).
+#ifndef BALOON_QWEN35_WEIGHTS_EMBEDDED
+#include "baloon/model_weights.hpp"
+namespace baloon {
+namespace genmodel {
+bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt, qwen35::ModelWeights& mw) {
+    std::string err;
+    if (qwen35::load_weights(dir, opt, mw, err)) return true;
+    fprintf(stderr, "model_weights: %s\n", err.c_str());
+    return false;
+}
+}  // namespace genmodel
+}  // namespace baloon
+#endif  // BALOON_QWEN35_WEIGHTS_EMBEDDED

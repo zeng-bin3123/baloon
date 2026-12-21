@@ -25,6 +25,7 @@ void gdn_scratch_free(GdnScratch* sc);
 int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc,
                 const float* x, float* out, cudaStream_t s);
 }}  // namespace baloon::qwen35
+#include "qwen35_gdn.hpp"
 #include "qwen35_attn.hpp"
 #include "qwen35_moe.hpp"
 #include "baloon/kg_kernels.hpp"

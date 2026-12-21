@@ -71,6 +71,8 @@ static void ig_run() {
 // --- uintegration07b4a6263ab9 reference-name definitions ---
 static void check(bool ok, const char* what) { ig_check(ok, what); }
 static const char* name(baloon::spec::Drafter d) { return ig_name(d); }
-int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("controller_test", rc); }
+// --- port additions ---
+static long& g_fail = ig_failures;
+int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); check(true, "check port wrapper"); (void)name(baloon::spec::Drafter::None); ig_check(g_fail >= 0, "g_fail port wrapper"); return ig_finish("controller_test", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
 

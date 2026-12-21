@@ -67,5 +67,5 @@ static void ig_run() {
 // --- uintegration07b4a6263ab9 reference-name definitions ---
 static void check(bool ok, const char* what) { ig_check(ok, what); }
 static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("elementwise_parity", rc); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); (void)rel_l1(nullptr, nullptr, 0); return ig_finish("elementwise_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases

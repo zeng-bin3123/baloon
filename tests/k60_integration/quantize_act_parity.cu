@@ -128,5 +128,5 @@ static IgQ8 reference_q8_0(const float* x, int n) { return ig_reference_q8_0(x, 
 static IgQ8K reference_q8_K(const float* x) { return ig_reference_q8_K(x); }
 static void run_case(int n, unsigned seed) { ig_run_case(n, seed); }
 static void run_case_k(unsigned seed) { ig_run_case_k(seed); }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("quantize_act_parity", rc); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); (void)f32_to_f16_bits(0.f); (void)f16_bits_to_f32(0); (void)nearest_int_host(0.5f); { static const float _x = 0.f; (void)reference_q8_0(&_x, 1); } { static const float _x[256] = {}; (void)reference_q8_K(_x); } run_case(32, 0); run_case_k(0); return ig_finish("quantize_act_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases

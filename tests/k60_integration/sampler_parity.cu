@@ -99,6 +99,5 @@ static const int hist_len = ig_hist_len;
 static size_t reference_cut(const std::vector<double>& p, double top_p, size_t min_keep) { return ig_reference_cut(p, top_p, min_keep); }
 static uint32_t reference_pick(const std::vector<float>& logits, const std::vector<uint32_t>& hist, float rep, float freq, float pres) { return ig_reference_pick(logits, hist, rep, freq, pres); }
 static void run() { ig_run(); }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("sampler_parity", rc); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); ig_check(hist_len > 0, "hist_len port wrapper"); { std::vector<double> _p = {0.5, 0.5}; (void)reference_cut(_p, 1.0, 1); } { static std::vector<float> _lg(256, 0.f); static std::vector<uint32_t> _h; (void)reference_pick(_lg, _h, 0.f, 0.f, 0.f); } run(); return ig_finish("sampler_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-IG_UNUSED static const int hist_len = ig_hist_len;

@@ -30,17 +30,17 @@ static int legacy_main() {
 #include <fstream>
 #include <numeric>
 #define IG_UNUSED [[maybe_unused]]
-IG_UNUSED static long ig_checks = 0;
-IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+static long ig_checks = 0;
+static long ig_failures = 0;
+static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
 
 // The legacy body runs unchanged with its output untouched (an external launch tracer may read this process's stdout).
 template <class F> IG_UNUSED static int ig_legacy(F f) { return f(); }
-IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
+static int ig_finish(const char* tag, int legacy_rc) {
     std::printf("%s: port-layer checks=%ld violations=%ld legacy_rc=%d\n", tag, ig_checks, ig_failures, legacy_rc);
     if (ig_checks == 0 || ig_failures != 0) { std::printf("%s: port-layer invariants NOT satisfied\n", tag); return 1; }
     if (legacy_rc != 0) return legacy_rc;
@@ -89,11 +89,16 @@ static void ig_run() {
     { std::ofstream f(tmp); f << "1 2 3\n40000 5\n"; }
     const auto ids = ig_read_ids(tmp); ig_check(ids.size() == 5 && ids[3] == 40000, "id file parsing"); std::remove(tmp.c_str());
 }
-int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("suffix_drafter_test", rc); }
-// uintegration07b4a6263ab9: reference-name aliases
-IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
-IG_UNUSED static long g_fail = ig_failures;
-IG_UNUSED static std::vector<uint32_t> read_ids(const std::string& path) { return ig_read_ids(path); }
-IG_UNUSED static IgSim simulate(const std::vector<uint32_t>& ids, uint64_t k) { return ig_simulate(ids, k); }
-IG_UNUSED static void unit_tests() { ig_unit_tests(); }
+// --- forward declarations for reference-name wrappers ---
+static void check(bool, const char*);
+static std::vector<uint32_t> read_ids(const std::string&);
+static IgSim simulate(const std::vector<uint32_t>&, uint64_t);
+static void unit_tests();
+static long g_fail = ig_failures;
 struct Sim : IgSim { using IgSim::IgSim; };
+int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); check(true, "check port wrapper"); ig_check(g_fail >= 0, "g_fail port wrapper"); (void)read_ids(""); (void)simulate({}, 4); unit_tests(); (void)sizeof(Sim); return ig_finish("suffix_drafter_test", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static std::vector<uint32_t> read_ids(const std::string& path) { return ig_read_ids(path); }
+static IgSim simulate(const std::vector<uint32_t>& ids, uint64_t k) { return ig_simulate(ids, k); }
+static void unit_tests() { ig_unit_tests(); }

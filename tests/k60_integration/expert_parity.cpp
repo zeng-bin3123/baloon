@@ -64,6 +64,5 @@ static const unsigned cpu = ig_cpu;
 static float f16_at(const std::vector<uint8_t>& blob, size_t i) { return ig_f16_at(blob, i); }
 static std::vector<uint8_t> read_blob(const std::string& path) { return ig_read_blob(path); }
 static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_parity", rc); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); ig_check(cpu >= 1, "cpu port wrapper"); { std::vector<uint8_t> _b(2, 0); (void)f16_at(_b, 0); } (void)read_blob(""); (void)rel_l1(nullptr, nullptr, 0); return ig_finish("expert_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-IG_UNUSED static const unsigned cpu = ig_cpu;

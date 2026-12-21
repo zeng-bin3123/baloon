@@ -8,7 +8,7 @@
 #include "qwen35_gdn.hpp"
 #include "qwen35_attn.hpp"
 #include "qwen35_moe.hpp"
-#include "baloon/kg_kernels.hpp"
+#include "baloon/kern_cuda_misc.hpp"
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -198,6 +198,8 @@ uint16_t* g_embed = nullptr;
 uint16_t* g_head = nullptr;
 float* g_fnorm = nullptr;
 float* g_logits_dev = nullptr;
+float* g_sample_ws = nullptr;     // [VOC] sampler workspace (penalised logits; no penalty here)
+int32_t* g_next_dev = nullptr;    // [1] greedy token
 qwen35::MoeModel g_moe;
 
 int dev_of(int l) { return l * g_ngpu / NL; }
@@ -249,11 +251,19 @@ int forward_one(int tok, int pos) {
     CK(kg::rms_norm_weighted(DL.x, g_fnorm, DL.xn, 1, H, EPS, DL.stream));
     CK(kg::bf16_gemv_fp32_mmvf(g_head, DL.xn, g_logits_dev, VOC, H, DL.stream));
 
-    std::vector<float> logits(VOC);
-    CK(cudaMemcpy(logits.data(), g_logits_dev, VOC * sizeof(float), cudaMemcpyDeviceToHost));
+    // Greedy argmax on the device: sampler_greedy_kernel (temperature <= 0, no history, repeat 1) is a plain block argmax.
+    kern::SamplerParams sp;
+    sp.temperature = 0.f;
+    sp.repeat_penalty = 1.f;
+    sp.presence_penalty = 0.f;
+    sp.frequency_penalty = 0.f;
+    sp.last_n = 0;
+    CK(kern::sample_tokens(g_logits_dev, 1, VOC, nullptr, 0, nullptr, sp, 0, 0, g_sample_ws, g_next_dev, DL.stream));
+    int32_t next = 0;
+    CK(cudaMemcpyAsync(&next, g_next_dev, sizeof next, cudaMemcpyDeviceToHost, DL.stream));
+    CK(cudaStreamSynchronize(DL.stream));
     int best = 0;
-    for (int i = 1; i < VOC; ++i)
-        if (logits[i] > logits[best]) best = i;
+    best = (int)next;
     return best;
 }
 
@@ -323,12 +333,19 @@ void load_model(const std::string& dir, int maxctx) {
         if (me != cudaSuccess) { fprintf(stderr, "moe_scratch GPU %d: %s\n", g, cudaGetErrorString(me)); exit(2); }
     }
 
-    // Detect name prefix: either "model.language_model." or "model.language_model." or just "model.".
+    // Text prefix: the key ending in embed_tokens.weight outside model.visual.* / mtp.* (as qwen35::text_prefix finds it), so the
+    // gather reads embed_tokens whatever the checkpoint calls its language model.
     std::string P;
-    for (const char* pf : {"model.language_model.", "model.language_model.", "model."}) {
-        if (g_t.count(std::string(pf) + "embed_tokens.weight")) { P = pf; break; }
+    {
+        const std::string tail = "embed_tokens.weight";
+        for (const auto& kv : g_t) {
+            const std::string& k = kv.first;
+            if (k.rfind("mtp.", 0) == 0 || k.rfind("model.visual.", 0) == 0 || k.size() < tail.size()) continue;
+            if (k.compare(k.size() - tail.size(), tail.size(), tail) == 0) { P = k.substr(0, k.size() - tail.size()); break; }
+        }
     }
-    if (P.empty()) { fprintf(stderr, "cannot find embed_tokens.weight under any known prefix\n"); exit(2); }
+    if (P.empty()) { fprintf(stderr, "no text-path embed_tokens.weight in %s\n", dir.c_str()); exit(2); }
+    fprintf(stderr, "text prefix '%s'\n", P.c_str());
 
     CK(cudaSetDevice(0));
     g_embed = up_bf16(P + "embed_tokens.weight", {VOC, H});
@@ -338,6 +355,11 @@ void load_model(const std::string& dir, int maxctx) {
         CK(cudaSetDevice(L.dev));
         const std::string p = P + "layers." + std::to_string(l) + ".";
         L.full_attn = g_t.count(p + "self_attn.q_proj.weight") > 0;
+        if (L.full_attn != qwen35::is_full_attention_layer(l, NL)) {   // layer_types: linear x3, full x1, repeated
+            fprintf(stderr, "layer %d: %s in the checkpoint, but full_attention_interval 4 makes it %s\n", l,
+                    L.full_attn ? "self_attn" : "linear_attn", L.full_attn ? "linear_attn" : "self_attn");
+            exit(2);
+        }
 
         // Norms with 1+w transform (the ported rms_norm_weighted multiplies by w, checkpoint stores zero-centred norms).
         L.input_norm = up_f32_1pw(p + "input_layernorm.weight", H);
@@ -382,6 +404,8 @@ void load_model(const std::string& dir, int maxctx) {
     g_fnorm = up_f32_1pw(P + "norm.weight", H);
     g_head = up_bf16("lm_head.weight", {VOC, H});
     CK(cudaMalloc(&g_logits_dev, VOC * sizeof(float)));
+    CK(cudaMalloc(&g_sample_ws, VOC * sizeof(float)));
+    CK(cudaMalloc(&g_next_dev, sizeof(int32_t)));
     for (int g = 0; g < g_ngpu; ++g) { CK(cudaSetDevice(g)); CK(cudaDeviceSynchronize()); }
 }
 

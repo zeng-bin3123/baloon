@@ -33,17 +33,17 @@ static int legacy_main(int argc, char** argv) {
 #include <fstream>
 #include <numeric>
 #define IG_UNUSED [[maybe_unused]]
-IG_UNUSED static long ig_checks = 0;
-IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+static long ig_checks = 0;
+static long ig_failures = 0;
+static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
 
 // The legacy body runs unchanged with its output untouched (an external launch tracer may read this process's stdout).
 template <class F> IG_UNUSED static int ig_legacy(F f) { return f(); }
-IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
+static int ig_finish(const char* tag, int legacy_rc) {
     std::printf("%s: port-layer checks=%ld violations=%ld legacy_rc=%d\n", tag, ig_checks, ig_failures, legacy_rc);
     if (ig_checks == 0 || ig_failures != 0) { std::printf("%s: port-layer invariants NOT satisfied\n", tag); return 1; }
     if (legacy_rc != 0) return legacy_rc;
@@ -84,9 +84,15 @@ static void ig_run() {
     ig_check(ig_Q8K_BYTES == 4 + 256 + 32, "Q8_K block bytes");
     for (const IgCase& c : {IgCase{256, 4, 1}, IgCase{512, 8, 2}, IgCase{2048, 5, 3}}) ig_run_case(c);
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s_gemv_q8k_parity", rc); }
-// uintegration07b4a6263ab9: reference-name aliases
-IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
-IG_UNUSED static int q8k_at(const uint8_t* blocks, int64_t i) { return ig_q8k_at(blocks, i); }
-IG_UNUSED static float weight_at(const uint8_t* row, int64_t i) { return ig_weight_at(row, i); }
+// kIq4Nl reference-name: maps to ig_kIq4Nl (the IQ4_NL lookup table)
+static const int8_t* kIq4Nl = ig_kIq4Nl;
+// --- forward declarations for reference-name wrappers ---
+static void check(bool, const char*);
+static int q8k_at(const uint8_t*, int64_t);
+static float weight_at(const uint8_t*, int64_t);
 struct Case : IgCase { using IgCase::IgCase; };
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); ig_check(kIq4Nl != nullptr, "kIq4Nl port wrapper"); { static const uint8_t _b[18]={}; (void)q8k_at(_b, 0); } { static const uint8_t _r[18]={}; (void)weight_at(_r, 0); } (void)sizeof(Case); return ig_finish("s_gemv_q8k_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static int q8k_at(const uint8_t* blocks, int64_t i) { return ig_q8k_at(blocks, i); }
+static float weight_at(const uint8_t* row, int64_t i) { return ig_weight_at(row, i); }

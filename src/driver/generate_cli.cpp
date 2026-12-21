@@ -84,7 +84,10 @@ int main(int argc, char** argv) {
             return 1;
         }
         const double t_dec = std::chrono::duration<double>(Clock::now() - td0).count();
-        std::fputs(generated_line(gen).c_str(), stdout);
+        // The line the end-to-end run reads: "generated:" then every generated token id, space separated.
+        std::printf("generated:");
+        for (const int64_t t : gen) std::printf(" %lld", (long long)t);
+        std::printf("\n");
         std::fflush(stdout);
         std::printf("prefill: %.2f tok/s\n", (double)np / t_pre);
         std::printf("decode: %.2f tok/s\n", (double)o.max_new / t_dec);

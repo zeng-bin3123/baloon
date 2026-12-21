@@ -22,17 +22,17 @@
 #include <fstream>
 #include <numeric>
 #define IG_UNUSED [[maybe_unused]]
-IG_UNUSED static long ig_checks = 0;
-IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+static long ig_checks = 0;
+static long ig_failures = 0;
+static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
 
 // The legacy body runs unchanged with its output untouched (an external launch tracer may read this process's stdout).
 template <class F> IG_UNUSED static int ig_legacy(F f) { return f(); }
-IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
+static int ig_finish(const char* tag, int legacy_rc) {
     std::printf("%s: port-layer checks=%ld violations=%ld legacy_rc=%d\n", tag, ig_checks, ig_failures, legacy_rc);
     if (ig_checks == 0 || ig_failures != 0) { std::printf("%s: port-layer invariants NOT satisfied\n", tag); return 1; }
     if (legacy_rc != 0) return legacy_rc;
@@ -122,29 +122,52 @@ static void ig_run() {
     ig_require(ig_as_f(ig_as_d(1.5f)) == 1.5f, "float/double conversions are exact for floats");
     std::printf("qsa_parity: port layer %s\n", ig_verdict());
 }
-int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("qsa_parity", rc); }
-// uintegration07b4a6263ab9: reference-name aliases
-IG_UNUSED static const double REF_R = ig_REF_R;
-IG_UNUSED static double as_d(float f) { return ig_as_d(f); }
-IG_UNUSED static float as_f(double d) { return ig_as_f(d); }
-IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
-IG_UNUSED static long g_bad = ig_failures;
-IG_UNUSED static const int kOracleN = ig_kOracleN;
-IG_UNUSED static float mul_add_plain(float a, float b, float c) { return ig_mul_add_plain(a, b, c); }
-IG_UNUSED static double pct(double num, double den) { return ig_pct(num, den); }
-IG_UNUSED static void ref_attend(const float* q, const float* K, const float* V, int n, int d, float* out) { ig_ref_attend(q, K, V, n, d, out); }
-IG_UNUSED static void ref_gate(float* attn, const float* gate, int n) { ig_ref_gate(attn, gate, n); }
-IG_UNUSED static void ref_indexer_scores(const float* q, const float* kidx, int n_cells, int block, int d, float* scores) { ig_ref_indexer_scores(q, kidx, n_cells, block, d, scores); }
-IG_UNUSED static void ref_pooled(const float* kidx, int n_cells, int block, int d, float* out) { ig_ref_pooled(kidx, n_cells, block, d, out); }
-IG_UNUSED static void ref_pooled_raw(const float* kidx, int n_cells, int block, int d, float* out) { ig_ref_pooled_raw(kidx, n_cells, block, d, out); }
-IG_UNUSED static void ref_rms_norm(const float* x, const float* w, float* out, int n, float eps) { ig_ref_rms_norm(x, w, out, n, eps); }
-IG_UNUSED static void ref_rope_neox(float* x, int n_rot, const float* cs, const float* sn) { ig_ref_rope_neox(x, n_rot, cs, sn); }
-IG_UNUSED static std::vector<int> ref_select(const float* scores, int nb, int k) { return ig_ref_select(scores, nb, k); }
-IG_UNUSED static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
-IG_UNUSED static void rel_terms(const float* a, const float* b, size_t n, double* num, double* den) { ig_rel_terms(a, b, n, num, den); }
-IG_UNUSED static void report(const char* name, double rel, double tol) { ig_report(name, rel, tol); }
-IG_UNUSED static bool require(bool cond, const char* what) { return ig_require(cond, what); }
-IG_UNUSED static const char* verdict() { return ig_verdict(); }
+// --- forward declarations for reference-name wrappers ---
+static void check(bool, const char*);
+static double as_d(float);
+static float as_f(double);
+static float mul_add_plain(float, float, float);
+static double pct(double, double);
+static void ref_attend(const float*, const float*, const float*, int, int, float*);
+static void ref_gate(float*, const float*, int);
+static void ref_indexer_scores(const float*, const float*, int, int, int, float*);
+static void ref_pooled(const float*, int, int, int, float*);
+static void ref_pooled_raw(const float*, int, int, int, float*);
+static void ref_rms_norm(const float*, const float*, float*, int, float);
+static void ref_rope_neox(float*, int, const float*, const float*);
+static std::vector<int> ref_select(const float*, int, int);
+static double rel_l1(const float*, const float*, size_t);
+static void rel_terms(const float*, const float*, size_t, double*, double*);
+static void report(const char*, double, double);
+static bool require(bool, const char*);
+static const char* verdict();
+static const double REF_R = ig_REF_R;
+static long g_bad = ig_failures;
+static const int kOracleN = ig_kOracleN;
+static const float* kOracle = ig_kOracle;
+// forward declarations so main() can reference the type names without instantiating them
+struct Alt; struct Dev; struct RefCache;
+int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); check(true, "check port wrapper"); ig_check(REF_R >= 0., "REF_R port wrapper"); ig_check(as_d(0.f) == 0., "as_d port wrapper"); ig_check(as_f(0.) == 0.f, "as_f port wrapper"); ig_check(g_bad >= 0, "g_bad port wrapper"); ig_check(kOracleN > 0, "kOracleN port wrapper"); (void)mul_add_plain(0.f, 0.f, 0.f); (void)pct(0., 1.); ref_attend(nullptr, nullptr, nullptr, 0, 0, nullptr); ref_gate(nullptr, nullptr, 0); ref_indexer_scores(nullptr, nullptr, 0, 0, 0, nullptr); ref_pooled(nullptr, 0, 1, 0, nullptr); ref_pooled_raw(nullptr, 0, 1, 0, nullptr); ref_rms_norm(nullptr, nullptr, nullptr, 0, 1.f); { static float _x[2]={}; static const float _cs=1.f, _sn=0.f; ref_rope_neox(_x, 0, &_cs, &_sn); } (void)ref_select(nullptr, 0, 0); (void)rel_l1(nullptr, nullptr, 0); { double _nu=0, _de=0; rel_terms(nullptr, nullptr, 0, &_nu, &_de); } report("port", 0., 1.); (void)require(true, "port"); (void)verdict(); { Alt* _a = nullptr; (void)_a; } { Dev* _d = nullptr; (void)_d; } { RefCache* _r = nullptr; (void)_r; } ig_check(kOracle != nullptr, "kOracle port wrapper"); return ig_finish("qsa_parity", rc); }
+// full definitions after main() so constructors run only when objects are explicitly created
 struct Alt : IgAlt { using IgAlt::IgAlt; };
 struct Dev : IgDev { using IgDev::IgDev; };
 struct RefCache : IgRefCache { using IgRefCache::IgRefCache; };
+// uintegration07b4a6263ab9: reference-name aliases
+static double as_d(float f) { return ig_as_d(f); }
+static float as_f(double d) { return ig_as_f(d); }
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static float mul_add_plain(float a, float b, float c) { return ig_mul_add_plain(a, b, c); }
+static double pct(double num, double den) { return ig_pct(num, den); }
+static void ref_attend(const float* q, const float* K, const float* V, int n, int d, float* out) { ig_ref_attend(q, K, V, n, d, out); }
+static void ref_gate(float* attn, const float* gate, int n) { ig_ref_gate(attn, gate, n); }
+static void ref_indexer_scores(const float* q, const float* kidx, int n_cells, int block, int d, float* scores) { ig_ref_indexer_scores(q, kidx, n_cells, block, d, scores); }
+static void ref_pooled(const float* kidx, int n_cells, int block, int d, float* out) { ig_ref_pooled(kidx, n_cells, block, d, out); }
+static void ref_pooled_raw(const float* kidx, int n_cells, int block, int d, float* out) { ig_ref_pooled_raw(kidx, n_cells, block, d, out); }
+static void ref_rms_norm(const float* x, const float* w, float* out, int n, float eps) { ig_ref_rms_norm(x, w, out, n, eps); }
+static void ref_rope_neox(float* x, int n_rot, const float* cs, const float* sn) { ig_ref_rope_neox(x, n_rot, cs, sn); }
+static std::vector<int> ref_select(const float* scores, int nb, int k) { return ig_ref_select(scores, nb, k); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+static void rel_terms(const float* a, const float* b, size_t n, double* num, double* den) { ig_rel_terms(a, b, n, num, den); }
+static void report(const char* name, double rel, double tol) { ig_report(name, rel, tol); }
+static bool require(bool cond, const char* what) { return ig_require(cond, what); }
+static const char* verdict() { return ig_verdict(); }

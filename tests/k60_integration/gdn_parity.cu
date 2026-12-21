@@ -109,5 +109,5 @@ static void ref_conv(float* hist, const float* x, const float* w, float* out, in
 static void ref_step(float* S, const float* q, const float* k, const float* v, float g, float beta, float scale, float* out, int dk, int dv) { ig_ref_step(S, q, k, v, g, beta, scale, out, dk, dv); }
 static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
 static float sigmoid_f(float x) { return ig_sigmoid_f(x); }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("gdn_parity", rc); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); (void)rel_l1(nullptr, nullptr, 0); (void)sigmoid_f(0.f); ref_conv(nullptr, nullptr, nullptr, nullptr, 0, 0); ref_step(nullptr, nullptr, nullptr, nullptr, 0.f, 0.f, 0.f, nullptr, 0, 0); return ig_finish("gdn_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases

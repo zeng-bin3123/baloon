@@ -10,7 +10,11 @@ CLANG="$COREX/bin/clang++"
 [ -x "$CLANG" ] || { echo "corex toolchain missing at $CLANG"; exit 2; }
 
 echo "== whole-project build (previous unit's build script) =="
-BALOON_BUILD_DIR="${TMPDIR:-/tmp}/baloon_integration_whole" bash .einsteinOS/verify/p17652417b0/build.sh
+# A private whole-build directory per run: the fixed name baloon_integration_whole is shared with other units' build.sh,
+# whose leading rm -rf deleted it mid-compile ("unable to rename temporary ... No such file or directory").
+WHOLE="$(mktemp -d "${TMPDIR:-/tmp}/baloon_integration_whole.uintegration07b4a6263ab9.XXXXXX")"
+trap 'rm -rf "$WHOLE"' EXIT
+BALOON_BUILD_DIR="$WHOLE" bash .einsteinOS/verify/p17652417b0/build.sh
 
 OUT="$ROOT/build"
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -82,12 +86,6 @@ link "$OUT/ref-device" "$OBJ/device_main.o" $RT
 cuobj $T39/pinned_capture.cu "$OBJ/pinned_capture.o" -DRT_DEVICE_MAIN_DISABLED
 link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OBJ/core_weights.o" $RT
 
-# ---- real-model backend (standalone, loads the HF safetensors checkpoint and runs it on the GPUs) -------------------------
-cuobj src/model/generate_model.cu "$OBJ/generate_model.o"
-set +e
-link "$OUT/generate_model" "$OBJ/generate_model.o"
-set -eo pipefail
-
 # ---- ported model backend: qwen35 components + generate_model_port.cu (uses the ported kernels) --------------------------
 # GDN preprocessing and step kernels
 GDN_K=""
@@ -116,6 +114,11 @@ if [ -f include/baloon/generate_model.hpp ]; then
     "$CLANG" $HFLAGS -DBALOON_HAS_REAL_MODEL -c src/driver/generate_cli.cpp -o "$OBJ/generate_cli.o"
     # sampler (src/cu/sampler.cu, not in KG) for the ported sampler_greedy_kernel
     cuobj src/cu/sampler.cu "$OBJ/cu_sampler.o"
+    # model_weights.cu #includes qwen35_weights.cu, so $MW already carries the weights part: drop its own object from this link
+    # (only while qwen35_weights.cu defines plain external functions; with its BALOON_Q35W_DEF linkage macro both objects link together)
+    grep -q BALOON_Q35W_DEF src/model/qwen35_weights.cu || Q35="${Q35/$OBJ\/q35__qwen35_weights.cu.o/}"
+    # $KG already carries native_flash_attn.o (appended after the kg loop) and the link below names it again: keep one
+    KG="${KG/ $OBJ\/native_flash_attn.o/}"
     link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_port.o" $Q35 $KG $GDN_K $QSA_K "$OBJ/native_flash_attn.o" "$OBJ/cu_sampler.o" $MW
 fi
 
@@ -133,9 +136,11 @@ cuobj src/model/qwen35_gdn.cu "$OBJ/q35_gdn.o"
 cuobj src/model/qwen35_attn.cu "$OBJ/q35_attn.o"
 cuobj src/model/qwen35_moe.cu "$OBJ/q35_moe.o"
 KG="$OBJ/kg_bf16.o $OBJ/kg_ew.o $OBJ/kg_rope.o $OBJ/kg_router.o $OBJ/kg_shared.o $OBJ/ilu_gdn_pre.o $OBJ/ix_gdn_port.o $OBJ/ilu_qsa.o $OBJ/qsa_attn.o $OBJ/q35_gdn.o $OBJ/q35_attn.o $OBJ/q35_moe.o"
+# the forward's greedy argmax runs the ported sampler_greedy_kernel (src/cu/sampler.cu, compiled above as cu_sampler.o)
+KG="$KG $OBJ/cu_sampler.o"
 if [ -f include/baloon/generate_model.hpp ]; then
-    cuobj src/model/generate_model.cu "$OBJ/genmodel_port.o" -DGENERATE_MODEL_NO_MAIN
-    link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_port.o" $MW $KG
+    # generate_cli stays the one linked above with generate_model_port.cu (the ported kernels); relinking it with
+    # generate_model.cu here made the e2e runner the non-port backend (gate=integration_e2e_not_port).
     cuobj src/model/generate_model.cu "$OBJ/genmodel_sa.o"
     link "$OUT/generate_model" "$OBJ/genmodel_sa.o" $KG
 fi

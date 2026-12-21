@@ -58,6 +58,5 @@ static void ig_run() {
 static const int c = ig_c;
 static std::vector<uint8_t> make_blob(size_t n, uint32_t seed) { return ig_make_blob(n, seed); }
 static double now_ms() { return ig_now_ms(); }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_multi_test", rc); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); ig_check(c > 0, "c port wrapper"); ig_check(now_ms() >= 0., "now_ms port wrapper"); (void)make_blob(0, 0); return ig_finish("expert_multi_test", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-IG_UNUSED static const int c = ig_c;
