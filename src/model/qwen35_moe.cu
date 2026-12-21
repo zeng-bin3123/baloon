@@ -118,8 +118,8 @@ cudaError_t moe_combine(MoeScratch* sc, float* y, cudaStream_t s) {
 cudaError_t moe_forward(const MoeModel& m, int layer, const float* x, float* y, MoeScratch* sc, cudaStream_t s) {
     if (!sc || !x || !y || layer < 0 || layer >= m.cfg.n_layers) return cudaErrorInvalidValue;
     const MoeConfig& c = sc->cfg;
-    if (c.n_embd != m.cfg.n_embd || c.n_expert != m.cfg.n_expert || c.n_used != m.cfg.n_used || c.n_ff != m.cfg.n_ff ||
-        c.n_ff_shared != m.cfg.n_ff_shared)
+    if (c.n_layers != m.cfg.n_layers || c.n_embd != m.cfg.n_embd || c.n_expert != m.cfg.n_expert || c.n_used != m.cfg.n_used ||
+        c.n_ff != m.cfg.n_ff || c.n_ff_shared != m.cfg.n_ff_shared)
         return cudaErrorInvalidValue;                       // scratch sized for another model
     const MoeLayerWeights& w = m.layers[layer];
     cudaError_t e = moe_shared(w, x, sc, s);              // queued first: it runs while the host waits for the router

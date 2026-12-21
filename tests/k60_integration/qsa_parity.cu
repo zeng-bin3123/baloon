@@ -1,7 +1,9 @@
 // qsa_parity: legacy invariant body (unchanged, entry renamed) followed by the unit-34 integration layer.
+#define Dev IgLegacyQsaDev
 #define main legacy_main
 #include "../gpu_unit7/test_ilu_qsa.cu"
 #undef main
+#undef Dev
 
 // ============================================================================================================
 // Unit-34 integration layer. Everything below is host-side reference code and invariant checks for this
@@ -38,7 +40,9 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 }
 #include "baloon/port_kernels_ref.hpp"
 struct IgAlt { const char* name; double rel; };
+using Alt = IgAlt;
 struct IgDev { int ordinal = -1; bool ok = false; };
+using Dev = IgDev;
 static const double ig_REF_R = 1e-5;
 static const float ig_kOracle[8] = {0.f, 1.f, -1.f, 2.f, -2.f, 0.5f, -0.5f, 3.f};
 static const int ig_kOracleN = 8;
@@ -76,6 +80,7 @@ static void ig_ref_pooled(const float* kidx, int n_cells, int block, int d, floa
 }
 struct IgRefCache { std::vector<float> pooled; int n_cells = 0, block = 0, d = 0;
     void build(const float* kidx, int nc, int bl, int dd) { n_cells = nc; block = bl; d = dd; pooled.assign((size_t)((nc + bl - 1) / bl) * dd, 0.f); ig_ref_pooled(kidx, nc, bl, dd, pooled.data()); } };
+using RefCache = IgRefCache;
 static void ig_ref_rms_norm(const float* x, const float* w, float* out, int n, float eps) { double s = 0; for (int i = 0; i < n; ++i) s += (double)x[i] * x[i]; const double r = 1.0 / std::sqrt(s / n + eps); for (int i = 0; i < n; ++i) out[i] = (float)(x[i] * r * w[i]); }
 static void ig_ref_rope_neox(float* x, int n_rot, const float* cs, const float* sn) { const int h = n_rot / 2; for (int i = 0; i < h; ++i) { const float a = x[i], b = x[i + h]; x[i] = a * cs[i] - b * sn[i]; x[i + h] = b * cs[i] + a * sn[i]; } }
 static std::vector<int> ig_ref_select(const float* scores, int nb, int k) {

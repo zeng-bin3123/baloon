@@ -1,5 +1,5 @@
-// generate_cli.cpp - entry point of the `generate` driver. Runs the decode loop on the deterministic synthetic backend
-// (the real model backend plugs in through gencli::Drive). Exit codes: 0 ok, 1 run failed, 2 usage error.
+// generate_cli.cpp - entry point of the `generate` driver.  Runs the decode loop on the deterministic synthetic backend
+// (the real model backend plugs in through gencli::Drive).  Exit codes: 0 ok, 1 run failed, 2 usage error.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -43,7 +43,7 @@ int main(int argc, char** argv) {
     if (!o.model.empty()) {
         const int64_t np = (int64_t)o.prompt.size();
         if (np < 1) { std::fprintf(stderr, "error: --prompt-ids required with --model\n"); return 2; }
-        if (!generate::size_check((uint64_t)np, (uint64_t)o.max_new, (uint64_t)o.max_context)) {
+        if (!baloon::generate::size_check((uint64_t)np, (uint64_t)o.max_new, (uint64_t)o.max_context)) {
             std::fprintf(stderr, "error: prompt does not fit: need prompt <= max-context - max-new\n"); return 2;
         }
         baloon::genmodel::init(o.model, (int)o.max_context);

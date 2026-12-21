@@ -7,8 +7,10 @@
 #include <string>
 #include <vector>
 
+namespace baloon { namespace genmodel {
 void init(const std::string& dir, int maxctx);
 void reset();
 int step(int tok, int pos);
 void batch(const int* toks, int n, int p0, std::vector<float>* logits);
+}}  // namespace baloon::genmodel
 

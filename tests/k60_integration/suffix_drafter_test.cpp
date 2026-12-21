@@ -48,6 +48,7 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 }
 #include "baloon/suffix_drafter.hpp"
 struct IgSim { uint64_t proposed = 0, accepted = 0, rounds = 0; };
+using Sim = IgSim;
 // Whitespace-separated token ids from a text file.
 static std::vector<uint32_t> ig_read_ids(const std::string& path) { std::ifstream f(path); std::vector<uint32_t> v; unsigned long x; while (f >> x) v.push_back((uint32_t)x); return v; }
 // Draft-and-verify replay: propose up to k tokens, accept the matching prefix, commit accepted+1 true tokens.

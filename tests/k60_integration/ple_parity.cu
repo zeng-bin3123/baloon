@@ -54,6 +54,7 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 static const int ig_k = 32;     // values per IQ4_NL block
 static const int ig_o = 18;     // bytes per IQ4_NL block
 struct IgPleCapture { std::vector<float> in, out; bool ok = false; };
+using PleCapture = IgPleCapture;
 static long ig_file_size(const std::string& p) { struct stat st; return ::stat(p.c_str(), &st) == 0 ? (long)st.st_size : -1; }
 static std::vector<uint8_t> ig_read_path(const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>()); }
 static bool ig_read_at(const std::string& p, long off, void* dst, size_t n) { std::ifstream f(p, std::ios::binary); if (!f) return false; f.seekg(off); f.read((char*)dst, (std::streamsize)n); return (size_t)f.gcount() == n; }

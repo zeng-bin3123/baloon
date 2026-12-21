@@ -53,6 +53,7 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 #include "baloon/port_kernels_ref.hpp"
 #include "baloon/f16_bits.hpp"
 struct IgCase { const char* name; int n_in, n_out; };
+using Case = IgCase;
 static const int ig_kScales = 40;
 static void ig_put_f16(uint8_t* p, float d) { const uint16_t h = baloon::f16bits::f16_from_f32(d); p[0] = h & 255; p[1] = h >> 8; }
 static float ig_round_f16(float d) { return baloon::f16bits::f32_from_f16(baloon::f16bits::f16_from_f32(d)); }

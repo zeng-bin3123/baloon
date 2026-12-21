@@ -38,7 +38,9 @@ constexpr int kGdnValueDim = kGdnValueHeads * kGdnHeadDim;   // 4096 = v width =
 constexpr int kGdnQkvDim = 2 * kGdnKeyDim + kGdnValueDim;    // 8192 = in_proj_qkv rows = conv channels
 constexpr float kGdnEps = 1e-6f;                         // rms_norm_eps, also the l2-norm eps
 constexpr size_t kGdnStateFloats = (size_t)kGdnValueHeads * kGdnHeadDim * kGdnHeadDim;   // 32 x 128 x 128
+constexpr int kGdnHeadRatio = kGdnValueHeads / kGdnKeyHeads;                             // 2: value head h reads q/k head h/2
 constexpr size_t kGdnConvHistFloats = (size_t)kGdnQkvDim * (kGdnConvTaps - 1);          // 3 past inputs per channel
+static_assert(kGdnHeadRatio * kGdnKeyHeads == kGdnValueHeads, "value heads must be an exact multiple of key heads");
 
 // Checks the config.json values this part is built for; returns false (and leaves the run to refuse) on any mismatch.
 bool gdn_config_ok(int hidden_size, int linear_num_key_heads, int linear_num_value_heads, int linear_key_head_dim,

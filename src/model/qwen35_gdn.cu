@@ -38,8 +38,8 @@ int mmvf(const uint16_t* W, const float* x, float* y, int rows, int cols, cudaSt
 // Copies the 16 rows of a [16][128] head block into rows 2j and 2j+1 of a [32][128] block, so row h holds head h/2.
 int expand_heads(const float* src, float* dst, cudaStream_t s) {
     const size_t row = (size_t)kGdnHeadDim * sizeof(float);
-    for (int copy = 0; copy < kGdnValueHeads / kGdnKeyHeads; ++copy)
-        GDN_TRY(code(cudaMemcpy2DAsync(dst + (size_t)copy * kGdnHeadDim, row * (kGdnValueHeads / kGdnKeyHeads), src, row, row,
+    for (int copy = 0; copy < kGdnHeadRatio; ++copy)
+        GDN_TRY(code(cudaMemcpy2DAsync(dst + (size_t)copy * kGdnHeadDim, row * kGdnHeadRatio, src, row, row,
                                        kGdnKeyHeads, cudaMemcpyDeviceToDevice, s)));
     return 0;
 }
@@ -98,6 +98,9 @@ void gdn_scratch_free(GdnScratch* sc) {
 // ---- one token of one linear_attention layer -------------------------------------------------------------------------------
 int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, const float* x, float* out, cudaStream_t s) {
     if (!s || !x || !out) return ilu_nat::kReject;
+    if (!w.in_proj_qkv || !w.in_proj_z || !w.in_proj_a || !w.in_proj_b || !w.conv1d || !w.dt_bias || !w.a_neg || !w.norm || !w.out_proj)
+        return ilu_nat::kReject;
+    if (!st.conv_hist || !st.ssm) return ilu_nat::kReject;
     void* vs = (void*)s;
 
     // The mmvf kernel computes qkv[8192], z[4096], a[32] and b[32] from the normed hidden x[2048].

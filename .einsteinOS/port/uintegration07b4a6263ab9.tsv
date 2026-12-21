@@ -206,3 +206,8 @@ missing:model.language_model.layers.{i}.mlp.experts.gate_up_proj	moe_combine	src
 missing:model.language_model.layers.{i}.post_attention_layernorm.weight	silu_gate	src/model/generate_model.cu	k_silu_mul
 missing:model.language_model.layers.{i}.self_attn.q_proj.weight	attn_qkv	src/model/generate_model.cu	k_attn
 missing:model.language_model.layers.{i}.self_attn.q_norm.weight	attn_prep	src/model/generate_model.cu	k_attn_prep
+missing:model.language_model.layers.{i}.self_attn.q_proj.weight	attn_split	src/model/qwen35_attn.cu	split_q_gate_kernel
+missing:model.language_model.layers.{i}.self_attn.q_proj.weight	attn_gather	src/model/qwen35_attn.cu	gather_heads_kernel
+missing:model.language_model.layers.{i}.self_attn.q_proj.weight	attn_iota	src/model/qwen35_attn.cu	iota_kernel
+missing:model.language_model.layers.{i}.self_attn.q_proj.weight	attn_step	src/model/qwen35_attn.cu	set_step_kernel
+src/kernels/cuda/s2_expert_grouped.cu	swiglu_kernel	src/model/qwen35_moe.cu	swiglu_kernel

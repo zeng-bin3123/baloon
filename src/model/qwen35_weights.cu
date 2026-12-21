@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cerrno>
 #include <cmath>
 #include <cstdio>
@@ -98,11 +99,11 @@ private:
                 case 'r': out += '\r'; break;
                 case 't': out += '\t'; break;
                 case 'u': {
-                    unsigned u;
+                    unsigned u = 0;
                     if (!hex4(u)) return false;
                     if (u >= 0xD800 && u < 0xDC00 && e_ - p_ >= 6 && p_[0] == '\\' && p_[1] == 'u') {
                         p_ += 2;
-                        unsigned lo;
+                        unsigned lo = 0;
                         if (!hex4(lo)) return false;
                         if (lo < 0xDC00 || lo >= 0xE000) return fail("bad surrogate pair");
                         u = 0x10000 + ((u - 0xD800) << 10) + (lo - 0xDC00);

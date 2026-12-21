@@ -54,6 +54,7 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 #include "baloon/f16_bits.hpp"
 enum IgActMode { IG_ACT_FP32 = 0, IG_ACT_BF16 = 1 };
 struct IgOpts { bool selftest = true; bool fp32 = false; int n = 256, hc = 4; };
+using Opts = IgOpts;
 static IgOpts ig_parse(int argc, char** argv) {
     IgOpts o; for (int i = 1; i < argc; ++i) { if (!std::strcmp(argv[i], "--fp32")) o.fp32 = true; else if (!std::strcmp(argv[i], "--selftest")) o.selftest = true; }
     return o;

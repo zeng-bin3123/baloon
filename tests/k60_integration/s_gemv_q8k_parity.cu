@@ -51,6 +51,7 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 }
 #include "baloon/scalar_dequantizers.hpp"
 struct IgCase { int n_in, n_out; unsigned seed; };
+using Case = IgCase;
 static const int8_t ig_kIq4Nl[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
 static const int ig_Q8K_BYTES = 292;   // float d + int8 q[256] + int16 bsums[16]
 // Code of element i of an array of Q8_K blocks.
