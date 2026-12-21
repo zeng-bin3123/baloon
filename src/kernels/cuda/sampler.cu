@@ -96,6 +96,9 @@ __global__ void sampler_greedy_kernel(const float* __restrict__ logits, float* _
     if (threadIdx.x == 0) out[row] = b.i < n_vocab ? b.i : 0;   // every candidate -inf: token 0
 }
 
+// Chain order per theory SamplerChain: top_k → top_p → temperature → penalties → pick.
+// Survivors chosen on RAW logits; top_p cut on raw-logit probabilities; temperature scales
+// the cut survivors; penalties see the SCALED value (penalty_after_temperature_differs).
 __global__ void sampler_kernel(const float* __restrict__ logits, float* __restrict__ ws, int n_vocab, const int32_t* history, int hist_stride,
                                const int32_t* hist_len, int last_n, float repeat, float presence, float freq, float temperature, int top_k,
                                float top_p, int min_keep, uint64_t seed, uint64_t counter, int32_t* __restrict__ out) {
@@ -106,14 +109,18 @@ __global__ void sampler_kernel(const float* __restrict__ logits, float* __restri
     const int row = blockIdx.x;
     const float* lg = logits + (size_t)row * n_vocab;
     float* w = ws + (size_t)row * n_vocab;
-    const int len = hist_len ? hist_len[row] : 0;
-    const int hl = last_n > 0 ? (len < last_n ? len : last_n) : 0;
-    penalize_row(lg, w, n_vocab, history ? history + (size_t)row * hist_stride : nullptr, len - hl, len, repeat, presence, freq);
+    // Step 1: copy raw logits to ws — NaN becomes -inf, NO penalties here.
+    for (int i = threadIdx.x; i < n_vocab; i += blockDim.x) {
+        float l = lg[i];
+        if (!(l == l)) l = -INFINITY;
+        w[i] = l;
+    }
     __syncthreads();
+    // Step 2 (top_k): survivors in descending order on RAW logits.
     const int kk = (top_k > 0 && top_k < kSamplerMaxKeep) ? top_k : kSamplerMaxKeep;
     if (threadIdx.x == 0) n_keep = 0;
     __syncthreads();
-    for (int j = 0; j < kk; ++j) {   // survivors in descending order (stable: lowest index first on ties)
+    for (int j = 0; j < kk; ++j) {
         const Cand b = block_argmax(w, n_vocab, sh);
         if (!(b.v > -INFINITY) || b.i >= n_vocab) break;
         if (threadIdx.x == 0) { keep_ids[j] = b.i; keep_logit[j] = b.v; n_keep = j + 1; w[b.i] = -INFINITY; }
@@ -122,19 +129,33 @@ __global__ void sampler_kernel(const float* __restrict__ logits, float* __restri
     if (threadIdx.x != 0) return;
     const int nk = n_keep;
     if (nk == 0) { out[row] = 0; return; }
+    // Step 3 (top_p): cut on raw-logit probabilities (temperature = 1 for the softmax).
     float wt[kSamplerMaxKeep];
     float z = 0.f;
-    for (int j = 0; j < nk; ++j) { wt[j] = expf((keep_logit[j] - keep_logit[0]) / temperature); z += wt[j]; }
+    for (int j = 0; j < nk; ++j) { wt[j] = expf(keep_logit[j] - keep_logit[0]); z += wt[j]; }
     int cut = nk;
     if (top_p < 1.f) {
         float cum = 0.f;
-        cut = nk;
         for (int j = 0; j < nk; ++j) { cum += wt[j] / z; if (cum >= top_p) { cut = j + 1; break; } }
     }
-    if (cut < min_keep) cut = min_keep < nk ? min_keep : nk;   // top-p cut adjustment
+    if (cut < min_keep) cut = min_keep < nk ? min_keep : nk;   // keepAfterTopP clamp
     if (cut < 1) cut = 1;
+    // Step 4 (temperature) + Step 5 (penalties): scale by temperature, then penalise.
+    const int len = hist_len ? hist_len[row] : 0;
+    const int hl = last_n > 0 ? (len < last_n ? len : last_n) : 0;
+    const int32_t* hist = history ? history + (size_t)row * hist_stride : nullptr;
+    const bool pen = hl > 0 && (repeat != 1.f || presence != 0.f || freq != 0.f);
+    float pl[kSamplerMaxKeep];
+    float mx = -INFINITY;
+    for (int j = 0; j < cut; ++j) {
+        float sl = keep_logit[j] / temperature;             // temperature-scaled logit
+        if (pen) sl = apply_penalties(sl, history_count(hist, len - hl, len, keep_ids[j]), repeat, presence, freq);
+        pl[j] = sl;
+        mx = fmaxf(mx, sl);
+    }
+    // Step 6 (pick): softmax over penalised logits, Philox uniform draw.
     float zc = 0.f;
-    for (int j = 0; j < cut; ++j) zc += wt[j];
+    for (int j = 0; j < cut; ++j) { wt[j] = expf(pl[j] - mx); zc += wt[j]; }
     const float target = philox_uniform(seed, (uint32_t)row, counter) * zc;
     float cum = 0.f;
     int pick = cut - 1;
