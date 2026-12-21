@@ -113,6 +113,8 @@ public:
     const float* gate() const { return gate_; }
     const float* k() const { return kn_; }
     const float* v() const { return vraw_; }
+    const float* q_full() const { return qfull_; }   // after project(): q_proj's whole output, per head [q 256 | gate 256]
+    long long q_pad_elems() const;                   // floats of q() (the padded query rows; the padding rows are zero)
 
 private:
     int ctx_ = 0, device_ = -1;

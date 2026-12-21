@@ -1,6 +1,7 @@
 // qwen35_attn.cu - gated full attention of the self_attn layers (see qwen35_attn.hpp).
 #include "qwen35_attn.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdint>
 #include <vector>
@@ -74,7 +75,7 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
     if (!rc) rc = dev_alloc(&attn_scratch_, (size_t)attn_kernels::qsa_scratch_floats(ctx, kPadHeads), "alloc attention scratch");
     if (!rc) rc = dev_alloc(&opad_, (size_t)kPadHeads * HD, "alloc opad");
     if (!rc) rc = dev_alloc(&attn_, (size_t)kAttnHeads * HD, "alloc attn");
-    if (!rc) rc = dev_alloc(&bits_, (size_t)kAttnHeads * HD, "alloc bf16 bits");
+    if (!rc) rc = dev_alloc(&bits_, (size_t)kAttnHeads * 2 * HD, "alloc bf16 bits");
     if (!rc) {
         std::vector<int32_t> iota((size_t)ctx);
         for (int i = 0; i < ctx; ++i) iota[(size_t)i] = i;
@@ -82,6 +83,13 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
         if (!rc) rc = ck(cudaStreamSynchronize(s), "ids sync");
     }
     if (!rc) rc = ck(kg::build_rope_table(rope_tbl_, ctx, kAttnRot, kAttnRopeTheta, s), "build_rope_table");
+    // apply_rotary_pos_emb multiplies by cos.to(x.dtype) and sin.to(x.dtype): the implementation's cos / sin are bf16.
+    // The table (ctx * 32 (cos, sin) pairs) is rounded once here, in pieces of the bf16 scratch's size.
+    {
+        const long long total = (long long)ctx * kAttnRot, piece = (long long)kAttnHeads * 2 * HD;
+        for (long long o = 0; !rc && o < total; o += piece)
+            rc = ck(round_bf16_inplace(rope_tbl_ + o, bits_, std::min(piece, total - o), s), "rope table bf16");
+    }
     if (!rc) rc = ck(cudaMemsetAsync(qpad_, 0, (size_t)kPadHeads * HD * sizeof(float), s), "zero qpad");
     if (!rc) rc = ck(cudaStreamSynchronize(s), "init sync");
     if (rc) { release(); return rc; }
@@ -99,12 +107,18 @@ void AttnWorkspace::release() {
     ctx_ = 0;
 }
 
+long long AttnWorkspace::q_pad_elems() const { return (long long)kPadHeads * HD; }
+
 int AttnWorkspace::project(const AttnLayerWeights& w, const float* x, cudaStream_t s) {
     if (!ctx_) return fail("project: workspace not initialised");
     if (!w.valid() || !x) return fail("project: null weight or input");
     int rc = ck(kg::bf16_gemv_fp32_mmvf(w.q_proj, x, qfull_, (long long)kAttnHeads * 2 * HD, kAttnHidden, s), "q_proj mmvf");
     if (!rc) rc = ck(kg::bf16_gemv_fp32_mmvf(w.k_proj, x, kraw_, (long long)kAttnKvHeads * HD, kAttnHidden, s), "k_proj mmvf");
     if (!rc) rc = ck(kg::bf16_gemv_fp32_mmvf(w.v_proj, x, vraw_, (long long)kAttnKvHeads * HD, kAttnHidden, s), "v_proj mmvf");
+    // the three projections are bf16 tensors in the implementation
+    if (!rc) rc = ck(round_bf16_inplace(qfull_, bits_, (long long)kAttnHeads * 2 * HD, s), "q_proj bf16");
+    if (!rc) rc = ck(round_bf16_inplace(kraw_, bits_, (long long)kAttnKvHeads * HD, s), "k_proj bf16");
+    if (!rc) rc = ck(round_bf16_inplace(vraw_, bits_, (long long)kAttnKvHeads * HD, s), "v_proj bf16");
     if (rc) return rc;
     // per head the first 256 rows of q_proj are the query, the next 256 the gate: query head h goes to padded row
     // pad_slot(h) (heads of kv group g are contiguous there from row g * G), its gate to row h of gate_.
@@ -132,9 +146,15 @@ int AttnWorkspace::qk_norm_rope(const AttnLayerWeights& w, int pos, cudaStream_t
     // (1+w) RMSNorm per head row; the padding rows of qpad are zero and normalise to zero.
     if (!rc) rc = ck(kg::rms_norm_weighted(qpad_, w.q_norm_1pw, qn_, kPadHeads, HD, kAttnNormEps, s), "q_norm");
     if (!rc) rc = ck(kg::rms_norm_weighted(kraw_, w.k_norm_1pw, kn_, kAttnKvHeads, HD, kAttnNormEps, s), "k_norm");
+    // q_norm / k_norm return bf16 tensors
+    if (!rc) rc = ck(round_bf16_inplace(qn_, bits_, (long long)kPadHeads * HD, s), "q_norm bf16");
+    if (!rc) rc = ck(round_bf16_inplace(kn_, bits_, (long long)kAttnKvHeads * HD, s), "k_norm bf16");
     // NEOX rope on dims [0, 64) of each head: pairs (i, i + 32), angle pos * theta^(-2i/64).
     if (!rc) rc = ck(kg::rope_neox_apply(qn_, rope_tbl_, step_, 1, kPadHeads, HD, kAttnRot, s), "q rope");
     if (!rc) rc = ck(kg::rope_neox_apply(kn_, rope_tbl_, step_, 1, kAttnKvHeads, HD, kAttnRot, s), "k rope");
+    // apply_rotary_pos_emb works on bf16 tensors: the rotated q and k (and so the k cache) are bf16
+    if (!rc) rc = ck(round_bf16_inplace(qn_, bits_, (long long)kPadHeads * HD, s), "q rope bf16");
+    if (!rc) rc = ck(round_bf16_inplace(kn_, bits_, (long long)kAttnKvHeads * HD, s), "k rope bf16");
     return rc;
 }
 
@@ -201,11 +221,15 @@ int AttnWorkspace::gate_out_proj(const AttnLayerWeights& w, float* y, cudaStream
     if (!ctx_) return fail("gate_out_proj: workspace not initialised");
     if (!w.valid() || !y) return fail("gate_out_proj: null weight or output");
     const int64_t n = (int64_t)kAttnHeads * HD;
+    // the attention output is a bf16 tensor before attn_output * sigmoid(gate)
+    if (int r = ck(round_bf16_inplace(attn_, bits_, n, s), "attention output bf16")) return r;
     const int rc = qsa_step::qsa_gate_apply_f32(attn_, gate_, n, s);
     if (rc) return rc < 0 ? fail("gate_out_proj: gate rejected") : ck((cudaError_t)rc, "gate apply");
     // the o_proj input: bf16, as the implementation holds it
     if (int r = ck(round_bf16_inplace(attn_, bits_, n, s), "o_proj input bf16")) return r;
-    return ck(kg::bf16_gemv_fp32_mmvf(w.o_proj, attn_, y, kAttnHidden, n, s), "o_proj mmvf");
+    if (int r = ck(kg::bf16_gemv_fp32_mmvf(w.o_proj, attn_, y, kAttnHidden, n, s), "o_proj mmvf")) return r;
+    // o_proj's output is bf16
+    return ck(round_bf16_inplace(y, bits_, kAttnHidden, s), "o_proj bf16");
 }
 
 int AttnWorkspace::forward(const AttnLayerWeights& w, AttnKvCache& c, const float* x, float* y, int pos, cudaStream_t s) {

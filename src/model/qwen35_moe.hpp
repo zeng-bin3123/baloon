@@ -77,6 +77,16 @@ struct MoeScratch {
     float* shared = nullptr;        // [n_embd]              gated shared expert output
     void* sh_scratch = nullptr;     // kg::shared_expert scratch
     size_t sh_scratch_bytes = 0;
+    // the implementation's bf16 order of evaluation (one allocation, emu, carved into the pointers below)
+    float* emu = nullptr;
+    float* sp = nullptr;            // [n_used][n_embd]      bf16(bf16(parts[i]) * bf16(weights[i]))
+    float* acc[2] = {nullptr, nullptr};  // [n_embd] x 2     the bf16 accumulator index_add_ adds each expert into
+    float* sh_g = nullptr;          // [n_ff_shared]         bf16 shared gate_proj output
+    float* sh_u = nullptr;          // [n_ff_shared]         bf16 shared up_proj output
+    float* sh_h = nullptr;          // [n_ff_shared]         bf16(bf16(silu(sh_g)) * sh_u)
+    float* sh_d = nullptr;          // [n_embd]              shared down_proj output
+    float* sh_gl = nullptr;         // [1]                   shared_expert_gate logit
+    float* one = nullptr;           // [1]                   1.0f, the weight of a single pre-scaled part in moe_combine
     MoeConfig cfg;
 };
 // Allocates every buffer for cfg (returns the first CUDA error; on error everything allocated so far is freed).
@@ -90,16 +100,18 @@ cudaError_t moe_route(const MoeLayerWeights& w, const float* x, MoeScratch* sc, 
 
 // Routed experts (after moe_route): for each selected expert e = ids_host[i], i < n_used,
 //   gu[i] = gate_up_proj[e] . x      (mmvf, 2*n_ff rows: rows 0..n_ff-1 gate, rows n_ff..2*n_ff-1 up)
-//   gu[i][0..n_ff) = silu(gate) * up (swiglu_kernel, in place over the gate half)
+//   gate, up rounded to bf16; gu[i][0..n_ff) = bf16(silu(gate) * up) (swiglu_kernel, in place over the gate half)
 //   parts[i] = down_proj[e] . gu[i][0..n_ff)   (mmvf, n_embd rows over n_ff)
 cudaError_t moe_experts(const MoeLayerWeights& w, const float* x, MoeScratch* sc, cudaStream_t s);
 
 // Shared expert: shared = sigmoid(x . shared_expert_gate) * Wd( silu(Wg x) * (Wu x) ), the scalar gate taken from the same
-// (original) x the projections read. Runs kg::shared_expert in its native-bf16 mode (h and the gate rounded to bf16, the
-// precision the checkpoint computes in; the default mode would round h to f16, whose range bf16 activations can exceed).
+// (original) x the projections read, every intermediate rounded to bf16 where the implementation's bf16 tensors are:
+// gate_proj / up_proj / down_proj outputs, silu(g), silu(g) * u, the gate logit, its sigmoid and the product.
 cudaError_t moe_shared(const MoeLayerWeights& w, const float* x, MoeScratch* sc, cudaStream_t s);
 
-// Combination: y[j] = sum_{i<n_used} weights[i] * parts[i][j] + shared[j]  (moe_combine_kernel; shared added unweighted).
+// Combination in the implementation's order and precision: acc = 0 (bf16); for the selected experts in ascending expert id,
+// acc = bf16(acc + bf16(bf16(parts[i]) * bf16(weights[i]))) (index_add_ into a bf16 tensor); then y = bf16(acc + shared).
+// Each addition is one moe_combine_kernel launch (k = 1, weight 1.0, shared = acc) followed by a bf16 rounding.
 cudaError_t moe_combine(MoeScratch* sc, float* y, cudaStream_t s);
 
 // The whole block of layer `layer` for one token: shared expert, router, routed experts, combination.

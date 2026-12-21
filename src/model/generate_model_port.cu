@@ -212,16 +212,28 @@ void diag_from(int pos) { g_diag_from = pos; g_diag_hidden.clear(); g_diag_logit
 const std::vector<std::string>& diag_hidden() { return g_diag_hidden; }
 const std::vector<std::string>& diag_logits() { return g_diag_logits; }
 
-// "name:rms " of the n floats at dev_ptr (synchronises the stream s)
-static void diag_rms(std::string& line, const char* name, const float* dev_ptr, int n, cudaStream_t s) {
-    std::vector<float> h((size_t)n);
-    CKP(cudaMemcpyAsync(h.data(), dev_ptr, sizeof(float) * (size_t)n, cudaMemcpyDeviceToHost, s));
+// "name:rms " of the n_read floats at dev_ptr, the sum of squares divided by n_div (n_div > n_read never; n_div < n_read
+// when zero padding rows are read with the values) (synchronises the stream s)
+static void diag_rms_n(std::string& line, const char* name, const float* dev_ptr, long long n_read, long long n_div,
+                       cudaStream_t s) {
+    std::vector<float> h((size_t)n_read);
+    CKP(cudaMemcpyAsync(h.data(), dev_ptr, sizeof(float) * (size_t)n_read, cudaMemcpyDeviceToHost, s));
     CKP(cudaStreamSynchronize(s));
     double ss = 0;
     for (float v : h) ss += (double)v * v;
-    char buf[64];
-    std::snprintf(buf, sizeof buf, "%s%s:%.6g", line.empty() ? "" : " ", name, std::sqrt(ss / n));
+    char buf[128];
+    std::snprintf(buf, sizeof buf, "%s%s:%.6g", line.empty() ? "" : " ", name, std::sqrt(ss / (double)n_div));
     line += buf;
+}
+static void diag_rms(std::string& line, const char* name, const float* dev_ptr, int n, cudaStream_t s) {
+    diag_rms_n(line, name, dev_ptr, n, n, s);
+}
+// "layer<l>.<module>:rms", the implementation's module names, so the judge reads each module beside its own
+static void diag_mod(std::string& line, int l, const char* module, const float* dev_ptr, long long n_read, long long n_div,
+                     cudaStream_t s) {
+    char nm[96];
+    std::snprintf(nm, sizeof nm, "layer%d.%s", l, module);
+    diag_rms_n(line, nm, dev_ptr, n_read, n_div, s);
 }
 
 int step(int tok, int pos) {
@@ -250,9 +262,11 @@ int step(int tok, int pos) {
         float* y  = g_dev[dev].y;
 
         // input_layernorm
+        if (diag) diag_mod(hid, l, "input_layernorm.in", x, H, H, s);
         CKP(kg::rms_norm_weighted(x, g_mw.layers[l].input_norm, nx, 1, H, EPS, s));
         // nx is the input of the mixer's projections: bf16, as the implementation holds it
         CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
+        if (diag) diag_mod(hid, l, "input_layernorm", nx, H, H, s);
 
         // mixer: GDN or full attention
         if (g_mw.layers[l].full_attention) {
@@ -266,25 +280,60 @@ int step(int tok, int pos) {
             aw.k_norm_1pw = g_mw.layers[l].attn.k_norm;
             const int rc = g_attn_ws[dev].forward(aw, g_kv[slot], nx, y, pos, s);
             if (rc != 0) { fprintf(stderr, "attn_forward failed l=%d rc=%d\n", l, rc); exit(1); }
+            if (diag) {
+                const qwen35::AttnWorkspace& a = g_attn_ws[dev];
+                const long long hd = qwen35::kAttnHeadDim, nq = (long long)qwen35::kAttnHeads * hd, nk = (long long)qwen35::kAttnKvHeads * hd;
+                diag_mod(hid, l, "self_attn.q_proj", a.q_full(), 2 * nq, 2 * nq, s);
+                diag_mod(hid, l, "self_attn.q_norm", a.q(), a.q_pad_elems(), nq, s);   // rope keeps each pair's norm
+                diag_mod(hid, l, "self_attn.k_proj", a.k_proj_heads(), nk, nk, s);
+                diag_mod(hid, l, "self_attn.k_norm", a.k(), nk, nk, s);
+                diag_mod(hid, l, "self_attn.v_proj", a.v(), nk, nk, s);
+                diag_mod(hid, l, "self_attn.o_proj", y, H, H, s);
+                diag_mod(hid, l, "self_attn", y, H, H, s);
+            }
         } else {
             // g_mw.layers[l].gdn is qwen35_weights.hpp::GdnWeights — pass directly
             const int rc = qwen35::gdn_forward(g_mw.layers[l].gdn, g_gdn_state[l], g_gdn_scratch[dev], nx, y, s);
             if (rc != 0) { fprintf(stderr, "gdn_forward failed l=%d rc=%d\n", l, rc); exit(1); }
+            if (diag) {
+                const qwen35::GdnScratch& g = g_gdn_scratch[dev];
+                diag_mod(hid, l, "linear_attn.in_proj_qkv", g.qkv, qwen35::kGdnQkvDim, qwen35::kGdnQkvDim, s);
+                diag_mod(hid, l, "linear_attn.in_proj_z", g.z, qwen35::kGdnValueDim, qwen35::kGdnValueDim, s);
+                diag_mod(hid, l, "linear_attn.in_proj_a", g.a, qwen35::kGdnValueHeads, qwen35::kGdnValueHeads, s);
+                diag_mod(hid, l, "linear_attn.in_proj_b", g.b, qwen35::kGdnValueHeads, qwen35::kGdnValueHeads, s);
+                diag_mod(hid, l, "linear_attn.norm", g.y, qwen35::kGdnValueDim, qwen35::kGdnValueDim, s);
+                diag_mod(hid, l, "linear_attn.out_proj", y, H, H, s);
+                diag_mod(hid, l, "linear_attn", y, H, H, s);
+            }
         }
 
-        // residual add: x += y
+        // residual add: x = bf16(x + bf16(y)), the implementation's residual + hidden_states on bf16 tensors
+        CKP(qwen35::round_bf16_inplace(y, g_dev[dev].bits, H, s));
         CKP(kg::add_inplace(x, y, H, s));
+        CKP(qwen35::round_bf16_inplace(x, g_dev[dev].bits, H, s));
 
         // post_attention_layernorm
+        if (diag) diag_mod(hid, l, "post_attention_layernorm.in", x, H, H, s);
         CKP(kg::rms_norm_weighted(x, g_mw.layers[l].post_norm, nx, 1, H, EPS, s));
         // nx is the input of the router, the experts and the shared expert: bf16
         CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
+        if (diag) diag_mod(hid, l, "post_attention_layernorm", nx, H, H, s);
 
         // MoE
         CKP(qwen35::moe_forward(g_moe, l, nx, y, &g_moe_scratch[dev], s));
+        if (diag) {
+            const qwen35::MoeScratch& m = g_moe_scratch[dev];
+            diag_mod(hid, l, "mlp.gate", m.logits, m.cfg.n_expert, m.cfg.n_expert, s);
+            diag_mod(hid, l, "mlp.shared_expert", m.sh_d, H, H, s);
+            diag_mod(hid, l, "mlp.shared_expert_gate", m.sh_gl, 1, 1, s);
+            diag_mod(hid, l, "mlp.experts", m.acc[m.cfg.n_used & 1], H, H, s);   // the routed sum, before the shared expert
+            diag_mod(hid, l, "mlp", y, H, H, s);
+        }
 
-        // residual add: x += y
+        // residual add: x = bf16(x + bf16(y)), the residual stream stays bf16 as the implementation holds it
+        CKP(qwen35::round_bf16_inplace(y, g_dev[dev].bits, H, s));
         CKP(kg::add_inplace(x, y, H, s));
+        CKP(qwen35::round_bf16_inplace(x, g_dev[dev].bits, H, s));
         if (diag) { char nm[24]; std::snprintf(nm, sizeof nm, "layer%d.out", l); diag_rms(hid, nm, x, H, s); }
 
         prev_dev = dev;

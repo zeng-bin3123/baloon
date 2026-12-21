@@ -3,6 +3,7 @@
 
 #include "baloon/kg_kernels.hpp"
 #include "baloon/kern_cuda_misc.hpp"
+#include "qwen35_bf16.hpp"
 
 #include <algorithm>
 
@@ -28,7 +29,7 @@ bool moe_model_valid(const MoeModel& m) {
 void moe_scratch_free(MoeScratch* sc) {
     if (!sc) return;
     cudaFree(sc->logits); cudaFree(sc->ids); cudaFree(sc->weights); cudaFree(sc->gu); cudaFree(sc->swiglu_slot); cudaFree(sc->xr); cudaFree(sc->bf); cudaFree(sc->parts);
-    cudaFree(sc->shared); cudaFree(sc->sh_scratch);
+    cudaFree(sc->shared); cudaFree(sc->sh_scratch); cudaFree(sc->emu);
     if (sc->ids_host) cudaFreeHost(sc->ids_host);
     *sc = MoeScratch{};
 }
@@ -54,6 +55,25 @@ cudaError_t moe_scratch_alloc(const MoeConfig& cfg, MoeScratch* sc) {
     if (e == cudaSuccess) e = cudaMalloc(&sc->parts, sizeof(float) * (size_t)cfg.n_used * cfg.n_embd);
     if (e == cudaSuccess) e = cudaMalloc(&sc->shared, sizeof(float) * cfg.n_embd);
     if (e == cudaSuccess) e = cudaMalloc(&sc->sh_scratch, sc->sh_scratch_bytes);   // cudaMalloc is 256-byte aligned
+    {
+        const size_t ne = (size_t)cfg.n_embd, nf = (size_t)cfg.n_ff_shared;
+        const size_t total = (size_t)cfg.n_used * ne + 3 * ne + 3 * nf + 2;
+        if (e == cudaSuccess) e = cudaMalloc(&sc->emu, sizeof(float) * total);
+        if (e == cudaSuccess) {
+            float* p = sc->emu;
+            sc->sp = p;      p += (size_t)cfg.n_used * ne;
+            sc->acc[0] = p;  p += ne;
+            sc->acc[1] = p;  p += ne;
+            sc->sh_d = p;    p += ne;
+            sc->sh_g = p;    p += nf;
+            sc->sh_u = p;    p += nf;
+            sc->sh_h = p;    p += nf;
+            sc->sh_gl = p;   p += 1;
+            sc->one = p;
+            const float one = 1.0f;
+            e = cudaMemcpy(sc->one, &one, sizeof one, cudaMemcpyHostToDevice);
+        }
+    }
     if (e != cudaSuccess) moe_scratch_free(sc);
     return e;
 }
@@ -62,6 +82,8 @@ cudaError_t moe_route(const MoeLayerWeights& w, const float* x, MoeScratch* sc, 
     if (!sc || !sc->logits || !x || !w.router) return cudaErrorInvalidValue;
     const MoeConfig& c = sc->cfg;
     cudaError_t e = kg::bf16_gemv_fp32_mmvf(w.router, x, sc->logits, c.n_expert, c.n_embd, s);
+    // the router logits are a bf16 tensor; softmax(dtype=float) then reads them as bf16 values
+    if (e == cudaSuccess) e = qwen35::round_bf16_inplace(sc->logits, sc->bf, c.n_expert, s);
     if (e != cudaSuccess) return e;
     e = kg::router_top10(sc->logits, 1, c.n_expert, c.n_used, sc->ids, sc->weights, s);
     if (e != cudaSuccess) return e;
@@ -99,11 +121,15 @@ cudaError_t moe_experts(const MoeLayerWeights& w, const float* x, MoeScratch* sc
             e = kg::bf16_gemv_fp32_mmvf(gw + (size_t)c.n_ff * c.n_embd, x, sc->gu + N + (size_t)i * c.n_ff, c.n_ff, c.n_embd, s);
     }
     if (e != cudaSuccess) return e;
-    // h = silu(gate) * up over all n_used * n_ff values at once, written over the gate half (the tail past
-    // n_used * n_ff is computed from unused values and never read)
+    // gate and up are bf16 tensors (linear(...).chunk(2)); h = silu(gate) * up through the ported swiglu_kernel
+    // (kern::moe_swiglu_gate_major, the routed experts' kernel of units u1de28c5d58 / ube4f27df84) over all n_used * n_ff
+    // values at once, written over the gate half (the zero tail past n_used * n_ff is never read), then rounded to bf16 as
+    // the implementation's act_fn(gate) * up tensor is
+    const long long gn = (long long)c.n_used * c.n_ff;
+    e = round_bf16(sc->gu, sc->bf, sc->gu, gn, s);
+    if (e == cudaSuccess) e = round_bf16(sc->gu + N, sc->bf, sc->gu + N, gn, s);
     if (e == cudaSuccess) e = kern::moe_swiglu_gate_major(sc->gu, sc->swiglu_slot, sc->swiglu_pairs, s);
-    // h rounded to bf16, as the implementation's bf16 act(gate) * up product is, before the down projection reads it
-    if (e == cudaSuccess) e = round_bf16(sc->gu, sc->bf, sc->gu, (long long)c.n_used * c.n_ff, s);
+    if (e == cudaSuccess) e = round_bf16(sc->gu, sc->bf, sc->gu, gn, s);
     for (int i = 0; i < c.n_used && e == cudaSuccess; ++i) {
         const int ex = sc->ids_host[i];
         e = kg::bf16_gemv_fp32_mmvf(moe_expert_down(c, w.down, ex), sc->gu + (size_t)i * c.n_ff, sc->parts + (size_t)i * c.n_embd,
@@ -116,14 +142,40 @@ cudaError_t moe_shared(const MoeLayerWeights& w, const float* x, MoeScratch* sc,
     if (!sc || !sc->shared || !sc->sh_scratch || !x || !w.sh_gate || !w.sh_up || !w.sh_down || !w.sh_scalar_gate)
         return cudaErrorInvalidValue;
     const MoeConfig& c = sc->cfg;
-    kg::shared_expert_set_native_bf16(true);
-    return kg::shared_expert(x, c.n_embd, c.n_ff_shared, w.sh_gate, w.sh_up, w.sh_down, w.sh_scalar_gate, sc->shared,
-                             sc->sh_scratch, sc->sh_scratch_bytes, s);
+    // the implementation's shared_expert(x) and sigmoid(shared_expert_gate(x)) on bf16 tensors: gate_proj and up_proj
+    // outputs bf16, h = bf16(bf16(silu(g)) * u), down_proj output bf16, the gate logit bf16, its sigmoid bf16, product bf16
+    const int nf = c.n_ff_shared;
+    cudaError_t e = kg::bf16_gemv_fp32_mmvf(w.sh_gate, x, sc->sh_g, nf, c.n_embd, s);
+    if (e == cudaSuccess) e = kg::bf16_gemv_fp32_mmvf(w.sh_up, x, sc->sh_u, nf, c.n_embd, s);
+    if (e == cudaSuccess) e = round_bf16(sc->sh_g, sc->bf, sc->sh_g, nf, s);
+    if (e == cudaSuccess) e = round_bf16(sc->sh_u, sc->bf, sc->sh_u, nf, s);
+    if (e == cudaSuccess) e = silu_mul_bf16(sc->sh_g, sc->sh_u, sc->sh_h, nf, s);
+    if (e == cudaSuccess) e = kg::bf16_gemv_fp32_mmvf(w.sh_down, sc->sh_h, sc->sh_d, c.n_embd, nf, s);
+    if (e == cudaSuccess) e = kg::bf16_gemv_fp32_mmvf(w.sh_scalar_gate, x, sc->sh_gl, 1, c.n_embd, s);
+    if (e == cudaSuccess) e = shared_scale_bf16(sc->sh_gl, sc->sh_d, sc->shared, c.n_embd, s);
+    return e;
 }
 
 cudaError_t moe_combine(MoeScratch* sc, float* y, cudaStream_t s) {
-    if (!sc || !sc->parts || !sc->weights || !sc->shared || !y) return cudaErrorInvalidValue;
-    return kg::moe_combine(sc->parts, sc->weights, sc->shared, y, sc->cfg.n_embd, sc->cfg.n_used, 1, s);
+    if (!sc || !sc->parts || !sc->weights || !sc->shared || !sc->emu || !sc->ids_host || !y) return cudaErrorInvalidValue;
+    const MoeConfig& c = sc->cfg;
+    const int n = c.n_embd, k = c.n_used;
+    if (k <= 0 || k > 64) return cudaErrorInvalidValue;
+    // index_add_ visits the hit experts in ascending expert id
+    int order[64];
+    for (int i = 0; i < k; ++i) order[i] = i;
+    std::sort(order, order + k, [&](int a, int b) { return sc->ids_host[a] < sc->ids_host[b]; });
+    cudaError_t e = scale_parts_bf16(sc->parts, sc->weights, sc->sp, n, k, s);
+    if (e == cudaSuccess) e = fill_f32(sc->acc[0], 0.0f, n, s);
+    int cur = 0;
+    for (int j = 0; j <= k && e == cudaSuccess; ++j) {
+        const float* p = j < k ? sc->sp + (size_t)order[j] * n : sc->shared;   // the shared expert is added last
+        float* dst = j < k ? sc->acc[cur ^ 1] : y;
+        e = kg::moe_combine(p, sc->one, sc->acc[cur], dst, n, 1, 1, s);   // dst = 1 * p + acc, in f32
+        if (e == cudaSuccess) e = round_bf16(dst, sc->bf, dst, n, s);     // the bf16 tensor's add
+        cur ^= 1;
+    }
+    return e;
 }
 
 cudaError_t moe_forward(const MoeModel& m, int layer, const float* x, float* y, MoeScratch* sc, cudaStream_t s) {

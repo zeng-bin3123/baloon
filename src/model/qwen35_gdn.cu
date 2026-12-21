@@ -84,7 +84,7 @@ int gdn_scratch_alloc(GdnScratch* sc) {
     for (const Buf& b : bufs) GDN_TRY(code(cudaMalloc((void**)b.p, b.n * sizeof(float))));
     const std::vector<float> inf((size_t)kGdnValueDim, INFINITY);
     GDN_TRY(code(cudaMemcpy(sc->gate_open, inf.data(), inf.size() * sizeof(float), cudaMemcpyHostToDevice)));
-    GDN_TRY(code(cudaMalloc((void**)&sc->bits, kGdnValueDim * sizeof(uint16_t))));
+    GDN_TRY(code(cudaMalloc((void**)&sc->bits, kGdnQkvDim * sizeof(uint16_t))));   // the widest rounded vector, qkv
     return 0;
 }
 
@@ -109,9 +109,16 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
     GDN_TRY(mmvf(w.in_proj_z, x, sc.z, kGdnValueDim, kGdnHidden, s));
     GDN_TRY(mmvf(w.in_proj_a, x, sc.a, kGdnValueHeads, kGdnHidden, s));
     GDN_TRY(mmvf(w.in_proj_b, x, sc.b, kGdnValueHeads, kGdnHidden, s));
+    // the four projections are bf16 tensors in the implementation (conv history then holds bf16 inputs, as its cache does)
+    GDN_TRY(code(round_bf16_inplace(sc.qkv, sc.bits, kGdnQkvDim, s)));
+    GDN_TRY(code(round_bf16_inplace(sc.z, sc.bits, kGdnValueDim, s)));
+    GDN_TRY(code(round_bf16_inplace(sc.a, sc.bits, kGdnValueHeads, s)));
+    GDN_TRY(code(round_bf16_inplace(sc.b, sc.bits, kGdnValueHeads, s)));
 
     // conv_silu runs with a 4-tap state per channel (3 past inputs + the current one) over all 8192 channels.
     GDN_TRY(ilu_nat::native_gdn_conv_silu(st.conv_hist, sc.qkv, w.conv1d, sc.conv, kGdnQkvDim, vs));
+    // silu(conv1d(qkv)) is bf16 in the implementation
+    GDN_TRY(code(round_bf16_inplace(sc.conv, sc.bits, kGdnQkvDim, s)));
 
     // After the conv the split is q[2048] | k[2048] | v[4096]; l2_norm on q and k (16 heads x 128), q scaled by 1/sqrt(128).
     const float* q = sc.conv;
@@ -122,6 +129,8 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
 
     // beta_sigmoid gives beta.
     GDN_TRY(ilu_nat::native_gdn_beta_gate(sc.b, sc.beta, kGdnValueHeads, vs));
+    // beta = b.sigmoid() on a bf16 tensor: bf16
+    GDN_TRY(code(round_bf16_inplace(sc.beta, sc.bits, kGdnValueHeads, s)));
 
     // gate_softplus gives g = softplus(a + dt_bias) * (-exp(A_log)), the log of the decay; the exp that turns it into the
     // decay is applied by gdn_step_kernel itself (state *= exp(gate)), so g goes to the step unchanged.
@@ -136,12 +145,18 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
     // gated RMSNorm, y = RMSNorm(o) * w * silu(z) per 128-wide value head, eps 1e-6: out_norm (linear_attn.norm used
     // as is) with its sigmoid gate held open (+inf) gives RMSNorm(o) * w, then swiglu_pair writes silu(z) * that over y
     // (on the default stream, which orders against the blocking stream s).
+    // the delta rule's f32 output goes back to bf16 (core_attn_out.to(initial_dtype)) before the gated norm
+    GDN_TRY(code(round_bf16_inplace(sc.o, sc.bits, kGdnValueDim, s)));
     GDN_TRY(ilu_nat::native_gdn_out_norm(sc.o, sc.gate_open, w.norm, sc.y, kGdnValueHeads, kGdnEps, vs));
+    // weight * normed.to(bf16) is a bf16 tensor before the f32 silu(z) product
+    GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));
     GDN_TRY(pk::swiglu_pair(sc.z, sc.y, sc.y, kGdnValueDim));
 
     // then out_proj through mmvf on y rounded to bf16, as the implementation holds it: out[2048] = out_proj[2048, 4096] . y[4096].
     GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));
-    return mmvf(w.out_proj, sc.y, out, kGdnHidden, kGdnValueDim, s);
+    GDN_TRY(mmvf(w.out_proj, sc.y, out, kGdnHidden, kGdnValueDim, s));
+    // out_proj's output is bf16
+    return code(round_bf16_inplace(out, sc.bits, kGdnHidden, s));
 }
 
 #undef GDN_TRY
