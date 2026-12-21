@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 25319,
     "started": "2026-12-21T10:21:40.459595517Z",
-    "renewed": "2026-12-21T12:17:39.447205177Z"
+    "renewed": "2026-12-21T12:35:26.779772279Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1094,10 +1094,10 @@
   },
   "in_progress": {
     "uintegration07b4a6263ab9": {
-      "kind": "compile_fail",
-      "text": "…                                                                                                 ~~~~               ^\n                                                                                                                               %.9f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/rope_parity\n[cuda] tests/k60_integration/s_gemv_q8k_parity.cu\nIn file included from tests/k60_integration/s_gemv_q8k_parity.cu:4:\ntests/k60_integration/../k32_gpu_kernels/test_kg.cu:29:144: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\nstatic void okf(bool c, const char* what, double a, double b) { ++g_checks; if (!c) { ++g_fail; std::printf(\"FAIL: %s (%.9g vs %.9g)\\n\", what, a, b); } }\n                                                                                                                       ~~~~                    ^\n                                                                                                                       %.9f\ntests/k60_integration/../k32_gpu_kernels/test_kg.cu:29:147: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\nstatic void okf(bool c, const char* what, double a, double b) { ++g_checks; if (!c) { ++g_fail; std::printf(\"FAIL: %s (%.9g vs %.9g)\\n\", what, a, b); } }\n                                                                                                                               ~~~~               ^\n                                                                                                                               %.9f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/s_gemv_q8k_parity\n[cuda] src/cu/dequant_bf16.cu\n[cuda] src/cu/native_mmvq.cu\n[cuda] src/cu/ple_block.cu\n[cuda] src/cu/quantize_act.cu\n[cuda] src/cu/s2_expert_grouped.cu\n[cuda] src/cu/s2_gemv_tree.cu\n[cuda] src/cu/s_gemv.cu\n[cuda] src/cu/s_gemv_block_row.cu\n[cuda] src/cu/sampler.cu\n[host-isa] src/cpu/expert_q2.cpp\n[cuda] tests/k60_integration/dequant_s2_parity.cu\ntests/k60_integration/dequant_s2_parity.cu:79:150: error: reference to 'QK' is ambiguous\nint main(int argc, char** argv) { int rc = ig_legacy([\u0026] { return legacy_main(argc, argv); }); ig_run(); check(true, \"check port wrapper\"); ig_check(QK \u003e 0, \"QK port wrapper\"); ig_check(kScales \u003e 0, \"kScales port wrapper\"); return ig_finish(\"dequant_s2_parity\", rc); }\n                                                                                                                                                     ^\ntests/k60_integration/dequant_s2_parity.cu:76:18: note: candidate found by name lookup is 'QK'\nstatic const int QK = ig_QK;\n                 ^\ninclude/baloon/kern_cpu_expert.hpp:16:20: note: candidate found by name lookup is 'baloon::kern::QK'\nconstexpr uint32_t QK = q2geo::QK;      // weights per Q2_0 block\n                   ^\n1 error generated when compiling for ivcore10.",
+      "kind": "",
+      "text": "",
       "base_ref": "einsteinOS/dev-af57b5e66f-wip-uintegration07b4a6263ab9-cont",
-      "base_sha": "9c6b0f0cc78789b82cd9a1220b560431eff7d192"
+      "base_sha": "7d0e88ee5403b7c9a50db35535930bdffd8cd2e0"
     }
   },
   "passed_pushed": {
