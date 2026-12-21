@@ -78,6 +78,5 @@ static void check(bool ok, const char* what) { ig_check(ok, what); }
 static const int kScales = ig_kScales;
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("dequant_s2_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define QK ig_QK
-#define check ig_check
-#define kScales ig_kScales
+IG_UNUSED static const int QK = ig_QK;
+IG_UNUSED static const int kScales = ig_kScales;

@@ -91,7 +91,4 @@ static int reference(const float* logits, int n, int* idx, float* w) { return ig
 static void run_case(int n, unsigned seed, bool ties) { ig_run_case(n, seed, ties); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("router_top10_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define RENORM_CLAMP ig_RENORM_CLAMP
-#define check ig_check
-#define reference ig_reference
-#define run_case ig_run_case
+IG_UNUSED static const double RENORM_CLAMP = ig_RENORM_CLAMP;

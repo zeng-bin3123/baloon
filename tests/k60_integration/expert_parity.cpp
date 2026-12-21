@@ -66,7 +66,4 @@ static std::vector<uint8_t> read_blob(const std::string& path) { return ig_read_
 static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("expert_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define cpu ig_cpu
-#define f16_at ig_f16_at
-#define read_blob ig_read_blob
-#define rel_l1 ig_rel_l1
+IG_UNUSED static const unsigned cpu = ig_cpu;

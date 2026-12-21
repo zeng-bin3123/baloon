@@ -111,8 +111,3 @@ static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l
 static float sigmoid_f(float x) { return ig_sigmoid_f(x); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("gdn_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define check ig_check
-#define ref_conv ig_ref_conv
-#define ref_step ig_ref_step
-#define rel_l1 ig_rel_l1
-#define sigmoid_f ig_sigmoid_f

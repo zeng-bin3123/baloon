@@ -48,7 +48,6 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 }
 #include "baloon/suffix_drafter.hpp"
 struct IgSim { uint64_t proposed = 0, accepted = 0, rounds = 0; };
-using Sim = IgSim;
 // Whitespace-separated token ids from a text file.
 static std::vector<uint32_t> ig_read_ids(const std::string& path) { std::ifstream f(path); std::vector<uint32_t> v; unsigned long x; while (f >> x) v.push_back((uint32_t)x); return v; }
 // Draft-and-verify replay: propose up to k tokens, accept the matching prefix, commit accepted+1 true tokens.
@@ -92,8 +91,9 @@ static void ig_run() {
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("suffix_drafter_test", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define check ig_check
-#define g_fail ig_failures
-#define read_ids ig_read_ids
-#define simulate ig_simulate
-#define unit_tests ig_unit_tests
+IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
+IG_UNUSED static long g_fail = ig_failures;
+IG_UNUSED static std::vector<uint32_t> read_ids(const std::string& path) { return ig_read_ids(path); }
+IG_UNUSED static IgSim simulate(const std::vector<uint32_t>& ids, uint64_t k) { return ig_simulate(ids, k); }
+IG_UNUSED static void unit_tests() { ig_unit_tests(); }
+struct Sim : IgSim { using IgSim::IgSim; };

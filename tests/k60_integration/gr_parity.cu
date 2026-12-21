@@ -54,7 +54,6 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 #include "baloon/f16_bits.hpp"
 enum IgActMode { IG_ACT_FP32 = 0, IG_ACT_BF16 = 1 };
 struct IgOpts { bool selftest = true; bool fp32 = false; int n = 256, hc = 4; };
-using Opts = IgOpts;
 static IgOpts ig_parse(int argc, char** argv) {
     IgOpts o; for (int i = 1; i < argc; ++i) { if (!std::strcmp(argv[i], "--fp32")) o.fp32 = true; else if (!std::strcmp(argv[i], "--selftest")) o.selftest = true; }
     return o;
@@ -87,12 +86,13 @@ static void ig_run(const IgOpts& o) {
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); const IgOpts o = ig_parse(argc, argv); ig_run(o); return ig_finish("gr_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define activation_mode_name ig_activation_mode_name
-#define bf16_bits ig_bf16_bits
-#define check ig_check
-#define reference ig_reference
-#define rel_diff ig_rel_diff
-#define rel_terms ig_rel_terms
-#define scalar_activation_contract ig_scalar_activation_contract
-#define select_activation_mode ig_select_activation_mode
-#define to_bf16 ig_to_bf16
+IG_UNUSED static const char* activation_mode_name(IgActMode m) { return ig_activation_mode_name(m); }
+IG_UNUSED static uint16_t bf16_bits(float f) { return ig_bf16_bits(f); }
+IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
+IG_UNUSED static void reference(const float* R, const float* block, const float* w, float* out, int n, int hc) { ig_reference(R, block, w, out, n, hc); }
+IG_UNUSED static double rel_diff(double a, double b) { return ig_rel_diff(a, b); }
+IG_UNUSED static double rel_terms(double a, double b, double* num, double* den) { return ig_rel_terms(a, b, num, den); }
+IG_UNUSED static float scalar_activation_contract(float x, IgActMode m) { return ig_scalar_activation_contract(x, m); }
+IG_UNUSED static IgActMode select_activation_mode(const IgOpts& o) { return ig_select_activation_mode(o); }
+IG_UNUSED static float to_bf16(float f) { return ig_to_bf16(f); }
+struct Opts : IgOpts { using IgOpts::IgOpts; };

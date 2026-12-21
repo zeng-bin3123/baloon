@@ -40,9 +40,7 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 }
 #include "baloon/port_kernels_ref.hpp"
 struct IgAlt { const char* name; double rel; };
-using Alt = IgAlt;
 struct IgDev { int ordinal = -1; bool ok = false; };
-using Dev = IgDev;
 static const double ig_REF_R = 1e-5;
 static const float ig_kOracle[8] = {0.f, 1.f, -1.f, 2.f, -2.f, 0.5f, -0.5f, 3.f};
 static const int ig_kOracleN = 8;
@@ -80,7 +78,6 @@ static void ig_ref_pooled(const float* kidx, int n_cells, int block, int d, floa
 }
 struct IgRefCache { std::vector<float> pooled; int n_cells = 0, block = 0, d = 0;
     void build(const float* kidx, int nc, int bl, int dd) { n_cells = nc; block = bl; d = dd; pooled.assign((size_t)((nc + bl - 1) / bl) * dd, 0.f); ig_ref_pooled(kidx, nc, bl, dd, pooled.data()); } };
-using RefCache = IgRefCache;
 static void ig_ref_rms_norm(const float* x, const float* w, float* out, int n, float eps) { double s = 0; for (int i = 0; i < n; ++i) s += (double)x[i] * x[i]; const double r = 1.0 / std::sqrt(s / n + eps); for (int i = 0; i < n; ++i) out[i] = (float)(x[i] * r * w[i]); }
 static void ig_ref_rope_neox(float* x, int n_rot, const float* cs, const float* sn) { const int h = n_rot / 2; for (int i = 0; i < h; ++i) { const float a = x[i], b = x[i + h]; x[i] = a * cs[i] - b * sn[i]; x[i + h] = b * cs[i] + a * sn[i]; } }
 static std::vector<int> ig_ref_select(const float* scores, int nb, int k) {
@@ -127,25 +124,27 @@ static void ig_run() {
 }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("qsa_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define REF_R ig_REF_R
-#define as_d ig_as_d
-#define as_f ig_as_f
-#define check ig_check
-#define g_bad ig_failures
-#define kOracle ig_kOracle
-#define kOracleN ig_kOracleN
-#define mul_add_plain ig_mul_add_plain
-#define pct ig_pct
-#define ref_attend ig_ref_attend
-#define ref_gate ig_ref_gate
-#define ref_indexer_scores ig_ref_indexer_scores
-#define ref_pooled ig_ref_pooled
-#define ref_pooled_raw ig_ref_pooled_raw
-#define ref_rms_norm ig_ref_rms_norm
-#define ref_rope_neox ig_ref_rope_neox
-#define ref_select ig_ref_select
-#define rel_l1 ig_rel_l1
-#define rel_terms ig_rel_terms
-#define report ig_report
-#define require ig_require
-#define verdict ig_verdict
+IG_UNUSED static const double REF_R = ig_REF_R;
+IG_UNUSED static double as_d(float f) { return ig_as_d(f); }
+IG_UNUSED static float as_f(double d) { return ig_as_f(d); }
+IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
+IG_UNUSED static long g_bad = ig_failures;
+IG_UNUSED static const int kOracleN = ig_kOracleN;
+IG_UNUSED static float mul_add_plain(float a, float b, float c) { return ig_mul_add_plain(a, b, c); }
+IG_UNUSED static double pct(double num, double den) { return ig_pct(num, den); }
+IG_UNUSED static void ref_attend(const float* q, const float* K, const float* V, int n, int d, float* out) { ig_ref_attend(q, K, V, n, d, out); }
+IG_UNUSED static void ref_gate(float* attn, const float* gate, int n) { ig_ref_gate(attn, gate, n); }
+IG_UNUSED static void ref_indexer_scores(const float* q, const float* kidx, int n_cells, int block, int d, float* scores) { ig_ref_indexer_scores(q, kidx, n_cells, block, d, scores); }
+IG_UNUSED static void ref_pooled(const float* kidx, int n_cells, int block, int d, float* out) { ig_ref_pooled(kidx, n_cells, block, d, out); }
+IG_UNUSED static void ref_pooled_raw(const float* kidx, int n_cells, int block, int d, float* out) { ig_ref_pooled_raw(kidx, n_cells, block, d, out); }
+IG_UNUSED static void ref_rms_norm(const float* x, const float* w, float* out, int n, float eps) { ig_ref_rms_norm(x, w, out, n, eps); }
+IG_UNUSED static void ref_rope_neox(float* x, int n_rot, const float* cs, const float* sn) { ig_ref_rope_neox(x, n_rot, cs, sn); }
+IG_UNUSED static std::vector<int> ref_select(const float* scores, int nb, int k) { return ig_ref_select(scores, nb, k); }
+IG_UNUSED static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+IG_UNUSED static void rel_terms(const float* a, const float* b, size_t n, double* num, double* den) { ig_rel_terms(a, b, n, num, den); }
+IG_UNUSED static void report(const char* name, double rel, double tol) { ig_report(name, rel, tol); }
+IG_UNUSED static bool require(bool cond, const char* what) { return ig_require(cond, what); }
+IG_UNUSED static const char* verdict() { return ig_verdict(); }
+struct Alt : IgAlt { using IgAlt::IgAlt; };
+struct Dev : IgDev { using IgDev::IgDev; };
+struct RefCache : IgRefCache { using IgRefCache::IgRefCache; };

@@ -19,6 +19,7 @@
 // Weights the caller provides (device pointers, see GdnWeights): the bf16 projections as stored in the checkpoint, and
 // f32 copies of conv1d.weight, dt_bias, a_neg = -exp(A_log) (computed at load) and norm.weight (used as is, no 1+w).
 #pragma once
+#include "qwen35_weights.hpp"  // pull in first: its GdnWeights definition takes precedence over ours below
 #include <cuda_runtime.h>
 
 #include <cstddef>
@@ -47,6 +48,7 @@ bool gdn_config_ok(int hidden_size, int linear_num_key_heads, int linear_num_val
                    int linear_value_head_dim, int linear_conv_kernel_dim);
 
 // Device pointers of one linear_attention layer's weights.
+#ifndef BALOON_QWEN35_GDNWEIGHTS_COMPAT  // skip if qwen35_weights.hpp's GdnWeights (with a_neg alias) already defined it
 struct GdnWeights {
     const uint16_t* in_proj_qkv = nullptr;   // bf16 [8192, 2048]
     const uint16_t* in_proj_z = nullptr;     // bf16 [4096, 2048]
@@ -58,6 +60,7 @@ struct GdnWeights {
     const float* norm = nullptr;             // f32 [128], linear_attn.norm.weight as is
     const uint16_t* out_proj = nullptr;      // bf16 [2048, 4096]
 };
+#endif  // BALOON_QWEN35_GDNWEIGHTS_COMPAT
 
 // The recurrent state one layer carries from token to token. Owned by this part.
 struct GdnState {

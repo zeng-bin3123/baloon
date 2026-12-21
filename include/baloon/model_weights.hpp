@@ -1,20 +1,25 @@
-// model_weights.hpp - weight-loading utilities for the real-model backend.
-// Applies the fix-ups described in the planner's weight notes:
-//   (1+w) offset for input/post/final/q/k layernorms (NOT linear_attn.norm),
-//   ssm_a = -exp(A_log) at load,
-//   GDN value-head permutation if the step pairs h % h_k.
+// model_weights.hpp - weight-loading entry points of the real-model backend, over the weights part (src/model/qwen35_weights.*).
+//   verify_config     opens MODEL_DIR/config.json and every *.safetensors header and checks every text-path tensor group
+//                     (exact name, BF16, measured shape) without touching a device.
+//   load_text_weights uploads the text path (visual.* and mtp.* skipped) with the load-time transforms applied:
+//                     1+w as f32 for input/post/final/q/k norms (NOT linear_attn.norm), -exp(A_log) as f32.
 #pragma once
 #include <cstdint>
 #include <string>
 
-namespace baloon { namespace genmodel {
+namespace baloon {
+namespace qwen35 { struct ModelWeights; struct LoadOptions; }
+namespace genmodel {
 
-// Verify that the safetensors config matches the compiled model constants (NL=40, H=2048, NE=256, etc.).
-// Returns true if the config is compatible; false with a message on stderr otherwise.
+// True when config.json parses and every text-path group of the checkpoint is present with its measured shape; otherwise
+// false with the first offending key or tensor on stderr.
 bool verify_config(const std::string& dir);
 
-// Count of weight files in the model directory.
+// Count of *.safetensors files in the model directory.
 int weight_file_count(const std::string& dir);
 
-}}  // namespace baloon::genmodel
+// qwen35::load_weights; on failure prints the reason on stderr and returns false with nothing left allocated.
+bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt, qwen35::ModelWeights& mw);
 
+}  // namespace genmodel
+}  // namespace baloon

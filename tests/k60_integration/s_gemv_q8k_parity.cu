@@ -51,7 +51,6 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 }
 #include "baloon/scalar_dequantizers.hpp"
 struct IgCase { int n_in, n_out; unsigned seed; };
-using Case = IgCase;
 static const int8_t ig_kIq4Nl[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
 static const int ig_Q8K_BYTES = 292;   // float d + int8 q[256] + int16 bsums[16]
 // Code of element i of an array of Q8_K blocks.
@@ -87,7 +86,7 @@ static void ig_run() {
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s_gemv_q8k_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define check ig_check
-#define kIq4Nl ig_kIq4Nl
-#define q8k_at ig_q8k_at
-#define weight_at ig_weight_at
+IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
+IG_UNUSED static int q8k_at(const uint8_t* blocks, int64_t i) { return ig_q8k_at(blocks, i); }
+IG_UNUSED static float weight_at(const uint8_t* row, int64_t i) { return ig_weight_at(row, i); }
+struct Case : IgCase { using IgCase::IgCase; };

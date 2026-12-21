@@ -76,4 +76,3 @@ static void ig_run() {
 static void check(bool ok, const char* what) { ig_check(ok, what); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("rope_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define check ig_check

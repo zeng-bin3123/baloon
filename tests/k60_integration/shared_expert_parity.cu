@@ -87,9 +87,3 @@ static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l
 static float s2_weight(const uint8_t* codes, const float* scales, size_t idx) { return ig_s2_weight(codes, scales, idx); }
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("shared_expert_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define check ig_check
-#define f16_to_f32 ig_f16_to_f32
-#define f32_to_f16 ig_f32_to_f16
-#define q8_0_host ig_q8_0_host
-#define rel_l1 ig_rel_l1
-#define s2_weight ig_s2_weight

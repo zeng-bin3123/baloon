@@ -67,6 +67,4 @@ static double now_ms() { return ig_now_ms(); }
 static std::vector<uint8_t> read_blob(const std::string& path) { return ig_read_blob(path); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("pool_test", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define cpu ig_cpu
-#define now_ms ig_now_ms
-#define read_blob ig_read_blob
+IG_UNUSED static const unsigned cpu = ig_cpu;

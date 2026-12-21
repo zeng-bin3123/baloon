@@ -71,7 +71,8 @@ static void ig_selftest() {
     std::remove(p.c_str());
 }
 // --- uintegration07b4a6263ab9 reference-name definitions ---
-#define CHECK IG_CHECK
+#undef CHECK
+#define CHECK(c) ig_check((c), #c)
 static std::vector<float> expected_row(int64_t r, int cols) { return ig_expected_row(r, cols); }
 #define g_fail ig_failures
 static const int k = ig_k;
@@ -81,12 +82,3 @@ static bool real(const std::string& path, int cols) { return ig_real(path, cols)
 static void selftest() { ig_selftest(); }
 static bool check_rows(const std::string& path, int cols, const std::vector<int64_t>& ids) { return ig_check_rows(path, cols, ids); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_selftest(); return ig_finish("ple_reader_test", rc); }
-// uintegration07b4a6263ab9: reference-name aliases
-#define CHECK IG_CHECK
-#define check_rows ig_check_rows
-#define expected_row ig_expected_row
-#define k ig_k
-#define make_table ig_make_table
-#define ng ig_ng
-#define real ig_real
-#define selftest ig_selftest

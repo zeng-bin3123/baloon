@@ -61,6 +61,7 @@ std::string text_prefix(const TensorIndex& index);
 // norm and lm_head on the device of the last layer.
 int device_of_layer(int layer, int num_layers, int num_devices);
 
+#define BALOON_QWEN35_GDNWEIGHTS_COMPAT  // signals qwen35_gdn.hpp to skip its own GdnWeights definition
 struct GdnWeights {           // linear_attention layers
     const uint16_t* in_proj_qkv = nullptr;  // BF16 [lin_qkv_dim, H]
     const uint16_t* in_proj_z = nullptr;    // BF16 [lin_v_dim, H]
@@ -70,6 +71,7 @@ struct GdnWeights {           // linear_attention layers
     const float* conv1d = nullptr;          // f32 [lin_qkv_dim][conv_kernel]
     const float* dt_bias = nullptr;         // f32 [Hv]
     const float* ssm_a = nullptr;           // f32 [Hv] = -exp(A_log)
+    const float* a_neg = nullptr;           // alias for ssm_a; name used by qwen35_gdn.hpp forward kernels
     const float* norm = nullptr;            // f32 [linear_value_head_dim], used as is (no 1+w)
 };
 struct AttnWeights {          // full_attention layers
@@ -113,6 +115,37 @@ struct ModelWeights {
     std::vector<std::pair<int, void*>> allocations;  // (device, pointer), released by free_weights
 };
 
+// ============================================================ the text-path groups, by exact name
+// Every text-path tensor group of the checkpoint at /tmp/model, named exactly as its safetensors headers name it ("{i}" is
+// the layer index), with the shape measured from those headers. The loaders take every name from this table.
+enum Group {
+    G_LM_HEAD, G_EMBED_TOKENS, G_FINAL_NORM,
+    G_INPUT_NORM, G_POST_NORM,
+    G_LA_A_LOG, G_LA_CONV1D, G_LA_DT_BIAS, G_LA_IN_PROJ_A, G_LA_IN_PROJ_B, G_LA_IN_PROJ_QKV, G_LA_IN_PROJ_Z, G_LA_NORM, G_LA_OUT_PROJ,
+    G_SA_Q_PROJ, G_SA_K_PROJ, G_SA_V_PROJ, G_SA_O_PROJ, G_SA_Q_NORM, G_SA_K_NORM,
+    G_MLP_GATE, G_MLP_GATE_UP_PROJ, G_MLP_DOWN_PROJ, G_MLP_SH_GATE_PROJ, G_MLP_SH_UP_PROJ, G_MLP_SH_DOWN_PROJ, G_MLP_SH_EXPERT_GATE,
+    G_COUNT
+};
+enum LayerSet { L_NONE, L_ALL, L_LINEAR, L_FULL };   // global group / every layer / linear_attention layers / full_attention layers
+enum Fix { F_NONE, F_ONE_PLUS_W, F_NEG_EXP };          // load-time transform of an f32 group
+struct GroupSpec {
+    Group id;
+    const char* name;              // exact checkpoint name, "{i}" = layer index
+    LayerSet layers;
+    std::vector<int64_t> shape;    // measured from the headers
+    bool to_f32;                   // uploaded as f32 (vectors), else kept BF16
+    Fix fix;
+};
+const std::vector<GroupSpec>& text_groups();      // G_COUNT entries, indexed by Group
+const GroupSpec& group_spec(Group g);
+// The exact name of group g in layer `layer` (ignored for a global group). When the checkpoint's text prefix differs from
+// "model.language_model.", the prefix is substituted, so the same table names another release of the model.
+std::string group_name(Group g, int layer, const std::string& prefix = "model.language_model.");
+bool layer_has(LayerSet s, bool full_attention);
+// Every text-path group is present, BF16 and of its measured shape, in every layer its set names; err names the first one
+// that is not. cfg supplies the layer kinds.
+bool check_text_groups(const TensorIndex& index, const Config& cfg, const std::string& prefix, std::string& err);
+
 // ============================================================ load-time fix-ups (host)
 float bf16_to_f32(uint16_t b);
 float f16_to_f32(uint16_t h);
@@ -138,6 +171,7 @@ struct LoadOptions {
     int max_devices = 4;                   // devices used, at most this many visible ones (<= 0: all visible)
     bool permute_gdn_value_heads = false;  // see gdn_value_head_source
     bool verbose = true;                   // one summary on stderr
+    bool require_measured_shapes = true;   // check_text_groups before any upload
 };
 // On failure err names the tensor or key, everything allocated is released and false is returned.
 bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWeights& mw, std::string& err);

@@ -68,9 +68,6 @@ static void ig_run() {
 static const int k = ig_k;
 static bool ck(bool ok, const char* what) { return ig_ck(ok, what); }
 static void* dalloc(size_t bytes) { return ig_dalloc(bytes); }
-#define g_fail ig_failures
+IG_UNUSED static const int k = ig_k;
 int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("kv_q8_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define ck ig_ck
-#define dalloc ig_dalloc
-#define k ig_k

@@ -54,7 +54,6 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 static const int ig_k = 32;     // values per IQ4_NL block
 static const int ig_o = 18;     // bytes per IQ4_NL block
 struct IgPleCapture { std::vector<float> in, out; bool ok = false; };
-using PleCapture = IgPleCapture;
 static long ig_file_size(const std::string& p) { struct stat st; return ::stat(p.c_str(), &st) == 0 ? (long)st.st_size : -1; }
 static std::vector<uint8_t> ig_read_path(const std::string& p) { std::ifstream f(p, std::ios::binary); return std::vector<uint8_t>((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>()); }
 static bool ig_read_at(const std::string& p, long off, void* dst, size_t n) { std::ifstream f(p, std::ios::binary); if (!f) return false; f.seekg(off); f.read((char*)dst, (std::streamsize)n); return (size_t)f.gcount() == n; }
@@ -104,16 +103,17 @@ static void ig_run(int argc, char** argv) {
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(argc, argv); return ig_finish("ple_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define ck ig_ck
-#define deq_interleaved ig_deq_interleaved
-#define file_size ig_file_size
-#define gt ig_gt
-#define history_advance_regression ig_history_advance_regression
-#define k ig_k
-#define le ig_le
-#define load_capture ig_load_capture
-#define nonfinite ig_nonfinite
-#define o ig_o
-#define read_at ig_read_at
-#define read_path ig_read_path
-#define rel_l1 ig_rel_l1
+IG_UNUSED static void ck(bool ok, const char* what) { ig_ck(ok, what); }
+IG_UNUSED static void deq_interleaved(const uint8_t* blk, float* y) { ig_deq_interleaved(blk, y); }
+IG_UNUSED static long file_size(const std::string& p) { return ig_file_size(p); }
+IG_UNUSED static bool gt(double a, double b, const char* what) { return ig_gt(a, b, what); }
+IG_UNUSED static void history_advance_regression() { ig_history_advance_regression(); }
+IG_UNUSED static const int k = ig_k;
+IG_UNUSED static bool le(double a, double b, const char* what) { return ig_le(a, b, what); }
+IG_UNUSED static IgPleCapture load_capture(const std::string& in, const std::string& out) { return ig_load_capture(in, out); }
+IG_UNUSED static size_t nonfinite(const std::vector<float>& v) { return ig_nonfinite(v); }
+IG_UNUSED static const int o = ig_o;
+IG_UNUSED static bool read_at(const std::string& p, long off, void* dst, size_t n) { return ig_read_at(p, off, dst, n); }
+IG_UNUSED static std::vector<uint8_t> read_path(const std::string& p) { return ig_read_path(p); }
+IG_UNUSED static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+struct PleCapture : IgPleCapture { using IgPleCapture::IgPleCapture; };

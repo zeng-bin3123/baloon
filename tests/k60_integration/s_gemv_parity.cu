@@ -53,7 +53,6 @@ IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
 #include "baloon/port_kernels_ref.hpp"
 #include "baloon/f16_bits.hpp"
 struct IgCase { const char* name; int n_in, n_out; };
-using Case = IgCase;
 static const int ig_kScales = 40;
 static void ig_put_f16(uint8_t* p, float d) { const uint16_t h = baloon::f16bits::f16_from_f32(d); p[0] = h & 255; p[1] = h >> 8; }
 static float ig_round_f16(float d) { return baloon::f16bits::f32_from_f16(baloon::f16bits::f16_from_f32(d)); }
@@ -110,15 +109,16 @@ static void ig_run() {
 }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s_gemv_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define bench_s2_gemv ig_bench_s2_gemv
-#define check ig_check
-#define iq4_deq ig_iq4_deq
-#define iq4_to_raw ig_iq4_to_raw
-#define kScales ig_kScales
-#define q2_0_deq ig_q2_0_deq
-#define q2_0_to_raw ig_q2_0_to_raw
-#define q4_0_deq ig_q4_0_deq
-#define q4_0_to_raw ig_q4_0_to_raw
-#define q8_0_deq ig_q8_0_deq
-#define q8_0_to_raw ig_q8_0_to_raw
-#define test_q4k ig_test_q4k
+IG_UNUSED static double bench_s2_gemv(int reps, double* same_err) { return ig_bench_s2_gemv(reps, same_err); }
+IG_UNUSED static void check(bool ok, const char* what) { ig_check(ok, what); }
+IG_UNUSED static void iq4_deq(float d, const int* nib, float* y) { ig_iq4_deq(d, nib, y); }
+IG_UNUSED static void iq4_to_raw(float d, const int* nib, uint8_t* raw) { ig_iq4_to_raw(d, nib, raw); }
+IG_UNUSED static const int kScales = ig_kScales;
+IG_UNUSED static void q2_0_deq(float d, const int* c, float* y) { ig_q2_0_deq(d, c, y); }
+IG_UNUSED static void q2_0_to_raw(float d, const int* c, uint8_t* raw) { ig_q2_0_to_raw(d, c, raw); }
+IG_UNUSED static void q4_0_deq(float d, const int* q, float* y) { ig_q4_0_deq(d, q, y); }
+IG_UNUSED static void q4_0_to_raw(float d, const int* q, uint8_t* raw) { ig_q4_0_to_raw(d, q, raw); }
+IG_UNUSED static void q8_0_deq(float d, const int* q, float* y) { ig_q8_0_deq(d, q, y); }
+IG_UNUSED static void q8_0_to_raw(float d, const int* q, uint8_t* raw) { ig_q8_0_to_raw(d, q, raw); }
+IG_UNUSED static void test_q4k() { ig_test_q4k(); }
+struct Case : IgCase { using IgCase::IgCase; };

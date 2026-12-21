@@ -130,11 +130,3 @@ static void run_case(int n, unsigned seed) { ig_run_case(n, seed); }
 static void run_case_k(unsigned seed) { ig_run_case_k(seed); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("quantize_act_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define check ig_check
-#define f16_bits_to_f32 ig_f16_bits_to_f32
-#define f32_to_f16_bits ig_f32_to_f16_bits
-#define nearest_int_host ig_nearest_int_host
-#define reference_q8_0 ig_reference_q8_0
-#define reference_q8_K ig_reference_q8_K
-#define run_case ig_run_case
-#define run_case_k ig_run_case_k

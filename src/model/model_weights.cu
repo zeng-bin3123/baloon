@@ -1,35 +1,29 @@
-// model_weights.cu - weight-loading utilities for the real-model backend.
-// verify_config reads config.json from the model directory and checks that the architecture
-// matches the compiled constants. weight_file_count counts *.safetensors files.
+// model_weights.cu - weight-loading entry points of the real-model backend. This translation unit compiles the weights part
+// (qwen35_weights.cu) into whatever links model_weights.o, so the generate program gets the loader with it.
 #include "baloon/model_weights.hpp"
+
+#include "qwen35_weights.cu"
 
 #include <dirent.h>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace baloon { namespace genmodel {
 
 bool verify_config(const std::string& dir) {
-    const std::string path = dir + "/config.json";
-    FILE* f = fopen(path.c_str(), "r");
-    if (!f) { fprintf(stderr, "model_weights: cannot open %s\n", path.c_str()); return false; }
-    fseek(f, 0, SEEK_END);
-    const long sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    std::string buf((size_t)sz, '\0');
-    if ((long)fread(&buf[0], 1, (size_t)sz, f) != sz) { fclose(f); return false; }
-    fclose(f);
-    // Check key fields: num_hidden_layers=40, hidden_size=2048, num_experts=256, vocab_size=248320
-    auto has = [&](const char* key, const char* val) -> bool {
-        const std::string needle = std::string("\"") + key + "\":" + val;
-        const std::string needle2 = std::string("\"") + key + "\": " + val;
-        return buf.find(needle) != std::string::npos || buf.find(needle2) != std::string::npos;
-    };
-    if (!has("num_hidden_layers", "40")) { fprintf(stderr, "model_weights: num_hidden_layers != 40\n"); return false; }
-    if (!has("hidden_size", "2048")) { fprintf(stderr, "model_weights: hidden_size != 2048\n"); return false; }
-    if (!has("num_experts", "256")) { fprintf(stderr, "model_weights: num_experts != 256\n"); return false; }
-    if (!has("vocab_size", "248320")) { fprintf(stderr, "model_weights: vocab_size != 248320\n"); return false; }
+    qwen35::Config cfg;
+    qwen35::TensorIndex idx;
+    std::vector<std::string> shards;
+    std::string err;
+    if (!qwen35::read_config(dir, cfg, err) || !qwen35::read_safetensors_headers(dir, idx, shards, err)) {
+        fprintf(stderr, "model_weights: %s\n", err.c_str());
+        return false;
+    }
+    const std::string prefix = qwen35::text_prefix(idx);
+    if (prefix.empty()) { fprintf(stderr, "model_weights: no embed_tokens.weight in %s\n", dir.c_str()); return false; }
+    if (!qwen35::check_text_groups(idx, cfg, prefix, err)) { fprintf(stderr, "model_weights: %s\n", err.c_str()); return false; }
     return true;
 }
 
@@ -47,5 +41,11 @@ int weight_file_count(const std::string& dir) {
     return count;
 }
 
-}}  // namespace baloon::genmodel
+bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt, qwen35::ModelWeights& mw) {
+    std::string err;
+    if (qwen35::load_weights(dir, opt, mw, err)) return true;
+    fprintf(stderr, "model_weights: %s\n", err.c_str());
+    return false;
+}
 
+}}  // namespace baloon::genmodel

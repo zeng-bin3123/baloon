@@ -101,8 +101,4 @@ static uint32_t reference_pick(const std::vector<float>& logits, const std::vect
 static void run() { ig_run(); }
 int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("sampler_parity", rc); }
 // uintegration07b4a6263ab9: reference-name aliases
-#define check ig_check
-#define hist_len ig_hist_len
-#define reference_cut ig_reference_cut
-#define reference_pick ig_reference_pick
-#define run ig_run
+IG_UNUSED static const int hist_len = ig_hist_len;

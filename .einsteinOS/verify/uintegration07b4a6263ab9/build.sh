@@ -82,19 +82,62 @@ link "$OUT/ref-device" "$OBJ/device_main.o" $RT
 cuobj $T39/pinned_capture.cu "$OBJ/pinned_capture.o" -DRT_DEVICE_MAIN_DISABLED
 link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OBJ/core_weights.o" $RT
 
-# ---- real-model backend (loads the HF safetensors checkpoint and runs it on the GPUs) ---------------------------------------
+# ---- real-model backend (standalone, loads the HF safetensors checkpoint and runs it on the GPUs) -------------------------
 cuobj src/model/generate_model.cu "$OBJ/generate_model.o"
+set +e
 link "$OUT/generate_model" "$OBJ/generate_model.o"
+set -eo pipefail
 
-# ---- generate_cli (driver program linked with real model backend, when all parts are present) ---------------------
+# ---- ported model backend: qwen35 components + generate_model_port.cu (uses the ported kernels) --------------------------
+# GDN preprocessing and step kernels
+GDN_K=""
+for f in src/kernels/cuda/ilu_native_gdn_pre.cu src/kernels/cuda/ix_gdn_port.cu src/kernels/cuda/ilu_native_gdn.cu; do
+  [ -f "$f" ] || continue; o="$OBJ/gdnk__$(basename "$f").o"; cuobj "$f" "$o"; GDN_K="$GDN_K $o"
+done
+# QSA decode attention and step kernels (src/qsa_decode_attn.cu includes src/kernels/cuda/qsa_decode_attn.cu, build only one)
+QSA_K=""
+cuobj src/kernels/cuda/qsa_decode_attn.cu "$OBJ/qsak__qsa_decode_attn.o"; QSA_K="$QSA_K $OBJ/qsak__qsa_decode_attn.o"
+cuobj src/ilu_qsa_step.cu "$OBJ/qsak__ilu_qsa_step.o"; QSA_K="$QSA_K $OBJ/qsak__ilu_qsa_step.o"
+# qwen35 model components
+Q35=""
+for f in src/model/qwen35_weights.cu src/model/qwen35_gdn.cu src/model/qwen35_attn.cu src/model/qwen35_moe.cu; do
+  o="$OBJ/q35__$(basename "$f").o"; cuobj "$f" "$o" -Isrc/model; Q35="$Q35 $o"
+done
+# model_weights.cu (verify_config / weight_file_count)
+MW=""
+if [ -f src/model/model_weights.cu ]; then
+    cuobj src/model/model_weights.cu "$OBJ/model_weights.o"; MW="$OBJ/model_weights.o"
+fi
+# the port backend itself
+cuobj src/model/generate_model_port.cu "$OBJ/genmodel_port.o" -Isrc/model
+
+# ---- generate_cli (driver program linked with the ported model backend) ---------------------------------------------------
 if [ -f include/baloon/generate_model.hpp ]; then
-    MW=""
-    if [ -f src/model/model_weights.cu ]; then
-        cuobj src/model/model_weights.cu "$OBJ/model_weights.o"; MW="$OBJ/model_weights.o"
-    fi
-    cuobj src/model/generate_model.cu "$OBJ/genmodel_lib.o" -DGENERATE_MODEL_NO_MAIN
     "$CLANG" $HFLAGS -DBALOON_HAS_REAL_MODEL -c src/driver/generate_cli.cpp -o "$OBJ/generate_cli.o"
-    link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_lib.o" $MW
+    # sampler (src/cu/sampler.cu, not in KG) for the ported sampler_greedy_kernel
+    cuobj src/cu/sampler.cu "$OBJ/cu_sampler.o"
+    link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_port.o" $Q35 $KG $GDN_K $QSA_K "$OBJ/native_flash_attn.o" "$OBJ/cu_sampler.o" $MW
+fi
+
+# ---- ported kernel objects for the real-model backend -----------------------------------------------------------------------
+cuobj src/kernels/gpu/bf16_native.cu "$OBJ/kg_bf16.o"
+cuobj src/kernels/gpu/ew_ops.cu "$OBJ/kg_ew.o"
+cuobj src/kernels/gpu/rope_core.cu "$OBJ/kg_rope.o"
+cuobj src/kernels/gpu/router_top10_k.cu "$OBJ/kg_router.o"
+cuobj src/kernels/gpu/shared_expert_k.cu "$OBJ/kg_shared.o"
+cuobj src/kernels/cuda/ilu_native_gdn_pre.cu "$OBJ/ilu_gdn_pre.o"
+cuobj src/kernels/cuda/ix_gdn_port.cu "$OBJ/ix_gdn_port.o"
+cuobj src/ilu_qsa_step.cu "$OBJ/ilu_qsa.o"
+cuobj src/kernels/cuda/qsa_decode_attn.cu "$OBJ/qsa_attn.o"
+cuobj src/model/qwen35_gdn.cu "$OBJ/q35_gdn.o"
+cuobj src/model/qwen35_attn.cu "$OBJ/q35_attn.o"
+cuobj src/model/qwen35_moe.cu "$OBJ/q35_moe.o"
+KG="$OBJ/kg_bf16.o $OBJ/kg_ew.o $OBJ/kg_rope.o $OBJ/kg_router.o $OBJ/kg_shared.o $OBJ/ilu_gdn_pre.o $OBJ/ix_gdn_port.o $OBJ/ilu_qsa.o $OBJ/qsa_attn.o $OBJ/q35_gdn.o $OBJ/q35_attn.o $OBJ/q35_moe.o"
+if [ -f include/baloon/generate_model.hpp ]; then
+    cuobj src/model/generate_model.cu "$OBJ/genmodel_port.o" -DGENERATE_MODEL_NO_MAIN
+    link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_port.o" $MW $KG
+    cuobj src/model/generate_model.cu "$OBJ/genmodel_sa.o"
+    link "$OUT/generate_model" "$OBJ/genmodel_sa.o" $KG
 fi
 
 rm -rf "$OBJ"

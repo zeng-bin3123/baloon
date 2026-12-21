@@ -423,6 +423,77 @@ bool is_unloaded_group(const std::string& name) {
     return false;
 }
 
+// ============================================================ the text-path groups, by exact name
+const std::vector<GroupSpec>& text_groups() {
+    static const std::vector<GroupSpec> t = {
+        {G_LM_HEAD, "lm_head.weight", L_NONE, {248320, 2048}, false, F_NONE},
+        {G_EMBED_TOKENS, "model.language_model.embed_tokens.weight", L_NONE, {248320, 2048}, false, F_NONE},
+        {G_FINAL_NORM, "model.language_model.norm.weight", L_NONE, {2048}, true, F_ONE_PLUS_W},
+        {G_INPUT_NORM, "model.language_model.layers.{i}.input_layernorm.weight", L_ALL, {2048}, true, F_ONE_PLUS_W},
+        {G_POST_NORM, "model.language_model.layers.{i}.post_attention_layernorm.weight", L_ALL, {2048}, true, F_ONE_PLUS_W},
+        {G_LA_A_LOG, "model.language_model.layers.{i}.linear_attn.A_log", L_LINEAR, {32}, true, F_NEG_EXP},
+        {G_LA_CONV1D, "model.language_model.layers.{i}.linear_attn.conv1d.weight", L_LINEAR, {8192, 1, 4}, true, F_NONE},
+        {G_LA_DT_BIAS, "model.language_model.layers.{i}.linear_attn.dt_bias", L_LINEAR, {32}, true, F_NONE},
+        {G_LA_IN_PROJ_A, "model.language_model.layers.{i}.linear_attn.in_proj_a.weight", L_LINEAR, {32, 2048}, false, F_NONE},
+        {G_LA_IN_PROJ_B, "model.language_model.layers.{i}.linear_attn.in_proj_b.weight", L_LINEAR, {32, 2048}, false, F_NONE},
+        {G_LA_IN_PROJ_QKV, "model.language_model.layers.{i}.linear_attn.in_proj_qkv.weight", L_LINEAR, {8192, 2048}, false, F_NONE},
+        {G_LA_IN_PROJ_Z, "model.language_model.layers.{i}.linear_attn.in_proj_z.weight", L_LINEAR, {4096, 2048}, false, F_NONE},
+        {G_LA_NORM, "model.language_model.layers.{i}.linear_attn.norm.weight", L_LINEAR, {128}, true, F_NONE},
+        {G_LA_OUT_PROJ, "model.language_model.layers.{i}.linear_attn.out_proj.weight", L_LINEAR, {2048, 4096}, false, F_NONE},
+        {G_SA_Q_PROJ, "model.language_model.layers.{i}.self_attn.q_proj.weight", L_FULL, {8192, 2048}, false, F_NONE},
+        {G_SA_K_PROJ, "model.language_model.layers.{i}.self_attn.k_proj.weight", L_FULL, {512, 2048}, false, F_NONE},
+        {G_SA_V_PROJ, "model.language_model.layers.{i}.self_attn.v_proj.weight", L_FULL, {512, 2048}, false, F_NONE},
+        {G_SA_O_PROJ, "model.language_model.layers.{i}.self_attn.o_proj.weight", L_FULL, {2048, 4096}, false, F_NONE},
+        {G_SA_Q_NORM, "model.language_model.layers.{i}.self_attn.q_norm.weight", L_FULL, {256}, true, F_ONE_PLUS_W},
+        {G_SA_K_NORM, "model.language_model.layers.{i}.self_attn.k_norm.weight", L_FULL, {256}, true, F_ONE_PLUS_W},
+        {G_MLP_GATE, "model.language_model.layers.{i}.mlp.gate.weight", L_ALL, {256, 2048}, false, F_NONE},
+        {G_MLP_GATE_UP_PROJ, "model.language_model.layers.{i}.mlp.experts.gate_up_proj", L_ALL, {256, 1024, 2048}, false, F_NONE},
+        {G_MLP_DOWN_PROJ, "model.language_model.layers.{i}.mlp.experts.down_proj", L_ALL, {256, 2048, 512}, false, F_NONE},
+        {G_MLP_SH_GATE_PROJ, "model.language_model.layers.{i}.mlp.shared_expert.gate_proj.weight", L_ALL, {512, 2048}, false, F_NONE},
+        {G_MLP_SH_UP_PROJ, "model.language_model.layers.{i}.mlp.shared_expert.up_proj.weight", L_ALL, {512, 2048}, false, F_NONE},
+        {G_MLP_SH_DOWN_PROJ, "model.language_model.layers.{i}.mlp.shared_expert.down_proj.weight", L_ALL, {2048, 512}, false, F_NONE},
+        {G_MLP_SH_EXPERT_GATE, "model.language_model.layers.{i}.mlp.shared_expert_gate.weight", L_ALL, {1, 2048}, false, F_NONE},
+    };
+    return t;
+}
+
+const GroupSpec& group_spec(Group g) { return text_groups()[(size_t)g]; }
+
+std::string group_name(Group g, int layer, const std::string& prefix) {
+    static const std::string measured = "model.language_model.";
+    std::string n = group_spec(g).name;
+    const size_t i = n.find("{i}");
+    if (i != std::string::npos) n.replace(i, 3, std::to_string(layer));
+    if (prefix != measured && n.compare(0, measured.size(), measured) == 0) n = prefix + n.substr(measured.size());
+    return n;
+}
+
+bool layer_has(LayerSet s, bool full_attention) {
+    return s == L_ALL || (s == L_LINEAR && !full_attention) || (s == L_FULL && full_attention);
+}
+
+bool check_text_groups(const TensorIndex& index, const Config& cfg, const std::string& prefix, std::string& err) {
+    for (const GroupSpec& g : text_groups()) {
+        const int n = g.layers == L_NONE ? 1 : cfg.num_hidden_layers;
+        for (int l = 0; l < n; ++l) {
+            if (g.layers != L_NONE && !layer_has(g.layers, cfg.full_attention[(size_t)l] != 0)) continue;
+            const std::string name = group_name(g.id, l, prefix);
+            auto it = index.find(name);
+            if (it == index.end()) {
+                if (g.id == G_LM_HEAD && cfg.tie_word_embeddings) continue;
+                err = "text-path tensor " + name + " is absent from the safetensors headers";
+                return false;
+            }
+            if (it->second.dtype != "BF16") { err = "text-path tensor " + name + " is " + it->second.dtype + ", measured BF16"; return false; }
+            if (it->second.shape != g.shape) {
+                err = "text-path tensor " + name + " has shape " + shape_str(it->second.shape) + ", measured " + shape_str(g.shape);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 // ============================================================ device upload
 namespace {
 
@@ -525,6 +596,17 @@ private:
 
 #define NEED(x) do { if (!(x)) return false; } while (0)
 
+// The load-time transform text_groups() records for group g (1+w for input/post/final/q/k norms, -exp for A_log, none for
+// linear_attn.norm), then `then` (a layout permutation) when given. Always f32.
+FloatFix fix_of(Group g, const FloatFix& then = nullptr) {
+    const Fix f = group_spec(g).fix;
+    return [f, then](std::vector<float>& w) {
+        if (f == F_ONE_PLUS_W) norm_offset_inplace(w);
+        else if (f == F_NEG_EXP) ssm_a_inplace(w);
+        if (then) then(w);
+    };
+}
+
 // ============================================================ global groups
 // lm_head.weight, embed_tokens.weight (BF16 row gather source) and the final norm (1+w).
 bool load_globals(Loader& ld, ModelWeights& mw) {
@@ -532,9 +614,9 @@ bool load_globals(Loader& ld, ModelWeights& mw) {
     const int64_t V = c.vocab_size, H = c.hidden_size;
     mw.embed_device = 0;
     mw.head_device = device_of_layer(c.num_hidden_layers - 1, c.num_hidden_layers, mw.num_devices);
-    NEED(mw.embed_tokens = ld.bf16(mw.embed_device, mw.prefix + "embed_tokens.weight", {V, H}));
-    NEED(mw.final_norm = ld.f32(mw.head_device, mw.prefix + "norm.weight", {H}, norm_offset_inplace));
-    const std::string head = c.tie_word_embeddings ? mw.prefix + "embed_tokens.weight" : std::string("lm_head.weight");
+    NEED(mw.embed_tokens = ld.bf16(mw.embed_device, group_name(G_EMBED_TOKENS, 0, mw.prefix), {V, H}));
+    NEED(mw.final_norm = ld.f32(mw.head_device, group_name(G_FINAL_NORM, 0, mw.prefix), {H}, fix_of(G_FINAL_NORM)));
+    const std::string head = group_name(c.tie_word_embeddings ? G_EMBED_TOKENS : G_LM_HEAD, 0, mw.prefix);
     if (c.tie_word_embeddings && mw.head_device == mw.embed_device) mw.lm_head = mw.embed_tokens;
     else NEED(mw.lm_head = ld.bf16(mw.head_device, head, {V, H}));
     return true;
@@ -542,17 +624,17 @@ bool load_globals(Loader& ld, ModelWeights& mw) {
 
 // ============================================================ per-layer norms
 // input_layernorm.weight and post_attention_layernorm.weight, both stored as 1+w.
-bool load_layer_norms(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::string& p) {
+bool load_layer_norms(Loader& ld, const ModelWeights& mw, LayerWeights& L) {
     const int64_t H = mw.cfg.hidden_size;
-    NEED(L.input_norm = ld.f32(L.device, p + "input_layernorm.weight", {H}, norm_offset_inplace));
-    NEED(L.post_norm = ld.f32(L.device, p + "post_attention_layernorm.weight", {H}, norm_offset_inplace));
+    NEED(L.input_norm = ld.f32(L.device, group_name(G_INPUT_NORM, L.index, mw.prefix), {H}, fix_of(G_INPUT_NORM)));
+    NEED(L.post_norm = ld.f32(L.device, group_name(G_POST_NORM, L.index, mw.prefix), {H}, fix_of(G_POST_NORM)));
     return true;
 }
 
 // ============================================================ linear_attn groups
 // A_log, conv1d.weight, dt_bias, in_proj_a/b/qkv/z.weight, norm.weight, out_proj.weight. ssm_a = -exp(A_log); norm used as is.
 // With a permutation every value-head-indexed axis is reordered the same way (see gdn_value_head_source).
-bool load_gdn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::string& p, const std::vector<int>* perm) {
+bool load_gdn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::vector<int>* perm) {
     const Config& c = mw.cfg;
     const int64_t H = c.hidden_size, QKV = c.lin_qkv_dim(), VD = c.lin_v_dim(), HV = c.linear_num_value_heads;
     const int64_t DV = c.linear_value_head_dim, K = c.linear_conv_kernel_dim;
@@ -570,49 +652,46 @@ bool load_gdn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::st
         conv_fix = [&](std::vector<float>& w) { permute_row_blocks((uint8_t*)w.data(), (size_t)K * 4, v_first, hv, (size_t)DV, *perm); };
         head_fix = [&](std::vector<float>& w) { permute_row_blocks((uint8_t*)w.data(), 4, 0, hv, 1, *perm); };
     }
-    NEED(g.in_proj_qkv = ld.bf16(L.device, p + "linear_attn.in_proj_qkv.weight", {QKV, H}, qkv_fix));
-    NEED(g.in_proj_z = ld.bf16(L.device, p + "linear_attn.in_proj_z.weight", {VD, H}, z_fix));
-    NEED(g.in_proj_a = ld.bf16(L.device, p + "linear_attn.in_proj_a.weight", {HV, H}, ab_fix));
-    NEED(g.in_proj_b = ld.bf16(L.device, p + "linear_attn.in_proj_b.weight", {HV, H}, ab_fix));
-    NEED(g.out_proj = ld.bf16(L.device, p + "linear_attn.out_proj.weight", {H, VD}, out_fix));
-    NEED(g.conv1d = ld.f32(L.device, p + "linear_attn.conv1d.weight", {QKV, 1, K}, conv_fix));
-    NEED(g.dt_bias = ld.f32(L.device, p + "linear_attn.dt_bias", {HV}, head_fix));
-    NEED(g.ssm_a = ld.f32(L.device, p + "linear_attn.A_log", {HV}, [&](std::vector<float>& w) {
-        ssm_a_inplace(w);
-        if (head_fix) head_fix(w);
-    }));
-    NEED(g.norm = ld.f32(L.device, p + "linear_attn.norm.weight", {DV}));
+    NEED(g.in_proj_qkv = ld.bf16(L.device, group_name(G_LA_IN_PROJ_QKV, L.index, mw.prefix), {QKV, H}, qkv_fix));
+    NEED(g.in_proj_z = ld.bf16(L.device, group_name(G_LA_IN_PROJ_Z, L.index, mw.prefix), {VD, H}, z_fix));
+    NEED(g.in_proj_a = ld.bf16(L.device, group_name(G_LA_IN_PROJ_A, L.index, mw.prefix), {HV, H}, ab_fix));
+    NEED(g.in_proj_b = ld.bf16(L.device, group_name(G_LA_IN_PROJ_B, L.index, mw.prefix), {HV, H}, ab_fix));
+    NEED(g.out_proj = ld.bf16(L.device, group_name(G_LA_OUT_PROJ, L.index, mw.prefix), {H, VD}, out_fix));
+    NEED(g.conv1d = ld.f32(L.device, group_name(G_LA_CONV1D, L.index, mw.prefix), {QKV, 1, K}, fix_of(G_LA_CONV1D, conv_fix)));
+    NEED(g.dt_bias = ld.f32(L.device, group_name(G_LA_DT_BIAS, L.index, mw.prefix), {HV}, fix_of(G_LA_DT_BIAS, head_fix)));
+    NEED(g.ssm_a = ld.f32(L.device, group_name(G_LA_A_LOG, L.index, mw.prefix), {HV}, fix_of(G_LA_A_LOG, head_fix)));
+    NEED(g.norm = ld.f32(L.device, group_name(G_LA_NORM, L.index, mw.prefix), {DV}, fix_of(G_LA_NORM)));
     return true;
 }
 
 // ============================================================ self_attn groups
 // q_proj, k_proj, v_proj, o_proj (BF16) and q_norm, k_norm (1+w).
-bool load_attn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::string& p) {
+bool load_attn(Loader& ld, const ModelWeights& mw, LayerWeights& L) {
     const Config& c = mw.cfg;
     const int64_t H = c.hidden_size, HD = c.head_dim;
     AttnWeights& a = L.attn;
-    NEED(a.q_proj = ld.bf16(L.device, p + "self_attn.q_proj.weight", {c.q_proj_rows(), H}));
-    NEED(a.k_proj = ld.bf16(L.device, p + "self_attn.k_proj.weight", {c.kv_dim(), H}));
-    NEED(a.v_proj = ld.bf16(L.device, p + "self_attn.v_proj.weight", {c.kv_dim(), H}));
-    NEED(a.o_proj = ld.bf16(L.device, p + "self_attn.o_proj.weight", {H, c.attn_out_dim()}));
-    NEED(a.q_norm = ld.f32(L.device, p + "self_attn.q_norm.weight", {HD}, norm_offset_inplace));
-    NEED(a.k_norm = ld.f32(L.device, p + "self_attn.k_norm.weight", {HD}, norm_offset_inplace));
+    NEED(a.q_proj = ld.bf16(L.device, group_name(G_SA_Q_PROJ, L.index, mw.prefix), {c.q_proj_rows(), H}));
+    NEED(a.k_proj = ld.bf16(L.device, group_name(G_SA_K_PROJ, L.index, mw.prefix), {c.kv_dim(), H}));
+    NEED(a.v_proj = ld.bf16(L.device, group_name(G_SA_V_PROJ, L.index, mw.prefix), {c.kv_dim(), H}));
+    NEED(a.o_proj = ld.bf16(L.device, group_name(G_SA_O_PROJ, L.index, mw.prefix), {H, c.attn_out_dim()}));
+    NEED(a.q_norm = ld.f32(L.device, group_name(G_SA_Q_NORM, L.index, mw.prefix), {HD}, fix_of(G_SA_Q_NORM)));
+    NEED(a.k_norm = ld.f32(L.device, group_name(G_SA_K_NORM, L.index, mw.prefix), {HD}, fix_of(G_SA_K_NORM)));
     return true;
 }
 
 // ============================================================ mlp groups
 // gate, experts.gate_up_proj, experts.down_proj, shared_expert.{gate,up,down}_proj, shared_expert_gate (all BF16).
-bool load_moe(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::string& p) {
+bool load_moe(Loader& ld, const ModelWeights& mw, LayerWeights& L) {
     const Config& c = mw.cfg;
     const int64_t H = c.hidden_size, E = c.num_experts, MI = c.moe_intermediate_size, SI = c.shared_expert_intermediate_size;
     MoeWeights& m = L.moe;
-    NEED(m.gate = ld.bf16(L.device, p + "mlp.gate.weight", {E, H}));
-    NEED(m.gate_up_proj = ld.bf16(L.device, p + "mlp.experts.gate_up_proj", {E, 2 * MI, H}));
-    NEED(m.down_proj = ld.bf16(L.device, p + "mlp.experts.down_proj", {E, H, MI}));
-    NEED(m.shared_gate_proj = ld.bf16(L.device, p + "mlp.shared_expert.gate_proj.weight", {SI, H}));
-    NEED(m.shared_up_proj = ld.bf16(L.device, p + "mlp.shared_expert.up_proj.weight", {SI, H}));
-    NEED(m.shared_down_proj = ld.bf16(L.device, p + "mlp.shared_expert.down_proj.weight", {H, SI}));
-    NEED(m.shared_expert_gate = ld.bf16(L.device, p + "mlp.shared_expert_gate.weight", {1, H}));
+    NEED(m.gate = ld.bf16(L.device, group_name(G_MLP_GATE, L.index, mw.prefix), {E, H}));
+    NEED(m.gate_up_proj = ld.bf16(L.device, group_name(G_MLP_GATE_UP_PROJ, L.index, mw.prefix), {E, 2 * MI, H}));
+    NEED(m.down_proj = ld.bf16(L.device, group_name(G_MLP_DOWN_PROJ, L.index, mw.prefix), {E, H, MI}));
+    NEED(m.shared_gate_proj = ld.bf16(L.device, group_name(G_MLP_SH_GATE_PROJ, L.index, mw.prefix), {SI, H}));
+    NEED(m.shared_up_proj = ld.bf16(L.device, group_name(G_MLP_SH_UP_PROJ, L.index, mw.prefix), {SI, H}));
+    NEED(m.shared_down_proj = ld.bf16(L.device, group_name(G_MLP_SH_DOWN_PROJ, L.index, mw.prefix), {H, SI}));
+    NEED(m.shared_expert_gate = ld.bf16(L.device, group_name(G_MLP_SH_EXPERT_GATE, L.index, mw.prefix), {1, H}));
     return true;
 }
 
@@ -641,6 +720,7 @@ bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWei
     if (!read_safetensors_headers(model_dir, idx, shards, err)) return false;
     mw.prefix = text_prefix(idx);
     if (mw.prefix.empty()) { err = "no embed_tokens.weight in " + model_dir; return false; }
+    if (opt.require_measured_shapes && !check_text_groups(idx, mw.cfg, mw.prefix, err)) return false;
     int nd = 0;
     const cudaError_t ce = cudaGetDeviceCount(&nd);
     if (ce != cudaSuccess || nd < 1) { err = std::string("no usable device: ") + (ce != cudaSuccess ? cudaGetErrorString(ce) : "0 devices"); return false; }
@@ -663,15 +743,14 @@ bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWei
             L.index = l;
             L.device = device_of_layer(l, c.num_hidden_layers, nd);
             L.full_attention = c.full_attention[(size_t)l] != 0;
-            const std::string p = mw.prefix + "layers." + std::to_string(l) + ".";
-            if (idx.count(p + "self_attn.q_proj.weight") != (L.full_attention ? 1u : 0u)) {
+            if (idx.count(group_name(G_SA_Q_PROJ, l, mw.prefix)) != (L.full_attention ? 1u : 0u)) {
                 err = "layer " + std::to_string(l) + ": the checkpoint's attention kind disagrees with config.json layer_types";
                 ok = false;
                 break;
             }
-            ok = load_layer_norms(ld, mw, L, p) &&
-                 (L.full_attention ? load_attn(ld, mw, L, p) : load_gdn(ld, mw, L, p, perm.empty() ? nullptr : &perm)) &&
-                 load_moe(ld, mw, L, p);
+            ok = load_layer_norms(ld, mw, L) &&
+                 (L.full_attention ? load_attn(ld, mw, L) : load_gdn(ld, mw, L, perm.empty() ? nullptr : &perm)) &&
+                 load_moe(ld, mw, L);
         }
         ok = ok && check_coverage(idx, ld.used(), mw, err);
     }

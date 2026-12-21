@@ -29,6 +29,9 @@ namespace gencli {
 
 using Clock = std::chrono::steady_clock;
 
+// The checkpoint directory the real-model build loads when --model is not given.
+inline const char* default_model_dir() { return "/tmp/model"; }
+
 // ---------------------------------------------------------------------------------------------------------------------
 // integer lists
 // ---------------------------------------------------------------------------------------------------------------------
@@ -64,6 +67,14 @@ inline bool parse_i64_list(const std::string& s, std::vector<int64_t>& out) {
 inline std::string join_i64(const std::vector<int64_t>& v) {
     std::string s;
     for (size_t i = 0; i < v.size(); ++i) { if (i) s += ','; s += std::to_string(v[i]); }
+    return s;
+}
+
+// The line the end-to-end run reads: "generated:" then every generated token id, space separated, newline-terminated.
+inline std::string generated_line(const std::vector<int64_t>& gen) {
+    std::string s = "generated:";
+    for (int64_t t : gen) { s += ' '; s += std::to_string(t); }
+    s += '\n';
     return s;
 }
 
@@ -115,7 +126,7 @@ inline std::string usage(const char* prog) {
     s += "  --expert-cache auto|N  VRAM expert tier: auto-sized from --vram-free/--vram-reserve/--blob, or N slots\n";
     s += "  --vram-free BYTES  --vram-reserve BYTES  --blob BYTES  --profile-len N\n";
     s += "  --pcie F               PCIe share in [0,1] (sent as numerator/256)\n";
-    s += "  --model PATH           real model directory (safetensors checkpoint)\n";
+    s += "  --model PATH           real model directory (safetensors checkpoint; real-model build default /tmp/model)\n";
     s += "  --trace                print per-layer routing trace index\n";
     s += "  --serve                request loop on stdin: 'GEN <max_new> <ids>' | 'QUIT'\n";
     s += "  --vocab V              synthetic backend vocabulary (default 257)\n";
