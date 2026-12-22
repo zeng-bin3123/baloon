@@ -111,9 +111,9 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
     GDN_TRY(code(round_bf16_inplace(sc.b, sc.bits, kGdnValueHeads, s)));
 
     // conv_silu runs with a 4-tap state per channel (3 past inputs + the current one) over all 8192 channels.
-    GDN_TRY(ilu_nat::native_gdn_conv_silu(st.conv_hist, sc.qkv, w.conv1d, sc.conv, kGdnQkvDim, vs));
-    // silu(conv1d(qkv)) is bf16 in the implementation
-    GDN_TRY(code(round_bf16_inplace(sc.conv, sc.bits, kGdnQkvDim, s)));
+    // causal_conv1d on the bf16 qkv: F.conv1d's output is a bf16 tensor, then silu of it is bf16 again (two roundings);
+    // conv_silu_bf16 shifts the 4-tap history as native_gdn_conv_silu does and rounds at both points.
+    GDN_TRY(code(conv_silu_bf16(st.conv_hist, sc.qkv, w.conv1d, sc.conv, kGdnQkvDim, s)));
 
     // After the conv the split is q[2048] | k[2048] | v[4096]. transformers 5.20.2 (torch_chunk_gated_delta_rule /
     // torch_recurrent_gated_delta_rule) first takes q, k, v to float32 and only then runs l2norm(x) =
@@ -141,17 +141,9 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
     GDN_TRY(expand_heads(sc.kn, sc.kx, s));
     GDN_TRY(code(kg::gdn_step(st.ssm, sc.qx, sc.kx, v, sc.gate, sc.beta, sc.o, kGdnHeadDim, kGdnValueHeads, kGdnValueHeads, s)));
 
-    // Qwen3_5MoeRMSNormGated: on the CPU reference, torch_recurrent_gated_delta_rule returns f32
-    // regardless of the q/k input dtype, so input_dtype = float32. The sequence is:
-    //   weight_bf16 * RMSNorm(f32_o).to(f32)   [bf16 * f32 → f32 by type promotion, no intermediate rounding]
-    //   then * silu(gate.to(f32))   [f32 * f32 → f32]
-    //   then .to(f32) → f32 (no-op), out_proj casts f32 input to bf16
-    // out_norm with w.norm as gamma computes RMSNorm(f32_o) * w.norm in f32; round_bf16_inplace
-    // gives the bf16 value that out_proj reads (F.linear casts f32 input to bf16 for bf16 weight).
     // torch_recurrent_gated_delta_rule / torch_chunk_gated_delta_rule take initial_dtype = query.dtype (bf16) before their
     // f32 conversion and return core_attn_out.to(initial_dtype): the delta-rule output the gated norm reads is bf16.
     GDN_TRY(code(round_bf16_inplace(sc.o, sc.bits, kGdnValueDim, s)));
-    GDN_TRY(ilu_nat::native_gdn_out_norm(sc.o, sc.gate_open, w.norm, sc.y, kGdnValueHeads, kGdnEps, vs));
     // Qwen3_5MoeRMSNormGated: weight * hidden.to(input_dtype) - the normalised o is a bf16 tensor before the product with
     // the bf16 weight, and that product is bf16 again. out_norm runs with a weight of ones (normalisation only), the result
     // is rounded, then multiplied by linear_attn.norm.weight per 128-wide head with the bf16 product.
@@ -169,11 +161,9 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
         GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));
         GDN_TRY(code(mul_row_bf16(sc.y, w.norm, kGdnHeadDim, kGdnValueDim, s)));
     }
-    // Qwen3_5MoeRMSNormGated * silu(z): HF's act_fn(gate) is a bf16 tensor before the product with the normed output.
-    // silu_bf16 computes bf16(silu(z)) in-place on stream s; mul_bf16 computes bf16(y * silu_z) in-place on stream s.
-    // The previous swiglu_pair fused these in f32 without the intermediate bf16 round, causing accumulated logit drift.
-    GDN_TRY(code(silu_bf16(sc.z, sc.z, kGdnValueDim, s)));   // sc.z  = bf16(silu(z))
-    GDN_TRY(code(mul_bf16(sc.y, sc.z, kGdnValueDim, s)));    // sc.y  = bf16(normed_output * silu_z)
+    // transformers 5.20.2 takes ACT2FN["silu"](gate.to(torch.float32)): silu(z) is an f32 tensor, the bf16 normed output
+    // times it is an f32 product, rounded once by .to(input_dtype).
+    GDN_TRY(code(mul_silu_f32_bf16(sc.y, sc.z, kGdnValueDim, s)));   // sc.y = bf16(normed_output * silu_f32(z))
 
     // then out_proj through mmvf on y rounded to bf16, as the implementation holds it: out[2048] = out_proj[2048, 4096] . y[4096].
     GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));

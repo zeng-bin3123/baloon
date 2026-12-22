@@ -1,11 +1,11 @@
 // ilu_native_gdn.cu - warp-per-(head,column) gated-delta-net step for BI-V100 (ivcore10, wave64).
-// Grid (h_v, 1, S/4), block (32, 4): col = blockIdx.z*4 + threadIdx.y; lane l owns rows r*32 + l, r < 4, in registers.
-// Reductions are 32-lane xor shuffles (segmented, so wave64 and warp32 hardware agree).
+// Host validation of the native step (spans non-null, 4-aligned, no wrap, writes disjoint), then the ported kg::native_gdn_step.
 #include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cuda_runtime.h>
 #include "baloon/ilu_native_gdn.hpp"
+#include "baloon/kg_kernels.hpp"
 #include "ilu_gdn_shfl.cuh"
 
 namespace baloon {
@@ -16,37 +16,6 @@ constexpr int S = 128;
 std::atomic<bool> g_enabled{true};
 
 __device__ __forceinline__ float warp_sum(float v) { return ilu_gdn::lane_reduce(v); }
-
-__global__ void __launch_bounds__(128, 2)
-native_gdn_step_kernel(float* __restrict__ state, const float* __restrict__ q, const float* __restrict__ k,
-                       const float* __restrict__ v, const float* __restrict__ gate, const float* __restrict__ beta,
-                       float* __restrict__ o, int h_k, int h_v, float scale) {
-    const int head = blockIdx.x;
-    const int lane = threadIdx.x;
-    const int col = blockIdx.z * blockDim.y + threadIdx.y;
-    const int qh = head % h_k;
-    float s[4], kk[4], qq[4];
-#pragma unroll
-    for (int r = 0; r < 4; ++r) {
-        const int i = r * 32 + lane;
-        s[r] = state[((size_t)i * h_v + head) * S + col];
-        kk[r] = k[(size_t)qh * S + i];
-        qq[r] = q[(size_t)qh * S + i];
-    }
-    const float decay = expf(gate[head]);
-    float kv = 0.f;
-#pragma unroll
-    for (int r = 0; r < 4; ++r) { s[r] *= decay; kv += s[r] * kk[r]; }
-    kv = warp_sum(kv);
-    const float d = (v[(size_t)head * S + col] - kv) * beta[head];
-    float acc = 0.f;
-#pragma unroll
-    for (int r = 0; r < 4; ++r) { s[r] += kk[r] * d; acc += s[r] * qq[r]; }
-    acc = warp_sum(acc);
-#pragma unroll
-    for (int r = 0; r < 4; ++r) state[((size_t)(r * 32 + lane) * h_v + head) * S + col] = s[r];
-    if (lane == 0) o[(size_t)head * S + col] = acc * scale;
-}
 
 struct Rg { uint64_t addr, bytes; bool write; };
 
@@ -83,11 +52,13 @@ int native_gdn_step(float* state, const float* q, const float* k, const float* v
         for (int j = i + 1; j < n; ++j)
             if ((rg[i].write || rg[j].write) && step_impl::overlap(rg[i].addr, rg[i].bytes, rg[j].addr, rg[j].bytes))
                 return kReject;
-    const dim3 grid((unsigned)h_v, 1, (unsigned)(S / 4));
-    const dim3 block(32, 4, 1);
-    const float scale = 1.0f / sqrtf((float)S);
-    native_gdn_step_kernel<<<grid, block, 0, (cudaStream_t)stream>>>(state, q, k, v, gate, beta, o, h_k, h_v, scale);
-    return (int)cudaGetLastError();
+    // the step itself is the ported kernel of src/kernels/gpu/gdn_native.cu (kg::native_gdn_step:
+    // decay, error term, update and read-out on the same [128][h_v][128] state), not a second copy of it here; its read-out is
+    // unscaled, so o is then scaled by 1/sqrt(128) with the ported scale_inplace.
+    cudaStream_t s = (cudaStream_t)stream;
+    cudaError_t e = kg::native_gdn_step(state, q, k, v, gate, beta, o, S, h_k, h_v, s);
+    if (e == cudaSuccess) e = kg::scale_inplace(o, 1.0f / sqrtf((float)S), (long long)S * h_v, s);
+    return (int)e;
 }
 
 }  // namespace ilu_nat

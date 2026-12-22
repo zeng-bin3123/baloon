@@ -2,6 +2,8 @@
 #include "qwen35_attn.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <cstdio>
 #include <cstdint>
 #include <vector>
@@ -72,8 +74,7 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
     if (!rc) rc = dev_alloc(&page_table_, 1, "alloc page table");
     if (!rc) rc = ck(cudaMemsetAsync(page_table_, 0, sizeof(int32_t), s), "zero page table");
     if (!rc) rc = dev_alloc(&ids_, (size_t)ctx, "alloc ids");
-    // attn_scratch_ used as f32 SDPA scores workspace: kAttnHeads * ctx floats
-    if (!rc) rc = dev_alloc(&attn_scratch_, (size_t)kAttnHeads * ctx, "alloc sdpa scores ws");
+    if (!rc) rc = dev_alloc(&attn_scratch_, (size_t)attn_kernels::qsa_scratch_floats(ctx, kPadHeads), "alloc attention scratch");
     if (!rc) rc = dev_alloc(&opad_, (size_t)kPadHeads * HD, "alloc opad");
     if (!rc) rc = dev_alloc(&attn_, (size_t)kAttnHeads * HD, "alloc attn");
     if (!rc) rc = dev_alloc(&sg_, (size_t)kAttnHeads * HD, "alloc q dense / sigmoid gate");
@@ -84,12 +85,24 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
         rc = ck(cudaMemcpyAsync(ids_, iota.data(), sizeof(int32_t) * (size_t)ctx, cudaMemcpyHostToDevice, s), "ids");
         if (!rc) rc = ck(cudaStreamSynchronize(s), "ids sync");
     }
-    if (!rc) rc = ck(kg::build_rope_table(rope_tbl_, ctx, kAttnRot, kAttnRopeTheta, s), "build_rope_table");
-    // apply_rotary_pos_emb uses cos.to(x.dtype): rope table rounded to bf16 to match HF
-    {
-        const long long total = (long long)ctx * kAttnRot, piece = (long long)kAttnHeads * 2 * HD;
-        for (long long o = 0; !rc && o < total; o += piece)
-            rc = ck(round_bf16_inplace(rope_tbl_ + o, bits_, std::min(piece, total - o), s), "rope table bf16");
+    // Qwen3_5MoeTextRotaryEmbedding: inv_freq = 1.0 / (rope_theta ** (arange(0, rot, 2, float) / rot)) and
+    // freqs = float(pos) * inv_freq in float32, cos/sin of those f32 angles, then cos.to(x.dtype): the table holds the
+    // bf16 values, [pos][half][cos, sin], built on the host with the same f32 operations (cos/sin correctly rounded).
+    if (!rc) {
+        const int half = kAttnRot / 2;
+        std::vector<float> tbl((size_t)ctx * kAttnRot);
+        std::vector<float> inv_freq((size_t)half);
+        for (int i = 0; i < half; ++i) inv_freq[(size_t)i] = 1.0f / std::pow(kAttnRopeTheta, (float)(2 * i) / (float)kAttnRot);
+        auto bf16 = [](float f) { uint32_t u; std::memcpy(&u, &f, 4); u += 0x7FFFu + ((u >> 16) & 1u); u &= 0xFFFF0000u;
+                                  float o; std::memcpy(&o, &u, 4); return o; };
+        for (int p = 0; p < ctx; ++p)
+            for (int i = 0; i < half; ++i) {
+                const float a = (float)p * inv_freq[(size_t)i];
+                tbl[((size_t)p * half + i) * 2] = bf16((float)std::cos((double)a));
+                tbl[((size_t)p * half + i) * 2 + 1] = bf16((float)std::sin((double)a));
+            }
+        rc = ck(cudaMemcpyAsync(rope_tbl_, tbl.data(), sizeof(float) * tbl.size(), cudaMemcpyHostToDevice, s), "rope table");
+        if (!rc) rc = ck(cudaStreamSynchronize(s), "rope table sync");
     }
     if (!rc) rc = ck(cudaMemsetAsync(qpad_, 0, (size_t)kPadHeads * HD * sizeof(float), s), "zero qpad");
     if (!rc) rc = ck(cudaStreamSynchronize(s), "init sync");
@@ -150,12 +163,10 @@ int AttnWorkspace::qk_norm_rope(const AttnLayerWeights& w, int pos, cudaStream_t
     // q_norm / k_norm return bf16 tensors in HF (RMSNorm output cast to input dtype)
     if (!rc) rc = ck(round_bf16_inplace(qn_, bits_, (long long)kPadHeads * HD, s), "q_norm bf16");
     if (!rc) rc = ck(round_bf16_inplace(kn_, bits_, (long long)kAttnKvHeads * HD, s), "k_norm bf16");
-    // NEOX rope on dims [0, 64) of each head; apply_rotary_pos_emb uses bf16 cos/sin (rope_tbl_ is bf16)
-    if (!rc) rc = ck(kg::rope_neox_apply(qn_, rope_tbl_, step_, 1, kPadHeads, HD, kAttnRot, s), "q rope");
-    if (!rc) rc = ck(kg::rope_neox_apply(kn_, rope_tbl_, step_, 1, kAttnKvHeads, HD, kAttnRot, s), "k rope");
-    // rotated q and k are bf16 in HF (apply_rotary_pos_emb returns input dtype = bf16)
-    if (!rc) rc = ck(round_bf16_inplace(qn_, bits_, (long long)kPadHeads * HD, s), "q rope bf16");
-    if (!rc) rc = ck(round_bf16_inplace(kn_, bits_, (long long)kAttnKvHeads * HD, s), "k rope bf16");
+    // NEOX rope on dims [0, 64) of each head as apply_rotary_pos_emb does it on bf16 tensors: q_rot * cos and
+    // rotate_half(q_rot) * sin are each rounded to bf16 before their bf16 sum (rope_tbl_ holds bf16 cos/sin)
+    if (!rc) rc = ck(rope_neox_bf16(qn_, rope_tbl_, step_, kPadHeads, HD, kAttnRot, s), "q rope");
+    if (!rc) rc = ck(rope_neox_bf16(kn_, rope_tbl_, step_, kAttnKvHeads, HD, kAttnRot, s), "k rope");
     return rc;
 }
 
@@ -166,10 +177,9 @@ int AttnWorkspace::alloc_cache(AttnKvCache* c) const {
     if (rc) return rc;
     if (dev != device_) return fail("alloc_cache: current device is not the workspace's device");
     free_cache(c);
-    // f32 KV cache: layout [ctx][n_kv][hd] = ctx * n_kv * hd floats per k and v
-    const size_t elems = (size_t)ctx_ * kAttnKvHeads * HD;
-    rc = dev_alloc(&c->k, elems, "alloc k cache f32");
-    if (!rc) rc = dev_alloc(&c->v, elems, "alloc v cache f32");
+    const size_t elems = (size_t)kAttnKvHeads * ctx_ * HD;
+    rc = dev_alloc(&c->k, elems, "alloc k cache");
+    if (!rc) rc = dev_alloc(&c->v, elems, "alloc v cache");
     if (rc) { free_cache(c); return rc; }
     c->ctx = ctx_;
     c->device = device_;
@@ -190,76 +200,35 @@ int AttnWorkspace::kv_append(AttnKvCache& c, int pos, cudaStream_t s) {
     if (!c.k || !c.v || c.ctx != ctx_ || c.device != device_) return fail("kv_append: cache does not belong to this workspace");
     if (pos < 0 || pos >= ctx_) return fail("kv_append: pos outside the context");
     const int64_t pool_rows = (int64_t)kAttnKvHeads * ctx_;
-    // f32 KV cache: store kn_ and vraw_ (kAttnKvHeads * HD floats each) at position pos
-    // Layout: cache[pos * kAttnKvHeads * HD + kv_h * HD + d]
-    int rc = ck(cudaMemcpyAsync(c.k + (size_t)pos * kAttnKvHeads * HD,
-                                kn_, kAttnKvHeads * HD * sizeof(float), cudaMemcpyDeviceToDevice, s), "k store f32");
-    if (rc) return rc;
-    rc = ck(cudaMemcpyAsync(c.v + (size_t)pos * kAttnKvHeads * HD,
-                            vraw_, kAttnKvHeads * HD * sizeof(float), cudaMemcpyDeviceToDevice, s), "v store f32");
-    return rc;
+    int rc = qsa_step::kv_append_step(kn_, c.k, page_table_, 1, pos, kAttnKvHeads, HD, ctx_, pool_rows, s);
+    if (rc) return rc < 0 ? fail("kv_append: k rejected") : ck((cudaError_t)rc, "k append");
+    rc = qsa_step::kv_append_step(vraw_, c.v, page_table_, 1, pos, kAttnKvHeads, HD, ctx_, pool_rows, s);
+    if (rc) return rc < 0 ? fail("kv_append: v rejected") : ck((cudaError_t)rc, "v append");
+    return 0;
 }
 
-// F32 scaled dot-product attention for single-token decode.
-// One CUDA block per query head (1 thread), sequential over positions then dims.
-// This matches the reference's sequential f32 attention ordering, ensuring identical argmax.
-// KV cache layout: cache[(p * n_kv + kv_h) * hd + d].
-// sg_q (sg_ repurposed): dense query buffer [n_q, hd]; scores_ws: [n_q, ctx_max].
-static __global__ void qwen35_sdpa_f32_decode(
-    const float* q_dense,   // [n_q, hd]: dense query heads (not GQA-padded)
-    const float* k_cache,   // [ctx_max, n_kv, hd]: f32 k for all positions
-    const float* v_cache,   // [ctx_max, n_kv, hd]: f32 v for all positions
-    float* out_dense,       // [n_q, hd]: output per query head
-    float* scores_ws,       // [n_q, ctx_max]: workspace for softmax scores
-    int pos, int n_q, int n_kv, int hd, int ctx_max, float scale)
-{
-    const int h = blockIdx.x;         // query head index (0..n_q-1)
-    const int kv_h = h * n_kv / n_q;  // GQA kv head
-    const float* qh = q_dense + (size_t)h * hd;
-    float* sc = scores_ws + (size_t)h * ctx_max;
-
-    // Compute scores sequentially (matches sequential CPU reference)
-    float max_s = -1e30f;
-    for (int p = 0; p <= pos; ++p) {
-        const float* kp = k_cache + ((size_t)p * n_kv + kv_h) * hd;
-        float dot = 0.f;
-        for (int d = 0; d < hd; ++d) dot += qh[d] * kp[d];
-        sc[p] = dot * scale;
-        if (sc[p] > max_s) max_s = sc[p];
-    }
-
-    // Softmax
-    float sum_e = 0.f;
-    for (int p = 0; p <= pos; ++p) { sc[p] = expf(sc[p] - max_s); sum_e += sc[p]; }
-    const float inv = 1.f / sum_e;
-
-    // Weighted sum of values
-    float* oh = out_dense + (size_t)h * hd;
-    for (int d = 0; d < hd; ++d) {
-        float acc = 0.f;
-        for (int p = 0; p <= pos; ++p)
-            acc += sc[p] * inv * v_cache[((size_t)p * n_kv + kv_h) * hd + d];
-        oh[d] = acc;
-    }
-}
-
+// GQA decode attention through the ported attn_chunk_kernel + attn_merge_kernel (qsa_decode_attn_step): 16 query heads over
+// 2 kv heads in the kernel's [2 * 12][256] padded order, scale 1/16 applied inside, every cell 0..pos attended (ids_ is the
+// identity, step_[1] = pos + 1), f32 scores, softmax and value sums.
 int AttnWorkspace::attend(const AttnKvCache& c, int pos, cudaStream_t s) {
     if (!ctx_) return fail("attend: workspace not initialised");
     if (!c.k || !c.v || c.ctx != ctx_ || c.device != device_) return fail("attend: cache does not belong to this workspace");
     if (pos < 0 || pos >= ctx_) return fail("attend: pos outside the context");
-
-    // Step 1: gather the 16 valid query heads from qn_ (padded [24][256]) into sg_ (dense [16][256])
-    for (int h = 0; h < kAttnHeads; ++h) {
-        const int slot = pad_slot(h);
-        if (int r = ck(cudaMemcpyAsync(sg_ + (size_t)h * HD, qn_ + (size_t)slot * HD,
-                                        HD * sizeof(float), cudaMemcpyDeviceToDevice, s), "gather q")) return r;
-    }
-
-    // Step 2: f32 SDPA — one block per query head, sequential over positions (matches reference ordering)
-    qwen35_sdpa_f32_decode<<<kAttnHeads, 1, 0, s>>>(
-        sg_, c.k, c.v, attn_, attn_scratch_,
-        pos, kAttnHeads, kAttnKvHeads, HD, ctx_, kAttnScale);
-    return ck(cudaGetLastError(), "sdpa_f32");
+    attn_kernels::QsaAttnPools pools;
+    pools.k = c.k;
+    pools.v = c.v;
+    pools.n_kv = kAttnKvHeads;
+    pools.page_size = ctx_;
+    pools.n_cells = ctx_;
+    pools.q8 = false;
+    const attn_kernels::QsaArgs a = pools.per_call(qn_, ids_, step_ + 1, attn_scratch_, opad_, 1, pos + 1, kAttnScale);
+    const int rc = attn_kernels::qsa_decode_attn_step(a, s);
+    if (rc) return rc < 0 ? fail("attend: attention rejected") : ck((cudaError_t)rc, "attention");
+    // query head h's output from its padded row: the heads of kv group g are contiguous from row g * G
+    for (int g = 0; g < kAttnKvHeads; ++g)
+        if (int r = ck(cudaMemcpyAsync(attn_ + (size_t)g * kGroup * HD, opad_ + (size_t)pad_slot(g * kGroup) * HD,
+                                       sizeof(float) * (size_t)kGroup * HD, cudaMemcpyDeviceToDevice, s), "gather heads")) return r;
+    return 0;
 }
 
 int AttnWorkspace::gate_out_proj(const AttnLayerWeights& w, float* y, cudaStream_t s) {

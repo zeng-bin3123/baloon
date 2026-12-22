@@ -89,7 +89,7 @@ link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OB
 # ---- ported model backend: qwen35 components + generate_model_port.cu (uses the ported kernels) --------------------------
 # GDN preprocessing and step kernels
 GDN_K=""
-for f in src/kernels/cuda/ilu_native_gdn_pre.cu src/kernels/cuda/ix_gdn_port.cu src/kernels/cuda/ilu_native_gdn.cu; do
+for f in src/kernels/cuda/ilu_native_gdn_pre.cu; do
   [ -f "$f" ] || continue; o="$OBJ/gdnk__$(basename "$f").o"; cuobj "$f" "$o"; GDN_K="$GDN_K $o"
 done
 # QSA decode attention and step kernels (src/qsa_decode_attn.cu includes src/kernels/cuda/qsa_decode_attn.cu, build only one)
@@ -133,7 +133,6 @@ cuobj src/kernels/gpu/rope_core.cu "$OBJ/kg_rope.o"
 cuobj src/kernels/gpu/router_top10_k.cu "$OBJ/kg_router.o"
 cuobj src/kernels/gpu/shared_expert_k.cu "$OBJ/kg_shared.o"
 cuobj src/kernels/cuda/ilu_native_gdn_pre.cu "$OBJ/ilu_gdn_pre.o"
-cuobj src/kernels/cuda/ix_gdn_port.cu "$OBJ/ix_gdn_port.o"
 cuobj src/ilu_qsa_step.cu "$OBJ/ilu_qsa.o"
 cuobj src/kernels/cuda/qsa_decode_attn.cu "$OBJ/qsa_attn.o"
 cuobj src/model/qwen35_gdn.cu "$OBJ/q35_gdn.o"
@@ -141,7 +140,7 @@ cuobj src/model/qwen35_attn.cu "$OBJ/q35_attn.o"
 cuobj src/model/qwen35_moe.cu "$OBJ/q35_moe.o"
 # generate_model.cu calls baloon::kg::bf16_gemv (bf16×bf16→f32 gemv) defined in gemv_bf16.cu
 cuobj src/kernels/gpu/gemv_bf16.cu "$OBJ/kg_gemv_bf16.o"
-KG="$OBJ/kg_bf16.o $OBJ/kg_gemv_bf16.o $OBJ/kg_ew.o $OBJ/kg_rope.o $OBJ/kg_router.o $OBJ/kg_shared.o $OBJ/ilu_gdn_pre.o $OBJ/ix_gdn_port.o $OBJ/ilu_qsa.o $OBJ/qsa_attn.o $OBJ/q35_gdn.o $OBJ/q35_attn.o $OBJ/q35_moe.o"
+KG="$OBJ/kg_bf16.o $OBJ/kg_gemv_bf16.o $OBJ/kg_ew.o $OBJ/kg_rope.o $OBJ/kg_router.o $OBJ/kg_shared.o $OBJ/ilu_gdn_pre.o $OBJ/ilu_qsa.o $OBJ/qsa_attn.o $OBJ/q35_gdn.o $OBJ/q35_attn.o $OBJ/q35_moe.o"
 # the forward's greedy argmax runs the ported sampler_greedy_kernel (src/cu/sampler.cu, compiled above as cu_sampler.o); rebuild forced after conv_silu bf16 round fix
 KG="$KG $OBJ/cu_sampler.o"
 # qwen35_gdn.cu launches kg::gdn_step (src/kernels/gpu/gdn_core.cu: decay before the error term)
