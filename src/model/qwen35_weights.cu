@@ -423,7 +423,72 @@ BALOON_Q35W_DEF void permute_col_blocks(uint8_t* data, size_t rows, size_t row_e
 }
 
 // ============================================================ groups left unloaded
+BALOON_Q35W_DEF const std::vector<SkippedGroupSpec>& skipped_groups() {
+    static const std::vector<SkippedGroupSpec> t = {
+        // vision tower: 27 blocks, merger, patch embedding, position embedding
+        {"model.visual.blocks.{i}.attn.proj.bias", {1152}},
+        {"model.visual.blocks.{i}.attn.proj.weight", {1152, 1152}},
+        {"model.visual.blocks.{i}.attn.qkv.bias", {3456}},
+        {"model.visual.blocks.{i}.attn.qkv.weight", {3456, 1152}},
+        {"model.visual.blocks.{i}.mlp.linear_fc1.bias", {4304}},
+        {"model.visual.blocks.{i}.mlp.linear_fc1.weight", {4304, 1152}},
+        {"model.visual.blocks.{i}.mlp.linear_fc2.bias", {1152}},
+        {"model.visual.blocks.{i}.mlp.linear_fc2.weight", {1152, 4304}},
+        {"model.visual.blocks.{i}.norm1.bias", {1152}},
+        {"model.visual.blocks.{i}.norm1.weight", {1152}},
+        {"model.visual.blocks.{i}.norm2.bias", {1152}},
+        {"model.visual.blocks.{i}.norm2.weight", {1152}},
+        {"model.visual.merger.linear_fc1.bias", {4608}},
+        {"model.visual.merger.linear_fc1.weight", {4608, 4608}},
+        {"model.visual.merger.linear_fc2.bias", {2048}},
+        {"model.visual.merger.linear_fc2.weight", {2048, 4608}},
+        {"model.visual.merger.norm.bias", {1152}},
+        {"model.visual.merger.norm.weight", {1152}},
+        {"model.visual.patch_embed.proj.bias", {1152}},
+        {"model.visual.patch_embed.proj.weight", {1152, 3, 2, 16, 16}},
+        {"model.visual.pos_embed.weight", {2304, 1152}},
+        // multi-token-prediction head: one layer
+        {"mtp.fc.weight", {2048, 4096}},
+        {"mtp.layers.{i}.input_layernorm.weight", {2048}},
+        {"mtp.layers.{i}.mlp.experts.down_proj", {256, 2048, 512}},
+        {"mtp.layers.{i}.mlp.experts.gate_up_proj", {256, 1024, 2048}},
+        {"mtp.layers.{i}.mlp.gate.weight", {256, 2048}},
+        {"mtp.layers.{i}.mlp.shared_expert.down_proj.weight", {2048, 512}},
+        {"mtp.layers.{i}.mlp.shared_expert.gate_proj.weight", {512, 2048}},
+        {"mtp.layers.{i}.mlp.shared_expert.up_proj.weight", {512, 2048}},
+        {"mtp.layers.{i}.mlp.shared_expert_gate.weight", {1, 2048}},
+        {"mtp.layers.{i}.post_attention_layernorm.weight", {2048}},
+        {"mtp.layers.{i}.self_attn.k_norm.weight", {256}},
+        {"mtp.layers.{i}.self_attn.k_proj.weight", {512, 2048}},
+        {"mtp.layers.{i}.self_attn.o_proj.weight", {2048, 4096}},
+        {"mtp.layers.{i}.self_attn.q_norm.weight", {256}},
+        {"mtp.layers.{i}.self_attn.q_proj.weight", {8192, 2048}},
+        {"mtp.layers.{i}.self_attn.v_proj.weight", {512, 2048}},
+        {"mtp.norm.weight", {2048}},
+        {"mtp.pre_fc_norm_embedding.weight", {2048}},
+        {"mtp.pre_fc_norm_hidden.weight", {2048}},
+    };
+    return t;
+}
+
+BALOON_Q35W_DEF bool match_group_pattern(const char* pattern, const std::string& name) {
+    const char* hole = strstr(pattern, "{i}");
+    if (!hole) return name == pattern;
+    const size_t head = (size_t)(hole - pattern), tail = strlen(hole + 3);
+    if (name.size() < head + 1 + tail) return false;
+    if (name.compare(0, head, pattern, head) != 0) return false;
+    if (name.compare(name.size() - tail, tail, hole + 3) != 0) return false;
+    for (size_t i = head; i < name.size() - tail; ++i) if (!isdigit((unsigned char)name[i])) return false;
+    return true;
+}
+
+BALOON_Q35W_DEF const SkippedGroupSpec* skipped_group_of(const std::string& name) {
+    for (const SkippedGroupSpec& g : skipped_groups()) if (match_group_pattern(g.name, name)) return &g;
+    return nullptr;
+}
+
 BALOON_Q35W_DEF bool is_unloaded_group(const std::string& name) {
+    if (skipped_group_of(name)) return true;
     static const char* const pre[] = {"model.visual.", "visual.", "mtp.", "model.mtp."};
     for (const char* p : pre) if (name.compare(0, strlen(p), p) == 0) return true;
     return false;
@@ -707,7 +772,14 @@ bool check_coverage(const TensorIndex& idx, const std::set<std::string>& used, M
     size_t unloaded = 0;
     for (const auto& kv : idx) {
         if (used.count(kv.first)) continue;
-        if (is_unloaded_group(kv.first)) { ++unloaded; continue; }
+        if (is_unloaded_group(kv.first)) {
+            ++unloaded;
+            if (!skipped_group_of(kv.first)) {
+                ++mw.tensors_unloaded_unmeasured;
+                fprintf(stderr, "qwen35_weights: warning: %s skipped as visual/mtp, but no measured group names it\n", kv.first.c_str());
+            }
+            continue;
+        }
         err = "tensor " + kv.first + " is on the text path but no LayerWeights slot takes it";
         return false;
     }
@@ -727,7 +799,7 @@ BALOON_Q35W_DEF bool load_weights(const std::string& model_dir, const LoadOption
     if (!read_safetensors_headers(model_dir, idx, shards, err)) return false;
     mw.prefix = text_prefix(idx);
     if (mw.prefix.empty()) { err = "no embed_tokens.weight in " + model_dir; return false; }
-    if (opt.require_measured_shapes && !check_text_groups(idx, mw.cfg, mw.prefix, err)) return false;
+    if (!check_text_groups(idx, mw.cfg, mw.prefix, err)) return false;
     int nd = 0;
     const cudaError_t ce = cudaGetDeviceCount(&nd);
     if (ce != cudaSuccess || nd < 1) { err = std::string("no usable device: ") + (ce != cudaSuccess ? cudaGetErrorString(ce) : "0 devices"); return false; }

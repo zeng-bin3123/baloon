@@ -367,7 +367,7 @@ int step(int tok, int pos) {
 
     CKP(kg::rms_norm_weighted(g_dev[hd].x, g_mw.final_norm, g_dev[hd].nx, 1, H, EPS, hs));
 #if 0  // replaced below: use bf16_gemv with bf16 input, matching the reference exactly
-    // the lm_head input: bf16
+    // the lm_head input: bf16; bf16_gemv_fp32_mmvf: accumulates w[i,j]*x[j] in f32 (x is bf16-valued)
     CKP(qwen35::round_bf16_inplace(g_dev[hd].nx, g_dev[hd].bits, H, hs));
     CKP(kg::bf16_gemv_fp32_mmvf(g_mw.lm_head, g_dev[hd].nx, g_dev[hd].logits, VOC, H, hs));
     // the implementation's lm_head output is a bf16 tensor and its argmax takes the first of equal values: round the

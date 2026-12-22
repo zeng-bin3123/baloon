@@ -1,6 +1,6 @@
 // qwen35_gdn.cu - the gated-delta-net mixer of the qwen3_5_moe linear_attention layers, run through the ported kernels
 // (see qwen35_gdn.hpp for the data flow). Link with: src/kernels/cuda/ilu_native_gdn_pre.cu (conv_silu, l2_norm,
-// beta_sigmoid, gate_softplus, out_norm), src/kernels/cuda/ix_gdn_port.cu (gdn_step_kernel) and one bf16_gemv_fp32_mmvf
+// beta_sigmoid, gate_softplus, out_norm), src/kernels/gpu/gdn_core.cu (kg::gdn_step, decay before the error term) and one bf16_gemv_fp32_mmvf
 // (src/kernels/cuda/native_bf16.cu or src/kernels/gpu/bf16_native.cu).
 #include "qwen35_gdn.hpp"
 
@@ -13,11 +13,6 @@
 #include "baloon/kg_kernels.hpp"
 #include "baloon/prefill_kernels_api.hpp"
 #include "qwen35_bf16.hpp"
-
-// gdn_step_kernel's host entry (file scope in src/kernels/cuda/ix_gdn_port.cu): state [S][h_v][S]; per (h, j):
-// s_i *= exp(gate[h]); d = (v - sum_i s_i k_i) * beta[h]; s_i += k_i d; o = sum_i s_i q_i; q/k head of h is h % h_k.
-cudaError_t gdn_step(float* state, const float* q, const float* k, const float* v, const float* gate, const float* beta,
-                     float* o, int S, int h_k, int h_v, cudaStream_t s);
 
 namespace baloon {
 namespace qwen35 {
@@ -120,44 +115,31 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
     // silu(conv1d(qkv)) is bf16 in the implementation
     GDN_TRY(code(round_bf16_inplace(sc.conv, sc.bits, kGdnQkvDim, s)));
 
-    // After the conv the split is q[2048] | k[2048] | v[4096]; l2_norm on q and k (16 heads x 128), q scaled by 1/sqrt(128).
+    // After the conv the split is q[2048] | k[2048] | v[4096]. transformers 5.20.2 (torch_chunk_gated_delta_rule /
+    // torch_recurrent_gated_delta_rule) first takes q, k, v to float32 and only then runs l2norm(x) =
+    // x * rsqrt(sum(x*x) + 1e-6) on them, in float32, and multiplies q by 128 ** -0.5, again in float32: the normalised
+    // q and k are f32 tensors, never rounded to bf16. l2_norm computes exactly v * rsqrt(sum + eps) * scale.
     const float* q = sc.conv;
     const float* k = sc.conv + kGdnKeyDim;
     const float* v = sc.conv + 2 * kGdnKeyDim;
     GDN_TRY(ilu_nat::native_gdn_l2_norm(q, sc.qn, kGdnKeyHeads, kGdnEps, 1.0f / std::sqrt((float)kGdnHeadDim), vs));
-    // F.normalize(query_states, dim=-1, p=2).to(query_states.dtype): the scaled l2-normalised q is a bf16 tensor
-    GDN_TRY(code(round_bf16_inplace(sc.qn, sc.bits, kGdnKeyDim, s)));
     GDN_TRY(ilu_nat::native_gdn_l2_norm(k, sc.kn, kGdnKeyHeads, kGdnEps, 1.0f, vs));
-    // l2norm(query) and l2norm(key) run on the bf16 conv output, so the implementation holds both as bf16 tensors; only
-    // then are they taken to f32 and query multiplied by 1/sqrt(128). q is normalised again unscaled, rounded, then scaled.
-    GDN_TRY(ilu_nat::native_gdn_l2_norm(q, sc.qn, kGdnKeyHeads, kGdnEps, 1.0f, vs));
-    GDN_TRY(code(round_bf16_inplace(sc.qn, sc.bits, kGdnKeyDim, s)));
-    GDN_TRY(code(round_bf16_inplace(sc.kn, sc.bits, kGdnKeyDim, s)));
-    GDN_TRY(code(kg::scale_inplace(sc.qn, 1.0f / std::sqrt((float)kGdnHeadDim), kGdnKeyDim, s)));
-    // in HF, bf16_tensor * scalar keeps bf16 dtype; round the scaled q to bf16 to match.
-    GDN_TRY(code(round_bf16_inplace(sc.qn, sc.bits, kGdnKeyDim, s)));
-    // F.normalize(key_states, dim=-1, p=2).to(key_states.dtype): the l2-normalised k is a bf16 tensor
-    GDN_TRY(code(round_bf16_inplace(sc.kn, sc.bits, kGdnKeyDim, s)));
 
     // beta_sigmoid gives beta.
     GDN_TRY(ilu_nat::native_gdn_beta_gate(sc.b, sc.beta, kGdnValueHeads, vs));
     // beta = b.sigmoid() on a bf16 tensor: bf16
     GDN_TRY(code(round_bf16_inplace(sc.beta, sc.bits, kGdnValueHeads, s)));
 
-    // gate_softplus gives g = softplus(a + dt_bias) * (-exp(A_log)), the log of the decay; the exp that turns it into the
-    // decay is applied by gdn_step_kernel itself (state *= exp(gate)), so g goes to the step unchanged.
-    GDN_TRY(ilu_nat::native_gdn_gate(sc.a, w.dt_bias, w.a_neg, sc.gate, kGdnValueHeads, vs));
-    // softplus(bf16(a) + bf16(dt_bias)) * bf16(-exp(A_log)) is a bf16 tensor in HF's bf16 model
-    GDN_TRY(code(round_bf16_inplace(sc.gate, sc.bits, kGdnValueHeads, s)));
-    // g = -A_log.float().exp() * F.softplus(a.float() + dt_bias) is computed in float32 and stays f32 (it is not a bf16
-    // tensor): gate_softplus runs again over the bf16 a, so the decay exp(g) the step applies is the f32 one.
+    // gate_softplus gives g = softplus(a + dt_bias) * (-exp(A_log)), the log of the decay, computed in float32 as the
+    // implementation's g = -A_log.float().exp() * F.softplus(a.float() + dt_bias) is (an f32 tensor, not rounded); the exp
+    // that turns it into the decay is applied by gdn_step_kernel itself (state *= exp(gate)).
     GDN_TRY(ilu_nat::native_gdn_gate(sc.a, w.dt_bias, w.a_neg, sc.gate, kGdnValueHeads, vs));
 
     // gdn_step_kernel runs with the h/2 head pairing over the persistent [32 x 128 x 128] f32 state: q/k are expanded to
     // 32 heads (row h = head h/2) and the step is launched with h_k = h_v = 32, so its h % h_k pairing reads head h/2.
     GDN_TRY(expand_heads(sc.qn, sc.qx, s));
     GDN_TRY(expand_heads(sc.kn, sc.kx, s));
-    GDN_TRY(code(::gdn_step(st.ssm, sc.qx, sc.kx, v, sc.gate, sc.beta, sc.o, kGdnHeadDim, kGdnValueHeads, kGdnValueHeads, s)));
+    GDN_TRY(code(kg::gdn_step(st.ssm, sc.qx, sc.kx, v, sc.gate, sc.beta, sc.o, kGdnHeadDim, kGdnValueHeads, kGdnValueHeads, s)));
 
     // Qwen3_5MoeRMSNormGated: on the CPU reference, torch_recurrent_gated_delta_rule returns f32
     // regardless of the q/k input dtype, so input_dtype = float32. The sequence is:

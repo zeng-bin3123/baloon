@@ -166,3 +166,4 @@ src/spec/suffix_drafter_test.cpp	main	tests/k60_integration/suffix_drafter_test.
 src/spec/suffix_drafter_test.cpp	read_ids	tests/k60_integration/suffix_drafter_test.cpp	read_ids
 src/spec/suffix_drafter_test.cpp	simulate	tests/k60_integration/suffix_drafter_test.cpp	simulate
 src/spec/suffix_drafter_test.cpp	unit_tests	tests/k60_integration/suffix_drafter_test.cpp	unit_tests
+own:self_attn	qwen35_sdpa_f32_decode	src/model/qwen35_attn.cu	qwen35_sdpa_f32_decode
