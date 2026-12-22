@@ -28,6 +28,7 @@ struct Config {
     double rms_norm_eps = 0, rope_theta = 0, partial_rotary_factor = 1;
     bool tie_word_embeddings = false;
     std::vector<uint8_t> full_attention;  // per layer: 1 = full_attention, 0 = linear_attention (layer_types, else the interval)
+    std::vector<std::string> layer_types; // per layer: "full_attention" / "linear_attention", as config.json names them
 
     int lin_q_dim() const { return linear_num_key_heads * linear_key_head_dim; }      // 2048
     int lin_k_dim() const { return linear_num_key_heads * linear_key_head_dim; }      // 2048
@@ -90,7 +91,12 @@ struct MoeWeights {           // every layer
     const uint16_t* shared_up_proj = nullptr;     // BF16 [SI, H]
     const uint16_t* shared_down_proj = nullptr;   // BF16 [H, SI]
     const uint16_t* shared_expert_gate = nullptr; // BF16 [1, H]
+    // gate_up_proj split per expert at load: expert_gate[e] = rows 0..MI-1 of [e], expert_up[e] = rows MI..2MI-1 of [e]
+    // (each BF16 [MI, H]); expert_down[e] = down_proj[e] (BF16 [H, MI]). Views into the tensors above, nothing copied.
+    std::vector<const uint16_t*> expert_gate, expert_up, expert_down;
 };
+// Fills m.expert_gate / expert_up / expert_down from m.gate_up_proj and m.down_proj: E experts, MI = moe_intermediate_size.
+void split_gate_up(MoeWeights& m, int experts, int moe_intermediate, int hidden);
 struct LayerWeights {
     int index = 0, device = 0;
     bool full_attention = false;
@@ -110,6 +116,7 @@ struct ModelWeights {
     const float* final_norm = nullptr;       // f32 [H] = 1 + w, on head_device
     int embed_device = 0, head_device = 0;
     std::vector<LayerWeights> layers;
+    std::map<std::string, std::vector<int>> layers_by_type;  // layer_types value -> ascending layer indices
     std::vector<uint64_t> device_bytes;      // bytes allocated per device
     size_t tensors_loaded = 0, tensors_unloaded = 0;
     size_t tensors_unloaded_unmeasured = 0;  // of tensors_unloaded: visual.* / mtp.* names skipped_groups() does not list
@@ -158,6 +165,10 @@ void ssm_a_inplace(std::vector<float>& a_log);    // A_log -> -exp(A_log)
 // head n holds original head gdn_value_head_source(n) = (n % Hk) * (Hv/Hk) + n / Hk, so n % Hk is its original key head.
 int gdn_value_head_source(int stored_head, int value_heads, int key_heads);
 std::vector<int> gdn_value_head_permutation(int value_heads, int key_heads);
+// True when the GDN step, launched with step_key_heads key heads, keeps the h % h_k pairing over the checkpoint's own key
+// heads (step_key_heads == linear_num_key_heads < linear_num_value_heads): only then must the value heads be permuted. A
+// step that expands q/k to the value-head count (step_key_heads == linear_num_value_heads, as qwen35_gdn does) needs none.
+bool gdn_step_needs_value_permutation(const Config& cfg, int step_key_heads);
 // Row blocks: rows [first_row + n*rows_per_block, +rows_per_block) take the rows of block src_of[n].
 void permute_row_blocks(uint8_t* data, size_t row_bytes, size_t first_row, int nblocks, size_t rows_per_block, const std::vector<int>& src_of);
 // Column blocks: in each of `rows` rows of row_elems elements, columns [first_col + n*cols_per_block, ...) take block src_of[n].
@@ -182,12 +193,16 @@ bool is_unloaded_group(const std::string& name);  // visual.* and mtp.*: a skipp
 struct LoadOptions {
     int max_devices = 4;                   // devices used, at most this many visible ones (<= 0: all visible)
     bool permute_gdn_value_heads = false;  // see gdn_value_head_source
+    int gdn_step_key_heads = 0;            // h_k the GDN step is launched with; > 0: permute iff gdn_step_needs_value_permutation
     bool verbose = true;                   // one summary on stderr
 };
 // check_text_groups runs before any upload, always: an absent text-path group, or one whose dtype or shape is not the
 // measured one, fails the load with err naming it. On any failure everything allocated is released and false is returned.
 bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWeights& mw, std::string& err);
 void free_weights(ModelWeights& mw);
+// Per-layer views keyed by layer_types: the loaded layers whose config.json layer_types entry is `type`
+// ("linear_attention" / "full_attention"), ascending; empty for a type no layer has.
+std::vector<const LayerWeights*> layers_of_type(const ModelWeights& mw, const std::string& type);
 
 }  // namespace qwen35
 }  // namespace baloon

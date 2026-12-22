@@ -256,6 +256,9 @@ BALOON_Q35W_DEF bool parse_config(const std::string& json_text, Config& cfg, std
     } else {
         for (int i = 0; i < c.num_hidden_layers; ++i) c.full_attention[(size_t)i] = (i + 1) % c.full_attention_interval == 0;
     }
+    c.layer_types.assign((size_t)c.num_hidden_layers, std::string());
+    for (int i = 0; i < c.num_hidden_layers; ++i)
+        c.layer_types[(size_t)i] = c.full_attention[(size_t)i] ? "full_attention" : "linear_attention";
     cfg = c;
     return true;
 }
@@ -751,6 +754,24 @@ bool load_attn(Loader& ld, const ModelWeights& mw, LayerWeights& L) {
     return true;
 }
 
+}  // namespace
+
+BALOON_Q35W_DEF void split_gate_up(MoeWeights& m, int experts, int moe_intermediate, int hidden) {
+    const size_t mat = (size_t)moe_intermediate * (size_t)hidden;  // one [MI, H] (or [H, MI]) matrix, in elements
+    m.expert_gate.assign((size_t)experts, nullptr);
+    m.expert_up.assign((size_t)experts, nullptr);
+    m.expert_down.assign((size_t)experts, nullptr);
+    for (int e = 0; e < experts; ++e) {
+        if (m.gate_up_proj) {
+            m.expert_gate[(size_t)e] = m.gate_up_proj + (size_t)e * 2 * mat;   // rows 0..MI-1 of [e]
+            m.expert_up[(size_t)e] = m.gate_up_proj + (size_t)e * 2 * mat + mat;  // rows MI..2MI-1 of [e]
+        }
+        if (m.down_proj) m.expert_down[(size_t)e] = m.down_proj + (size_t)e * mat;
+    }
+}
+
+namespace {
+
 // ============================================================ mlp groups
 // gate, experts.gate_up_proj, experts.down_proj, shared_expert.{gate,up,down}_proj, shared_expert_gate (all BF16).
 bool load_moe(Loader& ld, const ModelWeights& mw, LayerWeights& L) {
@@ -764,6 +785,7 @@ bool load_moe(Loader& ld, const ModelWeights& mw, LayerWeights& L) {
     NEED(m.shared_up_proj = ld.bf16(L.device, group_name(G_MLP_SH_UP_PROJ, L.index, mw.prefix), {SI, H}));
     NEED(m.shared_down_proj = ld.bf16(L.device, group_name(G_MLP_SH_DOWN_PROJ, L.index, mw.prefix), {H, SI}));
     NEED(m.shared_expert_gate = ld.bf16(L.device, group_name(G_MLP_SH_EXPERT_GATE, L.index, mw.prefix), {1, H}));
+    split_gate_up(m, (int)E, (int)MI, (int)H);
     return true;
 }
 
@@ -808,7 +830,15 @@ BALOON_Q35W_DEF bool load_weights(const std::string& model_dir, const LoadOption
     mw.device_bytes.assign((size_t)nd, 0);
     const Config& c = mw.cfg;
     std::vector<int> perm;
-    if (opt.permute_gdn_value_heads) {
+    if (opt.gdn_step_key_heads > 0 && opt.gdn_step_key_heads != c.linear_num_key_heads &&
+        opt.gdn_step_key_heads != c.linear_num_value_heads) {
+        err = "LoadOptions::gdn_step_key_heads " + std::to_string(opt.gdn_step_key_heads) +
+              " is neither linear_num_key_heads nor linear_num_value_heads";
+        return false;
+    }
+    const bool permute = opt.gdn_step_key_heads > 0 ? gdn_step_needs_value_permutation(c, opt.gdn_step_key_heads)
+                                                    : opt.permute_gdn_value_heads;
+    if (permute) {
         perm = gdn_value_head_permutation(c.linear_num_value_heads, c.linear_num_key_heads);
         mw.gdn_value_heads_permuted = true;
     }
@@ -832,6 +862,7 @@ BALOON_Q35W_DEF bool load_weights(const std::string& model_dir, const LoadOption
                  load_moe(ld, mw, L);
         }
         ok = ok && check_coverage(idx, ld.used(), mw, err);
+        for (int l = 0; ok && l < c.num_hidden_layers; ++l) mw.layers_by_type[c.layer_types[(size_t)l]].push_back(l);
     }
     if (!ok) { free_weights(mw); return false; }
     if (opt.verbose) {
@@ -841,6 +872,20 @@ BALOON_Q35W_DEF bool load_weights(const std::string& model_dir, const LoadOption
         for (int d = 0; d < nd; ++d) fprintf(stderr, "qwen35_weights:   device %d: %.2f GiB\n", d, (double)mw.device_bytes[(size_t)d] / (1u << 30));
     }
     return true;
+}
+
+BALOON_Q35W_DEF bool gdn_step_needs_value_permutation(const Config& cfg, int step_key_heads) {
+    const int hk = cfg.linear_num_key_heads, hv = cfg.linear_num_value_heads;
+    return hk > 0 && hv > hk && step_key_heads == hk;
+}
+
+BALOON_Q35W_DEF std::vector<const LayerWeights*> layers_of_type(const ModelWeights& mw, const std::string& type) {
+    std::vector<const LayerWeights*> out;
+    const auto it = mw.layers_by_type.find(type);
+    if (it == mw.layers_by_type.end()) return out;
+    for (int l : it->second)
+        if (l >= 0 && (size_t)l < mw.layers.size()) out.push_back(&mw.layers[(size_t)l]);
+    return out;
 }
 
 BALOON_Q35W_DEF void free_weights(ModelWeights& mw) {
