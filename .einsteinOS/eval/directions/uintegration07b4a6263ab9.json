@@ -4,8 +4,8 @@
     "build/generate_model [port]": {
       "key": "build/generate_model [port]",
       "first_at": "2026-12-22T16:21:27.691026885Z",
-      "last_at": "2026-12-22T20:33:53.624070658Z",
-      "verifications": 13,
+      "last_at": "2026-12-22T20:36:28.166457571Z",
+      "verifications": 14,
       "budget": 18,
       "best_took_permille": 1000,
       "best_units": 26,
@@ -27,7 +27,7 @@
         "Modules": 0,
         "ModulesMeasured": false,
         "ModulesOffered": false,
-        "Rate": 6.530887319041063,
+        "Rate": 6.47307799363708,
         "RateCounted": true
       },
       "last_measured": true,
