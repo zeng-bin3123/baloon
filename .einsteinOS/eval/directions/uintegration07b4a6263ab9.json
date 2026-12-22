@@ -4,20 +4,21 @@
     "build/generate_model [port]": {
       "key": "build/generate_model [port]",
       "first_at": "2026-12-22T16:21:27.691026885Z",
-      "last_at": "2026-12-22T16:21:27.691026885Z",
-      "verifications": 1,
-      "last_gate": "integration_e2e_loader_not_port",
-      "budget": 3,
+      "last_at": "2026-12-22T17:33:15.496334046Z",
+      "verifications": 2,
+      "last_gate": "integration_correctness_unmeasured",
+      "budget": 6,
       "best_took_permille": 1000,
       "best_units": 26,
       "best_tokens": 0,
-      "best_groups": 16,
+      "best_tokens_at": "0001-01-01T00:00:00Z",
+      "best_groups": 17,
       "last": {
         "TookPermille": 1000,
         "Units": 26,
         "UnitsOf": 26,
         "Tokens": 0,
-        "Groups": 16,
+        "Groups": 17,
         "GroupsOf": 17,
         "Rank": 0,
         "PortRank": 0,
@@ -27,10 +28,12 @@
         "Modules": 0,
         "ModulesMeasured": false,
         "ModulesOffered": false,
-        "Rate": 0,
-        "RateCounted": false
+        "Rate": 0.9899639029692536,
+        "RateCounted": true
       },
       "last_measured": true,
+      "best_rate": 0.9899639029692536,
+      "best_rate_counted": true,
       "closed_at": "0001-01-01T00:00:00Z"
     },
     "src/driver/generate_cli.cpp [port]": {
@@ -43,6 +46,7 @@
       "best_took_permille": 1000,
       "best_units": 26,
       "best_tokens": 29,
+      "best_tokens_at": "0001-01-01T00:00:00Z",
       "best_groups": 17,
       "best_rank": 3,
       "last": {
