@@ -1,9 +1,9 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 17924,
-    "started": "2026-12-22T07:35:09.977450743Z",
-    "renewed": "2026-12-22T09:46:53.892091396Z"
+    "pid": 54548,
+    "started": "2026-12-22T10:22:56.373121227Z",
+    "renewed": "2026-12-22T10:45:43.249596064Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1105,10 +1105,10 @@
   },
   "in_progress": {
     "uintegration07b4a6263ab9": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-af57b5e66f-wip-uintegration07b4a6263ab9-cont",
-      "base_sha": "379046817cef68ed36309b4e63ff75e1f6d2f3bc"
+      "kind": "compile_fail",
+      "text": "…9g ref=%.9g |d|=%.3g %s\\n\", N, g, ref, d, b ? \"FAIL\" : \"ok\");\n                                                ~~~~                   ^\n                                                %.3f\ntests/k60_integration/../test_shared_expert.cu:39:131: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"swiglu: %d beyond 1e-6 rel, max|d|=%.3g (exp() device vs host may differ in last ulp; bit-exact not required)\\n\", sb, sm); bad += sb;\n                                               ~~~~                                                                               ^~\n                                               %.3f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/shared_expert_parity\n[cuda] src/rt/device.cu\n[cuda] src/rt/pinned.cu\n[cuda] src/rt/kernels.cu\n[cuda] src/rt/graph.cpp\n[cuda] src/rt/layout_check.cpp\n[cuda] src/rt/dense_bank.cpp\n[cuda] src/rt/embed_head.cpp\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/rt/device_main.cpp\nsrc/rt/device_main.cpp:18:61: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[48]; std::snprintf(buf, sizeof buf, \"%.1f %s\", v, unit[u]);\n                                                  ~~~~      ^\n                                                  %.1f\n1 warning generated when compiling for ivcore10.\n[cuda] src/core/weights.cpp\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/ref-device\n[cuda] tests/k39_integration/pinned_capture.cu\n[link] /tmp/einsteinos_verify_uintegration07b4a6263ab9/build/pinned_capture\n[cuda] src/kernels/cuda/ilu_native_gdn_pre.cu\n[cuda] src/kernels/cuda/ix_gdn_port.cu\n[cuda] src/kernels/cuda/ilu_native_gdn.cu\n[cuda] src/kernels/cuda/qsa_decode_attn.cu\n[cuda] src/ilu_qsa_step.cu\n[cuda] src/model/qwen35_weights.cu\nsrc/model/qwen35_weights.cu:730:13: error: no member named 'require_measured_shapes' in 'baloon::qwen35::LoadOptions'\n    if (opt.require_measured_shapes \u0026\u0026 !check_text_groups(idx, mw.cfg, mw.prefix, err)) return false;\n        ~~~ ^\nsrc/model/qwen35_weights.cu:769:100: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        for (int d = 0; d \u003c nd; ++d) fprintf(stderr, \"qwen35_weights:   device %d: %.2f GiB\\n\", d, (double)mw.device_bytes[(size_t)d] / (1u \u003c\u003c 30));\n                                                                                   ~~~~            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n                                                                                   %.2f\n1 warning and 1 error generated when compiling for ivcore10.",
+      "base_ref": "einsteinOS/dev-af57b5e66f-wip-uintegration07b4a6263ab9",
+      "base_sha": "4d621eb22f201e9e495a685a22c9bef52525cc87"
     }
   },
   "passed_pushed": {
