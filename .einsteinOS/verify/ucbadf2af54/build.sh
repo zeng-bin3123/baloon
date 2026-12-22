@@ -28,7 +28,7 @@ echo "== unit kernels, sampler and device test =="
 CUF="-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D__ILUVATAR__ -I$COREX/include -Isrc -Isrc/kernels/gpu -Itests -Itests/k12_ucbadf -Iinclude -O2"
 HF="-std=c++17 -O2 -Iinclude -Isrc -Itests/k12_ucbadf"
 OBJS=""
-for f in src/kernels/gpu/router_top10_k src/kernels/gpu/router_native src/kernels/gpu/shared_expert_k src/cu/sampler; do
+for f in src/kernels/gpu/router_top10_k src/kernels/gpu/router_native src/kernels/gpu/shared_expert_k src/kernels/gpu/bf16_native src/cu/sampler; do
   o="$OUT/$(echo "$f" | tr '/' '_').o"
   $CLANG $CUF -c "$f.cu" -o "$o"
   OBJS="$OBJS $o"

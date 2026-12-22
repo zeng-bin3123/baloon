@@ -3,6 +3,7 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 namespace baloon {
 namespace gdrv {
@@ -39,6 +40,33 @@ inline int64_t draft_cell(int64_t p, int64_t a, int64_t j) { return p + a + j; }
 // FINDING (theory): draft cells can exceed max_context by up to S-3; K/V + RoPE need S cells of slack.
 inline int64_t draft_cell_slack(int64_t S) { return S; }
 inline bool serve_admit(int64_t n, int64_t max_new, int64_t ctx) { return n + max_new + 8 <= ctx; }
+
+// The real-model decode loop over a forward step `int step(int tok, int pos)` that returns the greedy next token (< 0 when
+// its logits are not finite).  The prompt pass calls step once per prompt token, at positions 0..np-1 (teacher forced),
+// and returns the output of the last call, the first generated token.  The decode pass then calls step once per
+// generated token: generated token g is fed at position np+g, and its output is generated token g+1.  So step runs
+// exactly np + max_new times and `gen` ends with max_new tokens.  Both return false (with *bad_pos set) on a step < 0.
+template <class Step>
+inline bool prompt_pass(Step&& step, const std::vector<int64_t>& prompt, int64_t& first, int64_t* bad_pos = nullptr) {
+    first = -1;
+    for (size_t i = 0; i < prompt.size(); ++i) {
+        first = step((int)prompt[i], (int)i);
+        if (first < 0) { if (bad_pos) *bad_pos = (int64_t)i; return false; }
+    }
+    return !prompt.empty();
+}
+template <class Step>
+inline bool decode_pass(Step&& step, int64_t first, int64_t np, int64_t max_new, std::vector<int64_t>& gen,
+                        int64_t* bad_pos = nullptr) {
+    gen.clear();
+    int64_t cur = first;
+    for (int64_t g = 0; g < max_new; ++g) {
+        gen.push_back(cur);
+        cur = step((int)cur, (int)(np + g));
+        if (cur < 0) { if (bad_pos) *bad_pos = np + g; return false; }
+    }
+    return true;
+}
 
 }  // namespace gdrv
 }  // namespace baloon

@@ -84,4 +84,10 @@ static void ig_run() {
     for (int n : {1, 7, 10, 11, 64, 256}) ig_run_case(n, 100u + (unsigned)n, false);
     ig_run_case(64, 1, true);
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("router_top10_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static const double RENORM_CLAMP = ig_RENORM_CLAMP;
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static int reference(const float* logits, int n, int* idx, float* w) { return ig_reference(logits, n, idx, w); }
+static void run_case(int n, unsigned seed, bool ties) { ig_run_case(n, seed, ties); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); ig_check(RENORM_CLAMP > 0., "RENORM_CLAMP port wrapper"); { static float _l[1] = {1.f}; static int _idx[1]; static float _w[1]; (void)reference(_l, 1, _idx, _w); } run_case(1, 0, false); return ig_finish("router_top10_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

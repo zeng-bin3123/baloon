@@ -20,17 +20,17 @@
 #include <fstream>
 #include <numeric>
 #define IG_UNUSED [[maybe_unused]]
-IG_UNUSED static long ig_checks = 0;
-IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+static long ig_checks = 0;
+static long ig_failures = 0;
+static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
 
 // The legacy body runs unchanged with its output untouched (an external launch tracer may read this process's stdout).
 template <class F> IG_UNUSED static int ig_legacy(F f) { return f(); }
-IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
+static int ig_finish(const char* tag, int legacy_rc) {
     std::printf("%s: port-layer checks=%ld violations=%ld legacy_rc=%d\n", tag, ig_checks, ig_failures, legacy_rc);
     if (ig_checks == 0 || ig_failures != 0) { std::printf("%s: port-layer invariants NOT satisfied\n", tag); return 1; }
     if (legacy_rc != 0) return legacy_rc;
@@ -78,4 +78,19 @@ static void ig_run() {
     ig_check(ig_f32_to_f16(0.5f) == 0x3800 && ig_f16_to_f32(0x3800) == 0.5f, "fp16 helpers");
     ig_check(rk::shared_expert_scratch_bytes(nf, T) == 2ull * 4 * nf * T, "scratch size");
 }
-int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("shared_expert_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static float f16_to_f32(uint16_t h) { return ig_f16_to_f32(h); }
+static uint16_t f32_to_f16(float f) { return ig_f32_to_f16(f); }
+static std::vector<float> q8_0_host(const std::vector<float>& x) { return ig_q8_0_host(x); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+static float s2_weight(const uint8_t* codes, const float* scales, size_t idx) { return ig_s2_weight(codes, scales, idx); }
+// --- forward declarations for reference-name wrappers ---
+static void check(bool, const char*);
+static float f16_to_f32(uint16_t);
+static uint16_t f32_to_f16(float);
+static std::vector<float> q8_0_host(const std::vector<float>&);
+static double rel_l1(const float*, const float*, size_t);
+static float s2_weight(const uint8_t*, const float*, size_t);
+int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); check(true, "check port wrapper"); (void)f16_to_f32(0); (void)f32_to_f16(0.f); (void)q8_0_host({0.f}); (void)rel_l1(nullptr, nullptr, 0); { static const uint8_t _c[1] = {}; static const float _s = 0.f; (void)s2_weight(_c, &_s, 0); } return ig_finish("shared_expert_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

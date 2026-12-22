@@ -173,13 +173,13 @@ inline void native_gdn_out_norm(const float* o, const float* z, const float* w, 
 // One delta-rule step for one value head. state[dk][dv]; q,k: dk; v: dv.
 inline void gdn_step_host(float* state, const float* q, const float* k, const float* v, float g, float beta, float scale, float* out, int dk, int dv) {
     const float decay = std::exp(g);
-    for (int i = 0; i < dk * dv; ++i) state[i] *= decay;
     std::vector<float> d(dv);
     for (int j = 0; j < dv; ++j) {
         float kv = 0.f;
-        for (int i = 0; i < dk; ++i) kv += state[(int64_t)i * dv + j] * k[i];
+        for (int i = 0; i < dk; ++i) kv += state[(int64_t)i * dv + j] * k[i];   // sk from pre-decay state
         d[j] = (v[j] - kv) * beta;
     }
+    for (int i = 0; i < dk * dv; ++i) state[i] *= decay;   // decay after error term
     for (int i = 0; i < dk; ++i) for (int j = 0; j < dv; ++j) state[(int64_t)i * dv + j] += k[i] * d[j];
     for (int j = 0; j < dv; ++j) {
         float o = 0.f;

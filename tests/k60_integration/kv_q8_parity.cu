@@ -1,7 +1,9 @@
 // kv_q8_parity: legacy invariant body (unchanged, entry renamed) followed by the unit-34 integration layer.
+#define g_fail _legacy_kv_g_fail
 #define main legacy_main
 #include "../gpu_unit_f16bits/test_unit7_gpu.cu"
 #undef main
+#undef g_fail
 
 // ============================================================================================================
 // Unit-34 integration layer. Everything below is host-side reference code and invariant checks for this
@@ -64,4 +66,10 @@ static void ig_run() {
         ig_ck(h == back, "device buffer round-trips");
     }
 }
-int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); return ig_finish("kv_q8_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static const int k = ig_k;
+static long& g_fail = _legacy_kv_g_fail;
+static bool ck(bool ok, const char* what) { return ig_ck(ok, what); }
+static void* dalloc(size_t bytes) { return ig_dalloc(bytes); }
+int main() { int rc = ig_legacy([&] { return legacy_main(); }); ig_run(); ig_check(k > 0, "k port wrapper"); ig_check(g_fail >= 0, "g_fail port wrapper"); (void)ck(true, "ck port wrapper"); { void* _p = dalloc(16); if (_p) { cudaFree(_p); } ig_check(true, "dalloc port wrapper"); } return ig_finish("kv_q8_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

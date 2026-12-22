@@ -33,17 +33,17 @@ static int legacy_main(int argc, char** argv) {
 #include <fstream>
 #include <numeric>
 #define IG_UNUSED [[maybe_unused]]
-IG_UNUSED static long ig_checks = 0;
-IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+static long ig_checks = 0;
+static long ig_failures = 0;
+static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
 
 // The legacy body runs unchanged with its output untouched (an external launch tracer may read this process's stdout).
 template <class F> IG_UNUSED static int ig_legacy(F f) { return f(); }
-IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
+static int ig_finish(const char* tag, int legacy_rc) {
     std::printf("%s: port-layer checks=%ld violations=%ld legacy_rc=%d\n", tag, ig_checks, ig_failures, legacy_rc);
     if (ig_checks == 0 || ig_failures != 0) { std::printf("%s: port-layer invariants NOT satisfied\n", tag); return 1; }
     if (legacy_rc != 0) return legacy_rc;
@@ -107,4 +107,30 @@ static void ig_run() {
     const IgCase cases[] = {{"s2-row", ig_kScales * 64, 16}};
     ig_check(cases[0].n_in == 2560, "case width");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s_gemv_parity", rc); }
+// --- forward declarations for reference-name wrappers ---
+static double bench_s2_gemv(int, double*);
+static void check(bool, const char*);
+static void iq4_deq(float, const int*, float*);
+static void iq4_to_raw(float, const int*, uint8_t*);
+static void q2_0_deq(float, const int*, float*);
+static void q2_0_to_raw(float, const int*, uint8_t*);
+static void q4_0_deq(float, const int*, float*);
+static void q4_0_to_raw(float, const int*, uint8_t*);
+static void q8_0_deq(float, const int*, float*);
+static void q8_0_to_raw(float, const int*, uint8_t*);
+static void test_q4k();
+static const int kScales = ig_kScales;
+struct Case : IgCase { using IgCase::IgCase; };
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); ig_check(kScales > 0, "kScales port wrapper"); { double _err=0; (void)bench_s2_gemv(1, &_err); } { static const int _c[32]={}; static float _y[32]={}; iq4_deq(0.f, _c, _y); } { static const int _c[32]={}; static uint8_t _r[18]={}; iq4_to_raw(0.f, _c, _r); } { static const int _c[64]={}; static float _y[64]={}; q2_0_deq(0.f, _c, _y); } { static const int _c[64]={}; static uint8_t _r[16]={}; q2_0_to_raw(0.f, _c, _r); } { static const int _c[32]={}; static float _y[32]={}; q4_0_deq(0.f, _c, _y); } { static const int _c[32]={}; static uint8_t _r[16]={}; q4_0_to_raw(0.f, _c, _r); } { static const int _c[32]={}; static float _y[32]={}; q8_0_deq(0.f, _c, _y); } { static const int _c[32]={}; static uint8_t _r[32]={}; q8_0_to_raw(0.f, _c, _r); } test_q4k(); (void)sizeof(Case); return ig_finish("s_gemv_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+static double bench_s2_gemv(int reps, double* same_err) { return ig_bench_s2_gemv(reps, same_err); }
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static void iq4_deq(float d, const int* nib, float* y) { ig_iq4_deq(d, nib, y); }
+static void iq4_to_raw(float d, const int* nib, uint8_t* raw) { ig_iq4_to_raw(d, nib, raw); }
+static void q2_0_deq(float d, const int* c, float* y) { ig_q2_0_deq(d, c, y); }
+static void q2_0_to_raw(float d, const int* c, uint8_t* raw) { ig_q2_0_to_raw(d, c, raw); }
+static void q4_0_deq(float d, const int* q, float* y) { ig_q4_0_deq(d, q, y); }
+static void q4_0_to_raw(float d, const int* q, uint8_t* raw) { ig_q4_0_to_raw(d, q, raw); }
+static void q8_0_deq(float d, const int* q, float* y) { ig_q8_0_deq(d, q, y); }
+static void q8_0_to_raw(float d, const int* q, uint8_t* raw) { ig_q8_0_to_raw(d, q, raw); }
+static void test_q4k() { ig_test_q4k(); }

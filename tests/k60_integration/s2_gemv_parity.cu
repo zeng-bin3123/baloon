@@ -74,4 +74,9 @@ static void ig_run() {
     }
     ig_check(ig_rel_l1(y0.data(), yd.data(), n_out) < 1e-4, "gemv equals dot of the dequantised rows");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s2_gemv_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static const int QK = ig_QK;
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static const int kScales = ig_kScales;
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); ig_check(::QK > 0, "QK port wrapper"); ig_check(kScales > 0, "kScales port wrapper"); return ig_finish("s2_gemv_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

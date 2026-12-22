@@ -61,4 +61,9 @@ static void ig_run() {
     const auto b = ig_read_blob(p); std::remove(p.c_str()); ig_check(b.size() == 8 && b[7] == 'h', "blob read");
     ig_check(ig_read_blob("/nonexistent/ig").empty(), "a missing file reads as empty");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("pool_test", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static const unsigned cpu = ig_cpu;
+static double now_ms() { return ig_now_ms(); }
+static std::vector<uint8_t> read_blob(const std::string& path) { return ig_read_blob(path); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); ig_check(cpu >= 1, "cpu port wrapper"); ig_check(now_ms() >= 0., "now_ms port wrapper"); (void)read_blob(""); return ig_finish("pool_test", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

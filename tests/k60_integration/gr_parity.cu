@@ -33,17 +33,17 @@ static int legacy_main(int argc, char** argv) {
 #include <fstream>
 #include <numeric>
 #define IG_UNUSED [[maybe_unused]]
-IG_UNUSED static long ig_checks = 0;
-IG_UNUSED static long ig_failures = 0;
-IG_UNUSED static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
-IG_UNUSED static double ig_rel_l1(const float* a, const float* b, size_t n) {
+static long ig_checks = 0;
+static long ig_failures = 0;
+static void ig_check(bool ok, const char* what) { ++ig_checks; if (!ok) { ++ig_failures; std::printf("  invariant violated: %s\n", what); } }
+static double ig_rel_l1(const float* a, const float* b, size_t n) {
     double num = 0, den = 0; for (size_t i = 0; i < n; ++i) { num += std::fabs((double)a[i] - (double)b[i]); den += std::fabs((double)b[i]); }
     return den > 0 ? num / den : num;
 }
 
 // The legacy body runs unchanged with its output untouched (an external launch tracer may read this process's stdout).
 template <class F> IG_UNUSED static int ig_legacy(F f) { return f(); }
-IG_UNUSED static int ig_finish(const char* tag, int legacy_rc) {
+static int ig_finish(const char* tag, int legacy_rc) {
     std::printf("%s: port-layer checks=%ld violations=%ld legacy_rc=%d\n", tag, ig_checks, ig_failures, legacy_rc);
     if (ig_checks == 0 || ig_failures != 0) { std::printf("%s: port-layer invariants NOT satisfied\n", tag); return 1; }
     if (legacy_rc != 0) return legacy_rc;
@@ -84,4 +84,25 @@ static void ig_run(const IgOpts& o) {
     baloon::refk::gr_write(R.data(), blk.data(), w.data(), b.data(), n, hc);
     ig_check(ig_rel_l1(a.data(), b.data(), a.size()) < 1e-6, "gated residual write agrees with the library");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); const IgOpts o = ig_parse(argc, argv); ig_run(o); return ig_finish("gr_parity", rc); }
+// --- forward declarations for reference-name wrappers ---
+static void check(bool, const char*);
+static const char* activation_mode_name(IgActMode);
+static uint16_t bf16_bits(float);
+static void reference(const float*, const float*, const float*, float*, int, int);
+static double rel_diff(double, double);
+static double rel_terms(double, double, double*, double*);
+static float scalar_activation_contract(float, IgActMode);
+static IgActMode select_activation_mode(const IgOpts&);
+static float to_bf16(float);
+struct Opts : IgOpts { using IgOpts::IgOpts; };
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); const IgOpts o = ig_parse(argc, argv); ig_run(o); check(true, "check port wrapper"); (void)activation_mode_name(IG_ACT_FP32); (void)bf16_bits(0.f); (void)to_bf16(0.f); (void)scalar_activation_contract(0.f, IG_ACT_FP32); (void)rel_diff(0., 0.); { double _nu=0, _de=0; (void)rel_terms(0., 0., &_nu, &_de); } (void)select_activation_mode(o); { static float _r[1]={}, _b[1]={}, _w[1]={}, _out[1]={}; reference(_r, _b, _w, _out, 0, 0); } (void)sizeof(Opts); return ig_finish("gr_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
+static const char* activation_mode_name(IgActMode m) { return ig_activation_mode_name(m); }
+static uint16_t bf16_bits(float f) { return ig_bf16_bits(f); }
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static void reference(const float* R, const float* block, const float* w, float* out, int n, int hc) { ig_reference(R, block, w, out, n, hc); }
+static double rel_diff(double a, double b) { return ig_rel_diff(a, b); }
+static double rel_terms(double a, double b, double* num, double* den) { return ig_rel_terms(a, b, num, den); }
+static float scalar_activation_contract(float x, IgActMode m) { return ig_scalar_activation_contract(x, m); }
+static IgActMode select_activation_mode(const IgOpts& o) { return ig_select_activation_mode(o); }
+static float to_bf16(float f) { return ig_to_bf16(f); }

@@ -32,7 +32,15 @@ bool ReplayGraph::launch(cudaStream_t s) {
     ran_ = false; failed_ = false;
     if (cudaEventRecord(e0_, s) != cudaSuccess) { cudaGetLastError(); failed_ = true; return graph_fail("event record"); }
     for (auto& op : ops_) {
-        if (op(s) != cudaSuccess) { cudaGetLastError(); failed_ = true; return graph_fail("op failed"); }
+        if (op(s) != cudaSuccess) {
+            cudaGetLastError();
+            // On COREX (BI-V100, CUDA-compat 10.2), cudaEventDestroy on an event recorded without a
+            // matching end-event can block or signal.  Record e1_ here (best-effort) so the e0_/e1_
+            // pair is always closed before reset() destroys them.
+            if (e1_) { cudaEventRecord(e1_, s); cudaGetLastError(); }
+            failed_ = true;
+            return graph_fail("op failed");
+        }
     }
     if (cudaEventRecord(e1_, s) != cudaSuccess) { cudaGetLastError(); failed_ = true; return graph_fail("event record"); }
     ran_ = true; ++launches_;

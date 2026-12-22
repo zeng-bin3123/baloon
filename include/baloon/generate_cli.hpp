@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <functional>
@@ -28,6 +29,39 @@ namespace baloon {
 namespace gencli {
 
 using Clock = std::chrono::steady_clock;
+
+// The checkpoint directory the real-model build loads when --model is not given.
+inline const char* default_model_dir() { return "/tmp/model"; }
+
+// The checkpoint's vocabulary size: the integer value of "vocab_size" in DIR/config.json, taken from the "text_config"
+// object when the file has one (multimodal checkpoints), otherwise the first "vocab_size" key.  -1 when the file cannot be
+// read or holds no positive integer there.  Prompt ids index the embedding rows, so each must lie in [0, vocab).
+inline int64_t config_vocab_size(const std::string& dir) {
+    FILE* f = std::fopen((dir + "/config.json").c_str(), "rb");
+    if (!f) return -1;
+    std::string j;
+    char buf[4096];
+    size_t n;
+    while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) j.append(buf, n);
+    std::fclose(f);
+    size_t from = j.find("\"text_config\"");
+    size_t k = j.find("\"vocab_size\"", from == std::string::npos ? 0 : from);
+    if (k == std::string::npos) return -1;
+    k = j.find(':', k);
+    if (k == std::string::npos) return -1;
+    ++k;
+    while (k < j.size() && (j[k] == ' ' || j[k] == '\t' || j[k] == '\n' || j[k] == '\r')) ++k;
+    int64_t v = 0;
+    const auto r = std::from_chars(j.data() + k, j.data() + j.size(), v);
+    return (r.ec == std::errc() && v > 0) ? v : -1;
+}
+
+// Index of the first prompt id outside [0, vocab), or -1 when every id is a valid embedding row.
+inline int64_t first_bad_id(const std::vector<int64_t>& prompt, int64_t vocab) {
+    for (size_t i = 0; i < prompt.size(); ++i)
+        if (prompt[i] < 0 || prompt[i] >= vocab) return (int64_t)i;
+    return -1;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // integer lists
@@ -67,6 +101,14 @@ inline std::string join_i64(const std::vector<int64_t>& v) {
     return s;
 }
 
+// The line the end-to-end run reads: "generated:" then every generated token id, space separated, newline-terminated.
+inline std::string generated_line(const std::vector<int64_t>& gen) {
+    std::string s = "generated:";
+    for (int64_t t : gen) { s += ' '; s += std::to_string(t); }
+    s += '\n';
+    return s;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // options
 // ---------------------------------------------------------------------------------------------------------------------
@@ -89,6 +131,7 @@ struct Options {
     int64_t workers = 1;             // --workers
     std::vector<int64_t> gpus;       // --gpus
     bool help = false;               // --help
+    std::string model;               // --model PATH (real model directory)
 };
 
 // Resolve --model PATH to the ordered file list. A plain file is a one-element set; a "<prefix>-NNNNN-of-MMMMM.gguf" name
@@ -114,6 +157,7 @@ inline std::string usage(const char* prog) {
     s += "  --expert-cache auto|N  VRAM expert tier: auto-sized from --vram-free/--vram-reserve/--blob, or N slots\n";
     s += "  --vram-free BYTES  --vram-reserve BYTES  --blob BYTES  --profile-len N\n";
     s += "  --pcie F               PCIe share in [0,1] (sent as numerator/256)\n";
+    s += "  --model PATH           real model directory (safetensors checkpoint; real-model build default /tmp/model)\n";
     s += "  --trace                print per-layer routing trace index\n";
     s += "  --serve                request loop on stdin: 'GEN <max_new> <ids>' | 'QUIT'\n";
     s += "  --vocab V              synthetic backend vocabulary (default 257)\n";
@@ -169,6 +213,7 @@ inline bool parse_args(int argc, const char* const* argv, Options& o, std::strin
             const double d = std::strtod(v.c_str(), &end);
             if (v.empty() || end != v.c_str() + v.size()) { err = "bad number for --pcie: " + v; return false; }
             o.pcie = d;
+        } else if (a == "--model") { if (!val(v)) return false; o.model = v;
         } else { err = "unknown option: " + a; return false; }
     }
     return true;

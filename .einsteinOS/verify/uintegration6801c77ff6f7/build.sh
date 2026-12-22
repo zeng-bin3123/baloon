@@ -86,5 +86,16 @@ link "$OUT/pinned_capture" "$OBJ/pinned_capture.o" "$OBJ/device_main_lib.o" "$OB
 cuobj src/model/generate_model.cu "$OBJ/generate_model.o"
 link "$OUT/generate_model" "$OBJ/generate_model.o"
 
+# ---- generate_cli (driver program linked with real model backend, when all parts are present) ---------------------
+if [ -f include/baloon/generate_model.hpp ]; then
+    MW=""
+    if [ -f src/model/model_weights.cu ]; then
+        cuobj src/model/model_weights.cu "$OBJ/model_weights.o"; MW="$OBJ/model_weights.o"
+    fi
+    cuobj src/model/generate_model.cu "$OBJ/genmodel_lib.o" -DGENERATE_MODEL_NO_MAIN
+    "$CLANG" $HFLAGS -DBALOON_HAS_REAL_MODEL -c src/driver/generate_cli.cpp -o "$OBJ/generate_cli.o"
+    link "$OUT/generate_cli" "$OBJ/generate_cli.o" "$OBJ/genmodel_lib.o" $MW
+fi
+
 rm -rf "$OBJ"
 echo "BUILD OK ($(find "$OUT" -maxdepth 1 -type f -perm -u+x | wc -l) executables in $OUT)"

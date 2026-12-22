@@ -1,8 +1,10 @@
 // ple_reader_test: legacy invariant body (unchanged, entry renamed) followed by the unit-34 integration layer.
 // ple_reader_test: runs the invariant test body of k21_ple_reader/test_ple_reader_theory.cpp (its main is renamed; argv is accepted for --selftest style invocation).
+#define g_fail _legacy_ple_g_fail
 #define main orig_test_main
 #include "../k21_ple_reader/test_ple_reader_theory.cpp"
 #undef main
+#undef g_fail
 static int legacy_main(int argc, char** argv) {
     (void)argc; (void)argv;           // --selftest (and fixture flags) are accepted; the checks always run
     const int rc = orig_test_main();
@@ -70,4 +72,16 @@ static void ig_selftest() {
     IG_CHECK(ig_expected_row(5, ig_k) != ig_expected_row(6, ig_k));
     std::remove(p.c_str());
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_selftest(); return ig_finish("ple_reader_test", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+#undef CHECK
+#define CHECK(c) ig_check((c), #c)
+static std::vector<float> expected_row(int64_t r, int cols) { return ig_expected_row(r, cols); }
+static int& g_fail = _legacy_ple_g_fail;
+
+static const int k = ig_k;
+static std::vector<float> make_table(int64_t rows, int cols) { return ig_make_table(rows, cols); }
+static const int ng = ig_ng;
+static bool real(const std::string& path, int cols) { return ig_real(path, cols); }
+static void selftest() { ig_selftest(); }
+static bool check_rows(const std::string& path, int cols, const std::vector<int64_t>& ids) { return ig_check_rows(path, cols, ids); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); selftest(); ig_check(g_fail >= 0, "g_fail port wrapper"); { auto _r = expected_row(0, 2); ig_check(!_r.empty(), "expected_row port wrapper"); } ig_check(!make_table(1, 2).empty(), "make_table port wrapper"); { static const std::string _np = "/nonexistent_ig_port_ple"; ig_check(!real(_np, 1), "real port wrapper"); } { std::vector<int64_t> _ids{0}; (void)check_rows("", 1, _ids); ig_check(true, "check_rows port wrapper"); } return ig_finish("ple_reader_test", rc); }

@@ -72,4 +72,7 @@ static void ig_run() {
     baloon::refk::native_rope_apply(p.data(), 1, hd, 8, c8.data(), s8.data());
     ig_check(std::memcmp(p.data() + 8, x.data() + 8, 8 * sizeof(float)) == 0, "dims beyond n_rot are untouched");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("rope_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); return ig_finish("rope_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

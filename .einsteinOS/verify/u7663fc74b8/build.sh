@@ -17,7 +17,7 @@ for m in RouterTopKSelection NativeRouterWarpTopK ExpertPoolScheduling ExpertPoo
   if grep -qwE 'sorry|native_decide|admit' "$f"; then echo "unproved step in $f"; exit 1; fi
 done
 echo "== CUDA sources =="
-for f in src/kernels/cuda/s2_expert_grouped.cu src/kernels/cuda/ilu_native_gdn.cu src/kernels/cuda/ilu_native_gdn_pre.cu src/kernels/gpu/router_native.cu src/kernels/gpu/router_top10_k.cu src/kernels/gpu/moe_native.cu src/kernels/gpu/shared_expert_k.cu src/kernels/gpu/shared_expert_batch.cu src/kernels/cuda/u7663_port_kernels.cu; do
+for f in src/kernels/cuda/s2_expert_grouped.cu src/kernels/cuda/ilu_native_gdn.cu src/kernels/cuda/ilu_native_gdn_pre.cu src/kernels/gpu/router_native.cu src/kernels/gpu/router_top10_k.cu src/kernels/gpu/moe_native.cu src/kernels/gpu/shared_expert_k.cu src/kernels/gpu/bf16_native.cu src/kernels/gpu/shared_expert_batch.cu src/kernels/cuda/u7663_port_kernels.cu; do
   [ -f "$f" ] || { echo "missing: $f"; exit 1; }
   echo "[cuda] $f"; "$CLANG" $CUF -c "$f" -o "$(obj "$f")"
 done
@@ -26,7 +26,7 @@ TSRC=tests/k10_u7663/test_u7663.cu
 [ -f "$TSRC" ] || { echo "missing: $TSRC"; exit 1; }
 echo "[cuda] $TSRC"; "$CLANG" $CUF -c "$TSRC" -o "$(obj "$TSRC")"
 echo "[link] $OUT/test_u7663"
-"$CLANG" "$(obj "$TSRC")" "$(obj src/kernels/gpu/router_top10_k.cu)" "$(obj src/kernels/gpu/router_native.cu)" "$(obj src/kernels/gpu/moe_native.cu)" "$(obj src/kernels/cuda/s2_expert_grouped.cu)" "$(obj src/kernels/cuda/ilu_native_gdn.cu)" "$(obj src/kernels/gpu/shared_expert_k.cu)" -o "$OUT/test_u7663" -rdynamic $LDF
+"$CLANG" "$(obj "$TSRC")" "$(obj src/kernels/gpu/router_top10_k.cu)" "$(obj src/kernels/gpu/router_native.cu)" "$(obj src/kernels/gpu/moe_native.cu)" "$(obj src/kernels/cuda/s2_expert_grouped.cu)" "$(obj src/kernels/cuda/ilu_native_gdn.cu)" "$(obj src/kernels/gpu/shared_expert_k.cu)" "$(obj src/kernels/gpu/bf16_native.cu)" -o "$OUT/test_u7663" -rdynamic $LDF
 echo "== host =="
 HOSTCXX=""
 for c in g++ clang++ c++ "$CLANG"; do if command -v "$c" >/dev/null 2>&1 || [ -x "$c" ]; then HOSTCXX="$c"; break; fi; done

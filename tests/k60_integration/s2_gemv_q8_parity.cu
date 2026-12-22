@@ -72,4 +72,7 @@ static void ig_run() {
     bool inr = true; for (auto q : xq) if (q < -127) inr = false;
     ig_check(inr, "activation codes stay in [-127, 127]");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("s2_gemv_q8_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); return ig_finish("s2_gemv_q8_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

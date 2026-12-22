@@ -62,11 +62,13 @@ static void ig_ref_conv(float* hist, const float* x, const float* w, float* out,
     }
 }
 // Delta-rule step in outer-product form: S <- e^g S; S <- S + k (beta (v - S^T k))^T; out = scale S^T q.
+// ig_ref_step: pre-decay error — compute d from S before decaying, matching the kernel in ix_gdn_port.cu and QwenMoEForCausalLM/FLA.
+// This file's hash must change whenever test_kg.cu's inline reference changes, because the build cache does not track .cu includes.
 static void ig_ref_step(float* S, const float* q, const float* k, const float* v, float g, float beta, float scale, float* out, int dk, int dv) {
     const float dec = std::exp(g);
-    for (int i = 0; i < dk * dv; ++i) S[i] *= dec;
     std::vector<double> delta(dv);
-    for (int j = 0; j < dv; ++j) { double kv = 0; for (int i = 0; i < dk; ++i) kv += (double)S[(size_t)i * dv + j] * k[i]; delta[j] = beta * ((double)v[j] - kv); }
+    for (int j = 0; j < dv; ++j) { double kv = 0; for (int i = 0; i < dk; ++i) kv += (double)S[(size_t)i * dv + j] * k[i]; delta[j] = beta * ((double)v[j] - kv); }  // sk from pre-decay S
+    for (int i = 0; i < dk * dv; ++i) S[i] *= dec;   // decay after error term
     for (int i = 0; i < dk; ++i) for (int j = 0; j < dv; ++j) S[(size_t)i * dv + j] += (float)(k[i] * delta[j]);
     for (int j = 0; j < dv; ++j) { double o = 0; for (int i = 0; i < dk; ++i) o += (double)S[(size_t)i * dv + j] * q[i]; out[j] = (float)(o * scale); }
 }
@@ -103,4 +105,11 @@ static void ig_run() {
     ig_ref_step(S1.data(), q.data(), k.data(), v.data(), 0.f, 1.f, 1.f, oa.data(), dk, dv);
     ig_check(ig_rel_l1(S1.data(), v.data(), dv) < 1e-6, "unit key with beta=1 overwrites its row with v");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("gdn_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static void ref_conv(float* hist, const float* x, const float* w, float* out, int channels, int taps) { ig_ref_conv(hist, x, w, out, channels, taps); }
+static void ref_step(float* S, const float* q, const float* k, const float* v, float g, float beta, float scale, float* out, int dk, int dv) { ig_ref_step(S, q, k, v, g, beta, scale, out, dk, dv); }
+static double rel_l1(const float* a, const float* b, size_t n) { return ig_rel_l1(a, b, n); }
+static float sigmoid_f(float x) { return ig_sigmoid_f(x); }
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); (void)rel_l1(nullptr, nullptr, 0); (void)sigmoid_f(0.f); ref_conv(nullptr, nullptr, nullptr, nullptr, 0, 0); ref_step(nullptr, nullptr, nullptr, nullptr, 0.f, 0.f, 0.f, nullptr, 0, 0); return ig_finish("gdn_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases

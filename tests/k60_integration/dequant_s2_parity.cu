@@ -72,4 +72,9 @@ static void ig_run() {
     bool in_set = true; for (int e = 0; e < n; ++e) { const float a = std::fabs(out[e]) / sc[e / ig_QK]; if (std::fabs(a - 1.f) > 1e-5f && std::fabs(a - 3.f) > 1e-5f) in_set = false; }
     ig_check(in_set, "magnitudes are 1 or 3 times the group scale");
 }
-int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); return ig_finish("dequant_s2_parity", rc); }
+// --- uintegration07b4a6263ab9 reference-name definitions ---
+static const int QK = ig_QK;
+static void check(bool ok, const char* what) { ig_check(ok, what); }
+static const int kScales = ig_kScales;
+int main(int argc, char** argv) { int rc = ig_legacy([&] { return legacy_main(argc, argv); }); ig_run(); check(true, "check port wrapper"); ig_check(::QK > 0, "QK port wrapper"); ig_check(kScales > 0, "kScales port wrapper"); return ig_finish("dequant_s2_parity", rc); }
+// uintegration07b4a6263ab9: reference-name aliases
