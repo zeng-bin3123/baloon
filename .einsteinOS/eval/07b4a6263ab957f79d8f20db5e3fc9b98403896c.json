@@ -29,12 +29,12 @@
   "metrics": [
    {
     "label": "end-to-end generated, measured by the kernel",
-    "value": 6.530887319041063,
+    "value": 6.47307799363708,
     "unit": "tok/s",
     "better": "higher"
    }
   ],
-  "tail": "qwen35_weights: 693 tensors from 26 shard(s) under model.language_model. on 4 device(s); 352 visual/mtp tensor(s) left unloaded\nqwen35_weights:   device 0: 16.62 GiB\nqwen35_weights:   device 1: 15.66 GiB\nqwen35_weights:   device 2: 15.67 GiB\nqwen35_weights:   device 3: 16.61 GiB\nprompt: 43300 78626 13642 52922 68761 87793 20643 100767\ngenerated: 8 198 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16\nprefill: 11.10 tok/s\ndecode: 11.23 tok/s",
+  "tail": "qwen35_weights: 693 tensors from 26 shard(s) under model.language_model. on 4 device(s); 352 visual/mtp tensor(s) left unloaded\nqwen35_weights:   device 0: 16.62 GiB\nqwen35_weights:   device 1: 15.66 GiB\nqwen35_weights:   device 2: 15.67 GiB\nqwen35_weights:   device 3: 16.61 GiB\nprompt: 43300 78626 13642 52922 68761 87793 20643 100767\ngenerated: 8 198 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16\nprefill: 11.66 tok/s\ndecode: 11.75 tok/s",
   "devices": [
    "/dev/iluvatar0",
    "/dev/iluvatar1",
@@ -72,7 +72,7 @@
    "to_bf16_kernel"
   ],
   "programs": {
-   "build/generate_model": "0eef982cbd5ee8fd124bd689eb2dec576143ce2f38f150166d42b19c41dca433"
+   "build/generate_model": "d3cdf8972626a627f21748c43533091ba45ec51c65eab2d4fdfe79eb5186d3c8"
   },
   "prompt_ids": [
    43300,
@@ -371,19 +371,19 @@
    16
   ],
   "tokens_by": {
-   "64424": [
+   "762": [
     "prompt: 43300 78626 13642 52922 68761 87793 20643 100767",
     "generated: 8 198 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16 13 220 16"
    ]
   },
   "tokens_at": {
-   "64424": [
-    7790686048361435,
-    7790686048417909
+   "762": [
+    7790842784083274,
+    7790842784138110
    ]
   },
   "tokens_launched": {
-   "64424": [
+   "762": [
     1355640,
     1355640
    ]
@@ -494,8 +494,8 @@
   },
   "loaders": [
    {
-    "pid": 64424,
-    "exe": "/tmp/einsteinos_verify_1864114416/build/generate_model",
+    "pid": 762,
+    "exe": "/tmp/einsteinos_verify_uintegration07b4a6263ab9/build/generate_model",
     "cmdline": "build/generate_model --model /tmp/model --bench",
     "port": true,
     "weights": 26,
@@ -558,27 +558,27 @@
      "to_bf16_kernel"
     ],
     "built": true,
-    "seconds": 39.198348937,
-    "took_bytes": 69321389673
+    "seconds": 39.54841889,
+    "took_bytes": 69321389687
    }
   ],
   "printed": [
    {
     "label": "prefill",
-    "value": 11.1,
+    "value": 11.66,
     "unit": "tok/s",
     "better": "higher"
    },
    {
     "label": "decode",
-    "value": 11.23,
+    "value": 11.75,
     "unit": "tok/s",
     "better": "higher"
    }
   ],
-  "rate_how": "over the 39.2 s its process was seen running, its loading of the model among them — it wrote 2 token line(s) with a time, of one kind at most 1 with a kernel launched since the one before it: fewer than 2, so no time between its tokens was measured",
-  "RateLife": 39.198348937,
-  "started": "2026-12-22T20:32:06.719899913Z",
+  "rate_how": "over the 39.5 s its process was seen running, its loading of the model among them — it wrote 2 token line(s) with a time, of one kind at most 1 with a kernel launched since the one before it: fewer than 2, so no time between its tokens was measured",
+  "RateLife": 39.54841889,
+  "started": "2026-12-22T20:34:43.092903058Z",
   "model_bytes": 71903776776
  },
  "external": [
@@ -2341,7 +2341,7 @@
    },
    "port": {
     "label": "end-to-end generated, measured by the kernel",
-    "value": 6.530887319041063,
+    "value": 6.47307799363708,
     "unit": "tok/s",
     "better": "higher"
    },
@@ -2429,5 +2429,5 @@
  },
  "gate": "",
  "gate_text": "",
- "when": "2026-12-22T20:32:06.416920731Z"
+ "when": "2026-12-22T20:34:42.793692428Z"
 }
