@@ -4,8 +4,8 @@
     "src/driver/generate_cli.cpp [port]": {
       "key": "src/driver/generate_cli.cpp [port]",
       "first_at": "2026-12-21T06:48:36.602275134Z",
-      "last_at": "2026-12-22T06:49:30.586387816Z",
-      "verifications": 16,
+      "last_at": "2026-12-22T06:58:53.320921381Z",
+      "verifications": 17,
       "last_gate": "integration_wrong_tokens",
       "budget": 24,
       "best_took_permille": 1000,
@@ -20,15 +20,15 @@
         "Tokens": 13,
         "Groups": 17,
         "GroupsOf": 17,
-        "Rank": 2,
-        "PortRank": 4,
-        "PortGap": 0.5,
-        "Hidden": 18,
+        "Rank": 1,
+        "PortRank": 2,
+        "PortGap": 0.125,
+        "Hidden": 27,
         "HiddenMeasured": true,
         "Modules": 2,
         "ModulesMeasured": true,
         "ModulesOffered": true,
-        "Rate": 0.7925716193471962,
+        "Rate": 0.8050368508190806,
         "RateCounted": true
       },
       "last_measured": true,
@@ -38,7 +38,7 @@
       "hidden_seen": true,
       "best_rate": 0.9595201609749912,
       "best_rate_counted": true,
-      "modules_offered": 2,
+      "modules_offered": 3,
       "modules_reopened": true,
       "port_hidden": [
         {
@@ -71,2703 +71,2703 @@
         },
         {
           "k": "layer0.linear_attn.norm",
-          "v": 0.0335032
+          "v": 0.0335018
         },
         {
           "k": "layer0.linear_attn.out_proj",
-          "v": 0.0162892
+          "v": 0.016286
         },
         {
           "k": "layer0.linear_attn",
-          "v": 0.0162892
+          "v": 0.016286
         },
         {
           "k": "layer0.post_attention_layernorm.in",
-          "v": 0.0195208
+          "v": 0.0195204
         },
         {
           "k": "layer0.post_attention_layernorm",
-          "v": 0.64985
+          "v": 0.649806
         },
         {
           "k": "layer0.mlp.gate",
-          "v": 6.12008
+          "v": 6.11982
         },
         {
           "k": "layer0.mlp.shared_expert",
-          "v": 0.0385919
+          "v": 0.038595
         },
         {
           "k": "layer0.mlp.shared_expert_gate",
-          "v": 2.6117
+          "v": 2.61125
         },
         {
           "k": "layer0.mlp.experts",
-          "v": 0.00673707
+          "v": 0.00673429
         },
         {
           "k": "layer0.mlp",
-          "v": 0.00736116
+          "v": 0.00735924
         },
         {
           "k": "layer0.out",
-          "v": 0.0197956
+          "v": 0.0197957
         },
         {
           "k": "layer1.input_layernorm.in",
-          "v": 0.0197956
+          "v": 0.0197957
         },
         {
           "k": "layer1.input_layernorm",
-          "v": 1.00813
+          "v": 1.00814
         },
         {
           "k": "layer1.linear_attn.in_proj_qkv",
-          "v": 1.13962
+          "v": 1.14
         },
         {
           "k": "layer1.linear_attn.in_proj_z",
-          "v": 1.59169
+          "v": 1.59221
         },
         {
           "k": "layer1.linear_attn.in_proj_a",
-          "v": 1.17464
+          "v": 1.17577
         },
         {
           "k": "layer1.linear_attn.in_proj_b",
-          "v": 1.8894
+          "v": 1.89013
         },
         {
           "k": "layer1.linear_attn.norm",
-          "v": 0.00832142
+          "v": 0.0083248
         },
         {
           "k": "layer1.linear_attn.out_proj",
-          "v": 0.00880288
+          "v": 0.00881225
         },
         {
           "k": "layer1.linear_attn",
-          "v": 0.00880288
+          "v": 0.00881225
         },
         {
           "k": "layer1.post_attention_layernorm.in",
-          "v": 0.0215806
+          "v": 0.021584
         },
         {
           "k": "layer1.post_attention_layernorm",
-          "v": 0.782924
+          "v": 0.782964
         },
         {
           "k": "layer1.mlp.gate",
-          "v": 5.58436
+          "v": 5.58132
         },
         {
           "k": "layer1.mlp.shared_expert",
-          "v": 0.0729194
+          "v": 0.0731539
         },
         {
           "k": "layer1.mlp.shared_expert_gate",
-          "v": 2.25746
+          "v": 2.25886
         },
         {
           "k": "layer1.mlp.experts",
-          "v": 0.00699053
+          "v": 0.00698636
         },
         {
           "k": "layer1.mlp",
-          "v": 0.0100329
+          "v": 0.00999505
         },
         {
           "k": "layer1.out",
-          "v": 0.0255526
+          "v": 0.0255383
         },
         {
           "k": "layer2.input_layernorm.in",
-          "v": 0.0255526
+          "v": 0.0255383
         },
         {
           "k": "layer2.input_layernorm",
-          "v": 1.01824
+          "v": 1.01836
         },
         {
           "k": "layer2.linear_attn.in_proj_qkv",
-          "v": 1.19174
+          "v": 1.19112
         },
         {
           "k": "layer2.linear_attn.in_proj_z",
-          "v": 1.55189
+          "v": 1.55153
         },
         {
           "k": "layer2.linear_attn.in_proj_a",
-          "v": 2.05604
+          "v": 2.04905
         },
         {
           "k": "layer2.linear_attn.in_proj_b",
-          "v": 1.94124
+          "v": 1.94083
         },
         {
           "k": "layer2.linear_attn.norm",
-          "v": 0.0166602
+          "v": 0.0166651
         },
         {
           "k": "layer2.linear_attn.out_proj",
-          "v": 0.00942367
+          "v": 0.00948839
         },
         {
           "k": "layer2.linear_attn",
-          "v": 0.00942367
+          "v": 0.00948839
         },
         {
           "k": "layer2.post_attention_layernorm.in",
-          "v": 0.0303024
+          "v": 0.030344
         },
         {
           "k": "layer2.post_attention_layernorm",
-          "v": 0.794909
+          "v": 0.794275
         },
         {
           "k": "layer2.mlp.gate",
-          "v": 5.6396
+          "v": 5.6398
         },
         {
           "k": "layer2.mlp.shared_expert",
-          "v": 0.0671492
+          "v": 0.0674064
         },
         {
           "k": "layer2.mlp.shared_expert_gate",
-          "v": 2.46768
+          "v": 2.46288
         },
         {
           "k": "layer2.mlp.experts",
-          "v": 0.00519977
+          "v": 0.00517634
         },
         {
           "k": "layer2.mlp",
-          "v": 0.00751947
+          "v": 0.00752292
         },
         {
           "k": "layer2.out",
-          "v": 0.0334844
+          "v": 0.0335379
         },
         {
           "k": "layer3.input_layernorm.in",
-          "v": 0.0334844
+          "v": 0.0335379
         },
         {
           "k": "layer3.input_layernorm",
-          "v": 1.08041
+          "v": 1.07865
         },
         {
           "k": "layer3.self_attn.q_proj",
-          "v": 2.81841
+          "v": 2.80588
         },
         {
           "k": "layer3.self_attn.q_norm",
-          "v": 1.29302
+          "v": 1.29388
         },
         {
           "k": "layer3.self_attn.k_proj",
-          "v": 0.847196
+          "v": 0.847168
         },
         {
           "k": "layer3.self_attn.k_norm",
-          "v": 1.38972
+          "v": 1.38929
         },
         {
           "k": "layer3.self_attn.v_proj",
-          "v": 0.565167
+          "v": 0.564744
         },
         {
           "k": "layer3.self_attn.o_proj",
-          "v": 0.0160531
+          "v": 0.0161289
         },
         {
           "k": "layer3.self_attn",
-          "v": 0.0160531
+          "v": 0.0161289
         },
         {
           "k": "layer3.post_attention_layernorm.in",
-          "v": 0.0318536
+          "v": 0.0319297
         },
         {
           "k": "layer3.post_attention_layernorm",
-          "v": 0.930494
+          "v": 0.930892
         },
         {
           "k": "layer3.mlp.gate",
-          "v": 5.62961
+          "v": 5.62815
         },
         {
           "k": "layer3.mlp.shared_expert",
-          "v": 0.0768169
+          "v": 0.0765891
         },
         {
           "k": "layer3.mlp.shared_expert_gate",
-          "v": 2.50693
+          "v": 2.50435
         },
         {
           "k": "layer3.mlp.experts",
-          "v": 0.00945381
+          "v": 0.00953076
         },
         {
           "k": "layer3.mlp",
-          "v": 0.0112884
+          "v": 0.0113418
         },
         {
           "k": "layer3.out",
-          "v": 0.0353628
+          "v": 0.0354403
         },
         {
           "k": "layer4.input_layernorm.in",
-          "v": 0.0353628
+          "v": 0.0354403
         },
         {
           "k": "layer4.input_layernorm",
-          "v": 0.984008
+          "v": 0.982674
         },
         {
           "k": "layer4.linear_attn.in_proj_qkv",
-          "v": 1.26201
+          "v": 1.26058
         },
         {
           "k": "layer4.linear_attn.in_proj_z",
-          "v": 1.65377
+          "v": 1.65098
         },
         {
           "k": "layer4.linear_attn.in_proj_a",
-          "v": 1.65529
+          "v": 1.65106
         },
         {
           "k": "layer4.linear_attn.in_proj_b",
-          "v": 1.67296
+          "v": 1.67262
         },
         {
           "k": "layer4.linear_attn.norm",
-          "v": 0.00780647
+          "v": 0.00784316
         },
         {
           "k": "layer4.linear_attn.out_proj",
-          "v": 0.00812102
+          "v": 0.00815343
         },
         {
           "k": "layer4.linear_attn",
-          "v": 0.00812102
+          "v": 0.00815343
         },
         {
           "k": "layer4.post_attention_layernorm.in",
-          "v": 0.0366491
+          "v": 0.0367169
         },
         {
           "k": "layer4.post_attention_layernorm",
-          "v": 0.915498
+          "v": 0.915568
         },
         {
           "k": "layer4.mlp.gate",
-          "v": 5.92966
+          "v": 5.9306
         },
         {
           "k": "layer4.mlp.shared_expert",
-          "v": 0.0283734
+          "v": 0.0286031
         },
         {
           "k": "layer4.mlp.shared_expert_gate",
-          "v": 1.9372
+          "v": 1.92452
         },
         {
           "k": "layer4.mlp.experts",
-          "v": 0.00821975
+          "v": 0.00823758
         },
         {
           "k": "layer4.mlp",
-          "v": 0.00906908
+          "v": 0.0091192
         },
         {
           "k": "layer4.out",
-          "v": 0.0377664
+          "v": 0.0378391
         },
         {
           "k": "layer5.input_layernorm.in",
-          "v": 0.0377664
+          "v": 0.0378391
         },
         {
           "k": "layer5.input_layernorm",
-          "v": 0.980516
+          "v": 0.979572
         },
         {
           "k": "layer5.linear_attn.in_proj_qkv",
-          "v": 1.19655
+          "v": 1.19678
         },
         {
           "k": "layer5.linear_attn.in_proj_z",
-          "v": 1.87342
+          "v": 1.87286
         },
         {
           "k": "layer5.linear_attn.in_proj_a",
-          "v": 1.2724
+          "v": 1.26352
         },
         {
           "k": "layer5.linear_attn.in_proj_b",
-          "v": 1.95165
+          "v": 1.95444
         },
         {
           "k": "layer5.linear_attn.norm",
-          "v": 0.00856764
+          "v": 0.00861399
         },
         {
           "k": "layer5.linear_attn.out_proj",
-          "v": 0.00832626
+          "v": 0.00838116
         },
         {
           "k": "layer5.linear_attn",
-          "v": 0.00832626
+          "v": 0.00838116
         },
         {
           "k": "layer5.post_attention_layernorm.in",
-          "v": 0.0383036
+          "v": 0.0382951
         },
         {
           "k": "layer5.post_attention_layernorm",
-          "v": 0.927903
+          "v": 0.928931
         },
         {
           "k": "layer5.mlp.gate",
-          "v": 5.77032
+          "v": 5.77739
         },
         {
           "k": "layer5.mlp.shared_expert",
-          "v": 0.0440524
+          "v": 0.0443644
         },
         {
           "k": "layer5.mlp.shared_expert_gate",
-          "v": 2.35834
+          "v": 2.35761
         },
         {
           "k": "layer5.mlp.experts",
-          "v": 0.00770275
+          "v": 0.00773568
         },
         {
           "k": "layer5.mlp",
-          "v": 0.00864048
+          "v": 0.00869471
         },
         {
           "k": "layer5.out",
-          "v": 0.0407821
+          "v": 0.0407477
         },
         {
           "k": "layer6.input_layernorm.in",
-          "v": 0.0407821
+          "v": 0.0407477
         },
         {
           "k": "layer6.input_layernorm",
-          "v": 0.969771
+          "v": 0.969783
         },
         {
           "k": "layer6.linear_attn.in_proj_qkv",
-          "v": 1.24475
+          "v": 1.24002
         },
         {
           "k": "layer6.linear_attn.in_proj_z",
-          "v": 1.82697
+          "v": 1.81257
         },
         {
           "k": "layer6.linear_attn.in_proj_a",
-          "v": 1.75451
+          "v": 1.70592
         },
         {
           "k": "layer6.linear_attn.in_proj_b",
-          "v": 1.94751
+          "v": 1.92786
         },
         {
           "k": "layer6.linear_attn.norm",
-          "v": 0.0106141
+          "v": 0.0105549
         },
         {
           "k": "layer6.linear_attn.out_proj",
-          "v": 0.0134113
+          "v": 0.0135056
         },
         {
           "k": "layer6.linear_attn",
-          "v": 0.0134113
+          "v": 0.0135056
         },
         {
           "k": "layer6.post_attention_layernorm.in",
-          "v": 0.0444734
+          "v": 0.0444942
         },
         {
           "k": "layer6.post_attention_layernorm",
-          "v": 0.842276
+          "v": 0.840433
         },
         {
           "k": "layer6.mlp.gate",
-          "v": 5.84331
+          "v": 5.85469
         },
         {
           "k": "layer6.mlp.shared_expert",
-          "v": 0.0426917
+          "v": 0.042634
         },
         {
           "k": "layer6.mlp.shared_expert_gate",
-          "v": 1.9719
+          "v": 1.96327
         },
         {
           "k": "layer6.mlp.experts",
-          "v": 0.0078883
+          "v": 0.00783538
         },
         {
           "k": "layer6.mlp",
-          "v": 0.00968884
+          "v": 0.00975495
         },
         {
           "k": "layer6.out",
-          "v": 0.0473635
+          "v": 0.0475482
         },
         {
           "k": "layer7.input_layernorm.in",
-          "v": 0.0473635
+          "v": 0.0475482
         },
         {
           "k": "layer7.input_layernorm",
-          "v": 0.981573
+          "v": 0.980599
         },
         {
           "k": "layer7.self_attn.q_proj",
-          "v": 2.55114
+          "v": 2.56748
         },
         {
           "k": "layer7.self_attn.q_norm",
-          "v": 1.29557
+          "v": 1.29601
         },
         {
           "k": "layer7.self_attn.k_proj",
-          "v": 0.651545
+          "v": 0.643533
         },
         {
           "k": "layer7.self_attn.k_norm",
-          "v": 1.40084
+          "v": 1.40013
         },
         {
           "k": "layer7.self_attn.v_proj",
-          "v": 0.48191
+          "v": 0.482948
         },
         {
           "k": "layer7.self_attn.o_proj",
-          "v": 0.0126852
+          "v": 0.0128667
         },
         {
           "k": "layer7.self_attn",
-          "v": 0.0126852
+          "v": 0.0128667
         },
         {
           "k": "layer7.post_attention_layernorm.in",
-          "v": 0.0434938
+          "v": 0.0435159
         },
         {
           "k": "layer7.post_attention_layernorm",
-          "v": 0.899023
+          "v": 0.896255
         },
         {
           "k": "layer7.mlp.gate",
-          "v": 5.64151
+          "v": 5.65442
         },
         {
           "k": "layer7.mlp.shared_expert",
-          "v": 0.0424582
+          "v": 0.042698
         },
         {
           "k": "layer7.mlp.shared_expert_gate",
-          "v": 2.00896
+          "v": 2.02398
         },
         {
           "k": "layer7.mlp.experts",
-          "v": 0.00675721
+          "v": 0.00658241
         },
         {
           "k": "layer7.mlp",
-          "v": 0.00853578
+          "v": 0.00838382
         },
         {
           "k": "layer7.out",
-          "v": 0.045258
+          "v": 0.0453006
         },
         {
           "k": "layer8.input_layernorm.in",
-          "v": 0.045258
+          "v": 0.0453006
         },
         {
           "k": "layer8.input_layernorm",
-          "v": 1.02347
+          "v": 1.02167
         },
         {
           "k": "layer8.linear_attn.in_proj_qkv",
-          "v": 1.47952
+          "v": 1.4791
         },
         {
           "k": "layer8.linear_attn.in_proj_z",
-          "v": 1.95986
+          "v": 1.95936
         },
         {
           "k": "layer8.linear_attn.in_proj_a",
-          "v": 1.8599
+          "v": 1.84402
         },
         {
           "k": "layer8.linear_attn.in_proj_b",
-          "v": 2.21479
+          "v": 2.21376
         },
         {
           "k": "layer8.linear_attn.norm",
-          "v": 0.0101657
+          "v": 0.0101396
         },
         {
           "k": "layer8.linear_attn.out_proj",
-          "v": 0.0123487
+          "v": 0.012372
         },
         {
           "k": "layer8.linear_attn",
-          "v": 0.0123487
+          "v": 0.012372
         },
         {
           "k": "layer8.post_attention_layernorm.in",
-          "v": 0.0491735
+          "v": 0.0493514
         },
         {
           "k": "layer8.post_attention_layernorm",
-          "v": 0.81493
+          "v": 0.811238
         },
         {
           "k": "layer8.mlp.gate",
-          "v": 5.55771
+          "v": 5.56794
         },
         {
           "k": "layer8.mlp.shared_expert",
-          "v": 0.0593306
+          "v": 0.0598699
         },
         {
           "k": "layer8.mlp.shared_expert_gate",
-          "v": 1.88696
+          "v": 1.89027
         },
         {
           "k": "layer8.mlp.experts",
-          "v": 0.00606915
+          "v": 0.0060686
         },
         {
           "k": "layer8.mlp",
-          "v": 0.00958216
+          "v": 0.00959541
         },
         {
           "k": "layer8.out",
-          "v": 0.0462665
+          "v": 0.0463665
         },
         {
           "k": "layer9.input_layernorm.in",
-          "v": 0.0462665
+          "v": 0.0463665
         },
         {
           "k": "layer9.input_layernorm",
-          "v": 0.987818
+          "v": 0.985692
         },
         {
           "k": "layer9.linear_attn.in_proj_qkv",
-          "v": 1.30315
+          "v": 1.29954
         },
         {
           "k": "layer9.linear_attn.in_proj_z",
-          "v": 1.96303
+          "v": 1.95195
         },
         {
           "k": "layer9.linear_attn.in_proj_a",
-          "v": 2.02857
+          "v": 2.05919
         },
         {
           "k": "layer9.linear_attn.in_proj_b",
-          "v": 2.01655
+          "v": 2.01627
         },
         {
           "k": "layer9.linear_attn.norm",
-          "v": 0.0106394
+          "v": 0.0108338
         },
         {
           "k": "layer9.linear_attn.out_proj",
-          "v": 0.0103998
+          "v": 0.0104109
         },
         {
           "k": "layer9.linear_attn",
-          "v": 0.0103998
+          "v": 0.0104109
         },
         {
           "k": "layer9.post_attention_layernorm.in",
-          "v": 0.0467722
+          "v": 0.0470493
         },
         {
           "k": "layer9.post_attention_layernorm",
-          "v": 0.894388
+          "v": 0.890701
         },
         {
           "k": "layer9.mlp.gate",
-          "v": 5.6078
+          "v": 5.60736
         },
         {
           "k": "layer9.mlp.shared_expert",
-          "v": 0.0484088
+          "v": 0.0466445
         },
         {
           "k": "layer9.mlp.shared_expert_gate",
-          "v": 1.82661
+          "v": 1.81298
         },
         {
           "k": "layer9.mlp.experts",
-          "v": 0.00861201
+          "v": 0.00909511
         },
         {
           "k": "layer9.mlp",
-          "v": 0.0112761
+          "v": 0.0115533
         },
         {
           "k": "layer9.out",
-          "v": 0.0506604
+          "v": 0.0511362
         },
         {
           "k": "layer10.input_layernorm.in",
-          "v": 0.0506604
+          "v": 0.0511362
         },
         {
           "k": "layer10.input_layernorm",
-          "v": 1.0084
+          "v": 1.00738
         },
         {
           "k": "layer10.linear_attn.in_proj_qkv",
-          "v": 1.31379
+          "v": 1.3144
         },
         {
           "k": "layer10.linear_attn.in_proj_z",
-          "v": 2.06851
+          "v": 2.06535
         },
         {
           "k": "layer10.linear_attn.in_proj_a",
-          "v": 1.69493
+          "v": 1.69694
         },
         {
           "k": "layer10.linear_attn.in_proj_b",
-          "v": 2.0881
+          "v": 2.09005
         },
         {
           "k": "layer10.linear_attn.norm",
-          "v": 0.0129752
+          "v": 0.012817
         },
         {
           "k": "layer10.linear_attn.out_proj",
-          "v": 0.0137367
+          "v": 0.0135273
         },
         {
           "k": "layer10.linear_attn",
-          "v": 0.0137367
+          "v": 0.0135273
         },
         {
           "k": "layer10.post_attention_layernorm.in",
-          "v": 0.0544971
+          "v": 0.0548214
         },
         {
           "k": "layer10.post_attention_layernorm",
-          "v": 0.841313
+          "v": 0.83889
         },
         {
           "k": "layer10.mlp.gate",
-          "v": 5.70216
+          "v": 5.71901
         },
         {
           "k": "layer10.mlp.shared_expert",
-          "v": 0.0476523
+          "v": 0.0425659
         },
         {
           "k": "layer10.mlp.shared_expert_gate",
-          "v": 1.75209
+          "v": 1.73679
         },
         {
           "k": "layer10.mlp.experts",
-          "v": 0.0098259
+          "v": 0.00969611
         },
         {
           "k": "layer10.mlp",
-          "v": 0.0126594
+          "v": 0.0120208
         },
         {
           "k": "layer10.out",
-          "v": 0.0583388
+          "v": 0.0580628
         },
         {
           "k": "layer11.input_layernorm.in",
-          "v": 0.0583388
+          "v": 0.0580628
         },
         {
           "k": "layer11.input_layernorm",
-          "v": 0.962839
+          "v": 0.961621
         },
         {
           "k": "layer11.self_attn.q_proj",
-          "v": 2.36933
+          "v": 2.36225
         },
         {
           "k": "layer11.self_attn.q_norm",
-          "v": 1.34096
+          "v": 1.34102
         },
         {
           "k": "layer11.self_attn.k_proj",
-          "v": 0.716566
+          "v": 0.719688
         },
         {
           "k": "layer11.self_attn.k_norm",
-          "v": 1.47213
+          "v": 1.47293
         },
         {
           "k": "layer11.self_attn.v_proj",
-          "v": 0.41097
+          "v": 0.410093
         },
         {
           "k": "layer11.self_attn.o_proj",
-          "v": 0.0129679
+          "v": 0.0133506
         },
         {
           "k": "layer11.self_attn",
-          "v": 0.0129679
+          "v": 0.0133506
         },
         {
           "k": "layer11.post_attention_layernorm.in",
-          "v": 0.0561858
+          "v": 0.0556558
         },
         {
           "k": "layer11.post_attention_layernorm",
-          "v": 0.87002
+          "v": 0.876904
         },
         {
           "k": "layer11.mlp.gate",
-          "v": 5.81375
+          "v": 5.81107
         },
         {
           "k": "layer11.mlp.shared_expert",
-          "v": 0.0385301
+          "v": 0.0359702
         },
         {
           "k": "layer11.mlp.shared_expert_gate",
-          "v": 1.81564
+          "v": 1.80034
         },
         {
           "k": "layer11.mlp.experts",
-          "v": 0.00922733
+          "v": 0.00944058
         },
         {
           "k": "layer11.mlp",
-          "v": 0.010725
+          "v": 0.0106906
         },
         {
           "k": "layer11.out",
-          "v": 0.058998
+          "v": 0.0582373
         },
         {
           "k": "layer12.input_layernorm.in",
-          "v": 0.058998
+          "v": 0.0582373
         },
         {
           "k": "layer12.input_layernorm",
-          "v": 0.883467
+          "v": 0.885563
         },
         {
           "k": "layer12.linear_attn.in_proj_qkv",
-          "v": 1.16982
+          "v": 1.16659
         },
         {
           "k": "layer12.linear_attn.in_proj_z",
-          "v": 1.86238
+          "v": 1.85534
         },
         {
           "k": "layer12.linear_attn.in_proj_a",
-          "v": 1.45553
+          "v": 1.46016
         },
         {
           "k": "layer12.linear_attn.in_proj_b",
-          "v": 1.8712
+          "v": 1.86051
         },
         {
           "k": "layer12.linear_attn.norm",
-          "v": 0.0115416
+          "v": 0.0114193
         },
         {
           "k": "layer12.linear_attn.out_proj",
-          "v": 0.0103388
+          "v": 0.0103975
         },
         {
           "k": "layer12.linear_attn",
-          "v": 0.0103388
+          "v": 0.0103975
         },
         {
           "k": "layer12.post_attention_layernorm.in",
-          "v": 0.0600829
+          "v": 0.058749
         },
         {
           "k": "layer12.post_attention_layernorm",
-          "v": 0.821111
+          "v": 0.84168
         },
         {
           "k": "layer12.mlp.gate",
-          "v": 5.6749
+          "v": 5.67361
         },
         {
           "k": "layer12.mlp.shared_expert",
-          "v": 0.0250364
+          "v": 0.0263556
         },
         {
           "k": "layer12.mlp.shared_expert_gate",
-          "v": 2.00315
+          "v": 2.01876
         },
         {
           "k": "layer12.mlp.experts",
-          "v": 0.00883656
+          "v": 0.00893091
         },
         {
           "k": "layer12.mlp",
-          "v": 0.00943072
+          "v": 0.00958374
         },
         {
           "k": "layer12.out",
-          "v": 0.0610408
+          "v": 0.0602087
         },
         {
           "k": "layer13.input_layernorm.in",
-          "v": 0.0610408
+          "v": 0.0602087
         },
         {
           "k": "layer13.input_layernorm",
-          "v": 0.919343
+          "v": 0.921997
         },
         {
           "k": "layer13.linear_attn.in_proj_qkv",
-          "v": 1.28554
+          "v": 1.27958
         },
         {
           "k": "layer13.linear_attn.in_proj_z",
-          "v": 2.17494
+          "v": 2.15691
         },
         {
           "k": "layer13.linear_attn.in_proj_a",
-          "v": 1.9641
+          "v": 1.96141
         },
         {
           "k": "layer13.linear_attn.in_proj_b",
-          "v": 2.1918
+          "v": 2.18757
         },
         {
           "k": "layer13.linear_attn.norm",
-          "v": 0.0123058
+          "v": 0.0124082
         },
         {
           "k": "layer13.linear_attn.out_proj",
-          "v": 0.0114131
+          "v": 0.0113151
         },
         {
           "k": "layer13.linear_attn",
-          "v": 0.0114131
+          "v": 0.0113151
         },
         {
           "k": "layer13.post_attention_layernorm.in",
-          "v": 0.0619094
+          "v": 0.061171
         },
         {
           "k": "layer13.post_attention_layernorm",
-          "v": 0.836782
+          "v": 0.850785
         },
         {
           "k": "layer13.mlp.gate",
-          "v": 5.65842
+          "v": 5.66842
         },
         {
           "k": "layer13.mlp.shared_expert",
-          "v": 0.0316804
+          "v": 0.0355035
         },
         {
           "k": "layer13.mlp.shared_expert_gate",
-          "v": 1.97348
+          "v": 1.97979
         },
         {
           "k": "layer13.mlp.experts",
-          "v": 0.00887299
+          "v": 0.00926784
         },
         {
           "k": "layer13.mlp",
-          "v": 0.0100201
+          "v": 0.0106417
         },
         {
           "k": "layer13.out",
-          "v": 0.0641943
+          "v": 0.0639204
         },
         {
           "k": "layer14.input_layernorm.in",
-          "v": 0.0641943
+          "v": 0.0639204
         },
         {
           "k": "layer14.input_layernorm",
-          "v": 0.906605
+          "v": 0.908655
         },
         {
           "k": "layer14.linear_attn.in_proj_qkv",
-          "v": 1.35044
+          "v": 1.34929
         },
         {
           "k": "layer14.linear_attn.in_proj_z",
-          "v": 1.9319
+          "v": 1.92821
         },
         {
           "k": "layer14.linear_attn.in_proj_a",
-          "v": 1.57266
+          "v": 1.54695
         },
         {
           "k": "layer14.linear_attn.in_proj_b",
-          "v": 1.7998
+          "v": 1.79208
         },
         {
           "k": "layer14.linear_attn.norm",
-          "v": 0.0122508
+          "v": 0.0125724
         },
         {
           "k": "layer14.linear_attn.out_proj",
-          "v": 0.0113893
+          "v": 0.011923
         },
         {
           "k": "layer14.linear_attn",
-          "v": 0.0113893
+          "v": 0.011923
         },
         {
           "k": "layer14.post_attention_layernorm.in",
-          "v": 0.0648695
+          "v": 0.0648035
         },
         {
           "k": "layer14.post_attention_layernorm",
-          "v": 0.789769
+          "v": 0.797044
         },
         {
           "k": "layer14.mlp.gate",
-          "v": 5.56218
+          "v": 5.57302
         },
         {
           "k": "layer14.mlp.shared_expert",
-          "v": 0.0356643
+          "v": 0.0365771
         },
         {
           "k": "layer14.mlp.shared_expert_gate",
-          "v": 1.60891
+          "v": 1.60142
         },
         {
           "k": "layer14.mlp.experts",
-          "v": 0.00877704
+          "v": 0.00914784
         },
         {
           "k": "layer14.mlp",
-          "v": 0.0109655
+          "v": 0.0113275
         },
         {
           "k": "layer14.out",
-          "v": 0.0653328
+          "v": 0.064965
         },
         {
           "k": "layer15.input_layernorm.in",
-          "v": 0.0653328
+          "v": 0.064965
         },
         {
           "k": "layer15.input_layernorm",
-          "v": 0.794958
+          "v": 0.792768
         },
         {
           "k": "layer15.self_attn.q_proj",
-          "v": 2.01379
+          "v": 1.99305
         },
         {
           "k": "layer15.self_attn.q_norm",
-          "v": 1.29561
+          "v": 1.30348
         },
         {
           "k": "layer15.self_attn.k_proj",
-          "v": 0.466166
+          "v": 0.468872
         },
         {
           "k": "layer15.self_attn.k_norm",
-          "v": 1.55271
+          "v": 1.55207
         },
         {
           "k": "layer15.self_attn.v_proj",
-          "v": 0.330417
+          "v": 0.333744
         },
         {
           "k": "layer15.self_attn.o_proj",
-          "v": 0.0109338
+          "v": 0.0116467
         },
         {
           "k": "layer15.self_attn",
-          "v": 0.0109338
+          "v": 0.0116467
         },
         {
           "k": "layer15.post_attention_layernorm.in",
-          "v": 0.0666064
+          "v": 0.0665583
         },
         {
           "k": "layer15.post_attention_layernorm",
-          "v": 0.792751
+          "v": 0.800144
         },
         {
           "k": "layer15.mlp.gate",
-          "v": 5.5672
+          "v": 5.57484
         },
         {
           "k": "layer15.mlp.shared_expert",
-          "v": 0.0281092
+          "v": 0.031045
         },
         {
           "k": "layer15.mlp.shared_expert_gate",
-          "v": 1.98751
+          "v": 1.97028
         },
         {
           "k": "layer15.mlp.experts",
-          "v": 0.00644142
+          "v": 0.00646053
         },
         {
           "k": "layer15.mlp",
-          "v": 0.00724657
+          "v": 0.0074093
         },
         {
           "k": "layer15.out",
-          "v": 0.0666735
+          "v": 0.0664222
         },
         {
           "k": "layer16.input_layernorm.in",
-          "v": 0.0666735
+          "v": 0.0664222
         },
         {
           "k": "layer16.input_layernorm",
-          "v": 0.875824
+          "v": 0.876974
         },
         {
           "k": "layer16.linear_attn.in_proj_qkv",
-          "v": 1.06587
+          "v": 1.07012
         },
         {
           "k": "layer16.linear_attn.in_proj_z",
-          "v": 2.06832
+          "v": 2.07204
         },
         {
           "k": "layer16.linear_attn.in_proj_a",
-          "v": 1.93038
+          "v": 1.88902
         },
         {
           "k": "layer16.linear_attn.in_proj_b",
-          "v": 1.94888
+          "v": 1.93641
         },
         {
           "k": "layer16.linear_attn.norm",
-          "v": 0.00898409
+          "v": 0.00910279
         },
         {
           "k": "layer16.linear_attn.out_proj",
-          "v": 0.00752226
+          "v": 0.00784046
         },
         {
           "k": "layer16.linear_attn",
-          "v": 0.00752226
+          "v": 0.00784046
         },
         {
           "k": "layer16.post_attention_layernorm.in",
-          "v": 0.0649549
+          "v": 0.0644049
         },
         {
           "k": "layer16.post_attention_layernorm",
-          "v": 0.783932
+          "v": 0.792889
         },
         {
           "k": "layer16.mlp.gate",
-          "v": 5.67832
+          "v": 5.71239
         },
         {
           "k": "layer16.mlp.shared_expert",
-          "v": 0.0433874
+          "v": 0.0406083
         },
         {
           "k": "layer16.mlp.shared_expert_gate",
-          "v": 1.92408
+          "v": 1.93009
         },
         {
           "k": "layer16.mlp.experts",
-          "v": 0.011382
+          "v": 0.0113227
         },
         {
           "k": "layer16.mlp",
-          "v": 0.0127066
+          "v": 0.0124445
         },
         {
           "k": "layer16.out",
-          "v": 0.0693669
+          "v": 0.0685084
         },
         {
           "k": "layer17.input_layernorm.in",
-          "v": 0.0693669
+          "v": 0.0685084
         },
         {
           "k": "layer17.input_layernorm",
-          "v": 0.865383
+          "v": 0.867554
         },
         {
           "k": "layer17.linear_attn.in_proj_qkv",
-          "v": 1.26501
+          "v": 1.26522
         },
         {
           "k": "layer17.linear_attn.in_proj_z",
-          "v": 1.93338
+          "v": 1.93356
         },
         {
           "k": "layer17.linear_attn.in_proj_a",
-          "v": 1.89309
+          "v": 1.83286
         },
         {
           "k": "layer17.linear_attn.in_proj_b",
-          "v": 2.06908
+          "v": 2.0799
         },
         {
           "k": "layer17.linear_attn.norm",
-          "v": 0.00899608
+          "v": 0.00912084
         },
         {
           "k": "layer17.linear_attn.out_proj",
-          "v": 0.00698128
+          "v": 0.00710571
         },
         {
           "k": "layer17.linear_attn",
-          "v": 0.00698128
+          "v": 0.00710571
         },
         {
           "k": "layer17.post_attention_layernorm.in",
-          "v": 0.06876
+          "v": 0.0681309
         },
         {
           "k": "layer17.post_attention_layernorm",
-          "v": 0.771264
+          "v": 0.779694
         },
         {
           "k": "layer17.mlp.gate",
-          "v": 5.65679
+          "v": 5.66672
         },
         {
           "k": "layer17.mlp.shared_expert",
-          "v": 0.0221778
+          "v": 0.0225009
         },
         {
           "k": "layer17.mlp.shared_expert_gate",
-          "v": 1.92901
+          "v": 1.93619
         },
         {
           "k": "layer17.mlp.experts",
-          "v": 0.00866381
+          "v": 0.00901209
         },
         {
           "k": "layer17.mlp",
-          "v": 0.00908106
+          "v": 0.0094007
         },
         {
           "k": "layer17.out",
-          "v": 0.0708359
+          "v": 0.0704107
         },
         {
           "k": "layer18.input_layernorm.in",
-          "v": 0.0708359
+          "v": 0.0704107
         },
         {
           "k": "layer18.input_layernorm",
-          "v": 0.925487
+          "v": 0.926628
         },
         {
           "k": "layer18.linear_attn.in_proj_qkv",
-          "v": 1.22496
+          "v": 1.22533
         },
         {
           "k": "layer18.linear_attn.in_proj_z",
-          "v": 1.98259
+          "v": 1.97997
         },
         {
           "k": "layer18.linear_attn.in_proj_a",
-          "v": 1.72472
+          "v": 1.71525
         },
         {
           "k": "layer18.linear_attn.in_proj_b",
-          "v": 1.77665
+          "v": 1.78619
         },
         {
           "k": "layer18.linear_attn.norm",
-          "v": 0.0125679
+          "v": 0.0127269
         },
         {
           "k": "layer18.linear_attn.out_proj",
-          "v": 0.0110737
+          "v": 0.0114662
         },
         {
           "k": "layer18.linear_attn",
-          "v": 0.0110737
+          "v": 0.0114662
         },
         {
           "k": "layer18.post_attention_layernorm.in",
-          "v": 0.0734811
+          "v": 0.0734472
         },
         {
           "k": "layer18.post_attention_layernorm",
-          "v": 0.796597
+          "v": 0.801423
         },
         {
           "k": "layer18.mlp.gate",
-          "v": 5.59069
+          "v": 5.5885
         },
         {
           "k": "layer18.mlp.shared_expert",
-          "v": 0.0562949
+          "v": 0.0601973
         },
         {
           "k": "layer18.mlp.shared_expert_gate",
-          "v": 1.98316
+          "v": 1.98077
         },
         {
           "k": "layer18.mlp.experts",
-          "v": 0.00820912
+          "v": 0.00826678
         },
         {
           "k": "layer18.mlp",
-          "v": 0.0107862
+          "v": 0.011204
         },
         {
           "k": "layer18.out",
-          "v": 0.0722611
+          "v": 0.0719081
         },
         {
           "k": "layer19.input_layernorm.in",
-          "v": 0.0722611
+          "v": 0.0719081
         },
         {
           "k": "layer19.input_layernorm",
-          "v": 0.81149
+          "v": 0.81273
         },
         {
           "k": "layer19.self_attn.q_proj",
-          "v": 1.92561
+          "v": 1.93309
         },
         {
           "k": "layer19.self_attn.q_norm",
-          "v": 1.14876
+          "v": 1.16381
         },
         {
           "k": "layer19.self_attn.k_proj",
-          "v": 0.513589
+          "v": 0.513681
         },
         {
           "k": "layer19.self_attn.k_norm",
-          "v": 1.54877
+          "v": 1.55122
         },
         {
           "k": "layer19.self_attn.v_proj",
-          "v": 0.374713
+          "v": 0.37749
         },
         {
           "k": "layer19.self_attn.o_proj",
-          "v": 0.0155298
+          "v": 0.0156237
         },
         {
           "k": "layer19.self_attn",
-          "v": 0.0155298
+          "v": 0.0156237
         },
         {
           "k": "layer19.post_attention_layernorm.in",
-          "v": 0.0766134
+          "v": 0.0765845
         },
         {
           "k": "layer19.post_attention_layernorm",
-          "v": 0.837588
+          "v": 0.841658
         },
         {
           "k": "layer19.mlp.gate",
-          "v": 5.70272
+          "v": 5.70874
         },
         {
           "k": "layer19.mlp.shared_expert",
-          "v": 0.0357725
+          "v": 0.0355875
         },
         {
           "k": "layer19.mlp.shared_expert_gate",
-          "v": 2.1936
+          "v": 2.19409
         },
         {
           "k": "layer19.mlp.experts",
-          "v": 0.00877217
+          "v": 0.00886158
         },
         {
           "k": "layer19.mlp",
-          "v": 0.00970835
+          "v": 0.00974248
         },
         {
           "k": "layer19.out",
-          "v": 0.0775714
+          "v": 0.0774348
         },
         {
           "k": "layer20.input_layernorm.in",
-          "v": 0.0775714
+          "v": 0.0774348
         },
         {
           "k": "layer20.input_layernorm",
-          "v": 0.94876
+          "v": 0.950681
         },
         {
           "k": "layer20.linear_attn.in_proj_qkv",
-          "v": 1.45858
+          "v": 1.46832
         },
         {
           "k": "layer20.linear_attn.in_proj_z",
-          "v": 1.86077
+          "v": 1.87067
         },
         {
           "k": "layer20.linear_attn.in_proj_a",
-          "v": 3.67183
+          "v": 3.67753
         },
         {
           "k": "layer20.linear_attn.in_proj_b",
-          "v": 1.92415
+          "v": 1.93312
         },
         {
           "k": "layer20.linear_attn.norm",
-          "v": 0.0144359
+          "v": 0.014486
         },
         {
           "k": "layer20.linear_attn.out_proj",
-          "v": 0.0136138
+          "v": 0.0136978
         },
         {
           "k": "layer20.linear_attn",
-          "v": 0.0136138
+          "v": 0.0136978
         },
         {
           "k": "layer20.post_attention_layernorm.in",
-          "v": 0.0791078
+          "v": 0.0789237
         },
         {
           "k": "layer20.post_attention_layernorm",
-          "v": 0.870802
+          "v": 0.87483
         },
         {
           "k": "layer20.mlp.gate",
-          "v": 5.50861
+          "v": 5.49739
         },
         {
           "k": "layer20.mlp.shared_expert",
-          "v": 0.033844
+          "v": 0.0352108
         },
         {
           "k": "layer20.mlp.shared_expert_gate",
-          "v": 1.5944
+          "v": 1.60677
         },
         {
           "k": "layer20.mlp.experts",
-          "v": 0.00733281
+          "v": 0.00727871
         },
         {
           "k": "layer20.mlp",
-          "v": 0.00929109
+          "v": 0.00936246
         },
         {
           "k": "layer20.out",
-          "v": 0.0775874
+          "v": 0.0771981
         },
         {
           "k": "layer21.input_layernorm.in",
-          "v": 0.0775874
+          "v": 0.0771981
         },
         {
           "k": "layer21.input_layernorm",
-          "v": 0.923208
+          "v": 0.923875
         },
         {
           "k": "layer21.linear_attn.in_proj_qkv",
-          "v": 1.34596
+          "v": 1.34613
         },
         {
           "k": "layer21.linear_attn.in_proj_z",
-          "v": 1.97273
+          "v": 1.97164
         },
         {
           "k": "layer21.linear_attn.in_proj_a",
-          "v": 2.9272
+          "v": 2.90212
         },
         {
           "k": "layer21.linear_attn.in_proj_b",
-          "v": 1.96021
+          "v": 1.96905
         },
         {
           "k": "layer21.linear_attn.norm",
-          "v": 0.0114164
+          "v": 0.0114127
         },
         {
           "k": "layer21.linear_attn.out_proj",
-          "v": 0.0108891
+          "v": 0.0108106
         },
         {
           "k": "layer21.linear_attn",
-          "v": 0.0108891
+          "v": 0.0108106
         },
         {
           "k": "layer21.post_attention_layernorm.in",
-          "v": 0.0776431
+          "v": 0.0774034
         },
         {
           "k": "layer21.post_attention_layernorm",
-          "v": 0.909686
+          "v": 0.914217
         },
         {
           "k": "layer21.mlp.gate",
-          "v": 5.73484
+          "v": 5.74094
         },
         {
           "k": "layer21.mlp.shared_expert",
-          "v": 0.0332763
+          "v": 0.0335324
         },
         {
           "k": "layer21.mlp.shared_expert_gate",
-          "v": 1.56463
+          "v": 1.5717
         },
         {
           "k": "layer21.mlp.experts",
-          "v": 0.0133783
+          "v": 0.0137085
         },
         {
           "k": "layer21.mlp",
-          "v": 0.0147213
+          "v": 0.0150878
         },
         {
           "k": "layer21.out",
-          "v": 0.0803844
+          "v": 0.0802009
         },
         {
           "k": "layer22.input_layernorm.in",
-          "v": 0.0803844
+          "v": 0.0802009
         },
         {
           "k": "layer22.input_layernorm",
-          "v": 0.948801
+          "v": 0.948096
         },
         {
           "k": "layer22.linear_attn.in_proj_qkv",
-          "v": 1.36206
+          "v": 1.36924
         },
         {
           "k": "layer22.linear_attn.in_proj_z",
-          "v": 2.05074
+          "v": 2.05646
         },
         {
           "k": "layer22.linear_attn.in_proj_a",
-          "v": 1.95342
+          "v": 1.95856
         },
         {
           "k": "layer22.linear_attn.in_proj_b",
-          "v": 2.15549
+          "v": 2.19401
         },
         {
           "k": "layer22.linear_attn.norm",
-          "v": 0.015188
+          "v": 0.0152881
         },
         {
           "k": "layer22.linear_attn.out_proj",
-          "v": 0.0149416
+          "v": 0.015096
         },
         {
           "k": "layer22.linear_attn",
-          "v": 0.0149416
+          "v": 0.015096
         },
         {
           "k": "layer22.post_attention_layernorm.in",
-          "v": 0.0839869
+          "v": 0.0839336
         },
         {
           "k": "layer22.post_attention_layernorm",
-          "v": 0.88799
+          "v": 0.892403
         },
         {
           "k": "layer22.mlp.gate",
-          "v": 5.73397
+          "v": 5.7409
         },
         {
           "k": "layer22.mlp.shared_expert",
-          "v": 0.0476713
+          "v": 0.0487363
         },
         {
           "k": "layer22.mlp.shared_expert_gate",
-          "v": 1.41361
+          "v": 1.41793
         },
         {
           "k": "layer22.mlp.experts",
-          "v": 0.00892734
+          "v": 0.00919672
         },
         {
           "k": "layer22.mlp",
-          "v": 0.0136489
+          "v": 0.0139993
         },
         {
           "k": "layer22.out",
-          "v": 0.0889377
+          "v": 0.0889731
         },
         {
           "k": "layer23.input_layernorm.in",
-          "v": 0.0889377
+          "v": 0.0889731
         },
         {
           "k": "layer23.input_layernorm",
-          "v": 0.829016
+          "v": 0.829296
         },
         {
           "k": "layer23.self_attn.q_proj",
-          "v": 2.109
+          "v": 2.11239
         },
         {
           "k": "layer23.self_attn.q_norm",
-          "v": 1.30096
+          "v": 1.30546
         },
         {
           "k": "layer23.self_attn.k_proj",
-          "v": 0.654837
+          "v": 0.656263
         },
         {
           "k": "layer23.self_attn.k_norm",
-          "v": 1.58978
+          "v": 1.58914
         },
         {
           "k": "layer23.self_attn.v_proj",
-          "v": 0.391685
+          "v": 0.389821
         },
         {
           "k": "layer23.self_attn.o_proj",
-          "v": 0.0147727
+          "v": 0.0148214
         },
         {
           "k": "layer23.self_attn",
-          "v": 0.0147727
+          "v": 0.0148214
         },
         {
           "k": "layer23.post_attention_layernorm.in",
-          "v": 0.0899483
+          "v": 0.0900186
         },
         {
           "k": "layer23.post_attention_layernorm",
-          "v": 0.890508
+          "v": 0.895106
         },
         {
           "k": "layer23.mlp.gate",
-          "v": 5.77417
+          "v": 5.78885
         },
         {
           "k": "layer23.mlp.shared_expert",
-          "v": 0.0279445
+          "v": 0.0293205
         },
         {
           "k": "layer23.mlp.shared_expert_gate",
-          "v": 1.27906
+          "v": 1.27367
         },
         {
           "k": "layer23.mlp.experts",
-          "v": 0.00963502
+          "v": 0.00961001
         },
         {
           "k": "layer23.mlp",
-          "v": 0.0116668
+          "v": 0.0118442
         },
         {
           "k": "layer23.out",
-          "v": 0.0884518
+          "v": 0.0881933
         },
         {
           "k": "layer24.input_layernorm.in",
-          "v": 0.0884518
+          "v": 0.0881933
         },
         {
           "k": "layer24.input_layernorm",
-          "v": 0.874056
+          "v": 0.873995
         },
         {
           "k": "layer24.linear_attn.in_proj_qkv",
-          "v": 1.24223
+          "v": 1.24513
         },
         {
           "k": "layer24.linear_attn.in_proj_z",
-          "v": 1.94283
+          "v": 1.943
         },
         {
           "k": "layer24.linear_attn.in_proj_a",
-          "v": 2.00425
+          "v": 1.99653
         },
         {
           "k": "layer24.linear_attn.in_proj_b",
-          "v": 2.00616
+          "v": 2.03505
         },
         {
           "k": "layer24.linear_attn.norm",
-          "v": 0.00939216
+          "v": 0.00946452
         },
         {
           "k": "layer24.linear_attn.out_proj",
-          "v": 0.00920286
+          "v": 0.00922122
         },
         {
           "k": "layer24.linear_attn",
-          "v": 0.00920286
+          "v": 0.00922122
         },
         {
           "k": "layer24.post_attention_layernorm.in",
-          "v": 0.0886809
+          "v": 0.0884429
         },
         {
           "k": "layer24.post_attention_layernorm",
-          "v": 0.873773
+          "v": 0.88206
         },
         {
           "k": "layer24.mlp.gate",
-          "v": 5.8005
+          "v": 5.82479
         },
         {
           "k": "layer24.mlp.shared_expert",
-          "v": 0.018271
+          "v": 0.0174933
         },
         {
           "k": "layer24.mlp.shared_expert_gate",
-          "v": 1.55014
+          "v": 1.54521
         },
         {
           "k": "layer24.mlp.experts",
-          "v": 0.0104048
+          "v": 0.0105162
         },
         {
           "k": "layer24.mlp",
-          "v": 0.0108886
+          "v": 0.0109876
         },
         {
           "k": "layer24.out",
-          "v": 0.0891655
+          "v": 0.0889499
         },
         {
           "k": "layer25.input_layernorm.in",
-          "v": 0.0891655
+          "v": 0.0889499
         },
         {
           "k": "layer25.input_layernorm",
-          "v": 0.899555
+          "v": 0.900823
         },
         {
           "k": "layer25.linear_attn.in_proj_qkv",
-          "v": 1.35484
+          "v": 1.35657
         },
         {
           "k": "layer25.linear_attn.in_proj_z",
-          "v": 2.21681
+          "v": 2.21005
         },
         {
           "k": "layer25.linear_attn.in_proj_a",
-          "v": 2.64343
+          "v": 2.64649
         },
         {
           "k": "layer25.linear_attn.in_proj_b",
-          "v": 2.4991
+          "v": 2.52296
         },
         {
           "k": "layer25.linear_attn.norm",
-          "v": 0.0107643
+          "v": 0.010842
         },
         {
           "k": "layer25.linear_attn.out_proj",
-          "v": 0.00974547
+          "v": 0.0098658
         },
         {
           "k": "layer25.linear_attn",
-          "v": 0.00974547
+          "v": 0.0098658
         },
         {
           "k": "layer25.post_attention_layernorm.in",
-          "v": 0.0905182
+          "v": 0.0904805
         },
         {
           "k": "layer25.post_attention_layernorm",
-          "v": 0.88754
+          "v": 0.893688
         },
         {
           "k": "layer25.mlp.gate",
-          "v": 5.73792
+          "v": 5.74278
         },
         {
           "k": "layer25.mlp.shared_expert",
-          "v": 0.0188258
+          "v": 0.0192303
         },
         {
           "k": "layer25.mlp.shared_expert_gate",
-          "v": 1.59772
+          "v": 1.59877
         },
         {
           "k": "layer25.mlp.experts",
-          "v": 0.0136509
+          "v": 0.013785
         },
         {
           "k": "layer25.mlp",
-          "v": 0.0141693
+          "v": 0.0143199
         },
         {
           "k": "layer25.out",
-          "v": 0.0927295
+          "v": 0.0927636
         },
         {
           "k": "layer26.input_layernorm.in",
-          "v": 0.0927295
+          "v": 0.0927636
         },
         {
           "k": "layer26.input_layernorm",
-          "v": 0.915256
+          "v": 0.916577
         },
         {
           "k": "layer26.linear_attn.in_proj_qkv",
-          "v": 1.4398
+          "v": 1.44311
         },
         {
           "k": "layer26.linear_attn.in_proj_z",
-          "v": 1.95622
+          "v": 1.95959
         },
         {
           "k": "layer26.linear_attn.in_proj_a",
-          "v": 2.01425
+          "v": 2.01828
         },
         {
           "k": "layer26.linear_attn.in_proj_b",
-          "v": 1.87887
+          "v": 1.90501
         },
         {
           "k": "layer26.linear_attn.norm",
-          "v": 0.01712
+          "v": 0.017138
         },
         {
           "k": "layer26.linear_attn.out_proj",
-          "v": 0.0187025
+          "v": 0.0186334
         },
         {
           "k": "layer26.linear_attn",
-          "v": 0.0187025
+          "v": 0.0186334
         },
         {
           "k": "layer26.post_attention_layernorm.in",
-          "v": 0.0947536
+          "v": 0.0948367
         },
         {
           "k": "layer26.post_attention_layernorm",
-          "v": 0.888629
+          "v": 0.892648
         },
         {
           "k": "layer26.mlp.gate",
-          "v": 5.82075
+          "v": 5.84404
         },
         {
           "k": "layer26.mlp.shared_expert",
-          "v": 0.0429561
+          "v": 0.0454154
         },
         {
           "k": "layer26.mlp.shared_expert_gate",
-          "v": 1.45625
+          "v": 1.45283
         },
         {
           "k": "layer26.mlp.experts",
-          "v": 0.0115976
+          "v": 0.0114873
         },
         {
           "k": "layer26.mlp",
-          "v": 0.0146268
+          "v": 0.0148904
         },
         {
           "k": "layer26.out",
-          "v": 0.0956527
+          "v": 0.0949618
         },
         {
           "k": "layer27.input_layernorm.in",
-          "v": 0.0956527
+          "v": 0.0949618
         },
         {
           "k": "layer27.input_layernorm",
-          "v": 0.757944
+          "v": 0.759747
         },
         {
           "k": "layer27.self_attn.q_proj",
-          "v": 1.87482
+          "v": 1.88878
         },
         {
           "k": "layer27.self_attn.q_norm",
-          "v": 1.25941
+          "v": 1.26395
         },
         {
           "k": "layer27.self_attn.k_proj",
-          "v": 0.696987
+          "v": 0.69214
         },
         {
           "k": "layer27.self_attn.k_norm",
-          "v": 1.57332
+          "v": 1.57677
         },
         {
           "k": "layer27.self_attn.v_proj",
-          "v": 0.37287
+          "v": 0.377733
         },
         {
           "k": "layer27.self_attn.o_proj",
-          "v": 0.0199816
+          "v": 0.0208931
         },
         {
           "k": "layer27.self_attn",
-          "v": 0.0199816
+          "v": 0.0208931
         },
         {
           "k": "layer27.post_attention_layernorm.in",
-          "v": 0.100722
+          "v": 0.100937
         },
         {
           "k": "layer27.post_attention_layernorm",
-          "v": 0.867801
+          "v": 0.870876
         },
         {
           "k": "layer27.mlp.gate",
-          "v": 5.73201
+          "v": 5.74685
         },
         {
           "k": "layer27.mlp.shared_expert",
-          "v": 0.0480041
+          "v": 0.0536203
         },
         {
           "k": "layer27.mlp.shared_expert_gate",
-          "v": 1.90626
+          "v": 1.89678
         },
         {
           "k": "layer27.mlp.experts",
-          "v": 0.0111039
+          "v": 0.0112295
         },
         {
           "k": "layer27.mlp",
-          "v": 0.0127692
+          "v": 0.0131821
         },
         {
           "k": "layer27.out",
-          "v": 0.0988104
+          "v": 0.0986236
         },
         {
           "k": "layer28.input_layernorm.in",
-          "v": 0.0988104
+          "v": 0.0986236
         },
         {
           "k": "layer28.input_layernorm",
-          "v": 0.913289
+          "v": 0.914737
         },
         {
           "k": "layer28.linear_attn.in_proj_qkv",
-          "v": 1.20582
+          "v": 1.21244
         },
         {
           "k": "layer28.linear_attn.in_proj_z",
-          "v": 2.12257
+          "v": 2.12649
         },
         {
           "k": "layer28.linear_attn.in_proj_a",
-          "v": 2.61684
+          "v": 2.69229
         },
         {
           "k": "layer28.linear_attn.in_proj_b",
-          "v": 2.16506
+          "v": 2.22215
         },
         {
           "k": "layer28.linear_attn.norm",
-          "v": 0.0107253
+          "v": 0.0109654
         },
         {
           "k": "layer28.linear_attn.out_proj",
-          "v": 0.00883173
+          "v": 0.00888722
         },
         {
           "k": "layer28.linear_attn",
-          "v": 0.00883173
+          "v": 0.00888722
         },
         {
           "k": "layer28.post_attention_layernorm.in",
-          "v": 0.09821
+          "v": 0.0986255
         },
         {
           "k": "layer28.post_attention_layernorm",
-          "v": 0.877494
+          "v": 0.878447
         },
         {
           "k": "layer28.mlp.gate",
-          "v": 5.72937
+          "v": 5.74864
         },
         {
           "k": "layer28.mlp.shared_expert",
-          "v": 0.026892
+          "v": 0.0261805
         },
         {
           "k": "layer28.mlp.shared_expert_gate",
-          "v": 1.77837
+          "v": 1.77174
         },
         {
           "k": "layer28.mlp.experts",
-          "v": 0.0147175
+          "v": 0.0153033
         },
         {
           "k": "layer28.mlp",
-          "v": 0.0153274
+          "v": 0.0159109
         },
         {
           "k": "layer28.out",
-          "v": 0.101017
+          "v": 0.101124
         },
         {
           "k": "layer29.input_layernorm.in",
-          "v": 0.101017
+          "v": 0.101124
         },
         {
           "k": "layer29.input_layernorm",
-          "v": 0.934375
+          "v": 0.933237
         },
         {
           "k": "layer29.linear_attn.in_proj_qkv",
-          "v": 1.39389
+          "v": 1.3953
         },
         {
           "k": "layer29.linear_attn.in_proj_z",
-          "v": 1.99072
+          "v": 1.98933
         },
         {
           "k": "layer29.linear_attn.in_proj_a",
-          "v": 2.47468
+          "v": 2.50681
         },
         {
           "k": "layer29.linear_attn.in_proj_b",
-          "v": 2.49247
+          "v": 2.53418
         },
         {
           "k": "layer29.linear_attn.norm",
-          "v": 0.0128334
+          "v": 0.0130183
         },
         {
           "k": "layer29.linear_attn.out_proj",
-          "v": 0.0110891
+          "v": 0.0110131
         },
         {
           "k": "layer29.linear_attn",
-          "v": 0.0110891
+          "v": 0.0110131
         },
         {
           "k": "layer29.post_attention_layernorm.in",
-          "v": 0.099192
+          "v": 0.0999424
         },
         {
           "k": "layer29.post_attention_layernorm",
-          "v": 0.904923
+          "v": 0.907914
         },
         {
           "k": "layer29.mlp.gate",
-          "v": 5.66493
+          "v": 5.68163
         },
         {
           "k": "layer29.mlp.shared_expert",
-          "v": 0.0540185
+          "v": 0.0538874
         },
         {
           "k": "layer29.mlp.shared_expert_gate",
-          "v": 1.94716
+          "v": 1.94292
         },
         {
           "k": "layer29.mlp.experts",
-          "v": 0.0109628
+          "v": 0.0109887
         },
         {
           "k": "layer29.mlp",
-          "v": 0.0130343
+          "v": 0.013036
         },
         {
           "k": "layer29.out",
-          "v": 0.103234
+          "v": 0.103702
         },
         {
           "k": "layer30.input_layernorm.in",
-          "v": 0.103234
+          "v": 0.103702
         },
         {
           "k": "layer30.input_layernorm",
-          "v": 0.961929
+          "v": 0.960741
         },
         {
           "k": "layer30.linear_attn.in_proj_qkv",
-          "v": 1.32507
+          "v": 1.32933
         },
         {
           "k": "layer30.linear_attn.in_proj_z",
-          "v": 2.01437
+          "v": 2.0162
         },
         {
           "k": "layer30.linear_attn.in_proj_a",
-          "v": 2.53057
+          "v": 2.54961
         },
         {
           "k": "layer30.linear_attn.in_proj_b",
-          "v": 2.58448
+          "v": 2.60867
         },
         {
           "k": "layer30.linear_attn.norm",
-          "v": 0.0187769
+          "v": 0.0192382
         },
         {
           "k": "layer30.linear_attn.out_proj",
-          "v": 0.0204821
+          "v": 0.0216125
         },
         {
           "k": "layer30.linear_attn",
-          "v": 0.0204821
+          "v": 0.0216125
         },
         {
           "k": "layer30.post_attention_layernorm.in",
-          "v": 0.11063
+          "v": 0.112181
         },
         {
           "k": "layer30.post_attention_layernorm",
-          "v": 0.906947
+          "v": 0.90396
         },
         {
           "k": "layer30.mlp.gate",
-          "v": 5.5573
+          "v": 5.54649
         },
         {
           "k": "layer30.mlp.shared_expert",
-          "v": 0.0799387
+          "v": 0.0843272
         },
         {
           "k": "layer30.mlp.shared_expert_gate",
-          "v": 2.09421
+          "v": 2.07079
         },
         {
           "k": "layer30.mlp.experts",
-          "v": 0.0110028
+          "v": 0.010954
         },
         {
           "k": "layer30.mlp",
-          "v": 0.0142434
+          "v": 0.0144981
         },
         {
           "k": "layer30.out",
-          "v": 0.111577
+          "v": 0.111704
         },
         {
           "k": "layer31.input_layernorm.in",
-          "v": 0.111577
+          "v": 0.111704
         },
         {
           "k": "layer31.input_layernorm",
-          "v": 0.848488
+          "v": 0.845871
         },
         {
           "k": "layer31.self_attn.q_proj",
-          "v": 1.91365
+          "v": 1.90199
         },
         {
           "k": "layer31.self_attn.q_norm",
-          "v": 1.1242
+          "v": 1.12461
         },
         {
           "k": "layer31.self_attn.k_proj",
-          "v": 0.663934
+          "v": 0.663307
         },
         {
           "k": "layer31.self_attn.k_norm",
-          "v": 1.57632
+          "v": 1.58291
         },
         {
           "k": "layer31.self_attn.v_proj",
-          "v": 0.436234
+          "v": 0.440177
         },
         {
           "k": "layer31.self_attn.o_proj",
-          "v": 0.0305244
+          "v": 0.0304191
         },
         {
           "k": "layer31.self_attn",
-          "v": 0.0305244
+          "v": 0.0304191
         },
         {
           "k": "layer31.post_attention_layernorm.in",
-          "v": 0.105286
+          "v": 0.106275
         },
         {
           "k": "layer31.post_attention_layernorm",
-          "v": 1.05077
+          "v": 1.05251
         },
         {
           "k": "layer31.mlp.gate",
-          "v": 5.64366
+          "v": 5.63546
         },
         {
           "k": "layer31.mlp.shared_expert",
-          "v": 0.128446
+          "v": 0.12844
         },
         {
           "k": "layer31.mlp.shared_expert_gate",
-          "v": 2.41034
+          "v": 2.39276
         },
         {
           "k": "layer31.mlp.experts",
-          "v": 0.0196923
+          "v": 0.0195655
         },
         {
           "k": "layer31.mlp",
-          "v": 0.0228412
+          "v": 0.0228254
         },
         {
           "k": "layer31.out",
-          "v": 0.111386
+          "v": 0.112236
         },
         {
           "k": "layer32.input_layernorm.in",
-          "v": 0.111386
+          "v": 0.112236
         },
         {
           "k": "layer32.input_layernorm",
-          "v": 1.03381
+          "v": 1.03232
         },
         {
           "k": "layer32.linear_attn.in_proj_qkv",
-          "v": 1.63555
+          "v": 1.64007
         },
         {
           "k": "layer32.linear_attn.in_proj_z",
-          "v": 2.13129
+          "v": 2.13623
         },
         {
           "k": "layer32.linear_attn.in_proj_a",
-          "v": 2.81833
+          "v": 2.81891
         },
         {
           "k": "layer32.linear_attn.in_proj_b",
-          "v": 2.72012
+          "v": 2.73573
         },
         {
           "k": "layer32.linear_attn.norm",
-          "v": 0.0219098
+          "v": 0.0220506
         },
         {
           "k": "layer32.linear_attn.out_proj",
-          "v": 0.0222878
+          "v": 0.0221761
         },
         {
           "k": "layer32.linear_attn",
-          "v": 0.0222878
+          "v": 0.0221761
         },
         {
           "k": "layer32.post_attention_layernorm.in",
-          "v": 0.113543
+          "v": 0.114851
         },
         {
           "k": "layer32.post_attention_layernorm",
-          "v": 1.1486
+          "v": 1.14475
         },
         {
           "k": "layer32.mlp.gate",
-          "v": 5.81677
+          "v": 5.80779
         },
         {
           "k": "layer32.mlp.shared_expert",
-          "v": 0.0691609
+          "v": 0.0674321
         },
         {
           "k": "layer32.mlp.shared_expert_gate",
-          "v": 1.8012
+          "v": 1.7787
         },
         {
           "k": "layer32.mlp.experts",
-          "v": 0.0320713
+          "v": 0.0313619
         },
         {
           "k": "layer32.mlp",
-          "v": 0.0334914
+          "v": 0.0328105
         },
         {
           "k": "layer32.out",
-          "v": 0.125107
+          "v": 0.125974
         },
         {
           "k": "layer33.input_layernorm.in",
-          "v": 0.125107
+          "v": 0.125974
         },
         {
           "k": "layer33.input_layernorm",
-          "v": 1.02219
+          "v": 1.02007
         },
         {
           "k": "layer33.linear_attn.in_proj_qkv",
-          "v": 1.54204
+          "v": 1.54217
         },
         {
           "k": "layer33.linear_attn.in_proj_z",
-          "v": 1.87648
+          "v": 1.87634
         },
         {
           "k": "layer33.linear_attn.in_proj_a",
-          "v": 2.20136
+          "v": 2.22566
         },
         {
           "k": "layer33.linear_attn.in_proj_b",
-          "v": 2.15259
+          "v": 2.17314
         },
         {
           "k": "layer33.linear_attn.norm",
-          "v": 0.0450334
+          "v": 0.0449722
         },
         {
           "k": "layer33.linear_attn.out_proj",
-          "v": 0.0214461
+          "v": 0.0217214
         },
         {
           "k": "layer33.linear_attn",
-          "v": 0.0214461
+          "v": 0.0217214
         },
         {
           "k": "layer33.post_attention_layernorm.in",
-          "v": 0.131758
+          "v": 0.132977
         },
         {
           "k": "layer33.post_attention_layernorm",
-          "v": 1.18263
+          "v": 1.1778
         },
         {
           "k": "layer33.mlp.gate",
-          "v": 5.57287
+          "v": 5.56243
         },
         {
           "k": "layer33.mlp.shared_expert",
-          "v": 0.109476
+          "v": 0.10884
         },
         {
           "k": "layer33.mlp.shared_expert_gate",
-          "v": 2.20249
+          "v": 2.18397
         },
         {
           "k": "layer33.mlp.experts",
-          "v": 0.0200053
+          "v": 0.0201119
         },
         {
           "k": "layer33.mlp",
-          "v": 0.0224888
+          "v": 0.0225709
         },
         {
           "k": "layer33.out",
-          "v": 0.139072
+          "v": 0.140312
         },
         {
           "k": "layer34.input_layernorm.in",
-          "v": 0.139072
+          "v": 0.140312
         },
         {
           "k": "layer34.input_layernorm",
-          "v": 1.05183
+          "v": 1.04899
         },
         {
           "k": "layer34.linear_attn.in_proj_qkv",
-          "v": 1.52651
+          "v": 1.52486
         },
         {
           "k": "layer34.linear_attn.in_proj_z",
-          "v": 2.19198
+          "v": 2.18923
         },
         {
           "k": "layer34.linear_attn.in_proj_a",
-          "v": 2.42351
+          "v": 2.43849
         },
         {
           "k": "layer34.linear_attn.in_proj_b",
-          "v": 2.81585
+          "v": 2.83454
         },
         {
           "k": "layer34.linear_attn.norm",
-          "v": 0.0249422
+          "v": 0.0255206
         },
         {
           "k": "layer34.linear_attn.out_proj",
-          "v": 0.0262387
+          "v": 0.0269291
         },
         {
           "k": "layer34.linear_attn",
-          "v": 0.0262387
+          "v": 0.0269291
         },
         {
           "k": "layer34.post_attention_layernorm.in",
-          "v": 0.143599
+          "v": 0.14587
         },
         {
           "k": "layer34.post_attention_layernorm",
-          "v": 1.15671
+          "v": 1.14712
         },
         {
           "k": "layer34.mlp.gate",
-          "v": 5.56274
+          "v": 5.54338
         },
         {
           "k": "layer34.mlp.shared_expert",
-          "v": 0.272679
+          "v": 0.245966
         },
         {
           "k": "layer34.mlp.shared_expert_gate",
-          "v": 2.09723
+          "v": 2.0711
         },
         {
           "k": "layer34.mlp.experts",
-          "v": 0.0186813
+          "v": 0.0188656
         },
         {
           "k": "layer34.mlp",
-          "v": 0.0388404
+          "v": 0.0366595
         },
         {
           "k": "layer34.out",
-          "v": 0.166336
+          "v": 0.167004
         },
         {
           "k": "layer35.input_layernorm.in",
-          "v": 0.166336
+          "v": 0.167004
         },
         {
           "k": "layer35.input_layernorm",
-          "v": 0.944546
+          "v": 0.943875
         },
         {
           "k": "layer35.self_attn.q_proj",
-          "v": 1.85278
+          "v": 1.83389
         },
         {
           "k": "layer35.self_attn.q_norm",
-          "v": 1.11591
+          "v": 1.11039
         },
         {
           "k": "layer35.self_attn.k_proj",
-          "v": 0.711366
+          "v": 0.713063
         },
         {
           "k": "layer35.self_attn.k_norm",
-          "v": 1.65156
+          "v": 1.65225
         },
         {
           "k": "layer35.self_attn.v_proj",
-          "v": 0.832343
+          "v": 0.832201
         },
         {
           "k": "layer35.self_attn.o_proj",
-          "v": 0.0327442
+          "v": 0.0326409
         },
         {
           "k": "layer35.self_attn",
-          "v": 0.0327442
+          "v": 0.0326409
         },
         {
           "k": "layer35.post_attention_layernorm.in",
-          "v": 0.160244
+          "v": 0.163061
         },
         {
           "k": "layer35.post_attention_layernorm",
-          "v": 1.1326
+          "v": 1.12612
         },
         {
           "k": "layer35.mlp.gate",
-          "v": 5.46914
+          "v": 5.48859
         },
         {
           "k": "layer35.mlp.shared_expert",
-          "v": 0.217607
+          "v": 0.218776
         },
         {
           "k": "layer35.mlp.shared_expert_gate",
-          "v": 2.28459
+          "v": 2.27618
         },
         {
           "k": "layer35.mlp.experts",
-          "v": 0.017323
+          "v": 0.0170509
         },
         {
           "k": "layer35.mlp",
-          "v": 0.0268756
+          "v": 0.0265537
         },
         {
           "k": "layer35.out",
-          "v": 0.166323
+          "v": 0.168001
         },
         {
           "k": "layer36.input_layernorm.in",
-          "v": 0.166323
+          "v": 0.168001
         },
         {
           "k": "layer36.input_layernorm",
-          "v": 1.1787
+          "v": 1.17797
         },
         {
           "k": "layer36.linear_attn.in_proj_qkv",
-          "v": 2.53435
+          "v": 2.53663
         },
         {
           "k": "layer36.linear_attn.in_proj_z",
-          "v": 2.20351
+          "v": 2.20891
         },
         {
           "k": "layer36.linear_attn.in_proj_a",
-          "v": 3.44184
+          "v": 3.44832
         },
         {
           "k": "layer36.linear_attn.in_proj_b",
-          "v": 2.56953
+          "v": 2.5792
         },
         {
           "k": "layer36.linear_attn.norm",
-          "v": 0.0635647
+          "v": 0.0636872
         },
         {
           "k": "layer36.linear_attn.out_proj",
-          "v": 0.0416033
+          "v": 0.0425575
         },
         {
           "k": "layer36.linear_attn",
-          "v": 0.0416033
+          "v": 0.0425575
         },
         {
           "k": "layer36.post_attention_layernorm.in",
-          "v": 0.17828
+          "v": 0.1817
         },
         {
           "k": "layer36.post_attention_layernorm",
-          "v": 1.167
+          "v": 1.15842
         },
         {
           "k": "layer36.mlp.gate",
-          "v": 5.30263
+          "v": 5.29773
         },
         {
           "k": "layer36.mlp.shared_expert",
-          "v": 0.140643
+          "v": 0.138359
         },
         {
           "k": "layer36.mlp.shared_expert_gate",
-          "v": 1.92509
+          "v": 1.9116
         },
         {
           "k": "layer36.mlp.experts",
-          "v": 0.0251611
+          "v": 0.0256932
         },
         {
           "k": "layer36.mlp",
-          "v": 0.030879
+          "v": 0.0310964
         },
         {
           "k": "layer36.out",
-          "v": 0.186994
+          "v": 0.189308
         },
         {
           "k": "layer37.input_layernorm.in",
-          "v": 0.186994
+          "v": 0.189308
         },
         {
           "k": "layer37.input_layernorm",
-          "v": 1.19676
+          "v": 1.19667
         },
         {
           "k": "layer37.linear_attn.in_proj_qkv",
-          "v": 2.7706
+          "v": 2.76982
         },
         {
           "k": "layer37.linear_attn.in_proj_z",
-          "v": 2.28098
+          "v": 2.28295
         },
         {
           "k": "layer37.linear_attn.in_proj_a",
-          "v": 3.92471
+          "v": 3.92624
         },
         {
           "k": "layer37.linear_attn.in_proj_b",
-          "v": 2.93075
+          "v": 2.94644
         },
         {
           "k": "layer37.linear_attn.norm",
-          "v": 0.0659029
+          "v": 0.0658692
         },
         {
           "k": "layer37.linear_attn.out_proj",
-          "v": 0.0549542
+          "v": 0.055879
         },
         {
           "k": "layer37.linear_attn",
-          "v": 0.0549542
+          "v": 0.055879
         },
         {
           "k": "layer37.post_attention_layernorm.in",
-          "v": 0.216667
+          "v": 0.219815
         },
         {
           "k": "layer37.post_attention_layernorm",
-          "v": 1.15354
+          "v": 1.14968
         },
         {
           "k": "layer37.mlp.gate",
-          "v": 5.40039
+          "v": 5.39948
         },
         {
           "k": "layer37.mlp.shared_expert",
-          "v": 0.201664
+          "v": 0.201299
         },
         {
           "k": "layer37.mlp.shared_expert_gate",
-          "v": 1.93785
+          "v": 1.93282
         },
         {
           "k": "layer37.mlp.experts",
-          "v": 0.0335745
+          "v": 0.0332212
         },
         {
           "k": "layer37.mlp",
-          "v": 0.0428045
+          "v": 0.0425989
         },
         {
           "k": "layer37.out",
-          "v": 0.225946
+          "v": 0.226029
         },
         {
           "k": "layer38.input_layernorm.in",
-          "v": 0.225946
+          "v": 0.226029
         },
         {
           "k": "layer38.input_layernorm",
-          "v": 1.13233
+          "v": 1.1324
         },
         {
           "k": "layer38.linear_attn.in_proj_qkv",
-          "v": 2.7332
+          "v": 2.75727
         },
         {
           "k": "layer38.linear_attn.in_proj_z",
-          "v": 2.56462
+          "v": 2.60271
         },
         {
           "k": "layer38.linear_attn.in_proj_a",
-          "v": 3.29983
+          "v": 3.36015
         },
         {
           "k": "layer38.linear_attn.in_proj_b",
-          "v": 3.3162
+          "v": 3.36168
         },
         {
           "k": "layer38.linear_attn.norm",
-          "v": 0.0788575
+          "v": 0.0803346
         },
         {
           "k": "layer38.linear_attn.out_proj",
-          "v": 0.0972
+          "v": 0.102835
         },
         {
           "k": "layer38.linear_attn",
-          "v": 0.0972
+          "v": 0.102835
         },
         {
           "k": "layer38.post_attention_layernorm.in",
-          "v": 0.287144
+          "v": 0.292613
         },
         {
           "k": "layer38.post_attention_layernorm",
-          "v": 1.19254
+          "v": 1.18569
         },
         {
           "k": "layer38.mlp.gate",
-          "v": 5.29952
+          "v": 5.27869
         },
         {
           "k": "layer38.mlp.shared_expert",
-          "v": 0.363721
+          "v": 0.352495
         },
         {
           "k": "layer38.mlp.shared_expert_gate",
-          "v": 1.73246
+          "v": 1.71083
         },
         {
           "k": "layer38.mlp.experts",
-          "v": 0.0425361
+          "v": 0.0414406
         },
         {
           "k": "layer38.mlp",
-          "v": 0.0735517
+          "v": 0.0720541
         },
         {
           "k": "layer38.out",
-          "v": 0.318796
+          "v": 0.319761
         },
         {
           "k": "layer39.input_layernorm.in",
-          "v": 0.318796
+          "v": 0.319761
         },
         {
           "k": "layer39.input_layernorm",
-          "v": 1.06218
+          "v": 1.06317
         },
         {
           "k": "layer39.self_attn.q_proj",
-          "v": 2.10275
+          "v": 2.09765
         },
         {
           "k": "layer39.self_attn.q_norm",
-          "v": 1.10944
+          "v": 1.10713
         },
         {
           "k": "layer39.self_attn.k_proj",
-          "v": 0.712249
+          "v": 0.712598
         },
         {
           "k": "layer39.self_attn.k_norm",
-          "v": 1.40989
+          "v": 1.40937
         },
         {
           "k": "layer39.self_attn.v_proj",
-          "v": 1.6979
+          "v": 1.69946
         },
         {
           "k": "layer39.self_attn.o_proj",
-          "v": 0.114617
+          "v": 0.116751
         },
         {
           "k": "layer39.self_attn",
-          "v": 0.114617
+          "v": 0.116751
         },
         {
           "k": "layer39.post_attention_layernorm.in",
-          "v": 0.298344
+          "v": 0.300357
         },
         {
           "k": "layer39.post_attention_layernorm",
-          "v": 1.15537
+          "v": 1.15519
         },
         {
           "k": "layer39.mlp.gate",
-          "v": 5.64505
+          "v": 5.6413
         },
         {
           "k": "layer39.mlp.shared_expert",
-          "v": 0.978817
+          "v": 0.997966
         },
         {
           "k": "layer39.mlp.shared_expert_gate",
-          "v": 0.22159
+          "v": 0.211285
         },
         {
           "k": "layer39.mlp.experts",
-          "v": 0.0664811
+          "v": 0.0686237
         },
         {
           "k": "layer39.mlp",
-          "v": 0.440889
+          "v": 0.45006
         },
         {
           "k": "layer39.out",
-          "v": 0.592291
+          "v": 0.603142
         },
         {
           "k": "norm.out",
-          "v": 1.99419
+          "v": 1.98158
         }
       ],
       "closed_at": "0001-01-01T00:00:00Z"
