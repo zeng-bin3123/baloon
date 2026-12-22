@@ -58,12 +58,12 @@ struct AttnLayerWeights {
     bool valid() const { return q_proj && k_proj && v_proj && o_proj && q_norm_1pw && k_norm_1pw; }
 };
 
-// KV cache of one self_attn layer: fp16 rows of 256, one page of `ctx` cells, row (kv head h, cell c) = h * ctx + c — the
-// addressing of kv_append_kernel and attn_chunk_kernel with page_size = ctx and the page table {0}. Cells above the current
-// position are never read, so a new sequence reuses the cache without clearing it.
+// KV cache of one self_attn layer: f32 storage, layout [ctx][n_kv][hd] for direct use by the f32 SDPA.
+// kv_append stores kn_ (normed+rotated k) and vraw_ (raw v projection) at each position.
+// Cells above the current position are never read, so a new sequence reuses the cache without clearing it.
 struct AttnKvCache {
-    uint16_t* k = nullptr;   // [2 * ctx][256] fp16 bits
-    uint16_t* v = nullptr;   // [2 * ctx][256] fp16 bits
+    float* k = nullptr;   // [ctx * n_kv * hd] f32, layout [ctx][n_kv][hd]
+    float* v = nullptr;   // [ctx * n_kv * hd] f32, layout [ctx][n_kv][hd]
     int ctx = 0;
     int device = -1;
 };

@@ -139,7 +139,9 @@ cuobj src/kernels/cuda/qsa_decode_attn.cu "$OBJ/qsa_attn.o"
 cuobj src/model/qwen35_gdn.cu "$OBJ/q35_gdn.o"
 cuobj src/model/qwen35_attn.cu "$OBJ/q35_attn.o"
 cuobj src/model/qwen35_moe.cu "$OBJ/q35_moe.o"
-KG="$OBJ/kg_bf16.o $OBJ/kg_ew.o $OBJ/kg_rope.o $OBJ/kg_router.o $OBJ/kg_shared.o $OBJ/ilu_gdn_pre.o $OBJ/ix_gdn_port.o $OBJ/ilu_qsa.o $OBJ/qsa_attn.o $OBJ/q35_gdn.o $OBJ/q35_attn.o $OBJ/q35_moe.o"
+# generate_model.cu calls baloon::kg::bf16_gemv (bf16×bf16→f32 gemv) defined in gemv_bf16.cu
+cuobj src/kernels/gpu/gemv_bf16.cu "$OBJ/kg_gemv_bf16.o"
+KG="$OBJ/kg_bf16.o $OBJ/kg_gemv_bf16.o $OBJ/kg_ew.o $OBJ/kg_rope.o $OBJ/kg_router.o $OBJ/kg_shared.o $OBJ/ilu_gdn_pre.o $OBJ/ix_gdn_port.o $OBJ/ilu_qsa.o $OBJ/qsa_attn.o $OBJ/q35_gdn.o $OBJ/q35_attn.o $OBJ/q35_moe.o"
 # the forward's greedy argmax runs the ported sampler_greedy_kernel (src/cu/sampler.cu, compiled above as cu_sampler.o)
 KG="$KG $OBJ/cu_sampler.o"
 if [ -f include/baloon/generate_model.hpp ]; then

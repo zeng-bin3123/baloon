@@ -134,6 +134,8 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
     GDN_TRY(code(round_bf16_inplace(sc.qn, sc.bits, kGdnKeyDim, s)));
     GDN_TRY(code(round_bf16_inplace(sc.kn, sc.bits, kGdnKeyDim, s)));
     GDN_TRY(code(kg::scale_inplace(sc.qn, 1.0f / std::sqrt((float)kGdnHeadDim), kGdnKeyDim, s)));
+    // in HF, bf16_tensor * scalar keeps bf16 dtype; round the scaled q to bf16 to match.
+    GDN_TRY(code(round_bf16_inplace(sc.qn, sc.bits, kGdnKeyDim, s)));
     // F.normalize(key_states, dim=-1, p=2).to(key_states.dtype): the l2-normalised k is a bf16 tensor
     GDN_TRY(code(round_bf16_inplace(sc.kn, sc.bits, kGdnKeyDim, s)));
 
@@ -185,8 +187,11 @@ int gdn_forward(const GdnWeights& w, const GdnState& st, const GdnScratch& sc, c
         GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));
         GDN_TRY(code(mul_row_bf16(sc.y, w.norm, kGdnHeadDim, kGdnValueDim, s)));
     }
-    GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));
-    GDN_TRY(pk::swiglu_pair(sc.z, sc.y, sc.y, kGdnValueDim));
+    // Qwen3_5MoeRMSNormGated * silu(z): HF's act_fn(gate) is a bf16 tensor before the product with the normed output.
+    // silu_bf16 computes bf16(silu(z)) in-place on stream s; mul_bf16 computes bf16(y * silu_z) in-place on stream s.
+    // The previous swiglu_pair fused these in f32 without the intermediate bf16 round, causing accumulated logit drift.
+    GDN_TRY(code(silu_bf16(sc.z, sc.z, kGdnValueDim, s)));   // sc.z  = bf16(silu(z))
+    GDN_TRY(code(mul_bf16(sc.y, sc.z, kGdnValueDim, s)));    // sc.y  = bf16(normed_output * silu_z)
 
     // then out_proj through mmvf on y rounded to bf16, as the implementation holds it: out[2048] = out_proj[2048, 4096] . y[4096].
     GDN_TRY(code(round_bf16_inplace(sc.y, sc.bits, kGdnValueDim, s)));

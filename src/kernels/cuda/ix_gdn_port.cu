@@ -40,7 +40,8 @@ __global__ void gdn_step_kernel(float* __restrict__ state, const float* __restri
         float* col = state + (size_t)h * S + j;
         const size_t stride = (size_t)h_v * S;
         float sk = 0.0f;
-        for (int i = 0; i < S; ++i) { const float s = col[(size_t)i * stride] * dec; col[(size_t)i * stride] = s; sk += s * ks[hi][i]; }
+        for (int i = 0; i < S; ++i) sk += col[(size_t)i * stride] * ks[hi][i];   // sk from pre-decay state
+        for (int i = 0; i < S; ++i) col[(size_t)i * stride] *= dec;               // decay after error term
         const float d = (v[(size_t)h * S + j] - sk) * b;
         float dot = 0.0f;
         for (int i = 0; i < S; ++i) { const float s = col[(size_t)i * stride] + ks[hi][i] * d; col[(size_t)i * stride] = s; dot += s * qs[hi][i]; }

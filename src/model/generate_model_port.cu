@@ -264,7 +264,11 @@ int step(int tok, int pos) {
         // input_layernorm
         if (diag) diag_mod(hid, l, "input_layernorm.in", x, H, H, s);
         CKP(kg::rms_norm_weighted(x, g_mw.layers[l].input_norm, nx, 1, H, EPS, s));
-        // nx is the input of the mixer's projections: bf16, as the implementation holds it
+        // nx passes to the mixer in f32: port runs in f32 like the reference (no intermediate bf16 rounding)
+#if 0
+        CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
+#endif
+        // restore: nx is bf16 in HF (norm output cast to input dtype); matches layer23.input_layernorm diagnostic
         CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
         if (diag) diag_mod(hid, l, "input_layernorm", nx, H, H, s);
 
@@ -307,15 +311,24 @@ int step(int tok, int pos) {
             }
         }
 
-        // residual add: x = bf16(x + bf16(y)), the implementation's residual + hidden_states on bf16 tensors
+        // residual add: x = bf16(x + bf16(y)) — HF's residual stream stays bf16
         CKP(qwen35::round_bf16_inplace(y, g_dev[dev].bits, H, s));
+#if 0
+        CKP(qwen35::round_bf16_inplace(y, g_dev[dev].bits, H, s));
+#endif
         CKP(kg::add_inplace(x, y, H, s));
         CKP(qwen35::round_bf16_inplace(x, g_dev[dev].bits, H, s));
+#if 0
+        CKP(qwen35::round_bf16_inplace(x, g_dev[dev].bits, H, s));
+#endif
 
         // post_attention_layernorm
         if (diag) diag_mod(hid, l, "post_attention_layernorm.in", x, H, H, s);
         CKP(kg::rms_norm_weighted(x, g_mw.layers[l].post_norm, nx, 1, H, EPS, s));
-        // nx is the input of the router, the experts and the shared expert: bf16
+        // nx is bf16 in HF (norm output cast to input dtype); restore to match HF
+#if 0
+        CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
+#endif
         CKP(qwen35::round_bf16_inplace(nx, g_dev[dev].bits, H, s));
         if (diag) diag_mod(hid, l, "post_attention_layernorm", nx, H, H, s);
 
@@ -330,10 +343,16 @@ int step(int tok, int pos) {
             diag_mod(hid, l, "mlp", y, H, H, s);
         }
 
-        // residual add: x = bf16(x + bf16(y)), the residual stream stays bf16 as the implementation holds it
+        // residual add: x = bf16(x + bf16(y)) — HF's residual stream stays bf16
         CKP(qwen35::round_bf16_inplace(y, g_dev[dev].bits, H, s));
+#if 0
+        CKP(qwen35::round_bf16_inplace(y, g_dev[dev].bits, H, s));
+#endif
         CKP(kg::add_inplace(x, y, H, s));
         CKP(qwen35::round_bf16_inplace(x, g_dev[dev].bits, H, s));
+#if 0
+        CKP(qwen35::round_bf16_inplace(x, g_dev[dev].bits, H, s));
+#endif
         if (diag) { char nm[24]; std::snprintf(nm, sizeof nm, "layer%d.out", l); diag_rms(hid, nm, x, H, s); }
 
         prev_dev = dev;
@@ -347,11 +366,18 @@ int step(int tok, int pos) {
         cross_device(g_dev[hd].x, hd, g_dev[prev_dev].x, prev_dev, hs, g_dev[prev_dev].stream);
 
     CKP(kg::rms_norm_weighted(g_dev[hd].x, g_mw.final_norm, g_dev[hd].nx, 1, H, EPS, hs));
+#if 0  // replaced below: use bf16_gemv with bf16 input, matching the reference exactly
     // the lm_head input: bf16
     CKP(qwen35::round_bf16_inplace(g_dev[hd].nx, g_dev[hd].bits, H, hs));
     CKP(kg::bf16_gemv_fp32_mmvf(g_mw.lm_head, g_dev[hd].nx, g_dev[hd].logits, VOC, H, hs));
     // the implementation's lm_head output is a bf16 tensor and its argmax takes the first of equal values: round the
     // logits to bf16 so equal bf16 logits tie here too (sampler_greedy_kernel's argmax takes the lowest index of a tie)
+    CKP(qwen35::round_bf16_inplace(g_dev[hd].logits, g_dev[hd].logit_bits, VOC, hs));
+#endif
+    // lm_head: f32 norm → bf16 → bf16_gemv → bf16 logits; matches HF's F.linear(bf16) output + bf16 argmax
+    CKP(kg::f32_to_bf16_bulk(g_dev[hd].nx, g_dev[hd].bits, H, hs));
+    CKP(kg::bf16_gemv(g_dev[hd].bits, g_mw.lm_head, g_dev[hd].logits, H, VOC, hs));
+    // logits rounded to bf16: sampler_greedy_kernel's lowest-index tie-break matches HF's bf16 argmax
     CKP(qwen35::round_bf16_inplace(g_dev[hd].logits, g_dev[hd].logit_bits, VOC, hs));
     if (diag) {
         diag_rms(hid, "norm.out", g_dev[hd].nx, H, hs);

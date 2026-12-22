@@ -36,8 +36,10 @@ native_gdn_step_kernel(float* __restrict__ state, const float* __restrict__ q, c
     const float decay = expf(gate[head]);
     float kv = 0.f;
 #pragma unroll
-    for (int r = 0; r < 4; ++r) { s[r] *= decay; kv += s[r] * kk[r]; }
+    for (int r = 0; r < 4; ++r) kv += s[r] * kk[r];   // kv from pre-decay state
     kv = warp_sum(kv);
+#pragma unroll
+    for (int r = 0; r < 4; ++r) s[r] *= decay;         // decay after error term
     const float d = (v[(size_t)head * S + col] - kv) * beta[head];
     float acc = 0.f;
 #pragma unroll

@@ -243,7 +243,10 @@ int forward_one(int tok, int pos) {
     PerDevice& DL = g_devs[ld];
     CK(cudaSetDevice(DL.id));
     CK(kg::rms_norm_weighted(DL.x, g_fnorm, DL.xn, 1, H, EPS, DL.stream));
-    CK(kg::bf16_gemv_fp32_mmvf(g_head, DL.xn, g_logits_dev, VOC, H, DL.stream));
+    // lm_head: f32 norm → bf16 bits → bf16_gemv (bf16×bf16→f32); gemv_bf16.cu is in this binary's KG
+    // g_sample_ws (VOC floats = 2*VOC uint16_t) is idle here; reuse as bf16 scratch
+    CK(kg::f32_to_bf16_bulk(DL.xn, (uint16_t*)g_sample_ws, H, DL.stream));
+    CK(kg::bf16_gemv((uint16_t*)g_sample_ws, g_head, g_logits_dev, H, VOC, DL.stream));
 
     // Greedy argmax on the device: sampler_greedy_kernel (temperature <= 0, no history, repeat 1) is a plain block argmax.
     kern::SamplerParams sp;

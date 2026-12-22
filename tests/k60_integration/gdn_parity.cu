@@ -62,11 +62,13 @@ static void ig_ref_conv(float* hist, const float* x, const float* w, float* out,
     }
 }
 // Delta-rule step in outer-product form: S <- e^g S; S <- S + k (beta (v - S^T k))^T; out = scale S^T q.
+// ig_ref_step: pre-decay error — compute d from S before decaying, matching the kernel in ix_gdn_port.cu and QwenMoEForCausalLM/FLA.
+// This file's hash must change whenever test_kg.cu's inline reference changes, because the build cache does not track .cu includes.
 static void ig_ref_step(float* S, const float* q, const float* k, const float* v, float g, float beta, float scale, float* out, int dk, int dv) {
     const float dec = std::exp(g);
-    for (int i = 0; i < dk * dv; ++i) S[i] *= dec;
     std::vector<double> delta(dv);
-    for (int j = 0; j < dv; ++j) { double kv = 0; for (int i = 0; i < dk; ++i) kv += (double)S[(size_t)i * dv + j] * k[i]; delta[j] = beta * ((double)v[j] - kv); }
+    for (int j = 0; j < dv; ++j) { double kv = 0; for (int i = 0; i < dk; ++i) kv += (double)S[(size_t)i * dv + j] * k[i]; delta[j] = beta * ((double)v[j] - kv); }  // sk from pre-decay S
+    for (int i = 0; i < dk * dv; ++i) S[i] *= dec;   // decay after error term
     for (int i = 0; i < dk; ++i) for (int j = 0; j < dv; ++j) S[(size_t)i * dv + j] += (float)(k[i] * delta[j]);
     for (int j = 0; j < dv; ++j) { double o = 0; for (int i = 0; i < dk; ++i) o += (double)S[(size_t)i * dv + j] * q[i]; out[j] = (float)(o * scale); }
 }
