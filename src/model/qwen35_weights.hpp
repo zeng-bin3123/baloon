@@ -112,6 +112,7 @@ struct ModelWeights {
     std::vector<LayerWeights> layers;
     std::vector<uint64_t> device_bytes;      // bytes allocated per device
     size_t tensors_loaded = 0, tensors_unloaded = 0;
+    size_t tensors_unloaded_unmeasured = 0;  // of tensors_unloaded: visual.* / mtp.* names skipped_groups() does not list
     std::vector<std::pair<int, void*>> allocations;  // (device, pointer), released by free_weights
 };
 
@@ -164,16 +165,27 @@ void permute_col_blocks(uint8_t* data, size_t rows, size_t row_elems, size_t ele
                         size_t cols_per_block, const std::vector<int>& src_of);
 
 // ============================================================ groups left unloaded
-bool is_unloaded_group(const std::string& name);  // visual.* and mtp.*
+// Every model.visual.* and mtp.* tensor group of the checkpoint at /tmp/model, named exactly as its headers name it ("{i}"
+// is the block / layer index), with the measured shape. The loader uploads none of them.
+struct SkippedGroupSpec {
+    const char* name;
+    std::vector<int64_t> shape;
+};
+const std::vector<SkippedGroupSpec>& skipped_groups();
+// True when `name` is `pattern` with "{i}" replaced by a decimal index (a pattern without "{i}" must equal name).
+bool match_group_pattern(const char* pattern, const std::string& name);
+// The skipped_groups() entry naming `name`, else nullptr.
+const SkippedGroupSpec* skipped_group_of(const std::string& name);
+bool is_unloaded_group(const std::string& name);  // visual.* and mtp.*: a skipped_groups() name, or any other under those prefixes
 
 // ============================================================ load
 struct LoadOptions {
     int max_devices = 4;                   // devices used, at most this many visible ones (<= 0: all visible)
     bool permute_gdn_value_heads = false;  // see gdn_value_head_source
     bool verbose = true;                   // one summary on stderr
-    bool require_measured_shapes = true;   // check_text_groups before any upload
 };
-// On failure err names the tensor or key, everything allocated is released and false is returned.
+// check_text_groups runs before any upload, always: an absent text-path group, or one whose dtype or shape is not the
+// measured one, fails the load with err naming it. On any failure everything allocated is released and false is returned.
 bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWeights& mw, std::string& err);
 void free_weights(ModelWeights& mw);
 

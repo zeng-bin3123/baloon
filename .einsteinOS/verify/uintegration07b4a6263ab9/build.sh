@@ -144,6 +144,8 @@ cuobj src/kernels/gpu/gemv_bf16.cu "$OBJ/kg_gemv_bf16.o"
 KG="$OBJ/kg_bf16.o $OBJ/kg_gemv_bf16.o $OBJ/kg_ew.o $OBJ/kg_rope.o $OBJ/kg_router.o $OBJ/kg_shared.o $OBJ/ilu_gdn_pre.o $OBJ/ix_gdn_port.o $OBJ/ilu_qsa.o $OBJ/qsa_attn.o $OBJ/q35_gdn.o $OBJ/q35_attn.o $OBJ/q35_moe.o"
 # the forward's greedy argmax runs the ported sampler_greedy_kernel (src/cu/sampler.cu, compiled above as cu_sampler.o)
 KG="$KG $OBJ/cu_sampler.o"
+# qwen35_gdn.cu launches kg::gdn_step (src/kernels/gpu/gdn_core.cu: decay before the error term)
+cuobj src/kernels/gpu/gdn_core.cu "$OBJ/kg_gdn_core.o" -Isrc/kernels/gpu; KG="$KG $OBJ/kg_gdn_core.o"
 if [ -f include/baloon/generate_model.hpp ]; then
     # generate_cli stays the one linked above with generate_model_port.cu (the ported kernels); relinking it with
     # generate_model.cu here made the e2e runner the non-port backend (gate=integration_e2e_not_port).

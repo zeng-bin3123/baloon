@@ -15,7 +15,8 @@
 #include <string>
 #include <vector>
 
-namespace baloon { namespace genmodel {
+namespace baloon {
+namespace genmodel {
 
 bool verify_config(const std::string& dir) {
     qwen35::Config cfg;
@@ -53,4 +54,5 @@ bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt, q
     return false;
 }
 
-}}  // namespace baloon::genmodel
+}  // namespace genmodel
+}  // namespace baloon

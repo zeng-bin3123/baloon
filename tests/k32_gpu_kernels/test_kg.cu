@@ -178,7 +178,7 @@ static void test_gdn() {
     for (int h = 0; h < h_v; ++h) for (int j = 0; j < S; ++j) {
         const int src = h % h_k; const double dec = std::exp((double)gate[h]);
         double sk = 0; std::vector<double> col(S);
-        for (int i = 0; i < S; ++i) { const double sv = (double)st0[(size_t)i * h_v * S + h * S + j]; sk += sv * k[src * S + i]; col[i] = sv * dec; }  // pre-decay: sk from sv, then decay
+        for (int i = 0; i < S; ++i) { col[i] = (double)st0[(size_t)i * h_v * S + h * S + j] * dec; sk += col[i] * k[src * S + i]; }
         const double d = ((double)v[h * S + j] - sk) * beta[h]; double o = 0;
         for (int i = 0; i < S; ++i) { col[i] += k[src * S + i] * d; o += col[i] * q[src * S + i]; rst[(size_t)i * h_v * S + h * S + j] = (float)col[i]; }
         ro[h * S + j] = o;

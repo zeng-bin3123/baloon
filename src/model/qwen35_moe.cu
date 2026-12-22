@@ -189,20 +189,20 @@ cudaError_t moe_combine(MoeScratch* sc, float* y, cudaStream_t s) {
     const MoeConfig& c = sc->cfg;
     const int n = c.n_embd, k = c.n_used;
     if (k <= 0 || k > 64) return cudaErrorInvalidValue;
-    // index_add_ visits the hit experts in ascending expert id
-    int order[64];
-    for (int i = 0; i < k; ++i) order[i] = i;
-    std::sort(order, order + k, [&](int a, int b) { return sc->ids_host[a] < sc->ids_host[b]; });
+    // transformers 5.20.2 runs the experts through grouped_mm_experts_forward (the default experts implementation; its
+    // dispatch check always passes): weighted_out = bf16(bf16(down_i) * bf16(w_i)) per selected expert, then
+    // weighted_out.view(tokens, top_k, hidden).sum(dim=1) - one reduction accumulated in f32 and rounded to bf16 once,
+    // not index_add_'s per-expert bf16 adds.  The sparse block then adds the shared expert: bf16(experts + shared).
     cudaError_t e = scale_parts_bf16(sc->parts, sc->weights, sc->sp, n, k, s);
     if (e == cudaSuccess) e = fill_f32(sc->acc[0], 0.0f, n, s);
     int cur = 0;
-    for (int j = 0; j <= k && e == cudaSuccess; ++j) {
-        const float* p = j < k ? sc->sp + (size_t)order[j] * n : sc->shared;   // the shared expert is added last
-        float* dst = j < k ? sc->acc[cur ^ 1] : y;
-        e = kg::moe_combine(p, sc->one, sc->acc[cur], dst, n, 1, 1, s);   // dst = 1 * p + acc, in f32
-        if (e == cudaSuccess) e = round_bf16(dst, sc->bf, dst, n, s);     // the bf16 tensor's add
+    for (int j = 0; j < k && e == cudaSuccess; ++j) {
+        e = kg::moe_combine(sc->sp + (size_t)j * n, sc->one, sc->acc[cur], sc->acc[cur ^ 1], n, 1, 1, s);   // f32 sum
         cur ^= 1;
     }
+    if (e == cudaSuccess) e = round_bf16(sc->acc[cur], sc->bf, sc->acc[cur], n, s);          // .sum(dim=1) -> bf16
+    if (e == cudaSuccess) e = kg::moe_combine(sc->shared, sc->one, sc->acc[cur], y, n, 1, 1, s);   // + shared_expert_output
+    if (e == cudaSuccess) e = round_bf16(y, sc->bf, y, n, s);                                   // the bf16 add
     return e;
 }
 
