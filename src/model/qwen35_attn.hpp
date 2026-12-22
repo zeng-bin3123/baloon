@@ -97,6 +97,10 @@ public:
     // The whole mixer of one self_attn layer at position pos: y = o_proj(attention(x) * sigmoid(gate)), x = the input-normed
     // hidden state [2048]. y must not alias x; the caller adds y to the residual.
     int forward(const AttnLayerWeights& w, AttnKvCache& c, const float* x, float* y, int pos, cudaStream_t s);
+    // forward() finished with the residual add: y = the mixer output as above, then add_kernel adds it to the residual
+    // stream h [2048] (f32, device) in place, h += y. h is the pre-norm hidden state the input RMSNorm read x from;
+    // y must alias neither x nor h.
+    int forward_residual(const AttnLayerWeights& w, AttnKvCache& c, const float* x, float* h, float* y, int pos, cudaStream_t s);
     int device() const { return device_; }
 
     // Projections of the normed hidden state x [2048] (f32, device): q_proj (16 heads x [q 256 | gate 256]), k_proj and v_proj

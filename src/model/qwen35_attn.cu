@@ -263,6 +263,15 @@ int AttnWorkspace::forward(const AttnLayerWeights& w, AttnKvCache& c, const floa
     return gate_out_proj(w, y, s);
 }
 
+int AttnWorkspace::forward_residual(const AttnLayerWeights& w, AttnKvCache& c, const float* x, float* h, float* y, int pos,
+                                    cudaStream_t s) {
+    if (!h) return fail("forward_residual: null residual");
+    if (y == h || x == h) return fail("forward_residual: residual aliases the input or the mixer output");
+    if (int rc = forward(w, c, x, y, pos, s)) return rc;
+    // the decoder layer's hidden_states = residual + self_attn(...): add_kernel, h[i] += y[i]
+    return ck(kg::add_inplace(h, y, kAttnHidden, s), "residual add");
+}
+
 }  // namespace qwen35
 }  // namespace baloon
 
@@ -438,6 +447,34 @@ int main() {
     const bool refuses = ws2.forward(w, c2, dx, dx, 0, s) == -1 && ws2.forward(w, c2, dx, dy, CTX, s) == -1;
     std::printf("forward() equals the stages bit for bit %s; refuses aliasing / pos >= ctx %s\n", same ? "ok" : "FAIL", refuses ? "ok" : "FAIL");
     if (!same || !refuses) g_fail = 1;
+
+    // S7 the residual add: forward_residual() over a third fresh workspace leaves h = h0 + y, where y is forward()'s output
+    // (bit-identical chain) and the sum is the f32 add of add_kernel.
+    {
+        AttnWorkspace ws3; AttnKvCache c3;
+        bool ok = ws3.init(CTX, s) == 0 && ws3.alloc_cache(&c3) == 0;
+        std::vector<float> h0(H);
+        for (int i = 0; i < H; ++i) h0[i] = nx(g);
+        float* dh = up(h0);
+        for (int pos = 0; pos < P && ok; ++pos) {
+            cudaMemcpy(dh, h0.data(), H * sizeof(float), cudaMemcpyHostToDevice);
+            cudaMemcpy(dx, xs[pos].data(), H * sizeof(float), cudaMemcpyHostToDevice);
+            ok = ws3.forward_residual(w, c3, dx, dh, dy, pos, s) == 0;
+        }
+        cudaStreamSynchronize(s);
+        bool sum_ok = ok;
+        if (ok) {
+            const std::vector<float> hg = down(dh, H);
+            for (int i = 0; i < H && sum_ok; ++i) sum_ok = hg[i] == h0[i] + y_last[i];
+        }
+        const bool ref3 = ws3.forward_residual(w, c3, dx, dy, dy, 0, s) == -1 && ws3.forward_residual(w, c3, dx, dx, dy, 0, s) == -1 &&
+                          ws3.forward_residual(w, c3, dx, nullptr, dy, 0, s) == -1;
+        std::printf("S7 o_proj then residual add h += y (add_kernel) %s; refuses aliasing / null residual %s\n",
+                    sum_ok ? "ok" : "FAIL", ref3 ? "ok" : "FAIL");
+        if (!sum_ok || !ref3) g_fail = 1;
+        cudaFree(dh);
+        AttnWorkspace::free_cache(&c3);
+    }
     AttnWorkspace::free_cache(&cache); AttnWorkspace::free_cache(&c2);
     std::printf("%s\n", g_fail ? "QWEN35_ATTN SELFTEST FAIL" : "QWEN35_ATTN SELFTEST PASS");
     return g_fail;

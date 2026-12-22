@@ -86,7 +86,7 @@ static __global__ void mul_silu_f32_kernel(float* y, const float* z, int n) {
 
 // causal_conv1d_fn / causal_conv1d_update on bf16 tensors: F.conv1d returns a bf16 tensor (acc rounded), ACT2FN["silu"]
 // on it returns bf16 again; hist[c*3..c*3+2] = [h0,h1,h2] becomes [h1,h2,x] as the conv state does.
-static __global__ void conv_silu_kernel(float* hist, const float* x, const float* w, float* out, int channels) {
+static __global__ void conv_silu(float* hist, const float* x, const float* w, float* out, int channels) {
     const int c = blockIdx.x * blockDim.x + threadIdx.x;
     if (c >= channels) return;
     const float h0 = hist[c * 3 + 0], h1 = hist[c * 3 + 1], h2 = hist[c * 3 + 2], xv = x[c];
@@ -146,7 +146,7 @@ inline cudaError_t mul_silu_f32_bf16(float* y, const float* z, int n, cudaStream
     return cudaGetLastError();
 }
 inline cudaError_t conv_silu_bf16(float* hist, const float* x, const float* w, float* out, int channels, cudaStream_t s) {
-    bf16emu::conv_silu_kernel<<<(channels + 255) / 256, 256, 0, s>>>(hist, x, w, out, channels);
+    bf16emu::conv_silu<<<(channels + 255) / 256, 256, 0, s>>>(hist, x, w, out, channels);
     return cudaGetLastError();
 }
 // one token: pos is a device pointer to its position; x is [n_heads][head_dim], dims [0, rot) of each head rotated.

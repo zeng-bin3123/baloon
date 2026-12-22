@@ -1,21 +1,16 @@
 // generate_model.cu - real-model backend for the hybrid GDN / full-attention / MoE checkpoint (HF safetensors, bf16).
 // Uses the ported kernels through the qwen35_gdn, qwen35_attn and qwen35_moe sub-parts, and the ported elementwise
 // (rms_norm_weighted, add_inplace) and bf16_gemv_fp32_mmvf launchers from kg_kernels.hpp.
+// Weights are loaded through the ported qwen35_weights loader (model_weights.hpp / qwen35_weights.cu).
 #include <cuda_runtime.h>
 #include "ix_compat.h"
 #include "baloon/generate_model.hpp"
+#include "baloon/model_weights.hpp"
 #include "baloon/kg_kernels.hpp"
 #include "baloon/kern_cuda_misc.hpp"
 #include "qwen35_gdn.hpp"
 #include "qwen35_attn.hpp"
 #include "qwen35_moe.hpp"
-#include "baloon/kern_cuda_misc.hpp"
-
-#include <dirent.h>
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
@@ -24,7 +19,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <map>
 #include <string>
 #include <vector>
 
@@ -35,131 +29,7 @@ using namespace baloon;
 
 constexpr int H = 2048, NL = 40, VOC = 248320, NE = 256, TOPK = 8, MI = 512;
 constexpr int NH = 16, NKV = 2, HD = 256;
-constexpr int LKH = 16, LVH = 32, LD = 128, QKV = 8192, VALD = 4096;
 constexpr float EPS = 1e-6f;
-
-// ============================================================ safetensors parser (kept from the previous version)
-struct Tensor { std::string dtype; std::vector<int64_t> shape; const uint8_t* p = nullptr; size_t bytes = 0;
-    size_t numel() const { size_t n = 1; for (auto d : shape) n *= (size_t)d; return n; } };
-std::map<std::string, Tensor> g_t;
-
-struct JS {
-    const char *p, *e;
-    void ws() { while (p < e && isspace((unsigned char)*p)) ++p; }
-    bool eat(char c) { ws(); if (p < e && *p == c) { ++p; return true; } return false; }
-    std::string str() { ws(); ++p; std::string r; while (p < e && *p != '"') { if (*p == '\\') ++p; r += *p++; } ++p; return r; }
-    int64_t num() { ws(); char* q; long long v = strtoll(p, &q, 10); p = q; return v; }
-    std::vector<int64_t> arr() {
-        std::vector<int64_t> r; eat('['); ws();
-        if (*p == ']') { ++p; return r; }
-        for (;;) { r.push_back(num()); ws(); if (*p == ',') { ++p; continue; } ++p; break; }
-        return r;
-    }
-    void skip() {
-        ws();
-        if (*p == '"') { str(); }
-        else if (*p == '{' || *p == '[') {
-            const char o = *p, c = o == '{' ? '}' : ']'; ++p; ws();
-            if (*p == c) { ++p; return; }
-            for (;;) { if (o == '{') { str(); eat(':'); } skip(); ws(); if (*p == ',') { ++p; continue; } ++p; break; }
-        } else { while (p < e && *p != ',' && *p != '}' && *p != ']') ++p; }
-    }
-};
-
-void load_shard(const std::string& path) {
-    int fd = open(path.c_str(), O_RDONLY);
-    if (fd < 0) { perror(path.c_str()); exit(2); }
-    struct stat st; fstat(fd, &st);
-    void* m = mmap(nullptr, st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
-    if (m == MAP_FAILED) { perror("mmap"); exit(2); }
-    close(fd);
-    const uint8_t* base = (const uint8_t*)m;
-    uint64_t n; memcpy(&n, base, 8);
-    const uint8_t* data = base + 8 + n;
-    JS j{(const char*)base + 8, (const char*)base + 8 + n};
-    j.eat('{');
-    for (;;) {
-        const std::string key = j.str(); j.eat(':');
-        if (key == "__metadata__") j.skip();
-        else {
-            Tensor t; std::vector<int64_t> off;
-            j.eat('{');
-            for (;;) {
-                const std::string k2 = j.str(); j.eat(':');
-                if (k2 == "dtype") t.dtype = j.str();
-                else if (k2 == "shape") t.shape = j.arr();
-                else if (k2 == "data_offsets") off = j.arr();
-                else j.skip();
-                if (j.eat(',')) continue;
-                j.eat('}'); break;
-            }
-            if (off.size() != 2) { fprintf(stderr, "bad header for %s\n", key.c_str()); exit(2); }
-            t.p = data + off[0]; t.bytes = (size_t)(off[1] - off[0]);
-            g_t[key] = t;
-        }
-        if (j.eat(',')) continue;
-        break;
-    }
-}
-
-const Tensor& get(const std::string& name) {
-    auto it = g_t.find(name);
-    if (it == g_t.end()) { fprintf(stderr, "missing tensor %s\n", name.c_str()); exit(2); }
-    return it->second;
-}
-
-float h2f(uint16_t h) {
-    const uint32_t s = (h >> 15) & 1, e = (h >> 10) & 31, m = h & 1023;
-    float v;
-    if (e == 0) v = ldexpf((float)m, -24); else if (e == 31) v = m ? NAN : INFINITY; else v = ldexpf((float)(m + 1024), (int)e - 25);
-    return s ? -v : v;
-}
-
-uint16_t* up_bf16(const std::string& name, const std::vector<int64_t>& shape) {
-    const Tensor& t = get(name);
-    if (t.shape != shape) { fprintf(stderr, "tensor %s has unexpected shape\n", name.c_str()); exit(2); }
-    if (t.dtype != "BF16") { fprintf(stderr, "tensor %s is %s, expected BF16\n", name.c_str(), t.dtype.c_str()); exit(2); }
-    void* d; CK(cudaMalloc(&d, t.bytes));
-    const size_t chunk = (size_t)64 << 20;
-    for (size_t o = 0; o < t.bytes; o += chunk) CK(cudaMemcpy((char*)d + o, t.p + o, std::min(chunk, t.bytes - o), cudaMemcpyHostToDevice));
-    return (uint16_t*)d;
-}
-
-// Convert tensor to f32 on host.
-std::vector<float> to_f32_host(const std::string& name, size_t count) {
-    const Tensor& t = get(name);
-    if (t.numel() != count) { fprintf(stderr, "tensor %s has %zu elements, expected %zu\n", name.c_str(), t.numel(), count); exit(2); }
-    std::vector<float> h(count);
-    for (size_t i = 0; i < count; ++i) {
-        if (t.dtype == "BF16") { uint16_t b; memcpy(&b, t.p + 2 * i, 2); uint32_t u = (uint32_t)b << 16; memcpy(&h[i], &u, 4); }
-        else if (t.dtype == "F16") { uint16_t b; memcpy(&b, t.p + 2 * i, 2); h[i] = h2f(b); }
-        else if (t.dtype == "F32") memcpy(&h[i], t.p + 4 * i, 4);
-        else { fprintf(stderr, "tensor %s: unsupported dtype %s\n", name.c_str(), t.dtype.c_str()); exit(2); }
-    }
-    return h;
-}
-
-// Upload f32 vector to device.
-float* up_dev(const std::vector<float>& h) {
-    float* d; CK(cudaMalloc(&d, h.size() * 4)); CK(cudaMemcpy(d, h.data(), h.size() * 4, cudaMemcpyHostToDevice)); return d;
-}
-
-// Upload raw f32 tensor.
-float* up_f32(const std::string& name, size_t count) { return up_dev(to_f32_host(name, count)); }
-
-// Upload with 1+w transform (for norms: checkpoint has w, ported kernel multiplies by w, so store 1+w).
-float* up_f32_1pw(const std::string& name, size_t count) {
-    auto h = to_f32_host(name, count);
-    for (auto& v : h) v = 1.0f + v;
-    return up_dev(h);
-}
-
-// Upload with -exp transform (for A_log: checkpoint has A_log, ported gdn uses -exp(A_log)).
-float* up_f32_neg_exp(const std::string& name, size_t count) {
-    auto h = to_f32_host(name, count);
-    for (auto& v : h) v = -std::exp(v);
-    return up_dev(h);
-}
 
 // ============================================================ model state
 struct PerDevice {
@@ -177,8 +47,8 @@ struct PerDevice {
 struct LayerState {
     int dev = 0;
     bool full_attn = false;
-    const float* input_norm = nullptr;   // f32 [H], 1+w applied
-    const float* post_norm = nullptr;    // f32 [H], 1+w applied
+    const float* input_norm = nullptr;
+    const float* post_norm = nullptr;
     qwen35::GdnWeights gdnw;
     qwen35::GdnState gdn_state;
     qwen35::AttnLayerWeights attnw;
@@ -188,13 +58,14 @@ struct LayerState {
 PerDevice g_devs[8];
 LayerState g_L[NL];
 int g_ngpu = 1, g_maxctx = 0;
-uint16_t* g_embed = nullptr;
-uint16_t* g_head = nullptr;
-float* g_fnorm = nullptr;
+const uint16_t* g_embed = nullptr;
+const uint16_t* g_head = nullptr;
+const float* g_fnorm = nullptr;
 float* g_logits_dev = nullptr;
-float* g_sample_ws = nullptr;     // [VOC] sampler workspace (penalised logits; no penalty here)
-int32_t* g_next_dev = nullptr;    // [1] greedy token
+float* g_sample_ws = nullptr;
+int32_t* g_next_dev = nullptr;
 qwen35::MoeModel g_moe;
+qwen35::ModelWeights g_mw;
 
 int dev_of(int l) { return l * g_ngpu / NL; }
 
@@ -207,8 +78,7 @@ void hop(int da, const float* pa, int db, float* pb, size_t bytes) {
 // ============================================================ forward
 int forward_one(int tok, int pos) {
     CK(cudaSetDevice(g_devs[0].id));
-    // embedding row tok (BF16) to f32 by the dequant kernel, plain BF16 conversion (type 30)
-    CK(baloon::kern::dequant_f32(30, g_embed + (size_t)tok * H, g_devs[0].x, H, g_devs[0].stream));
+    CK(kern::dequant_f32(30, g_embed + (size_t)tok * H, g_devs[0].x, H, g_devs[0].stream));
 
     for (int l = 0; l < NL; ++l) {
         const int d = dev_of(l);
@@ -243,12 +113,9 @@ int forward_one(int tok, int pos) {
     PerDevice& DL = g_devs[ld];
     CK(cudaSetDevice(DL.id));
     CK(kg::rms_norm_weighted(DL.x, g_fnorm, DL.xn, 1, H, EPS, DL.stream));
-    // lm_head: f32 norm → bf16 bits → bf16_gemv (bf16×bf16→f32); gemv_bf16.cu is in this binary's KG
-    // g_sample_ws (VOC floats = 2*VOC uint16_t) is idle here; reuse as bf16 scratch
     CK(kg::f32_to_bf16_bulk(DL.xn, (uint16_t*)g_sample_ws, H, DL.stream));
     CK(kg::bf16_gemv((uint16_t*)g_sample_ws, g_head, g_logits_dev, H, VOC, DL.stream));
 
-    // Greedy argmax on the device: sampler_greedy_kernel (temperature <= 0, no history, repeat 1) is a plain block argmax.
     kern::SamplerParams sp;
     sp.temperature = 0.f;
     sp.repeat_penalty = 1.f;
@@ -259,9 +126,7 @@ int forward_one(int tok, int pos) {
     int32_t next = 0;
     CK(cudaMemcpyAsync(&next, g_next_dev, sizeof next, cudaMemcpyDeviceToHost, DL.stream));
     CK(cudaStreamSynchronize(DL.stream));
-    int best = 0;
-    best = (int)next;
-    return best;
+    return (int)next;
 }
 
 void forward_batch(const int* toks, int n, int p0, std::vector<float>* out_logits) {
@@ -274,46 +139,25 @@ void forward_batch(const int* toks, int n, int p0, std::vector<float>* out_logit
     (void)last;
 }
 
-// ============================================================ config check
-int cfg_int(const std::string& txt, const char* key) {
-    const std::string k = std::string("\"") + key + "\":";
-    const size_t p = txt.find(k);
-    if (p == std::string::npos) { fprintf(stderr, "config.json: key %s missing\n", key); exit(2); }
-    return atoi(txt.c_str() + p + k.size());
-}
-
-// ============================================================ load
+// ============================================================ load through the ported weight loader
 void load_model(const std::string& dir, int maxctx) {
     g_maxctx = maxctx;
-    FILE* f = fopen((dir + "/config.json").c_str(), "rb");
-    if (!f) { fprintf(stderr, "cannot read %s/config.json\n", dir.c_str()); exit(2); }
-    std::string txt; char buf[4096]; size_t r;
-    while ((r = fread(buf, 1, sizeof buf, f)) > 0) txt.append(buf, r);
-    fclose(f);
-    std::string c; for (char ch : txt) if (!isspace((unsigned char)ch)) c += ch;
-    struct { const char* k; int v; } chk[] = {{"hidden_size", H}, {"num_hidden_layers", NL}, {"vocab_size", VOC}, {"num_experts", NE},
-        {"num_experts_per_tok", TOPK}, {"moe_intermediate_size", MI}, {"shared_expert_intermediate_size", MI}, {"num_attention_heads", NH},
-        {"num_key_value_heads", NKV}, {"head_dim", HD}, {"linear_num_key_heads", LKH}, {"linear_num_value_heads", LVH},
-        {"linear_key_head_dim", LD}, {"linear_value_head_dim", LD}, {"linear_conv_kernel_dim", 4}, {"full_attention_interval", 4}};
-    for (auto& e : chk) if (cfg_int(c, e.k) != e.v) { fprintf(stderr, "config mismatch: %s = %d, built for %d\n", e.k, cfg_int(c, e.k), e.v); exit(2); }
+    qwen35::LoadOptions opt;
+    opt.max_devices = 4;
+    opt.permute_gdn_value_heads = false;
+    opt.verbose = true;
+    if (!genmodel::load_text_weights(dir, opt, g_mw)) {
+        fprintf(stderr, "generate_model: load_text_weights failed\n");
+        exit(2);
+    }
+    g_ngpu = g_mw.num_devices;
 
-    DIR* dp = opendir(dir.c_str());
-    if (!dp) { perror("opendir"); exit(2); }
-    std::vector<std::string> shards;
-    while (dirent* de = readdir(dp)) { const std::string n = de->d_name; if (n.size() > 12 && n.substr(n.size() - 12) == ".safetensors") shards.push_back(dir + "/" + n); }
-    closedir(dp);
-    std::sort(shards.begin(), shards.end());
-    for (auto& s : shards) load_shard(s);
+    g_embed = g_mw.embed_tokens;
+    g_head = g_mw.lm_head;
+    g_fnorm = g_mw.final_norm;
 
-    int ndev = 0; CK(cudaGetDeviceCount(&ndev));
-    g_ngpu = std::min(ndev, 4);
-    if (g_ngpu < 1) { fprintf(stderr, "no GPU\n"); exit(2); }
-    fprintf(stderr, "loading %zu tensors from %zu shards onto %d GPU(s)\n", g_t.size(), shards.size(), g_ngpu);
-
-    // Set up MoE model config.
     g_moe.cfg = {NL, H, NE, TOPK, MI, MI};
 
-    // Per-device scratch allocation.
     for (int g = 0; g < g_ngpu; ++g) {
         PerDevice& D = g_devs[g]; D.id = g;
         CK(cudaSetDevice(g));
@@ -330,76 +174,50 @@ void load_model(const std::string& dir, int maxctx) {
         if (me != cudaSuccess) { fprintf(stderr, "moe_scratch GPU %d: %s\n", g, cudaGetErrorString(me)); exit(2); }
     }
 
-    // Text prefix: the key ending in embed_tokens.weight outside model.visual.* / mtp.* (as qwen35::text_prefix finds it), so the
-    // gather reads embed_tokens whatever the checkpoint calls its language model.
-    std::string P;
-    {
-        const std::string tail = "embed_tokens.weight";
-        for (const auto& kv : g_t) {
-            const std::string& k = kv.first;
-            if (k.rfind("mtp.", 0) == 0 || k.rfind("model.visual.", 0) == 0 || k.size() < tail.size()) continue;
-            if (k.compare(k.size() - tail.size(), tail.size(), tail) == 0) { P = k.substr(0, k.size() - tail.size()); break; }
-        }
-    }
-    if (P.empty()) { fprintf(stderr, "no text-path embed_tokens.weight in %s\n", dir.c_str()); exit(2); }
-    fprintf(stderr, "text prefix '%s'\n", P.c_str());
-
-    CK(cudaSetDevice(0));
-    g_embed = up_bf16(P + "embed_tokens.weight", {VOC, H});
-
     for (int l = 0; l < NL; ++l) {
-        LayerState& L = g_L[l]; L.dev = dev_of(l);
+        const qwen35::LayerWeights& lw = g_mw.layers[(size_t)l];
+        LayerState& L = g_L[l];
+        L.dev = lw.device;
+        L.full_attn = lw.full_attention;
         CK(cudaSetDevice(L.dev));
-        const std::string p = P + "layers." + std::to_string(l) + ".";
-        L.full_attn = g_t.count(p + "self_attn.q_proj.weight") > 0;
-        if (L.full_attn != qwen35::is_full_attention_layer(l, NL)) {   // layer_types: linear x3, full x1, repeated
-            fprintf(stderr, "layer %d: %s in the checkpoint, but full_attention_interval 4 makes it %s\n", l,
-                    L.full_attn ? "self_attn" : "linear_attn", L.full_attn ? "linear_attn" : "self_attn");
-            exit(2);
-        }
 
-        // Norms with 1+w transform (the ported rms_norm_weighted multiplies by w, checkpoint stores zero-centred norms).
-        L.input_norm = up_f32_1pw(p + "input_layernorm.weight", H);
-        L.post_norm = up_f32_1pw(p + "post_attention_layernorm.weight", H);
+        L.input_norm = lw.input_norm;
+        L.post_norm = lw.post_norm;
 
         if (L.full_attn) {
-            L.attnw.q_proj = up_bf16(p + "self_attn.q_proj.weight", {NH * 2 * HD, H});
-            L.attnw.k_proj = up_bf16(p + "self_attn.k_proj.weight", {NKV * HD, H});
-            L.attnw.v_proj = up_bf16(p + "self_attn.v_proj.weight", {NKV * HD, H});
-            L.attnw.o_proj = up_bf16(p + "self_attn.o_proj.weight", {H, NH * HD});
-            L.attnw.q_norm_1pw = up_f32_1pw(p + "self_attn.q_norm.weight", HD);
-            L.attnw.k_norm_1pw = up_f32_1pw(p + "self_attn.k_norm.weight", HD);
+            L.attnw.q_proj = lw.attn.q_proj;
+            L.attnw.k_proj = lw.attn.k_proj;
+            L.attnw.v_proj = lw.attn.v_proj;
+            L.attnw.o_proj = lw.attn.o_proj;
+            L.attnw.q_norm_1pw = lw.attn.q_norm;
+            L.attnw.k_norm_1pw = lw.attn.k_norm;
             int rc = g_devs[L.dev].attn_ws.alloc_cache(&L.attn_cache);
             if (rc) { fprintf(stderr, "alloc_cache layer %d: %d\n", l, rc); exit(2); }
         } else {
-            L.gdnw.in_proj_qkv = up_bf16(p + "linear_attn.in_proj_qkv.weight", {QKV, H});
-            L.gdnw.in_proj_z = up_bf16(p + "linear_attn.in_proj_z.weight", {VALD, H});
-            L.gdnw.in_proj_a = up_bf16(p + "linear_attn.in_proj_a.weight", {LVH, H});
-            L.gdnw.in_proj_b = up_bf16(p + "linear_attn.in_proj_b.weight", {LVH, H});
-            L.gdnw.out_proj = up_bf16(p + "linear_attn.out_proj.weight", {H, VALD});
-            L.gdnw.conv1d = up_f32(p + "linear_attn.conv1d.weight", (size_t)QKV * 4);
-            L.gdnw.a_neg = up_f32_neg_exp(p + "linear_attn.A_log", LVH);
-            L.gdnw.dt_bias = up_f32(p + "linear_attn.dt_bias", LVH);
-            L.gdnw.norm = up_f32(p + "linear_attn.norm.weight", LD);  // used as-is, no 1+w
+            L.gdnw.in_proj_qkv = lw.gdn.in_proj_qkv;
+            L.gdnw.in_proj_z = lw.gdn.in_proj_z;
+            L.gdnw.in_proj_a = lw.gdn.in_proj_a;
+            L.gdnw.in_proj_b = lw.gdn.in_proj_b;
+            L.gdnw.out_proj = lw.gdn.out_proj;
+            L.gdnw.conv1d = lw.gdn.conv1d;
+            L.gdnw.dt_bias = lw.gdn.dt_bias;
+            L.gdnw.a_neg = lw.gdn.ssm_a;
+            L.gdnw.norm = lw.gdn.norm;
             int rc = qwen35::gdn_state_alloc(&L.gdn_state);
             if (rc) { fprintf(stderr, "gdn_state_alloc layer %d: %d\n", l, rc); exit(2); }
         }
 
-        // MoE weights for this layer.
         qwen35::MoeLayerWeights& mw = g_moe.layers[l];
-        mw.router = up_bf16(p + "mlp.gate.weight", {NE, H});
-        mw.gate_up = up_bf16(p + "mlp.experts.gate_up_proj", {NE, 2 * MI, H});
-        mw.down = up_bf16(p + "mlp.experts.down_proj", {NE, H, MI});
-        mw.sh_gate = up_bf16(p + "mlp.shared_expert.gate_proj.weight", {MI, H});
-        mw.sh_up = up_bf16(p + "mlp.shared_expert.up_proj.weight", {MI, H});
-        mw.sh_down = up_bf16(p + "mlp.shared_expert.down_proj.weight", {H, MI});
-        mw.sh_scalar_gate = up_bf16(p + "mlp.shared_expert_gate.weight", {1, H});
-        if (l % 8 == 7) fprintf(stderr, "  layer %d/%d loaded\n", l + 1, NL);
+        mw.router = lw.moe.gate;
+        mw.gate_up = lw.moe.gate_up_proj;
+        mw.down = lw.moe.down_proj;
+        mw.sh_gate = lw.moe.shared_gate_proj;
+        mw.sh_up = lw.moe.shared_up_proj;
+        mw.sh_down = lw.moe.shared_down_proj;
+        mw.sh_scalar_gate = lw.moe.shared_expert_gate;
     }
 
-    CK(cudaSetDevice(dev_of(NL - 1)));
-    g_fnorm = up_f32_1pw(P + "norm.weight", H);
-    g_head = up_bf16("lm_head.weight", {VOC, H});
+    CK(cudaSetDevice(g_mw.head_device));
     CK(cudaMalloc(&g_logits_dev, VOC * sizeof(float)));
     CK(cudaMalloc(&g_sample_ws, VOC * sizeof(float)));
     CK(cudaMalloc(&g_next_dev, sizeof(int32_t)));
@@ -437,7 +255,7 @@ std::vector<int> make_prompt(int n) {
 }
 }
 int main(int argc, char** argv) {
-    std::string model = "/tmp/model"; int P = 512, G = 64;
+    std::string model = "/tmp/model"; int P = 8, G = 256;
     std::vector<int> ids;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--model") && i + 1 < argc) model = argv[++i];
@@ -462,11 +280,14 @@ int main(int argc, char** argv) {
     t0 = Clock::now();
     for (int g = 0; g < G; ++g) { gen.push_back(cur); cur = forward_one(cur, P + g); }
     const double t_dec = since(t0);
+    printf("prompt:");
+    { auto pt = ids.empty() ? make_prompt(P) : ids; for (int v : pt) printf(" %d", v); }
+    printf("\n");
     printf("generated:");
     for (int v : gen) printf(" %d", v);
     printf("\n");
-    printf("prefill: %.2f tok/s\n", P / t_pre);
-    printf("decode: %.2f tok/s\n", G / t_dec);
+    printf("prefill: %.2f tok/s\n", (double)P / t_pre);
+    printf("decode: %.2f tok/s\n", (double)G / t_dec);
     return 0;
 }
 #endif

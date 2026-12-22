@@ -148,8 +148,8 @@ cuobj src/kernels/gpu/gdn_core.cu "$OBJ/kg_gdn_core.o" -Isrc/kernels/gpu; KG="$K
 if [ -f include/baloon/generate_model.hpp ]; then
     # generate_cli stays the one linked above with generate_model_port.cu (the ported kernels); relinking it with
     # generate_model.cu here made the e2e runner the non-port backend (gate=integration_e2e_not_port).
-    cuobj src/model/generate_model.cu "$OBJ/genmodel_sa.o"
-    link "$OUT/generate_model" "$OBJ/genmodel_sa.o" $KG "$OBJ/cu__dequant_bf16.cu.o" "$OBJ/pk_kernels.o" "$OBJ/s2_grouped.o"
+    cuobj src/model/generate_model.cu "$OBJ/genmodel_sa.o" -Isrc/model
+    link "$OUT/generate_model" "$OBJ/genmodel_sa.o" $KG "$OBJ/cu__dequant_bf16.cu.o" "$OBJ/pk_kernels.o" "$OBJ/s2_grouped.o" $MW
 fi
 
 rm -rf "$OBJ"

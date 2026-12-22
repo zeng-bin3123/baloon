@@ -47,8 +47,16 @@ int weight_file_count(const std::string& dir) {
     return count;
 }
 
-bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt, qwen35::ModelWeights& mw) {
+bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt_in, qwen35::ModelWeights& mw) {
     std::string err;
+    qwen35::LoadOptions opt = opt_in;
+    // The GDN part (qwen35_gdn.cu) expands q/k to the value-head count and launches gdn_step with h_k = h_v, so its
+    // h % h_k pairing already reads head h / (Hv/Hk): unless the caller states another step, no value-head permutation.
+    if (opt.gdn_step_key_heads <= 0 && !opt.permute_gdn_value_heads) {
+        qwen35::Config cfg;
+        if (qwen35::read_config(dir, cfg, err)) opt.gdn_step_key_heads = cfg.linear_num_value_heads;
+        err.clear();
+    }
     if (qwen35::load_weights(dir, opt, mw, err)) return true;
     fprintf(stderr, "model_weights: %s\n", err.c_str());
     return false;

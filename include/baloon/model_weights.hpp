@@ -18,7 +18,8 @@ bool verify_config(const std::string& dir);
 // Count of *.safetensors files in the model directory.
 int weight_file_count(const std::string& dir);
 
-// qwen35::load_weights; on failure prints the reason on stderr and returns false with nothing left allocated.
+// qwen35::load_weights; a LoadOptions that names no GDN step pairing gets the GDN part's (h_k = linear_num_value_heads,
+// hence no value-head permutation). On failure prints the reason on stderr and returns false with nothing left allocated.
 bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt, qwen35::ModelWeights& mw);
 
 }  // namespace genmodel
