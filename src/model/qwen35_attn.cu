@@ -75,6 +75,7 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
     if (!rc) rc = dev_alloc(&attn_scratch_, (size_t)attn_kernels::qsa_scratch_floats(ctx, kPadHeads), "alloc attention scratch");
     if (!rc) rc = dev_alloc(&opad_, (size_t)kPadHeads * HD, "alloc opad");
     if (!rc) rc = dev_alloc(&attn_, (size_t)kAttnHeads * HD, "alloc attn");
+    if (!rc) rc = dev_alloc(&sg_, (size_t)kAttnHeads * HD, "alloc sigmoid gate");
     if (!rc) rc = dev_alloc(&bits_, (size_t)kAttnHeads * 2 * HD, "alloc bf16 bits");
     if (!rc) {
         std::vector<int32_t> iota((size_t)ctx);
@@ -98,7 +99,7 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
 }
 
 void AttnWorkspace::release() {
-    float** fs[] = {&qfull_, &qpad_, &gate_, &kraw_, &vraw_, &qn_, &kn_, &rope_tbl_, &attn_scratch_, &opad_, &attn_};
+    float** fs[] = {&qfull_, &qpad_, &gate_, &kraw_, &vraw_, &qn_, &kn_, &rope_tbl_, &attn_scratch_, &opad_, &attn_, &sg_};
     for (float** p : fs) { if (*p) cudaFree(*p); *p = nullptr; }
     int32_t** is[] = {&step_, &page_table_, &ids_};
     for (int32_t** p : is) { if (*p) cudaFree(*p); *p = nullptr; }
@@ -223,8 +224,13 @@ int AttnWorkspace::gate_out_proj(const AttnLayerWeights& w, float* y, cudaStream
     const int64_t n = (int64_t)kAttnHeads * HD;
     // the attention output is a bf16 tensor before attn_output * sigmoid(gate)
     if (int r = ck(round_bf16_inplace(attn_, bits_, n, s), "attention output bf16")) return r;
-    const int rc = qsa_step::qsa_gate_apply_f32(attn_, gate_, n, s);
+    // attn_output * torch.sigmoid(gate): the sigmoid is a bf16 tensor before the product. qsa_gate_apply_f32 on a row of
+    // ones gives sigmoid(gate) itself (1 * sigmoid exactly); it is rounded, then the bf16 product is taken
+    if (int r = ck(fill_f32(sg_, 1.0f, (int)n, s), "ones")) return r;
+    const int rc = qsa_step::qsa_gate_apply_f32(sg_, gate_, n, s);
     if (rc) return rc < 0 ? fail("gate_out_proj: gate rejected") : ck((cudaError_t)rc, "gate apply");
+    if (int r = ck(round_bf16_inplace(sg_, bits_, n, s), "sigmoid gate bf16")) return r;
+    if (int r = ck(mul_bf16(attn_, sg_, (int)n, s), "gated attention bf16")) return r;
     // the o_proj input: bf16, as the implementation holds it
     if (int r = ck(round_bf16_inplace(attn_, bits_, n, s), "o_proj input bf16")) return r;
     if (int r = ck(kg::bf16_gemv_fp32_mmvf(w.o_proj, attn_, y, kAttnHidden, n, s), "o_proj mmvf")) return r;

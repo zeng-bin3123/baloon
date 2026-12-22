@@ -67,8 +67,10 @@ struct MoeScratch {
     int32_t* ids = nullptr;         // [n_used]              selected experts, router order
     float* weights = nullptr;       // [n_used]              renormalised routing weights
     int32_t* ids_host = nullptr;    // [n_used] pinned host  copy of ids (expert slices are addressed from the host)
-    float* gu = nullptr;            // [2][N]                gate-major: gate of expert slot i at [i*n_ff], up at [N + i*n_ff],
-                                    //                       N = swiglu_pairs * FF; then silu(gate)*up over the gate half
+    float* logits_host = nullptr;   // [n_expert] pinned host the bf16 router logits, for the implementation's topk on the host
+    float* weights_host = nullptr;  // [n_used] pinned host   the implementation's renormalised weights, uploaded to weights
+    float* gu = nullptr;            // [2][P*FF]             gate-major FF-stride: gate of expert i at [i*FF], up at [N + i*FF],
+                                    //                       N = swiglu_pairs * FF = n_used * FF; swiglu_kernel writes h = silu(gate)*up
     int32_t* swiglu_slot = nullptr; // [swiglu_pairs]        zeros: every pair of the swiglu launch is valid
     int swiglu_pairs = 0;           // ceil(n_used * n_ff / FF), FF = kern::moe_swiglu_ff()
     float* xr = nullptr;            // [n_embd]              the experts' input rounded to bf16 (held as f32)
@@ -94,13 +96,16 @@ cudaError_t moe_scratch_alloc(const MoeConfig& cfg, MoeScratch* sc);
 void moe_scratch_free(MoeScratch* sc);
 
 // Router: logits = mlp.gate.weight . x through the bf16 mmvf (n_expert rows over n_embd), then router_top10 with k = n_used:
-// softmax over all n_expert logits, the n_used largest probabilities (ties -> lowest expert), renormalised to sum 1.
+// softmax over all n_expert logits, the n_used largest probabilities, renormalised to sum 1. The selection the block uses is
+// then the implementation's: torch's CPU topk (nth_element) on the same bf16 logits (torch_topk_route), whose choice among
+// tied experts differs from the kernel's lowest-index rule; ids / weights are overwritten with it.
 // On return sc->ids / sc->weights hold the selection on the device and sc->ids_host on the host (the stream is synchronised).
 cudaError_t moe_route(const MoeLayerWeights& w, const float* x, MoeScratch* sc, cudaStream_t s);
 
 // Routed experts (after moe_route): for each selected expert e = ids_host[i], i < n_used,
 //   gu[i] = gate_up_proj[e] . x      (mmvf, 2*n_ff rows: rows 0..n_ff-1 gate, rows n_ff..2*n_ff-1 up)
-//   gate, up rounded to bf16; gu[i][0..n_ff) = bf16(silu(gate) * up) (swiglu_kernel, in place over the gate half)
+//   gate, up rounded to bf16; gu[i][0..n_ff) = bf16(bf16(silu(gate)) * up): act_fn(gate) is a separate bf16 tensor
+//   (silu_bf16 on the gate half, then mul_bf16 with the up half, both in the n_ff-stride layout)
 //   parts[i] = down_proj[e] . gu[i][0..n_ff)   (mmvf, n_embd rows over n_ff)
 cudaError_t moe_experts(const MoeLayerWeights& w, const float* x, MoeScratch* sc, cudaStream_t s);
 

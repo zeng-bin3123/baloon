@@ -40,6 +40,14 @@ static __global__ void silu_mul_kernel(const float* g, const float* u, float* h,
     h[i] = r(r(x / (1.0f + __expf(-x))) * u[i]);
 }
 
+// h[i] = bf16(silu(g[i])): rounds silu to bf16 for the act_fn tensor before the product with up.
+static __global__ void silu_bf16_kernel(const float* g, float* h, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n) return;
+    const float x = g[i];
+    h[i] = r(x / (1.0f + __expf(-x)));
+}
+
 // p[i*n + d] = bf16(bf16(part[i*n + d]) * bf16(w[i])): an expert's bf16 down_proj output times its bf16 routing weight.
 static __global__ void scale_parts_kernel(const float* part, const float* w, float* p, int n, int k) {
     const int d = blockIdx.x * blockDim.x + threadIdx.x;
@@ -53,6 +61,18 @@ static __global__ void shared_scale_kernel(const float* gl, const float* down, f
     if (d >= n) return;
     const float sg = r(1.0f / (1.0f + __expf(-r(*gl))));
     p[d] = r(sg * r(down[d]));
+}
+
+// x[i] = bf16(x[i] * y[i]): the product of two bf16 tensors.
+static __global__ void mul_kernel(float* x, const float* y, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) x[i] = r(x[i] * y[i]);
+}
+
+// x[i] = bf16(w[i % cols] * x[i]): a bf16 weight row broadcast over the rows of a bf16 tensor.
+static __global__ void mul_row_kernel(float* x, const float* w, int cols, int n) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) x[i] = r(w[i % cols] * x[i]);
 }
 
 static __global__ void fill_kernel(float* x, float v, int n) {
@@ -71,6 +91,18 @@ inline cudaError_t scale_parts_bf16(const float* part, const float* w, float* p,
 }
 inline cudaError_t shared_scale_bf16(const float* gl, const float* down, float* p, int n, cudaStream_t s) {
     bf16emu::shared_scale_kernel<<<(n + 255) / 256, 256, 0, s>>>(gl, down, p, n);
+    return cudaGetLastError();
+}
+inline cudaError_t silu_bf16(const float* g, float* h, int n, cudaStream_t s) {
+    bf16emu::silu_bf16_kernel<<<(n + 255) / 256, 256, 0, s>>>(g, h, n);
+    return cudaGetLastError();
+}
+inline cudaError_t mul_bf16(float* x, const float* y, int n, cudaStream_t s) {
+    bf16emu::mul_kernel<<<(n + 255) / 256, 256, 0, s>>>(x, y, n);
+    return cudaGetLastError();
+}
+inline cudaError_t mul_row_bf16(float* x, const float* w, int cols, int n, cudaStream_t s) {
+    bf16emu::mul_row_kernel<<<(n + 255) / 256, 256, 0, s>>>(x, w, cols, n);
     return cudaGetLastError();
 }
 inline cudaError_t fill_f32(float* x, float v, int n, cudaStream_t s) {

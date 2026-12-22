@@ -63,6 +63,15 @@ int main(int argc, char** argv) {
                          o.model.c_str());
             return 1;
         }
+        // Every prompt id is an embedding row of the checkpoint: refuse ids outside [0, vocab_size) of its config.json
+        // before the forward part gathers them.
+        const int64_t vocab = config_vocab_size(o.model);
+        if (vocab < 1) { std::fprintf(stderr, "error: no vocab_size in %s/config.json\n", o.model.c_str()); return 1; }
+        if (const int64_t bi = first_bad_id(o.prompt, vocab); bi >= 0) {
+            std::fprintf(stderr, "error: prompt id %lld at index %lld is outside [0, %lld)\n", (long long)o.prompt[(size_t)bi],
+                         (long long)bi, (long long)vocab);
+            return 2;
+        }
         const int nfiles = baloon::genmodel::weight_file_count(o.model);
         if (nfiles < 1) { std::fprintf(stderr, "error: no .safetensors files in %s\n", o.model.c_str()); return 1; }
         std::fprintf(stderr, "model: %s (%d safetensors file(s))\n", o.model.c_str(), nfiles);

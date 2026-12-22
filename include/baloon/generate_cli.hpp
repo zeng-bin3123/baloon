@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <functional>
@@ -31,6 +32,36 @@ using Clock = std::chrono::steady_clock;
 
 // The checkpoint directory the real-model build loads when --model is not given.
 inline const char* default_model_dir() { return "/tmp/model"; }
+
+// The checkpoint's vocabulary size: the integer value of "vocab_size" in DIR/config.json, taken from the "text_config"
+// object when the file has one (multimodal checkpoints), otherwise the first "vocab_size" key.  -1 when the file cannot be
+// read or holds no positive integer there.  Prompt ids index the embedding rows, so each must lie in [0, vocab).
+inline int64_t config_vocab_size(const std::string& dir) {
+    FILE* f = std::fopen((dir + "/config.json").c_str(), "rb");
+    if (!f) return -1;
+    std::string j;
+    char buf[4096];
+    size_t n;
+    while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) j.append(buf, n);
+    std::fclose(f);
+    size_t from = j.find("\"text_config\"");
+    size_t k = j.find("\"vocab_size\"", from == std::string::npos ? 0 : from);
+    if (k == std::string::npos) return -1;
+    k = j.find(':', k);
+    if (k == std::string::npos) return -1;
+    ++k;
+    while (k < j.size() && (j[k] == ' ' || j[k] == '\t' || j[k] == '\n' || j[k] == '\r')) ++k;
+    int64_t v = 0;
+    const auto r = std::from_chars(j.data() + k, j.data() + j.size(), v);
+    return (r.ec == std::errc() && v > 0) ? v : -1;
+}
+
+// Index of the first prompt id outside [0, vocab), or -1 when every id is a valid embedding row.
+inline int64_t first_bad_id(const std::vector<int64_t>& prompt, int64_t vocab) {
+    for (size_t i = 0; i < prompt.size(); ++i)
+        if (prompt[i] < 0 || prompt[i] >= vocab) return (int64_t)i;
+    return -1;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // integer lists

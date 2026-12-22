@@ -667,7 +667,6 @@ bool load_gdn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::ve
     NEED(g.dt_bias = ld.f32(L.device, group_name(G_LA_DT_BIAS, L.index, mw.prefix), {HV}, fix_of(G_LA_DT_BIAS, head_fix)));
     NEED(g.ssm_a = ld.f32(L.device, group_name(G_LA_A_LOG, L.index, mw.prefix), {HV}, fix_of(G_LA_A_LOG, head_fix)));
     g.a_neg = g.ssm_a;  // the GDN forward (qwen35_gdn.cu) reads -exp(A_log) as a_neg and refuses a null one
-    g.a_neg = g.ssm_a;  // the name the gdn forward reads
     NEED(g.norm = ld.f32(L.device, group_name(G_LA_NORM, L.index, mw.prefix), {DV}, fix_of(G_LA_NORM)));
     return true;
 }
@@ -784,19 +783,3 @@ BALOON_Q35W_DEF void free_weights(ModelWeights& mw) {
 
 }  // namespace qwen35
 }  // namespace baloon
-
-// genmodel::load_text_weights over the real baloon::qwen35 loader, defined with the object that holds it (model_weights.cu
-// includes this file as a private copy and defines BALOON_QWEN35_WEIGHTS_EMBEDDED, so it is left out there).
-#ifndef BALOON_QWEN35_WEIGHTS_EMBEDDED
-#include "baloon/model_weights.hpp"
-namespace baloon {
-namespace genmodel {
-bool load_text_weights(const std::string& dir, const qwen35::LoadOptions& opt, qwen35::ModelWeights& mw) {
-    std::string err;
-    if (qwen35::load_weights(dir, opt, mw, err)) return true;
-    fprintf(stderr, "model_weights: %s\n", err.c_str());
-    return false;
-}
-}  // namespace genmodel
-}  // namespace baloon
-#endif  // BALOON_QWEN35_WEIGHTS_EMBEDDED

@@ -2,10 +2,11 @@
 // (qwen35_weights.cu) into whatever links model_weights.o, so the generate program gets the loader with it.
 #include "baloon/model_weights.hpp"
 
-// The weights part compiled into this object is a private copy in baloon::qwen35_mw: model_weights.o then links beside
-// qwen35_weights.o without defining any baloon::qwen35 symbol twice, and links without it with verify_config resolved.
+// The weights part is compiled into this object with weak linkage: model_weights.o links alone (a build that names no
+// qwen35_weights.o) or beside qwen35_weights.o, whose strong definitions then win, and every function below takes the
+// baloon::qwen35 types model_weights.hpp declares, so load_text_weights here is the one the header names.
 #define BALOON_QWEN35_WEIGHTS_EMBEDDED
-#define qwen35 qwen35_mw
+#define BALOON_Q35W_DEF __attribute__((weak))
 #include "qwen35_weights.cu"
 
 #include <dirent.h>
