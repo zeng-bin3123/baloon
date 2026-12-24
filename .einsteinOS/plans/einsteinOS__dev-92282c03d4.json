@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T12:42:59.97371101Z"
+    "renewed": "2026-12-24T12:52:06.306536905Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -751,9 +751,9 @@
   "in_progress": {
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit\n-:378:51-378:56: error: Invalid projection: Projections cannot be used on functions, and\n  h\nhas function type\n  thr \u003c key j ∨ key j = thr ∧ eqC key thr j \u003c bud → False\n-:378:71-378:78: error: Invalid projection: Projections cannot be used on functions, and\n  h\nhas function type\n  thr \u003c key j ∨ key j = thr ∧ eqC key thr j \u003c bud → False\n-:420:103-421:21: error: unsolved goals\nkey : ℕ → ℕ\nthr bud n : ℕ\nih :\n  countTo (fun j =\u003e decide (selected key thr bud j)) n =\n    countTo (fun j =\u003e decide (thr \u003c key j)) n + min (countTo (fun j =\u003e decide (key j = thr)) n) bud\n⊢ decide (thr \u003c key n ∨ key n = thr ∧ eqC key thr n \u003c bud) =\n    (decide (thr \u003c key n) || decide (key n = thr) \u0026\u0026 decide (eqC key thr n \u003c bud))\n-:425:28-425:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≤ -1\n  b ≥ 0\n  a ≥ 0\n  a + d ≥ 0\nwhere\n a := ↑(countTo (fun j =\u003e decide (thr \u003c key j)) n)\n b := ↑(key n)\n c := ↑(eqC key thr n)\n d := ↑(countTo (fun j =\u003e decide (key j = thr)) n)\n-:425:28-425:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  d - e ≥ 1\n  c ≥ 0\n  c - d ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a + e ≥ 0\nwhere\n a := ↑(countTo (fun j =\u003e decide (thr \u003c key j)) n)\n b := ↑(key n)\n c := ↑(eqC key thr n)\n d := ↑bud\n e := ↑(countTo (fun j =\u003e decide (key j = thr)) n)",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit\n-:368:0-368:8: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Classical.propDecidable', which is 'noncomputable'\n-:371:4-371:8: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'instDecidableSelected', which is 'noncomputable'\n-:406:18-406:22: error: trying to realize `_private.Lean.Environment.0.Lean.Environment.RealizeConstKey` value but `enableRealizationsForConst` must be called for 'Ref.Qsa.selC' first\n-:406:9-406:42: error: unsolved goals\ncase zero\nkey : ℕ → ℕ\nthr bud : ℕ\n⊢ selC key thr bud 0 = 0\n-:408:15-408:19: error: trying to realize `_private.Lean.Environment.0.Lean.Environment.RealizeConstKey` value but `enableRealizationsForConst` must be called for 'Ref.Qsa.selC' first\n-:411:82-412:26: error: unsolved goals\nkey : ℕ → ℕ\nthr bud n : ℕ\nih :\n  selC key thr bud n = countTo (fun j =\u003e decide (thr \u003c key j)) n + min (countTo (fun j =\u003e decide (key j = thr)) n) bud\n⊢ decide (thr \u003c key n ∨ key n = thr ∧ countTo (fun j =\u003e decide (key j = thr)) n \u003c bud) =\n    (decide (thr \u003c key n) || decide (key n = thr) \u0026\u0026 decide (countTo (fun j =\u003e decide (key j = thr)) n \u003c bud…\n-:413:4-413:23: error: `simp` made no progress",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "dc9bf3e6dcb30cbf51ff1cd852670366a5ec0901"
+      "base_sha": "7c84a56f496f11d8fe076534a6f4ceca838998bf"
     }
   },
   "infra_fails": 0,
