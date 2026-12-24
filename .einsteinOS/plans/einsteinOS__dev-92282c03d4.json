@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:11:01.576225566Z"
+    "renewed": "2026-12-24T20:13:05.474088294Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -889,9 +889,9 @@
   "in_progress": {
     "u72bc4d03e6": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u72bc4d03e6/ExpertSlotCache.lean does not check in Lean (Axle, lean-4.35.0): -:91:73-91:84: error: No goals to be solved\n-:90:40-91:84: error: unsolved goals\ns nl : ℕ\nhn : 0 \u003c nl\nhs : 0 \u003c s\nthis : ¬(nl = 0 ∨ s = 0 ∨ nl - 1 ≥ nl)\n⊢ (if nl = 0 ∨ s = 0 ∨ nl - 1 ≥ nl then (0, 0)\n      else\n        have q := s / nl;\n        ((nl - 1) * q, if nl - 1 = nl - 1 then s else (nl - 1 + 1) * q)).2 =\n    s\n-:219:21-219:26: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal\n\nHint: Use `set_option trace.split.failure true` to display additional diagnostic information\n\nn : ℕ\n⊢ n ≤\n    have rem := n % 256;\n    if rem = 0 then n else n + (256 - rem)\n-:222:21-222:26: error: Tactic `split` failed: Could not split an `if` or `match` expression in the goal\n\nHint: Use `set_option trace.split.failure true` to display additional diagnostic information\n\nn : ℕ\n⊢ (have rem := n % 256;\n      if rem = 0 then n else n + (256 - rem)) %\n      256 =\n    0\nlean_unproved: lean/u72bc4d03e6/ExpertSourceDispatch.lean does not check in Lean (Axle, lean-4.35.0): -:31:2-31:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (have flat := l * ne + e;\n    if flat ≥ bl then none else some flat) =\n    some idx\nof `h`\n\nHint: Use `set_option trace.split.failure true` to display additional diagnostic information\n\ncase isFalse\nne bl l e idx : ℕ\nh✝ : ¬e ≥ ne\nh :\n  (have flat := l * ne + e;\n    if flat ≥ bl then n…\n-:219:60-219:70: error: No goals to be solved\n-:218:21-219:70: error: unsolved goals\ncase inr\ni k nTok : ℕ\nh : i \u003c nTok * k\nhk : k \u003e 0\n⊢ 0 \u003c k\nlean_unproved: lean/u72bc4d03e6/SpeculativeVerifyKernels.lean does not check in Lean (Axle, lean-4.35.0): -:70:5-70:12: error: unexpected token 'prefix'; expected '(', ':=', 'rec', '|' or term\n-:70:12-70:15: error: unexpected token ':='; expected ':'\n-:84:65-84:78: error: Tactic `native_decide` failed: Could not evaluate decidable instance. Error: cannot evaluate code because 'Baloon.VerifyPort.convolvePre._redArg' uses 'sorry' and/or contains errors\n-:88:47-88:60: error: Tactic `native_decide` failed: Could not evaluate decidable instance. Error: cannot evaluate code because 'Baloon.VerifyPort.convolvePre._redArg' uses 'sorry' and/or contains errors\n-:115:27-115:32: error: No goals to be solved",
+      "text": "lean_unproved: lean/u72bc4d03e6/SpeculativeVerifyKernels.lean does not check in Lean (Axle, lean-4.35.0): -:115:27-115:32: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u72bc4d03e6",
-      "base_sha": "10e399fb929685827273beba0f681bf2dd0f2453"
+      "base_sha": "426889807a2ef759162f73890a53e3eb41cf6c1c"
     },
     "u9a6a9e62a8": {
       "kind": "compile_fail",
