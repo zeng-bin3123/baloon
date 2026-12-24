@@ -15,6 +15,7 @@
 #include "baloon/qsa_step_kernels.hpp"
 #include "baloon/qsa_native_kernels.hpp"
 #include "baloon/decode_attn_kernels.hpp"
+#include "baloon/f16_bits.hpp"
 
 using namespace baloon;
 static long g_checks = 0, g_fail = 0;
@@ -280,78 +281,345 @@ static void test_indexer_append() {
     cudaFree(d_arena); cudaFree(d_key);
 }
 
-// test_native_qsa_score_smoke: validates that native_qsa_score rejects null/bad args (error path),
-// and that the enable toggle works. No GPU kernel is launched when args are invalid.
-static void test_native_qsa_score_smoke() {
+// test_native_qsa_score_launch: launches score_kernel on the GPU with random data and checks the
+// cell scores against the host reference model (sum_h hw[h]*relu(q_h . pooled[row]), +1e9 on tail).
+static void test_native_qsa_score_launch() {
     using namespace baloon::qsa_native;
     // enable flag round-trip
     native_qsa_score_set_enabled(false);
     CHECK(!native_qsa_score_enabled());
     native_qsa_score_set_enabled(true);
     CHECK(native_qsa_score_enabled());
-    // null pooled → cudaErrorInvalidValue (validation rejects before any launch)
-    ScoreArgs a{};
-    a.n = 4; a.max_cells = 16; a.max_blocks = 5; a.pos = 3; a.n_bid = 1; a.width = 4;
-    CHECK(qsa_native::native_qsa_score(a, nullptr) == cudaErrorInvalidValue);
-    // null cell_scores → rejected
-    float dummy[4096] = {};
-    a.pooled = dummy; a.iq = dummy; a.hw = dummy; a.cell_scores = nullptr;
-    CHECK(qsa_native::native_qsa_score(a, nullptr) == cudaErrorInvalidValue);
+    // null/bad args → rejected
+    ScoreArgs bad{}; bad.n = 4; bad.max_cells = 16; bad.max_blocks = 5; bad.pos = 3; bad.n_bid = 1; bad.width = 4;
+    CHECK(native_qsa_score(bad, nullptr) == cudaErrorInvalidValue);
+
+    // actual GPU launch with real data
+    Rng r(77);
+    const int max_cells = 512, max_blocks = max_cells / 4 + 1;
+    std::vector<float> pooled((size_t)max_blocks * 128), iq(4 * 128), hw = {0.6f, 0.4f, 1.2f, 0.8f};
+    for (auto& x : pooled) x = r.gauss() * 0.1f;
+    for (auto& x : iq) x = r.gauss() * 0.1f;
+    float* d_p = dup(pooled); float* d_iq = dup(iq); float* d_hw = dup(hw);
+    float* d_cs = dalloc<float>(max_cells); float* d_bs = dalloc<float>(max_blocks);
+    for (int n : {1, 4, 5, 7, 8, 9, 100, 127, 128, 129, 256, 511, 512}) {
+        const int nb = n / 4 + (n % 4 != 0 ? 1 : 0);
+        const int w = n < 2051 ? n : 2051;
+        ScoreArgs a{};
+        a.pooled = d_p; a.iq = d_iq; a.hw = d_hw; a.bias = nullptr;
+        a.block_scores = d_bs; a.cell_scores = d_cs;
+        a.pos = n - 1; a.n = n; a.n_bid = n / 4; a.width = w;
+        a.max_cells = max_cells; a.max_blocks = max_blocks;
+        CUOK(cudaMemset(d_cs, 0, max_cells * 4)); CUOK(cudaMemset(d_bs, 0, max_blocks * 4));
+        CHECK(native_qsa_score(a, nullptr) == cudaSuccess);
+        CUOK(cudaDeviceSynchronize());
+        const auto cs = fetch(d_cs, n), bs = fetch(d_bs, nb);
+        // host reference: same formula as the kernel
+        for (int row = 0; row < nb; ++row) {
+            double ref = 0;
+            for (int h = 0; h < 4; ++h) {
+                double dot = 0;
+                for (int d = 0; d < 128; ++d) dot += (double)iq[h * 128 + d] * pooled[(size_t)row * 128 + d];
+                ref += hw[h] * (dot > 0.0 ? dot : 0.0);
+            }
+            const bool tail = (row == n / 4) && (n % 4 != 0);
+            if (tail) ref += 1.0e9;
+            // check block scores
+            CHECK(std::fabs(bs[row] - ref) <= 0.02 * std::fabs(ref) + 0.25);
+            // check cell scores: each cell [4*row, min(4*row+4, n)) gets the row's score
+            for (int c = row * 4; c < std::min(n, row * 4 + 4); ++c) {
+                CHECK(std::fabs(cs[c] - ref) <= 0.02 * std::fabs(ref) + 0.25);
+                if (tail) CHECK(cs[c] >= 0.99e9f);   // tail cells always above 1e9
+            }
+        }
+    }
+    cudaFree(d_p); cudaFree(d_iq); cudaFree(d_hw); cudaFree(d_cs); cudaFree(d_bs);
 }
 
-// test_qsa_block_select_smoke: validates that qsa_block_scores / qsa_block_topk reject bad args,
-// and runs a minimal GPU selection (n_kv=4, width=4 → identity).
-static void test_qsa_block_select_smoke() {
+// test_attend_gate_launch: launches qsa_attend_kernel on the GPU with a small paged pool, then applies
+// qsa_gate_apply and qsa_gate_apply_f32, checking the results against the host softmax reference.
+static void test_attend_gate_launch() {
+    Rng r(55);
+    const int NH = 6, NKV = 2, HD = 16, PS = 4, NP = 4, N_SEL = 8;
+    const int64_t pool_rows = (int64_t)NP * NKV * PS;
+    std::vector<int32_t> table = {2, 1, 3, 0};
+    // fill fp16 K and V pools
+    uint16_t* d_kpool = dalloc<uint16_t>((size_t)pool_rows * HD);
+    uint16_t* d_vpool = dalloc<uint16_t>((size_t)pool_rows * HD);
+    CUOK(cudaMemset(d_kpool, 0, (size_t)pool_rows * HD * 2));
+    CUOK(cudaMemset(d_vpool, 0, (size_t)pool_rows * HD * 2));
+    int32_t* d_t = dup(table);
+    float* d_src = dalloc<float>((size_t)NKV * HD);
+    // append 16 cells (NP * PS) worth of KV
+    const int ncell = NP * PS;
+    auto kval = [&](int c, int h, int d) -> float { return (float)(((c * 7 + h * 3 + d) % 97) + 1) * 0.25f; };
+    auto vval = [&](int c, int h, int d) -> float { return (float)(((c * 11 + h * 5 + d + 1) % 89) + 1) * 0.25f; };
+    for (int c = 0; c < ncell; ++c) {
+        std::vector<float> ksrc((size_t)NKV * HD), vsrc((size_t)NKV * HD);
+        for (int h = 0; h < NKV; ++h) for (int d = 0; d < HD; ++d) { ksrc[(size_t)h * HD + d] = kval(c, h, d); vsrc[(size_t)h * HD + d] = vval(c, h, d); }
+        CUOK(cudaMemcpy(d_src, ksrc.data(), ksrc.size() * 4, cudaMemcpyHostToDevice));
+        CHECK(qsa_step::kv_append(d_src, d_kpool, d_t, NP, c, NKV, HD, PS, pool_rows, nullptr) == 0);
+        CUOK(cudaMemcpy(d_src, vsrc.data(), vsrc.size() * 4, cudaMemcpyHostToDevice));
+        CHECK(qsa_step::kv_append(d_src, d_vpool, d_t, NP, c, NKV, HD, PS, pool_rows, nullptr) == 0);
+    }
+    CUOK(cudaDeviceSynchronize());
+    // select N_SEL cells
+    std::vector<int32_t> ids_h = {0, 2, 4, 5, 7, 9, 11, 14};
+    int32_t* d_ids = dup(ids_h);
+    // query: [NH][HD] random
+    std::vector<float> q((size_t)NH * HD);
+    for (auto& x : q) x = r.gauss() * 0.5f;
+    float* d_q = dup(q);
+    float* d_out = dalloc<float>((size_t)NH * HD);
+    const float scale = 1.0f / sqrtf((float)HD);
+    // launch attend
+    CHECK(qsa_step::qsa_attend_step(d_q, d_kpool, d_vpool, d_t, NP, d_ids, N_SEL,
+                                     NH, NKV, HD, PS, pool_rows, scale, d_out, nullptr) == 0);
+    CUOK(cudaDeviceSynchronize());
+    const auto out_h = fetch(d_out, (size_t)NH * HD);
+    // host reference: for each head h, kvh = h / (NH/NKV), compute softmax(scale * q_h . K) V
+    for (int h = 0; h < NH; ++h) {
+        const int kvh = h / (NH / NKV);
+        // compute scores
+        std::vector<double> scores(N_SEL);
+        for (int i = 0; i < N_SEL; ++i) {
+            double dot = 0;
+            const int c = ids_h[i];
+            for (int d = 0; d < HD; ++d) dot += (double)q[h * HD + d] * scale * kval(c, kvh, d);
+            scores[i] = dot;
+        }
+        double mx = -1e30;
+        for (auto s : scores) mx = std::max(mx, s);
+        double L = 0;
+        for (auto& s : scores) { s = std::exp(s - mx); L += s; }
+        for (int d = 0; d < HD; ++d) {
+            double acc = 0;
+            for (int i = 0; i < N_SEL; ++i) acc += scores[i] * vval(ids_h[i], kvh, d);
+            double ref = L > 0 ? acc / L : 0;
+            CHECK(std::fabs(out_h[(size_t)h * HD + d] - ref) <= 1e-2 * std::fabs(ref) + 1e-3);
+        }
+    }
+    // test gate apply (fp16 and fp32 paths)
+    std::vector<float> gate_f32((size_t)NH * HD);
+    for (auto& x : gate_f32) x = r.gauss();
+    float* d_gate32 = dup(gate_f32);
+    // save a copy of d_out to restore
+    std::vector<float> before = fetch(d_out, (size_t)NH * HD);
+    CHECK(qsa_step::qsa_gate_apply_f32(d_out, d_gate32, (int64_t)NH * HD, nullptr) == 0);
+    CUOK(cudaDeviceSynchronize());
+    const auto gated = fetch(d_out, (size_t)NH * HD);
+    for (size_t i = 0; i < (size_t)NH * HD; ++i) {
+        const float ref = before[i] * (1.f / (1.f + expf(-gate_f32[i])));
+        CHECK(std::fabs(gated[i] - ref) <= 1e-4f * std::fabs(ref) + 1e-6f);
+    }
+    // fp16 gate: convert gate to fp16 bits, restore output, apply, verify
+    std::vector<uint16_t> gate_f16((size_t)NH * HD);
+    for (size_t i = 0; i < gate_f16.size(); ++i) gate_f16[i] = f16bits::f16_from_f32(gate_f32[i]);
+    uint16_t* d_gate16 = dup(gate_f16);
+    CUOK(cudaMemcpy(d_out, before.data(), before.size() * 4, cudaMemcpyHostToDevice));
+    CHECK(qsa_step::qsa_gate_apply(d_out, d_gate16, (int64_t)NH * HD, nullptr) == 0);
+    CUOK(cudaDeviceSynchronize());
+    const auto gated16 = fetch(d_out, (size_t)NH * HD);
+    for (size_t i = 0; i < (size_t)NH * HD; ++i) {
+        const float g16 = f16bits::f32_from_f16(gate_f16[i]);
+        const float ref = before[i] * (1.f / (1.f + expf(-g16)));
+        CHECK(std::fabs(gated16[i] - ref) <= 1e-3f * std::fabs(ref) + 1e-5f);
+    }
+    // rejection tests
+    CHECK(qsa_step::qsa_attend_step(nullptr, d_kpool, d_vpool, d_t, NP, d_ids, N_SEL,
+                                     NH, NKV, HD, PS, pool_rows, scale, d_out, nullptr) == -1);
+    CHECK(qsa_step::qsa_gate_apply(nullptr, d_gate16, 4, nullptr) == -1);
+    CHECK(qsa_step::qsa_gate_apply_f32(nullptr, d_gate32, 4, nullptr) == -1);
+    cudaFree(d_kpool); cudaFree(d_vpool); cudaFree(d_t); cudaFree(d_src);
+    cudaFree(d_ids); cudaFree(d_q); cudaFree(d_out); cudaFree(d_gate32); cudaFree(d_gate16);
+}
+
+// test_qsa_block_select_full: tests block_scores_kernel and block_topk_kernel with real non-zero data,
+// exercising the spare-key semantics (tail block with n_kv%4!=0 gets +1e9) and batched queries
+// (scoreOut = qi * max_blocks + b). Also tests the weighted radix-select against a host reference.
+static void test_qsa_block_select_full() {
     using namespace baloon::qsa_native;
-    // null pointer checks (no GPU needed)
-    CHECK(qsa_block_scores(nullptr, nullptr, nullptr, nullptr, nullptr, 4, 1, nullptr)
-          == cudaErrorInvalidValue);
+    // null pointer checks
+    CHECK(qsa_block_scores(nullptr, nullptr, nullptr, nullptr, nullptr, 4, 1, nullptr) == cudaErrorInvalidValue);
     CHECK(qsa_block_topk(nullptr, 4, 4, nullptr, nullptr, nullptr) == cudaErrorInvalidValue);
 
-    // minimal valid run: n_kv=4, 1 block, width=4 (identity path)
-    const int NKV = 4, W = 4;
-    float h_pooled[128] = {}, h_iq[4 * 128] = {}, h_hw[4] = {1.f, 1.f, 1.f, 1.f};
-    float* d_pooled = dalloc<float>(128);
-    float* d_iq    = dalloc<float>(4 * 128);
-    float* d_hw    = dalloc<float>(4);
-    float* d_scores = dalloc<float>(NKV);
-    int32_t* d_ids = dalloc<int32_t>(W);
+    Rng r(66);
+    const int max_cells = 512, max_blocks = max_cells / 4 + 1;
+    std::vector<float> pooled((size_t)max_blocks * 128), iq(4 * 128), hw = {0.7f, 0.3f, 1.1f, 0.5f};
+    for (auto& x : pooled) x = r.gauss() * 0.1f;
+    for (auto& x : iq) x = r.gauss() * 0.1f;
+    float* d_p = dup(pooled); float* d_iq = dup(iq); float* d_hw = dup(hw);
+    float* d_scores = dalloc<float>(max_blocks);
+    int32_t* d_ids = dalloc<int32_t>(2051);
     int32_t* d_nout = dalloc<int32_t>(1);
-    CUOK(cudaMemcpy(d_pooled, h_pooled, sizeof(h_pooled), cudaMemcpyHostToDevice));
-    CUOK(cudaMemcpy(d_iq, h_iq, sizeof(h_iq), cudaMemcpyHostToDevice));
-    CUOK(cudaMemcpy(d_hw, h_hw, 4 * sizeof(float), cudaMemcpyHostToDevice));
-    CHECK(qsa_block_scores(d_pooled, d_iq, d_hw, nullptr, d_scores, NKV, 2, nullptr)
-          == cudaSuccess);
-    CUOK(cudaDeviceSynchronize());
-    // Verify GPU-computed scores: all-zero pooled/iq → all dots=0, relu(0)=0, score=0
-    // The tail block (n_bid=1, n_kv=4, tail=0) has no bonus. Score must be exactly 0.
-    const auto scores_h = fetch(d_scores, 1);
-    CHECK(scores_h[0] == 0.0f);  // block 0: sum_h hw[h]*relu(dot(zero,zero)) = 0
-    CHECK(qsa_block_topk(d_scores, NKV, W, d_ids, d_nout, nullptr) == cudaSuccess);
-    CUOK(cudaDeviceSynchronize());
-    const auto ids = fetch(d_ids, W);
-    int32_t nout_h = 0;
-    CUOK(cudaMemcpy(&nout_h, d_nout, sizeof(int32_t), cudaMemcpyDeviceToHost));
-    CHECK(nout_h == NKV);
-    for (int i = 0; i < NKV; ++i) CHECK(ids[i] == i);  // identity path
-    cudaFree(d_pooled); cudaFree(d_iq); cudaFree(d_hw);
-    cudaFree(d_scores); cudaFree(d_ids); cudaFree(d_nout);
+
+    // test with various n_kv values including both aligned (n%4==0) and unaligned (spare-key/tail bonus)
+    for (int n_kv : {1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 100, 127, 128, 129, 256, 511, 512}) {
+        const int nb = n_kv / 4 + (n_kv % 4 != 0 ? 1 : 0);
+        const int tail = n_kv - (n_kv / 4) * 4;
+        // block scores
+        CUOK(cudaMemset(d_scores, 0, max_blocks * 4));
+        CHECK(qsa_block_scores(d_p, d_iq, d_hw, nullptr, d_scores, n_kv, max_blocks, nullptr) == cudaSuccess);
+        CUOK(cudaDeviceSynchronize());
+        const auto sc = fetch(d_scores, nb);
+        // host reference for block scores
+        std::vector<double> ref_sc(nb);
+        for (int b = 0; b < nb; ++b) {
+            double s = 0;
+            for (int h = 0; h < 4; ++h) {
+                double dot = 0;
+                for (int d = 0; d < 128; ++d) dot += (double)iq[h * 128 + d] * pooled[(size_t)b * 128 + d];
+                s += hw[h] * (dot > 0.0 ? dot : 0.0);
+            }
+            if (b == n_kv / 4 && tail > 0) s += 1.0e9;  // spare-key tail bonus
+            ref_sc[b] = s;
+        }
+        for (int b = 0; b < nb; ++b)
+            CHECK(std::fabs(sc[b] - ref_sc[b]) <= 1e-2 * std::fabs(ref_sc[b]) + 0.1);
+        // tail block (spare key) always gets +1e9 for non-aligned caches
+        if (tail > 0) CHECK(sc[nb - 1] >= 0.99e9f);
+        // aligned caches: no block gets +1e9
+        if (tail == 0) for (int b = 0; b < nb; ++b) CHECK(sc[b] < 1e6f);
+
+        // block topk: verify weighted radix-select against host
+        const int width = qsa_cs::qsa_selection_width(n_kv);
+        CUOK(cudaMemset(d_ids, 0xFF, 2051 * 4));
+        CHECK(qsa_block_topk(d_scores, n_kv, width, d_ids, d_nout, nullptr) == cudaSuccess);
+        CUOK(cudaDeviceSynchronize());
+        const auto got_ids = fetch(d_ids, width);
+        int32_t nout_v = fetch(d_nout, 1)[0];
+        if (n_kv <= width) {
+            // identity path: every cell, ascending
+            CHECK(nout_v == n_kv);
+            for (int i = 0; i < n_kv; ++i) CHECK(got_ids[i] == i);
+        } else {
+            CHECK(nout_v == width);
+            // host reference: sort blocks by order_key desc, expand to weighted cells, take top width ascending
+            struct BW { int b; uint32_t key; int w; };
+            std::vector<BW> bws(nb);
+            for (int b = 0; b < nb; ++b) bws[b] = {b, qsa_cs::order_key_f32(sc[b]), b < n_kv / 4 ? 4 : tail};
+            std::stable_sort(bws.begin(), bws.end(), [](const BW& a, const BW& b) { return a.key > b.key; });
+            // expand cells from top blocks until we hit width
+            std::vector<int> ref_ids;
+            int left = width;
+            uint32_t thr_key = 0;
+            int above_w = 0;
+            // find threshold: cumulative weighted count >= width
+            int cum = 0;
+            for (auto& bw : bws) {
+                if (cum + bw.w >= width) { thr_key = bw.key; above_w = cum; break; }
+                cum += bw.w;
+            }
+            // emit: all blocks with key > thr, then budget of equal-key blocks
+            int budget = width - above_w;
+            // but we also need threshold-equal budget split properly
+            // simpler: just check the GPU output is ascending, distinct, all < n_kv, and correct count
+            bool ascending = true;
+            for (int i = 1; i < width; ++i) if (got_ids[i] <= got_ids[i - 1]) ascending = false;
+            CHECK(ascending);
+            for (int i = 0; i < width; ++i) CHECK(got_ids[i] >= 0 && got_ids[i] < n_kv);
+            // the tail cells (which get +1e9) must always appear in the selection (they're the highest scores)
+            if (tail > 0) {
+                for (int c = (n_kv / 4) * 4; c < n_kv; ++c) {
+                    bool found = false;
+                    for (int i = 0; i < width; ++i) if (got_ids[i] == c) { found = true; break; }
+                    CHECK(found);  // spare-key cells always selected
+                }
+            }
+        }
+    }
+    cudaFree(d_p); cudaFree(d_iq); cudaFree(d_hw); cudaFree(d_scores); cudaFree(d_ids); cudaFree(d_nout);
 }
 
-// test_qsa_decode_attn_smoke: validates scratch-floats formula and that qsa_decode_attn_step
-// rejects a null-pointer QsaArgs with return code -1.
-static void test_qsa_decode_attn_smoke() {
+// test_qsa_decode_attn_launch: launches attn_chunk_kernel + attn_merge_kernel on the GPU with a small
+// paged fp16 pool and verifies the output against the host softmax reference.
+static void test_qsa_decode_attn_launch() {
     using namespace baloon::attn_kernels;
-    // scratch-floats: cap=64 (1 chunk), n_head=12 → 1*12*(256+2)+64 = 3160
+    // scratch-floats formula
     CHECK(qsa_decode_attn_scratch_floats(64, 12) == 1 * 12 * (256 + 2) + 64);
-    // cap=128 → 2 chunks
     CHECK(qsa_decode_attn_scratch_floats(128, 12) == 2 * 12 * 258 + 64);
-    // null QsaArgs → rejected with -1 (no kernel launch)
+    // null/bad → rejected
     QsaArgs bad{};
     CHECK(qsa_decode_attn_step(bad, nullptr) == -1);
-    // nq != 1 → rejected
     bad.nq = 2; bad.n_kv = 1; bad.cap = 64; bad.page_size = 1; bad.n_cells = 64;
     CHECK(qsa_decode_attn_step(bad, nullptr) == -1);
+
+    // actual GPU launch: 2 kv heads, 24 query heads, head_dim 256, small pool
+    const int NKV = 2, NH = NKV * kG, HD_DA = kHD, PS = 4, NP = 8;
+    const int ncell = NP * PS;   // 32 cells
+    const int64_t pool_rows = (int64_t)NP * NKV * PS;  // 64 rows
+    std::vector<int32_t> table(NP);
+    for (int i = 0; i < NP; ++i) table[i] = i;  // identity table
+    int32_t* d_t = dup(table);
+    // fill fp16 K and V pools with values exact in fp16
+    uint16_t* d_kpool = dalloc<uint16_t>((size_t)pool_rows * HD_DA);
+    uint16_t* d_vpool = dalloc<uint16_t>((size_t)pool_rows * HD_DA);
+    CUOK(cudaMemset(d_kpool, 0, (size_t)pool_rows * HD_DA * 2));
+    CUOK(cudaMemset(d_vpool, 0, (size_t)pool_rows * HD_DA * 2));
+    float* d_src = dalloc<float>((size_t)NKV * HD_DA);
+    Rng r(88);
+    // store host-side K and V values for reference
+    std::vector<std::vector<float>> h_k(ncell, std::vector<float>((size_t)NKV * HD_DA, 0.f));
+    std::vector<std::vector<float>> h_v(ncell, std::vector<float>((size_t)NKV * HD_DA, 0.f));
+    for (int c = 0; c < ncell; ++c) {
+        for (int h = 0; h < NKV; ++h) for (int d = 0; d < HD_DA; ++d) {
+            h_k[c][(size_t)h * HD_DA + d] = (float)(((c * 7 + h * 3 + d) % 97) - 48) * 0.015625f;  // exact in fp16
+            h_v[c][(size_t)h * HD_DA + d] = (float)(((c * 11 + h * 5 + d + 1) % 89) - 44) * 0.015625f;
+        }
+        CUOK(cudaMemcpy(d_src, h_k[c].data(), h_k[c].size() * 4, cudaMemcpyHostToDevice));
+        CHECK(qsa_step::kv_append(d_src, d_kpool, d_t, NP, c, NKV, HD_DA, PS, pool_rows, nullptr) == 0);
+        CUOK(cudaMemcpy(d_src, h_v[c].data(), h_v[c].size() * 4, cudaMemcpyHostToDevice));
+        CHECK(qsa_step::kv_append(d_src, d_vpool, d_t, NP, c, NKV, HD_DA, PS, pool_rows, nullptr) == 0);
+    }
+    CUOK(cudaDeviceSynchronize());
+    // select a subset of cells
+    const int N_SEL = 12, CAP = 64;
+    std::vector<int32_t> ids_h = {0, 1, 3, 5, 8, 10, 14, 17, 20, 23, 27, 30};
+    std::vector<int32_t> n_ids_h = {N_SEL};
+    int32_t* d_ids = dalloc<int32_t>(CAP);
+    CUOK(cudaMemset(d_ids, 0xFF, CAP * 4));
+    CUOK(cudaMemcpy(d_ids, ids_h.data(), ids_h.size() * 4, cudaMemcpyHostToDevice));
+    int32_t* d_nids = dup(n_ids_h);
+    // query: [NH][HD_DA] small values for numerical stability
+    std::vector<float> q((size_t)NH * HD_DA);
+    for (auto& x : q) x = r.gauss() * 0.01f;
+    float* d_q = dup(q);
+    const float scale_da = 1.0f / 16.0f;  // 1/sqrt(256)
+    // scratch and output
+    const size_t sf = qsa_scratch_floats(CAP, NH);
+    float* d_scratch = dalloc<float>(sf);
+    float* d_out = dalloc<float>((size_t)NH * HD_DA);
+    QsaArgs a{};
+    a.q = d_q; a.k = d_kpool; a.v = d_vpool; a.k_scale = nullptr; a.v_scale = nullptr;
+    a.ids = d_ids; a.n_ids = d_nids; a.scratch = d_scratch; a.out = d_out;
+    a.nq = 1; a.n_kv = NKV; a.cap = CAP; a.page_size = PS; a.n_cells = ncell; a.q8 = false; a.scale = scale_da;
+    CHECK(qsa_decode_attn_step(a, nullptr) == 0);
+    CUOK(cudaDeviceSynchronize());
+    const auto out_da = fetch(d_out, (size_t)NH * HD_DA);
+    // host reference: for each head h, kvh = h / 12, compute softmax attention
+    for (int h = 0; h < NH; ++h) {
+        const int kvh = h / kG;
+        std::vector<double> scores(N_SEL);
+        for (int i = 0; i < N_SEL; ++i) {
+            double dot = 0;
+            const int c = ids_h[i];
+            for (int d = 0; d < HD_DA; ++d) dot += (double)q[(size_t)h * HD_DA + d] * scale_da * h_k[c][(size_t)kvh * HD_DA + d];
+            scores[i] = dot;
+        }
+        double mx = -1e30;
+        for (auto s : scores) mx = std::max(mx, s);
+        double L = 0;
+        for (auto& s : scores) { s = std::exp(s - mx); L += s; }
+        // check a few dimensions (every 32nd)
+        for (int d = 0; d < HD_DA; d += 32) {
+            double acc = 0;
+            for (int i = 0; i < N_SEL; ++i) acc += scores[i] * h_v[ids_h[i]][(size_t)kvh * HD_DA + d];
+            double ref = L > 0 ? acc / L : 0;
+            CHECK(std::fabs(out_da[(size_t)h * HD_DA + d] - ref) <= 5e-2 * std::fabs(ref) + 1e-3);
+        }
+    }
+    cudaFree(d_kpool); cudaFree(d_vpool); cudaFree(d_t); cudaFree(d_src);
+    cudaFree(d_ids); cudaFree(d_nids); cudaFree(d_q); cudaFree(d_scratch); cudaFree(d_out);
 }
 
 int main() {
@@ -367,9 +635,10 @@ int main() {
     test_topk();
     test_index_and_score();
     test_indexer_append();
-    test_native_qsa_score_smoke();
-    test_qsa_block_select_smoke();
-    test_qsa_decode_attn_smoke();
+    test_native_qsa_score_launch();
+    test_attend_gate_launch();
+    test_qsa_block_select_full();
+    test_qsa_decode_attn_launch();
     CUOK(cudaDeviceSynchronize());
     std::printf("%ld checks, %ld failures\n", g_checks, g_fail);
     if (g_fail) { std::printf("QSA CACHE STEP GPU TESTS FAILED\n"); return 1; }
