@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T19:14:45.329477264Z"
+    "renewed": "2026-12-24T19:28:05.763094511Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -487,7 +487,7 @@
         "PleBlock.lean"
       ],
       "reason": "initial plan",
-      "conv": "c1542f9e-3e28-470a-9baa-db1cb610ab1b"
+      "conv": "5a56547a-63ea-4882-aed1-c79093fe4c3c"
     },
     {
       "id": "u855ff13cb9",
@@ -779,7 +779,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "u7fb2c42158": 2,
+    "u7fb2c42158": 3,
     "u8f88bbe0ea": 1
   },
   "fail_history": {
@@ -813,7 +813,8 @@
     ],
     "u7fb2c42158": [
       "missing",
-      "review_fail"
+      "review_fail",
+      "compile_fail"
     ],
     "u8f88bbe0ea": [
       "lean_copied"
@@ -857,24 +858,16 @@
       "base_ref": ""
     },
     "u7fb2c42158": {
-      "kind": "review_fail",
-      "text": "ple_block/ple_history_advance in the library (src/kernels/cuda/ple.cu, src/cu/ple_block.cu) were replaced by stubs returning cudaErrorNotYetImplemented, the real code was moved into tests/u7fb/ple_impl.cu, and native_mmvq was gutted and only syntax-checked",
-      "base_ref": "einsteinOS/dev-92282c03d4",
-      "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  ple_block: src/cu/ple_block.cu, src/kernels/cuda/ple.cu, tests/u7fb/ple_impl.cu\n  ple_history_advance: src/cu/ple_block.cu, src/kernels/cuda/ple.cu, tests/u7fb/ple_impl.cu\n"
+      "kind": "compile_fail",
+      "text": "build.sh exit=1: …clude/baloon/rt_graph.hpp\n[header] include/baloon/rt_kernels.hpp\n[header] include/baloon/rt_layout.hpp\n[header] include/baloon/rt_native.hpp\n[header] include/baloon/rt_pinned.hpp\n[header] include/baloon/rt_testdata.hpp\n[header] include/baloon/s2_expert_grouped_blob.hpp\n[header] include/baloon/s2_gemv_tree.hpp\n[header] include/baloon/s_family_gemv_indexing.hpp\n[header] include/baloon/s_gemv_block_row.hpp\n[header] include/baloon/sampler_chain_contracts.hpp\n[header] include/baloon/scalar_dequantizers.hpp\n[header] include/baloon/serve_chat.hpp\n[header] include/baloon/serve_engine.hpp\n[header] include/baloon/serve_frontend.hpp\n[header] include/baloon/serve_http.hpp\n[header] include/baloon/serve_server.hpp\n[header] include/baloon/session_driver.hpp\n[header] include/baloon/session_loop_contract.hpp\n[header] include/baloon/session_schedule.hpp\n[header] include/baloon/session_state_layout.hpp\n[header] include/baloon/setup_tool.hpp\n[header] include/baloon/shared_expert_batch.hpp\n[header] include/baloon/shared_expert_layout.hpp\n[header] include/baloon/spec_controller.hpp\n[header] include/baloon/suffix_drafter.hpp\n[header] include/baloon/u11_expert.hpp\n[header] include/baloon/u11_native_dense.hpp\n[header] include/baloon/u11_ngram.hpp\n[header] include/baloon/u739c_fused_gr.hpp\n[header] include/baloon/u739c_gr.hpp\n[header] include/baloon/u739c_native_gr_norm.hpp\n[header] include/baloon/u739c_rope.hpp\n[header] include/baloon/ua96_geometry.hpp\n[header] include/baloon/ucc7_geometry.hpp\n[header] include/baloon/verify_commit_dev.hpp\n[header] include/baloon/verify_kernels.hpp\n[header] include/baloon/verify_window_commit.hpp\n[header] include/baloon/verify_window_indexing.hpp\n[header] include/baloon/verify_window_kernels.hpp\n[header] include/baloon/verify_window_protocol.hpp\n[header] include/baloon/vision_build_config.hpp\n[header] include/baloon/vision_encoder_protocol.hpp\n[header] include/baloon/vision_tool_config.hpp\n[header] include/baloon/weight_loader.hpp\n[header] include/baloon/weight_loader_segments.hpp\n[header] include/baloon/window_verifier.hpp\n[object] src/core/concurrent_main.cpp\nsrc/core/concurrent_main.cpp:15:20: warning: unused function 'cudaGetLastError' [-Wunused-function]\nstatic cudaError_t cudaGetLastError() { return cudaSuccess; }\n                   ^\nsrc/core/concurrent_main.cpp:25:13: warning: unused function 'check' [-Wunused-function]\nstatic void check(cudaError_t err) {\n            ^\n2 warnings generated.\n[object] src/core/device_main.cpp\nsrc/core/device_main.cpp:18:13: warning: unused function 'check' [-Wunused-function]\nstatic void check(cudaError_t err) { baloon::cu::check(err); }\n            ^\n1 warning generated.\n[object] src/core/expert_cache.cpp\n[object] src/core/expert_source.cpp\n[object] src/core/graph.cpp\n[object] src/core/layer.cpp\n[object] src/core/layout.cpp\n[object] src/core/load_main.cpp\nsrc/core/load_main.cpp:6:10: fatal error: 'cuda_runtime.h' file not found\n#include \u003ccuda_runtime.h\u003e\n         ^~~~~~~~~~~~~~~~\n1 error generated.",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158",
+      "base_sha": "670fb8c40db810293628d09b13dc30b4c06a0395"
     },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
-    }
-  },
-  "in_progress": {
-    "u7fb2c42158": {
-      "kind": "compile_fail",
-      "text": "…clude/baloon/rt_graph.hpp\n[header] include/baloon/rt_kernels.hpp\n[header] include/baloon/rt_layout.hpp\n[header] include/baloon/rt_native.hpp\n[header] include/baloon/rt_pinned.hpp\n[header] include/baloon/rt_testdata.hpp\n[header] include/baloon/s2_expert_grouped_blob.hpp\n[header] include/baloon/s2_gemv_tree.hpp\n[header] include/baloon/s_family_gemv_indexing.hpp\n[header] include/baloon/s_gemv_block_row.hpp\n[header] include/baloon/sampler_chain_contracts.hpp\n[header] include/baloon/scalar_dequantizers.hpp\n[header] include/baloon/serve_chat.hpp\n[header] include/baloon/serve_engine.hpp\n[header] include/baloon/serve_frontend.hpp\n[header] include/baloon/serve_http.hpp\n[header] include/baloon/serve_server.hpp\n[header] include/baloon/session_driver.hpp\n[header] include/baloon/session_loop_contract.hpp\n[header] include/baloon/session_schedule.hpp\n[header] include/baloon/session_state_layout.hpp\n[header] include/baloon/setup_tool.hpp\n[header] include/baloon/shared_expert_batch.hpp\n[header] include/baloon/shared_expert_layout.hpp\n[header] include/baloon/spec_controller.hpp\n[header] include/baloon/suffix_drafter.hpp\n[header] include/baloon/u11_expert.hpp\n[header] include/baloon/u11_native_dense.hpp\n[header] include/baloon/u11_ngram.hpp\n[header] include/baloon/u739c_fused_gr.hpp\n[header] include/baloon/u739c_gr.hpp\n[header] include/baloon/u739c_native_gr_norm.hpp\n[header] include/baloon/u739c_rope.hpp\n[header] include/baloon/ua96_geometry.hpp\n[header] include/baloon/ucc7_geometry.hpp\n[header] include/baloon/verify_commit_dev.hpp\n[header] include/baloon/verify_kernels.hpp\n[header] include/baloon/verify_window_commit.hpp\n[header] include/baloon/verify_window_indexing.hpp\n[header] include/baloon/verify_window_kernels.hpp\n[header] include/baloon/verify_window_protocol.hpp\n[header] include/baloon/vision_build_config.hpp\n[header] include/baloon/vision_encoder_protocol.hpp\n[header] include/baloon/vision_tool_config.hpp\n[header] include/baloon/weight_loader.hpp\n[header] include/baloon/weight_loader_segments.hpp\n[header] include/baloon/window_verifier.hpp\n[object] src/core/concurrent_main.cpp\nsrc/core/concurrent_main.cpp:15:20: warning: unused function 'cudaGetLastError' [-Wunused-function]\nstatic cudaError_t cudaGetLastError() { return cudaSuccess; }\n                   ^\nsrc/core/concurrent_main.cpp:25:13: warning: unused function 'check' [-Wunused-function]\nstatic void check(cudaError_t err) {\n            ^\n2 warnings generated.\n[object] src/core/device_main.cpp\nsrc/core/device_main.cpp:18:13: warning: unused function 'check' [-Wunused-function]\nstatic void check(cudaError_t err) { baloon::cu::check(err); }\n            ^\n1 warning generated.\n[object] src/core/expert_cache.cpp\n[object] src/core/expert_source.cpp\n[object] src/core/graph.cpp\n[object] src/core/layer.cpp\n[object] src/core/layout.cpp\n[object] src/core/load_main.cpp\nsrc/core/load_main.cpp:6:10: fatal error: 'cuda_runtime.h' file not found\n#include \u003ccuda_runtime.h\u003e\n         ^~~~~~~~~~~~~~~~\n1 error generated.",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158",
-      "base_sha": "f9fe334c88e8acde40b20ace6f08ed7666fc0d61"
     }
   },
   "infra_fails": 0,
