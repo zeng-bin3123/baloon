@@ -94,6 +94,7 @@ __global__ void gdn_beta_gate_kernel(float* __restrict__ beta, int n) {
 cudaError_t gdn_step(float* state, const float* q, const float* k, const float* v, const float* gate, const float* beta,
                      float* o, int S, int h_k, int h_v, cudaStream_t s) {
     if (S <= 0 || S > 128 || h_k <= 0 || h_v <= 0 || !state || !q || !k || !v || !gate || !beta || !o) return cudaErrorInvalidValue;
+    if (h_v % h_k != 0) return cudaErrorInvalidValue;  // h_v is a multiple of h_k (head pairing h % h_k covers each k head equally)
     const dim3 grid((unsigned)((S + JTHREADS - 1) / JTHREADS), (unsigned)((h_v + MAX_H - 1) / MAX_H));
     gdn_step_kernel<<<grid, JTHREADS, 0, s>>>(state, q, k, v, gate, beta, o, S, h_k, h_v);
     return cudaGetLastError();
