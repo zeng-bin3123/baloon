@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T02:05:52.705388207Z"
+    "renewed": "2026-12-24T02:14:35.529444316Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -638,12 +638,6 @@
       "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/fused_gr.cu, src/kernels/cuda/gr.cu, src/kernels/cuda/s_gemv.cu, src/kernels/cuda/sampler.cu, src/kernels/cuda/verify_kernels.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be",
       "base_sha": "58a4b53c1346f4a65ffac3a193e34ec99f6027b2"
-    },
-    "uc6b177ad17": {
-      "kind": "compile_fail",
-      "text": "…tn.cu\n[cuda] src/model/qwen35_moe.cu\n[cuda] src/model/model_weights.cu\nIn file included from src/model/model_weights.cu:10:\nsrc/model/qwen35_weights.cu:872:100: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        for (int d = 0; d \u003c nd; ++d) fprintf(stderr, \"qwen35_weights:   device %d: %.2f GiB\\n\", d, (double)mw.device_bytes[(size_t)d] / (1u \u003c\u003c 30));\n                                                                                   ~~~~            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n                                                                                   %.2f\n1 warning generated when compiling for ivcore10.\n[cuda] src/prefill/kernels.cu\n[cuda] src/kernels/cuda/s2_expert_grouped.cu\n[cuda] src/model/generate_model_port.cu\nsrc/model/generate_model_port.cu:225:80: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::snprintf(buf, sizeof buf, \"%s%s:%.6g\", line.empty() ? \"\" : \" \", name, std::sqrt(ss / (double)n_div));\n                                         ~~~~                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n                                         %.6f\n1 warning generated when compiling for ivcore10.\nsrc/driver/generate_cli.cpp:20:16: warning: unused function 'mem_mark' [-Wunused-function]\nstatic int64_t mem_mark() {\n               ^\n1 warning generated.\n[cuda] src/cu/sampler.cu\n[link] /tmp/einsteinos_verify_uc6b177ad17/build/generate_cli\n[cuda] src/kernels/gpu/bf16_native.cu\n[cuda] src/kernels/gpu/ew_ops.cu\n[cuda] src/kernels/gpu/rope_core.cu\n[cuda] src/kernels/gpu/router_top10_k.cu\n[cuda] src/kernels/gpu/shared_expert_k.cu\n[cuda] src/kernels/cuda/ilu_native_gdn_pre.cu\n[cuda] src/ilu_qsa_step.cu\n[cuda] src/kernels/cuda/qsa_decode_attn.cu\n[cuda] src/model/qwen35_gdn.cu\n[cuda] src/model/qwen35_attn.cu\n[cuda] src/model/qwen35_moe.cu\n[cuda] src/kernels/gpu/gemv_bf16.cu\n[cuda] src/kernels/gpu/gdn_core.cu\n[cuda] src/model/generate_model.cu\nsrc/model/generate_model.cu:289:37: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"prefill: %.2f tok/s\\n\", (double)P / t_pre);\n                     ~~~~           ^~~~~~~~~~~~~~~~~\n                     %.2f\nsrc/model/generate_model.cu:290:36: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    printf(\"decode: %.2f tok/s\\n\", (double)G / t_dec);\n                    ~~~~           ^~~~~~~~~~~~~~~~~\n                    %.2f\n2 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_verify_uc6b177ad17/build/generate_model\nBUILD OK (30 executables in /tmp/einsteinos_verify_uc6b177ad17/build)\n== unit CUDA sources ==\n[cuda] src/kernels/cuda/fused_gdn.cu\n[cuda] src/kernels/cuda/native_flash_attn.cu\n[cuda] src/kernels/cuda/iq_kernels.cu\nsrc/kernels/cuda/iq_kernels.cu:10:10: fatal error: 'kg_common.cuh' file not found\n#include \"kg_common.cuh\"\n         ^~~~~~~~~~~~~~~\n1 error generated when compiling for ivcore10.",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-uc6b177ad17",
-      "base_sha": "0f38dcf16f985803ad27c56aaa2cb1ca35dd2d00"
     }
   },
   "passed_pushed": {
@@ -661,6 +655,30 @@
         "gpu_kernels_launched": "63 distinct (f16 gemm_tile_kernel to_half_kernel (+52 unnamed)) in 16 probed executable(s)",
         "smoke": "pass"
       }
+    },
+    "uc6b177ad17": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "4d5ea2f9765fe6f1f62840579e0c258ae5e9440c",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T01:51:10.430142775Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "bfd64fe3-4cc8-4707-bd4a-86ce211b4de5",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "12 distinct (activation_correction_kernel add_hits_kernel attend cpu_order_quantize_kernel down_grouped_kernel down_kernel gdn_ab_kernel gdn_conv_l2_kernel gdn_step_norm_kernel gu_grouped_kernel gu_kernel swiglu_kernel) in 3 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/uc6b177ad17.tsv",
+        ".einsteinOS/verify/uc6b177ad17/build.sh",
+        ".einsteinOS/verify/uc6b177ad17/test.sh",
+        "include/baloon/fused_gdn.hpp",
+        "src/kernels/cuda/fused_gdn.cu",
+        "src/kernels/cuda/native_flash_attn.cu",
+        "src/kernels/cuda/s2_expert_grouped.cu",
+        "tests/uc6b177ad17/test_uc6b.cu"
+      ]
     }
   },
   "infra_fails": 0,
