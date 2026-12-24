@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:39:18.407653499Z"
+    "renewed": "2026-12-24T05:42:59.493537624Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -707,12 +707,6 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-pa5fd68c24c",
       "base_sha": "c8fdab2601c4f2dbe7d1b324c6eeafb72bbe3047"
     },
-    "u4c46b6500b": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_gdn_preprocess.cu, src/prefill/kernels.cu) but it wrote no .cu/.cuh file",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b",
-      "base_sha": "7838e9cc1dad4b329b6577e3b6981c73c337a17c"
-    },
     "u6b6e9d378b": {
       "kind": "lean_copied",
       "text": "lean_copied: 39 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def accepts\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def stepOk\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def kCol\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def fragRow\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def fragCol\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def combineIdx\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def headSum\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def tailBonus\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def overlaps\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def Span.valid\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def scoreBlock\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def scoreActive\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def keyRow\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def scoreOut\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def bonus\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def weight\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def sumN\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def identityPath\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem digits_determine\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def radixScan\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def myEq\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def cellId\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def capOk\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def countTo\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: structure Shapes\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def Shapes.Valid\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem valid_groups_exact\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def poolRow\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def poolIdx\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def tailSlot\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def completes\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem block_pos_first\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def kvHeadOf\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: def supported\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: theorem supported_grid_z\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: def nChunks\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: def nHere\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: def scratchFloats\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: def batchQOff",
@@ -749,6 +743,34 @@
       },
       "removed": [
         "include/ref/spec/suffix_drafter.hpp"
+      ]
+    },
+    "u4c46b6500b": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "2b79cdcda37a2ed20f1803906f9e1f6aaf4f19a9",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T05:29:15.084205466Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "3e22c2a3-4675-475e-a9d4-8ec9004efbc8",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "1 distinct (beta_sigmoid) in 11 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u4c46b6500b.tsv",
+        ".einsteinOS/verify/u4c46b6500b/build.sh",
+        ".einsteinOS/verify/u4c46b6500b/test.sh",
+        "include/baloon/core_expert_cache.hpp",
+        "include/baloon/core_graph.hpp",
+        "include/baloon/generate_cli.hpp",
+        "include/baloon/prefill_kernels_api.hpp",
+        "src/core/expert_cache.cpp",
+        "src/core/graph.cpp",
+        "src/kernels/cuda/native_gdn_preprocess.cu",
+        "src/prefill/kernels_api.cuh",
+        "src/program/generate.cpp"
       ]
     },
     "uf3224cf6e5": {
