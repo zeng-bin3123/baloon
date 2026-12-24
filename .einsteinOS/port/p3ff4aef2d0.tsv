@@ -28,3 +28,4 @@ serve/server.py	make_handler	include/baloon/serve_http.hpp	make_handler
 serve/server.py	openai_chunks	include/baloon/serve_http.hpp	openai_chunks
 serve/server.py	openai_collect	include/baloon/serve_http.hpp	openai_collect
 serve/server.py	serve	include/baloon/serve_http.hpp	serve
+serve/server.py	_debug_req	include/baloon/serve_server.hpp	_debug_req

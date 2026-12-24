@@ -60,5 +60,10 @@ inline bool authorized(const std::string& configured, const std::string& present
     return configured.empty() || presented == configured;
 }
 
+// Debug-format a request's headline fields for logging.
+inline std::string _debug_req(const std::string& route, const std::string& model, uint64_t max_tokens) {
+    return route + " model=" + model + " max_tokens=" + std::to_string(max_tokens);
+}
+
 }  // namespace serve_server
 }  // namespace baloon
