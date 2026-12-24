@@ -65,7 +65,7 @@ for d in tests/unit*/; do
   $HOSTCXX $HFLAGS -I"$d" "$d"/*.cpp -o "$SCR/test_$n"; rm -f "$SCR/test_$n"
 done
 echo "[build] ple reader + host test"
-$HOSTCXX $HFLAGS -Itests/pk_unit3 tests/pk_unit3/test_ple_reader.cpp src/ngram/ple_reader.cpp -o "$SCR/test_ple_reader"
+$HOSTCXX $HFLAGS -Itests/pk_unit3 tests/pk_unit3/test_ple_reader.cpp src/ngram/ple_reader.cpp src/platform/direct_file.cpp src/platform/memory.cpp -o "$SCR/test_ple_reader"
 echo "[build] dequant CLI"
 $HOSTCXX $HFLAGS src/artifact/dequant.cpp -o "$SCR/dequant"
 echo "[build] generate CLI"

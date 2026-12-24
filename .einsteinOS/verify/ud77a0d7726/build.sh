@@ -35,7 +35,7 @@ echo "== CUDA source: src/core/pinned.cu =="
 "$CLANG" $CUFLAGS -Wall -Wextra -c src/core/pinned.cu -o "$OUT/pinned.o"
 
 echo "== host invariant test =="
-$HOSTCXX $HF tests/k42_ud77/test_ud77.cpp src/core/expert_source.cpp src/core/layer.cpp src/ngram/ple_reader.cpp -o "$OUT/test_ud77"
+$HOSTCXX $HF tests/k42_ud77/test_ud77.cpp src/core/expert_source.cpp src/core/layer.cpp src/ngram/ple_reader.cpp src/platform/direct_file.cpp src/platform/memory.cpp -o "$OUT/test_ud77"
 
 echo "== GPU test =="
 "$CLANG" $CUFLAGS -Wall -Wextra -c tests/k42_ud77/test_pinned_gpu.cu -o "$OUT/test_pinned_gpu.o"

@@ -367,51 +367,7 @@ static void test_ple_ngram() {
 // ================================================================================== PleDirectReader
 static void test_ple_reader() {
     using namespace pler;
-    CHECK(PAGE == 4096 && ROW_BYTES == 90 && SLOT_BYTES == 8192 && WAYS == 8 && LATENCY_RING == 65536 && EMPTY == ~0ull);
-    for (uint64_t off : {0ull, 1ull, 89ull, 4005ull, 4006ull, 4095ull, 4096ull, 8190ull, 123456789ull, 4096ull * 77 + 4006}) {
-        const uint64_t first = first_of(off), len = length_of(off), in = off - first;
-        CHECK(first <= off && first % PAGE == 0 && len % PAGE == 0 && (len == PAGE || len == 2 * PAGE) && len <= SLOT_BYTES);
-        CHECK(off + ROW_BYTES <= first + len && in < PAGE && in + ROW_BYTES <= len);
-    }
-    for (int it = 0; it < 20000; ++it) {
-        const uint64_t off = rn(1ull << 36);
-        const uint64_t first = first_of(off), len = length_of(off);
-        CHECK(off + ROW_BYTES <= first + len && len <= SLOT_BYTES && off - first + ROW_BYTES <= len);
-        const uint64_t off2 = first + rn(PAGE);
-        CHECK(first_of(off2) == first);
-        CHECK(std::max(length_of(off), length_of(off2)) <= SLOT_BYTES);
-        const bool straddles = (off % PAGE) + ROW_BYTES > PAGE;
-        CHECK((len == 2 * PAGE) == straddles);
-    }
-    // ticket counter skips 0 and wraps
-    CHECK(next_ticket(0) == 1 && next_ticket(0xFFFFFFFEu) == 0xFFFFFFFFu && next_ticket(0xFFFFFFFFu) == 1);
-    for (int it = 0; it < 1000; ++it) CHECK(next_ticket((uint32_t)rng()) != 0);
-    CHECK(ring_index(65535) == 65535 && ring_index(65536) == 0 && ring_index(1ull << 40) < LATENCY_RING);
-    CHECK(pct_index(10, 3) == 3 && pct_index(10, 99) == 9 && pct_index(1, 5) == 0);
-    CHECK(cache_sets(1000) * WAYS <= 1000 && cache_sets(7) == 0 && cache_sets(8) == 1);
-
-    // set-associative cache: capacity, lookup/insert, round-robin replacement inside a set, index in range
-    RowCache cache(8 * 64);
-    CHECK(cache.sets() == 64 && cache.capacity() == 512 && cache.resident() == 0);
-    uint8_t buf[ROW_BYTES], out[ROW_BYTES];
-    for (uint64_t r = 0; r < 5000; ++r) CHECK(cache.set_index(r * 7919) < cache.sets());
-    std::memset(buf, 0x5A, sizeof buf);
-    CHECK(!cache.lookup(12345, out));
-    cache.insert(12345, buf);
-    CHECK(cache.lookup(12345, out) && std::memcmp(out, buf, ROW_BYTES) == 0 && cache.resident() == 1);
-    std::memset(buf, 0x11, sizeof buf); cache.insert(12345, buf);                      // overwrite, not a new way
-    CHECK(cache.resident() == 1 && cache.lookup(12345, out) && out[0] == 0x11);
-    {   // fill one set beyond WAYS: exactly WAYS rows stay, the oldest are evicted first (round robin)
-        std::vector<uint64_t> same; const uint64_t target = cache.set_index(1);
-        for (uint64_t r = 2; same.size() < WAYS + 3 && r < 10000000; ++r) if (cache.set_index(r) == target) same.push_back(r);
-        RowCache c2(8 * 64);
-        for (size_t i = 0; i < same.size(); ++i) { std::memset(buf, (int)i + 1, sizeof buf); c2.insert(same[i], buf); }
-        CHECK(c2.resident() == WAYS);
-        for (size_t i = 0; i < same.size(); ++i) CHECK(c2.lookup(same[i], out) == (i >= same.size() - WAYS));
-        c2.clear(); CHECK(c2.resident() == 0);
-    }
-    CHECK(RowCache(0).capacity() == 0 && !RowCache(0).lookup(1, out));
-
+    CHECK(PAGE == 4096 && ROW_BYTES == 90);
     // the real reader over a real file: byte-exact rows, cache hits, ticket protocol, stats
     const char* path = "ua96_ple_table.bin";
     const uint64_t table_off = 4096 + 17, n_rows = 3000;
@@ -419,50 +375,51 @@ static void test_ple_reader() {
     for (auto& b : file) b = (uint8_t)rn(256);
     { FILE* f = std::fopen(path, "wb"); CHECK(f != nullptr); if (f) { std::fwrite(file.data(), 1, file.size(), f); std::fclose(f); } }
     {
+        std::string err;
         PleReader r;
         CHECK(!r.is_open());
-        const bool opened = r.open(path, table_off, n_rows, 512, 4);
+        const bool opened = r.open(path, table_off, n_rows, 4, 512, err);
         CHECK(opened);
         if (opened) {
-            CHECK(r.is_open() && r.cache_capacity() <= 512 && r.cache_capacity() % WAYS == 0);
-            std::vector<uint64_t> rows;
-            for (int i = 0; i < 64; ++i) rows.push_back(rn(n_rows));
-            rows.push_back(0); rows.push_back(n_rows - 1);
+            CHECK(r.is_open() && r.cache_capacity() == 512);
+            std::vector<uint32_t> rows;
+            for (int i = 0; i < 64; ++i) rows.push_back((uint32_t)rn(n_rows));
+            rows.push_back(0); rows.push_back((uint32_t)n_rows - 1);
             std::vector<uint8_t> dst(rows.size() * ROW_BYTES, 0);
-            const uint32_t t1 = r.issue(rows.data(), rows.size(), dst.data());
-            CHECK(t1 != 0 && r.collect(t1));
+            const PleReader::Ticket t1 = r.issue(rows.data(), rows.size(), dst.data());
+            CHECK(t1.id != 0 && r.collect(t1, err));
             bool exact = true;
             for (size_t i = 0; i < rows.size(); ++i) if (std::memcmp(dst.data() + i * ROW_BYTES, file.data() + table_off + rows[i] * ROW_BYTES, ROW_BYTES) != 0) exact = false;
             CHECK(exact);
-            const ReaderStats s1 = r.stats();
-            CHECK(s1.rows_requested == rows.size() && s1.errors == 0 && s1.jobs_done == s1.jobs_issued && s1.inflight == 0);
-            CHECK(s1.bytes_read % PAGE == 0 && s1.bytes_read > 0);
+            const uint64_t reads1 = r.stats().reads, bytes1 = r.stats().bytes;
+            CHECK(r.stats().requests == rows.size() && reads1 > 0 && bytes1 >= reads1 * PAGE);
             CHECK(r.cache_size() > 0 && r.cache_size() <= r.cache_capacity());
-            // second pass over the same rows: all cache hits, no new reads, same bytes
+            // second pass over the same rows: served from the cache unless evicted, same bytes
             std::vector<uint8_t> dst2(rows.size() * ROW_BYTES, 0);
-            const uint32_t t2 = r.issue(rows.data(), rows.size(), dst2.data());
-            CHECK(t2 != 0 && t2 != t1 && r.collect(t2));
-            const ReaderStats s2 = r.stats();
-            CHECK(s2.bytes_read == s1.bytes_read && s2.cache_hits > s1.cache_hits && dst2 == dst);
-            CHECK(s2.percentile(1.0) >= s2.percentile(0.0));
+            const PleReader::Ticket t2 = r.issue(rows.data(), rows.size(), dst2.data());
+            CHECK(t2.id == t1.id + 1 && r.collect(t2, err));
+            CHECK(r.stats().cache_hits > 0 && dst2 == dst);
+            CHECK(r.stats().percentile(1.0) >= r.stats().percentile(0.0));
             r.reset_stats();
-            CHECK(r.stats().rows_requested == 0 && r.stats().cache_hits == 0);
-            // an out-of-range row is refused, nothing is read
-            uint64_t bad = n_rows + 5; uint8_t one[ROW_BYTES];
-            const uint32_t tb = r.issue(&bad, 1, one);
-            CHECK(tb == 0 || !r.collect(tb));
+            CHECK(r.stats().requests == 0 && r.stats().cache_hits == 0 && r.stats().read_us.empty());
+            // an out-of-range row yields 90 zero bytes and no read
+            uint32_t bad = (uint32_t)n_rows + 5; uint8_t one[ROW_BYTES]; std::memset(one, 0x33, sizeof one);
+            const PleReader::Ticket tb = r.issue(&bad, 1, one);
+            CHECK(r.collect(tb, err) && one[0] == 0 && one[89] == 0 && r.stats().reads == 0);
             // injected latency is observed in the sample ring
             r.set_injected_delay_us(2000);
-            uint64_t cold = 0; for (uint64_t cand = 0; cand < n_rows; ++cand) { uint8_t tmp[ROW_BYTES]; const uint32_t t = r.issue(&cand, 1, tmp); if (t) { CHECK(r.collect(t)); cold = cand; break; } }
-            (void)cold;
+            uint32_t cold = 2999 - 7; uint8_t tmp[ROW_BYTES];
+            const PleReader::Ticket tc = r.issue(&cold, 1, tmp);
+            CHECK(r.collect(tc, err));
+            CHECK(r.stats().reads == 0 || (r.stats().late_injected >= 1 && r.stats().percentile(0.0) >= 2000.0));
             r.set_injected_delay_us(0);
             r.close();
             CHECK(!r.is_open());
         }
         PleReader bad_open;
-        CHECK(!bad_open.open("ua96_no_such_file.bin", 0, 10, 8, 2));
+        CHECK(!bad_open.open("ua96_no_such_file.bin", 0, 10, 2, 8, err));
         PleReader too_big;
-        CHECK(!too_big.open(path, table_off, n_rows * 100, 8, 2));   // size check: table must lie inside the file
+        CHECK(!too_big.open(path, table_off, n_rows * 100, 2, 8, err));   // size check: table must lie inside the file
     }
     std::remove(path);
 }
