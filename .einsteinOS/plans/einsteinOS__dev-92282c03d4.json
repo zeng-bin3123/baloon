@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T11:54:39.81472789Z"
+    "renewed": "2026-12-24T11:55:44.063905552Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -746,10 +746,10 @@
       "base_sha": "9566e8d6a334cd86f35ecd9e5aa227563278812f"
     },
     "u8f88bbe0ea": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u8f88/LayerComposition.lean does not check in Lean (Axle, lean-4.35.0): -:304:2-304:9: error: Type mismatch\n  h\nhas type\n  decide (s \u003c 20) = true ∧ l \u003c 64\nbut is expected to have type\n  l \u003c 64 ∧ s \u003c 20\nlean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:61:67-61:72: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\n  a - c ≥ 1\nwhere\n a := ↑(List.filter (fun l =\u003e !p l) xs).length\n b := ↑xs.length\n c := ↑(if (!p x) = true then x :: List.filter (fun l =\u003e !p l) xs else List.filter (fun l =\u003e !p l) xs).length\n-:61:67-61:72: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\n  a - c ≥ 0\nwhere\n a := ↑(List.filter (fun l =\u003e !p l) xs).length\n b := ↑xs.length\n c := ↑(if (!p x) = true then x :: List.filter (fun l =\u003e !p l) xs else List.filter (fun l =\u003e !p l) xs).length\n-:114:63-115:62: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all },\n            { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 …\nlean_unproved: lean/u8f88/MtpDraftLayer.lean does not check in Lean (Axle, lean-4.35.0): -:16:30-16:35: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 1\n  a - b ≥ 1\nwhere\n a := ↑t\n b := ↑kVerifyMaxT\n-:97:58-97:63: error: No goals to be solved\n-:120:4-120:51: error: unsolved goals\ncase cons.isFalse\nα : Type u_1\np : α → Bool\nx : α\nxs : List α\nih : (List.takeWhile p xs).length ≤ xs.length\nh✝ : ¬p x = true\n⊢ 0 ≤ xs.length + 1\n-:127:63-127:88: error: No goals to be solved\nlean_unproved: lean/u8f88/NativeDenseLoader.lean does not check in Lean (Axle, lean-4.35.0): -:131:34-131:52: error(lean.unknownIdentifier): Unknown constant `List.mapIdx_length`\n-:131:34-131:52: error(lean.unknownIdentifier): Unknown constant `List.mapIdx_length`\n-:136:58-136:73: error: `simp` made no progress\nlean_unproved: lean/u8f88/NativeHeadEmbed.lean does not check in Lean (Axle, lean-4.35.0): -:22:2-22:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  1 ≤ a ≤ 2147483647\nwhere\n a := ↑v\nlean_unproved: lean/u8f88/StreamOverlapProbe.lean does not check in Lean (Axle, lean-4.35.0): -:81:2-81:17: error: linarith failed to find a contradiction\nc g : ℕ\nhm : max c g ≤ c + g\nk : ℕ\nh : 1 ≤ k + 1\nhmul : (k + 1 - 1) * max c g ≤ (k + 1 - 1) * (c + g)\na✝ : (k + 1) * (g + c) \u003c g + k * max c g + c\n⊢ False\nfailed\n-:89:2-89:97: error: linarith failed to find a contradiction\nc g k : ℕ\nh : 1 ≤ k + 1\na✝ : g + k * max c g + c \u003c (k + 1) * max c g\n⊢ False\nfailed",
+      "kind": "lean_copied",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/NativeDenseLoader.lean: theorem publish_length",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
-      "base_sha": "1ffe17e5c1e14c64ddf2be730fcec37da8e8b263"
+      "base_sha": "10ccf6d930fba14055627133182b9689825e1829"
     }
   },
   "infra_fails": 0,
