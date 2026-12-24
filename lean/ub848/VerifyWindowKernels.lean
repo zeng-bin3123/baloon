@@ -35,8 +35,8 @@ def stateAt (hist x : Nat → Int) (k : Nat) : Int × Int × Int :=
 def stepHist (s : Int × Int × Int) (v : Int) : Int × Int × Int := (s.2.1, s.2.2, v)
 
 /-- History after feeding `x_0 .. x_{t-1}` one token at a time (plain decode). -/
-def seqState (h x : Nat → Int) : Nat → Int × Int × Int
-  | 0 => (h 0, h 1, h 2)
+def seqState (hist x : Nat → Int) : Nat → Int × Int × Int
+  | 0 => (hist 0, hist 1, hist 2)
   | t + 1 => stepHist (seqState hist x t) (x t)
 
 /-- The token after the w is the token's own input: `seq[t+3] = x_t`. -/
@@ -49,12 +49,12 @@ theorem seqVal_input (hist x : Nat → Int) (t : Nat) : seqVal hist x (t + 3) = 
 theorem w_eq_sequential (hist x : Nat → Int) (t : Nat) :
     stateAt hist x t = seqState hist x t := by
   induction t with
-  | zero => simp only [stateAt, seqState, seqVal]
+  | zero => simp [stateAt, seqState, seqVal]
   | succ t ih =>
     have hs : seqState hist x (t + 1) = stepHist (seqState hist x t) (x t) := rfl
     rw [hs, ← ih]
     simp only [stateAt, stepHist]
-    rw [← seqVal_input hist x t]
+    rw [show t + 1 + 2 = t + 3 by omega, seqVal_input hist x t]
 
 /-- The 4-tap conv sum over a history and the new input. -/
 def convSum (s : Int × Int × Int) (v w0 w1 w2 w3 : Int) : Int :=
@@ -67,7 +67,7 @@ theorem w_output_eq (hist x : Nat → Int) (t : Nat) (w0 w1 w2 w3 : Int) :
   rw [w_eq_sequential]
 
 /-- `gdn_conv_commit`: write the last three of `[hist | x_0..x_{n-1}]`; no-op for `n = 0`. -/
-def commit (h x : Nat → Int) (k : Nat) : Int × Int × Int :=
+def commit (hist x : Nat → Int) (n : Nat) : Int × Int × Int :=
   if n = 0 then (hist 0, hist 1, hist 2) else stateAt hist x n
 
 /-- Committing `n` accepted tokens yields exactly the history plain decode would have. -/
@@ -86,7 +86,7 @@ def foldSteps {σ : Type} (g : σ → Nat → σ) (s0 : σ) : Nat → σ
   | n + 1 => g (foldSteps g s0 n) n
 
 /-- State written back by `gdn_step_norm_multi`: only with `n_keep` given and positive. -/
-def committedState {σ : Type} (f : σ → Nat → σ) (s0 : σ) (nk : Option Nat) : σ :=
+def committedState {σ : Type} (f : σ → Nat → σ) (s0 : σ) (nKeep : Option Nat) : σ :=
   match nKeep with
   | some n => if n > 0 then foldSteps f s0 n else s0
   | none => s0
@@ -99,15 +99,15 @@ theorem verify_without_keep_is_pure {σ : Type} (g : σ → Nat → σ) (t : σ)
 theorem keep_commits_prefix {σ : Type} (f : σ → Nat → σ) (s0 : σ) (n : Nat) :
     committedState f s0 (some n) = foldSteps f s0 n := by
   cases n with
-  | zero => rfl
-  | succ n => simp only [committedState]
+  | zero => simp [committedState, foldSteps]
+  | succ n => simp [committedState]
 
 /-- Tokens whose output is emitted: `t_out_begin ≤ t < n`. -/
 def emits (tob n t : Nat) : Bool := tob ≤ t && t < n
 
 /-- Replayed tokens (`t < t_out_begin`) produce no output. -/
 theorem replay_no_output {b n t : Nat} (h : t < b) : emits b n t = false := by
-  simp only [emits]; exact (by omega)
+  simp only [emits]; simp; omega
 
 -- § w ids and dense steps
 
@@ -119,7 +119,7 @@ def wWidth (nk wn : Nat) : Nat := nk - wStart nk wn
 
 /-- The w width is `min(n_kv, w)`. -/
 theorem wWidth_eq_min (nkv w : Nat) : wWidth nkv w = min nkv w := by
-  simp only [wWidth] wStart; split <;> omega
+  simp only [wWidth, wStart]; split <;> omega
 
 /-- Every emitted id `start + j`, `j < width`, is a valid past position `< n_kv`. -/
 theorem w_ids_lt {nkv w j : Nat} (hj : j < wWidth nkv w) :
@@ -135,7 +135,7 @@ def denseStep (k : Nat) : List Nat := [k, k + 1, (k + 1) / 4, k + 1]
 /-- The dense step's `n_kv` field is one past the cell, and its block count is `⌊(c+1)/4⌋`. -/
 theorem denseStep_fields (c : Nat) :
     (denseStep c)[1]! = c + 1 ∧ (denseStep c)[2]! * 4 ≤ c + 1 := by
-  simp only [denseStep]; exact (by omega)
+  simp [denseStep]; omega
 
 -- § gathers
 
@@ -147,7 +147,7 @@ theorem codeAt_lt (b n i : Nat) : codeAt b n i < 2 ^ n :=
   Nat.mod_lt _ (Nat.two_pow_pos n)
 
 /-- For the supported widths the slots of a byte tile it exactly: `per_byte * bits = 8`. -/
-theorem per_byte_tiles : ∀ b ∈ [1, 2, 4, 8], (8 / b) * b = 8 := by exact (by decide)
+theorem per_byte_tiles : ∀ b ∈ [1, 2, 4, 8], (8 / b) * b = 8 := by decide
 
 /-- Flat blob index decomposition `i = k*per + off` with `off < per` is unique. -/
 theorem blob_index_unique {per k off k' off' : Nat} (ho : off < per) (ho' : off' < per)
@@ -162,12 +162,12 @@ theorem blob_index_unique {per k off k' off' : Nat} (ho : off < per) (ho' : off'
   exact ⟨Nat.eq_of_mul_eq_mul_right hp (by omega), rfl⟩
 
 /-- `copy_indexed` with a negative index copies nothing. -/
-def copyIndexed (i : Int) (s d : Nat → Int) (w : Nat) : Nat → Int :=
+def copyIndexed (idx : Int) (src dst : Nat → Int) (stride : Nat) : Nat → Int :=
   if idx < 0 then dst else fun i => src (idx.toNat * stride + i)
 
 /-- A negative index leaves the destination untouched. -/
 theorem copyIndexed_neg {idx : Int} (h : idx < 0) (src dst : Nat → Int) (stride : Nat) :
-    copyIndexed idx src dst stride = dst := by simp only [copyIndexed, h]
+    copyIndexed idx src dst stride = dst := by simp [copyIndexed, h]
 
 /-- `ident_hits` followed by `map_ids`: slot `i` holds `table[ids[i]]`, destination `i`. -/
 theorem ident_then_map (f g : Nat → Nat) (j : Nat) :
@@ -177,8 +177,8 @@ theorem ident_then_map (f g : Nat → Nat) (j : Nat) :
 def nTokOk (maxT m : Nat) : Bool := 1 ≤ m && m ≤ maxT
 
 /-- A passing w has at least one token and fits the per-thread accumulator array. -/
-theorem nTokOk_bounds {m m : Nat} (h : nTokOk m n = true) : 1 ≤ n ∧ n ≤ m := by
-  simp only [nTokOk] at h; exact (by omega)
+theorem nTokOk_bounds {n m : Nat} (h : nTokOk m n = true) : 1 ≤ n ∧ n ≤ m := by
+  simp [nTokOk] at h; omega
 
 end Ref.VerifyWindow
 
