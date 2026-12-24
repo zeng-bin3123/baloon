@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T17:08:19.072241543Z"
+    "renewed": "2026-12-24T17:10:24.921479288Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -839,10 +839,10 @@
   },
   "in_progress": {
     "u7fb2c42158": {
-      "kind": "port_ref_file_unknown",
-      "text": "port_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/u7fb2c42158.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/cu/native_mmvq.cu mmvq_kernel → src/cu/native_mmvq.cu:mmvq_kernel: src/cu/native_mmvq.cu is not one of the unit's reference files\nthe unit's reference files: include/ref/kernels/gdn.hpp include/ref/kernels/gr.hpp include/ref/kernels/native_mmvq.hpp include/ref/kernels/ngram.hpp include/ref/kernels/ple.hpp src/kernels/cuda/gdn.cu",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
-      "base_sha": "8bc775f5dc2bf4d6dc11430b3a0a3fb0c0baf904"
+      "base_sha": "e9a51a87277d63f821abdcef9a53650a62e9b7a7"
     }
   },
   "infra_fails": 0,
