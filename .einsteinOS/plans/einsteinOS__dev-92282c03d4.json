@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:38:50.940614562Z"
+    "renewed": "2026-12-24T15:41:46.39746901Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -794,10 +794,10 @@
       "base_sha": "bddfa8fa1dbd6e45c6476aac6d2480f890e1db6d"
     },
     "u71ef63b603": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u71ef63b603/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:255:6-255:11: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c ≤ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b + c - d ≤ 0\nwhere\n a := ↑r\n b := ↑nKv % ↑r\n c := ↑nKv\n d := ↑j",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/qsa.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u71ef63b603",
-      "base_sha": "085a092ecfde15bad31d1d8f20439ef1385dad3b"
+      "base_sha": "db915338740bdef550722427be5aae1c8689f940"
     },
     "u7fb2c42158": {
       "kind": "lean_copied",
