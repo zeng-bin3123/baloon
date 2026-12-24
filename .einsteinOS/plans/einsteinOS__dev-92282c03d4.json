@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:12:55.533372685Z"
+    "renewed": "2026-12-24T15:14:56.074402252Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -691,6 +691,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
+    "u2120530232": 1,
     "u7fb2c42158": 1,
     "u8f88bbe0ea": 1
   },
@@ -714,6 +715,9 @@
     "u0f4c0b89be": [
       "review_fail",
       "lean_copied"
+    ],
+    "u2120530232": [
+      "review_fail"
     ],
     "u6b6e9d378b": [
       "review_fail",
@@ -764,6 +768,11 @@
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "u2120530232": {
+      "kind": "review_fail",
+      "text": "iq_avx512.cpp adds optnone/noinline vpermb and a redundant vpmultishiftqb sign path to force VBMI instructions into the object (ISA-gate gaming with a hot-loop slowdown), not a faithful port",
+      "base_ref": "einsteinOS/dev-92282c03d4"
+    },
     "u7fb2c42158": {
       "kind": "missing",
       "text": "no build.sh was written; the unit cannot be verified",
@@ -789,47 +798,6 @@
       "text": "lean_unproved: lean/u71ef63b603/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:16:12-16:17: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\nwhere\n b := ↑(prefixCount p a)\n c := ↑(prefixCount p 0)\n-:82:38-82:43: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≤ 0\n  b - c + d ≥ 1\n  a ≥ 1\nwhere\n a := ↑ps\n b := ↑pos % ↑ps\n c := ↑pos\n d := ↑(pos / ps) * ↑ps\n-:110:90-110:99: error: No goals to be solved\n-:110:23-110:99: error: unsolved goals\ncase inr\ni nkv hd : ℕ\nhi : i \u003c nkv * hd\nh : hd \u003e 0\n⊢ 0 \u003c hd\n-:182:31-182:36: error: No goals to be solved\n-:201:20-201:25: error: No goals to be solved\n-:232:63-232:68: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  h ≥ 0\n  g ≥ 0\n  f ≥ 0\n  f + g ≥ 0\n  f + g - h ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - f - g ≥ 1\n  b - h ≥ 0\n  a ≥ 1\n  a - g ≥ 1\nwhere\n a := ↑r\n b := ↑nKv\n c := ↑nKv / ↑r\n d := ↑j / ↑r\n f := ↑(j / r) * ↑r\n g := ↑j % ↑r\n h := ↑(j / r + 1) * ↑r\n-:239:33-239:73: error: too many tactics\n-:254:89-254:94: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  a ≥ 0\n  a - c ≥ 1\nwhere\n a := ↑nBid\n c := ↑b\n-:478:22-478:27: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - e ≥ 1\nwhere\n a := ↑hd\n b := ↑d\n c := ↑h * ↑(2 * hd)\n e := ↑(2 * h + 1) * ↑hd",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u71ef63b603",
       "base_sha": "8b59e2b2ac24cc1f1f08eccc1140f754a5f70f93"
-    }
-  },
-  "passed_pushed": {
-    "u2120530232": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "547fe1fa45374b26951a3f43b9e722e6588c8844",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T14:38:50.834922549Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "d88a8029-adae-4c36-8c28-038170062710",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u2120530232.tsv",
-        ".einsteinOS/verify/u2120530232/build.sh",
-        ".einsteinOS/verify/u2120530232/test.sh",
-        "include/baloon/cpu_expert_layout.hpp",
-        "include/baloon/kern_cpu_pool.hpp",
-        "include/baloon/spec_controller.hpp",
-        "lean/u2120/CpuExpertPool.lean",
-        "lean/u2120/ExpertLayoutTable.lean",
-        "lean/u2120/ExpertMultiTokenTest.lean",
-        "lean/u2120/ExpertParityTest.lean",
-        "lean/u2120/ExpertPoolTest.lean",
-        "lean/u2120/IQuantAvx512Rows.lean",
-        "lean/u2120/Q2ExpertCpuKernel.lean",
-        "src/cpu/expert_pool.cpp",
-        "src/cpu/iq_rows_avx512.cpp",
-        "src/kernels/cpu/expert_layout.cpp",
-        "src/kernels/cpu/iq_avx512.cpp",
-        "src/kernels/cpu/pool.cpp",
-        "src/spec/controller.cpp",
-        "tests/u2120530232/expert_multi_test.cpp",
-        "tests/u2120530232/expert_parity.cpp",
-        "tests/u2120530232/make_pack.cpp",
-        "tests/u2120530232/pool_test.cpp",
-        "tests/u2120530232/synth_blob.hpp",
-        "tests/u2120530232/test_unit.cpp"
-      ]
     }
   },
   "infra_fails": 0,
