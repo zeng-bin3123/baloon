@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:13:05.474088294Z"
+    "renewed": "2026-12-24T20:19:54.770248235Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -889,9 +889,9 @@
   "in_progress": {
     "u72bc4d03e6": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u72bc4d03e6/SpeculativeVerifyKernels.lean does not check in Lean (Axle, lean-4.35.0): -:115:27-115:32: error: No goals to be solved",
+      "text": "lean_unproved: lean/u72bc4d03e6/SpeculativeVerifyKernels.lean does not check in Lean (Axle, lean-4.35.0): -:115:31-115:54: error(lean.unknownIdentifier): Unknown constant `Int.add_sub_cancel_left`\n-:114:52-115:55: error: unsolved goals\nh : ℕ → ℕ → ℕ → ℤ\ne : ℕ → ℕ → ℤ\nt c d : ℕ\n⊢ h t c d + e t d - h t c d = e t d",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u72bc4d03e6",
-      "base_sha": "426889807a2ef759162f73890a53e3eb41cf6c1c"
+      "base_sha": "698b074bb1678fa63e560c67ad0b251fc0c5fadf"
     },
     "u9a6a9e62a8": {
       "kind": "compile_fail",
