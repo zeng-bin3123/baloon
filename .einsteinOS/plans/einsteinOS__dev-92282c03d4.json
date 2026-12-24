@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:35:32.592874124Z"
+    "renewed": "2026-12-24T05:36:10.19943549Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -693,6 +693,12 @@
       "text": "gpu_result_unchecked: .einsteinOS/verify/p33fd5fee34/test.sh still exits 0 with the body of append broadcast_kernel combine conv_residual_kernel gate gate_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-p33fd5fee34",
       "base_sha": "1fc89baec063c4800499b003c07d540875de857f"
+    },
+    "p45808a8a9c": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/p45808a8a9c/test.sh mutates include/baloon/gguf_reader.hpp, which is not among the 5 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (src/artifact/gguf_reader.cpp .einsteinOS/port/p45808a8a9c.tsv .einsteinOS/verify/p45808a8a9c/build.sh .einsteinOS/verify/p45808a8a9c/test.sh tests/k28_gguf_cli/test_gguf_cli.cpp). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/p45808a8a9c/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p45808a8a9c.tsv against the 1 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-p45808a8a9c",
+      "base_sha": "cb06577f554ecadfa5e9fe1c713fe30175cf6dce"
     },
     "pa5fd68c24c": {
       "kind": "gpu_code_missing",
