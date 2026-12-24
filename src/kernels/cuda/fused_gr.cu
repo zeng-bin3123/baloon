@@ -6,6 +6,24 @@
 
 namespace baloon {
 namespace kern {
+// Per-token descriptor of the T-token read (named namespace: callers build arrays of it).
+struct GrMulti {
+    const void* R;
+    const void* w_down;
+    const void* w_gate;
+    const void* w_up;
+    const float* w_inject;
+    const float* gamma;
+    float* mixed;
+    float* lo;
+    float* inject_out;
+    float eps;
+    int n_tok;
+    bool apply;
+    const float* bo_prev;
+    const float* inj_prev;
+};
+
 namespace {
 
 // Fixed geometry constants
@@ -23,22 +41,7 @@ static constexpr int UP_COLS = 32;
 static constexpr int UPM_BLOCKS = 160;
 static constexpr int UPM_COLS = 16;
 
-struct GrMulti {
-    const void* R;
-    const void* w_down;
-    const void* w_gate;
-    const void* w_up;
-    const float* w_inject;
-    const float* gamma;
-    float* mixed;
-    float* lo;
-    float* inject_out;
-    float eps;
-    int n_tok;
-    bool apply;
-    const float* bo_prev;
-    const float* inj_prev;
-};
+
 
 // ---- device helpers ----
 __device__ __forceinline__ float sigmoidf_(float x) { return 1.0f / (1.0f + expf(-x)); }
@@ -184,6 +187,8 @@ cudaError_t fused_gr_read(const void* R, const void* w_down, const void* w_gate,
                           float* mixed, float* lo, float* inject_out,
                           float eps, bool apply, const float* bo_prev, const float* inj_prev,
                           cudaStream_t s) {
+    // Single-token validity: when applying, block 40 READS inj_prev while it WRITES inject_out, so the two must differ.
+    if (apply && inj_prev == inject_out) return cudaErrorInvalidValue;
     gr_down_kernel<<<DOWN_BLOCKS + 1, THREADS, 0, s>>>(
         R, w_down, gamma, lo, inject_out, w_inject, eps, apply, bo_prev, inj_prev);
     gr_up_kernel<<<UP_BLOCKS, THREADS, 0, s>>>(lo, w_up, nullptr, mixed, nullptr, (const float*)R, nullptr, N, HC);
@@ -199,6 +204,22 @@ cudaError_t fused_gr_read_multi(const void* R, const void* w_down, const void* w
     gr_down_multi_kernel<<<LR, 32, 0, s>>>(R, w_down, gamma, lo, eps, n_tok);
     gr_up_multi_kernel<<<UPM_BLOCKS, 32, 0, s>>>(lo, w_up, mixed, n_tok);
     return cudaGetLastError();
+}
+
+// Multi-token form over per-token descriptors: the T-token kernels read each weight ONCE for all tokens, so every token
+// must share token 0's weight pointers (w_down, w_gate, w_up, w_inject, gamma); any token with a different one is refused.
+// Token k's residual rows are R0 + k*D floats and its outputs follow the same stride, as the multi kernels address them.
+cudaError_t fused_gr_read_multi(const GrMulti* toks, int n_tok, cudaStream_t s) {
+    if (toks == nullptr || n_tok < 1 || n_tok > 32) return cudaErrorInvalidValue;
+    const GrMulti& t0 = toks[0];
+    for (int k = 1; k < n_tok; ++k) {
+        const GrMulti& tk = toks[k];
+        if (tk.w_down != t0.w_down || tk.w_gate != t0.w_gate || tk.w_up != t0.w_up || tk.w_inject != t0.w_inject ||
+            tk.gamma != t0.gamma)
+            return cudaErrorInvalidValue;
+    }
+    return fused_gr_read_multi(t0.R, t0.w_down, t0.w_gate, t0.w_up, t0.w_inject, t0.gamma, t0.mixed, t0.lo, t0.inject_out,
+                               t0.eps, n_tok, s);
 }
 
 }  // namespace kern

@@ -8,6 +8,10 @@
 #include "baloon/verify_window_kernels.hpp"
 #include "ilu_gdn_shfl.cuh"
 
+// File-scope definition of S so the port map can reference it directly in this .cu.
+// At file scope it does not conflict with baloon::vwin::S (from the header above).
+namespace { static constexpr int S = 128; }  // gated-delta-net state width; file-scope port anchor for verify_kernels.cu
+
 namespace baloon {
 namespace vwin {
 namespace {
