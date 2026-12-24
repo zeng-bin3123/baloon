@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:45:48.636311123Z"
+    "renewed": "2026-12-24T05:46:48.240444547Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -696,12 +696,6 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-p45808a8a9c",
       "base_sha": "cb06577f554ecadfa5e9fe1c713fe30175cf6dce"
     },
-    "pa5fd68c24c": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/pa5fd68c24c/test.sh still exits 0 with the body of poison_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-pa5fd68c24c",
-      "base_sha": "c8fdab2601c4f2dbe7d1b324c6eeafb72bbe3047"
-    },
     "u6b6e9d378b": {
       "kind": "lean_copied",
       "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem poolIdx_injective\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem tail_slot_cell",
@@ -749,6 +743,27 @@
         "src/kernels/cuda/native_qsa.cu",
         "src/kernels/cuda/native_qsa_indexer.cu",
         "src/kernels/cuda/native_router.cu"
+      ]
+    },
+    "pa5fd68c24c": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "356b41af238213ce128000b12c165d00df801bed",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T05:40:21.869287011Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "019f9dc4-e095-4120-9efd-99ef72efacd1",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "1 distinct (poison_kernel) in 14 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/pa5fd68c24c.tsv",
+        ".einsteinOS/verify/pa5fd68c24c/build.sh",
+        ".einsteinOS/verify/pa5fd68c24c/test.sh",
+        "include/baloon/device_launch.cuh",
+        "src/core/device.cu"
       ]
     },
     "pb75eec7375": {
@@ -818,13 +833,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p33fd5fee34": {
-      "compile": "pass",
-      "dev_conv": "7538588c-fe09-4467-b638-e60de2c117bd",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
