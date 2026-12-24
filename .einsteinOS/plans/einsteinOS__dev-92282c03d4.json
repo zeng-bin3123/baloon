@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T22:03:48.928138051Z"
+    "renewed": "2026-12-24T22:07:29.347237859Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -924,9 +924,9 @@
   "in_progress": {
     "u855ff13cb9": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u855f/GroupedExpertTier.lean does not check in Lean (Axle, lean-4.35.0): -:113:43-113:74: error: Type mismatch\n  List.length_filter_le ?m.7 ?m.8\nhas type\n  (List.filter ?m.7 ?m.8).length ≤ List.length ?m.8\nbut is expected to have type\n  (List.filter (fun i =\u003e !decide (res (ids i) \u003c 0)) (List.range k)).length ≤ k\n-:122:12-122:17: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≤ -1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑k\n b := ↑i\n c := res (ids i)\n-:129:6-129:17: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  List.map id ?l\nin the target expression\n  (List.map (fun i =\u003e i) (List.filter (fun i =\u003e !decide (res (ids i) \u003c 0)) (List.range k))).Nodup\n\nids : ℕ → ℕ\nres : ℕ → ℤ\nk : ℕ\n⊢ (List.map (fun i =\u003e i) (List.filter (fun i =\u003e !decide (res (ids i) \u003c 0)) (List.range k))).Nodup\n-:137:2-137:42: error: `simp` made no progress\nlean_unproved: lean/u855f/QsaSparseAttention.lean does not check in Lean (Axle, lean-4.35.0): -:309:52-309:60: error: No goals to be solved\n-:309:9-309:60: error: unsolved goals\ncase zero\ncnt : ℕ\nf : ℕ → ℤ\nh : cnt ≤ 0\nhz : cnt = 0\n⊢ guardedLaunch 0 cnt f = guardedLaunch cnt cnt f\n-:314:41-314:49: error: No goals to be solved\n-:314:4-314:49: error: unsolved goals\ncase neg\ncnt : ℕ\nf : ℕ → ℤ\nc : ℕ\nih : cnt ≤ c → guardedLaunch c cnt f = guardedLaunch cnt cnt f\nh : cnt ≤ c + 1\nhc : ¬cnt ≤ c\nhe : cnt = c + 1\n⊢ guardedLaunch (c + 1) cnt f = guardedLaunch cnt cnt f\nlean_unproved: lean/u855f/SFormGemv.lean does not check in Lean (Axle, lean-4.35.0): -:51:31-51:36: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
+      "text": "lean_unproved: lean/u855f/GroupedExpertTier.lean does not check in Lean (Axle, lean-4.35.0): -:115:16-115:35: error: Function expected at\n  List.length_range\nbut this term has type\n  (List.range ?m.17).length = ?m.17\n\nNote: Expected a function because this term is being applied to the argument\n  k\n-:124:12-124:17: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≤ -1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑k\n b := ↑i\n c := res (ids i)\n-:130:2-130:35: error: Type mismatch\n  List.Nodup.filter ?m.10 List.nodup_range\nhas type\n  (List.filter ?m.10 (List.range ?m.8)).Nodup\nbut is expected to have type\n  (List.map (Prod.snd ∘ fun i =\u003e ((res (ids i)).toNat, i))\n      (List.filter (fun i =\u003e !decide (res (ids i) \u003c 0)) (List.range k))).Nodup\n-:139:24-139:29: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≤ -1\nwhere\n a := res (ids d)\n b := ↑k\n c := ↑d\nlean_unproved: lean/u855f/QsaSparseAttention.lean does not check in Lean (Axle, lean-4.35.0): -:309:9-312:12: error: unsolved goals\ncase zero\nf : ℕ → ℤ\nh : 0 ≤ 0\n⊢ guardedLaunch 0 0 f = guardedLaunch 0 0 f\n-:317:4-318:14: error: unsolved goals\ncase neg\nf : ℕ → ℤ\nc : ℕ\nih : c + 1 ≤ c → guardedLaunch c (c + 1) f = guardedLaunch (c + 1) (c + 1) f\nh : c + 1 ≤ c + 1\nhc : ¬c + 1 ≤ c\n⊢ guardedLaunch (c + 1) (c + 1) f = guardedLaunch (c + 1) (c + 1) f",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u855ff13cb9",
-      "base_sha": "1ccc914887c95af3ed884d5752f50cc2bc765b91"
+      "base_sha": "7f8dde9958c37f51803b768c555a996890ad6f47"
     }
   },
   "infra_fails": 0,
