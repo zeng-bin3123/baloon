@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T22:10:34.897862864Z"
+    "renewed": "2026-12-24T22:16:47.38443973Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -924,9 +924,9 @@
   "in_progress": {
     "u855ff13cb9": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u855f/GroupedExpertTier.lean does not check in Lean (Axle, lean-4.35.0): -:114:2-114:33: error: Type mismatch\n  List.length_filter_le ?m.7 ?m.8\nhas type\n  (List.filter ?m.7 ?m.8).length ≤ List.length ?m.8\nbut is expected to have type\n  (List.filter (fun i =\u003e decide (res (ids i) ≥ 0)) (List.range k)).length ≤ k",
+      "text": "lean_unproved: lean/u855f/GroupedExpertTier.lean does not check in Lean (Axle, lean-4.35.0): -:114:50-114:69: error: Function expected at\n  List.length_range\nbut this term has type\n  (List.range ?m.13).length = ?m.13\n\nNote: Expected a function because this term is being applied to the argument\n  k",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u855ff13cb9",
-      "base_sha": "63607c829bd9d009fec2ab8c4d8a8719c71d7124"
+      "base_sha": "9919806a8675fa3e6039a766886eaab55a33c1ab"
     }
   },
   "infra_fails": 0,
