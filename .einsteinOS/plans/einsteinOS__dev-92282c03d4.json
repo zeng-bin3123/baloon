@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:16:45.32971641Z"
+    "renewed": "2026-12-24T03:17:17.336435995Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -678,6 +678,12 @@
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-pb7e2533792",
       "base_sha": "8280f07f895e8c1d185729b4313096ea59452f11"
+    },
+    "u4c46b6500b": {
+      "kind": "compile_fail",
+      "text": "…_step.cu\n[cuda syntax] src/ilu_quantize_act.cu\n[cuda syntax] src/ix_bf16_gemv.cu\n[cuda syntax] src/ix_gdn.cu\nsrc/ix_gdn.cu:11:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_gdn.cu:11:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_mmvq_wave.cu\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_mmvq_wave.cu:10:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_moe_combine.cu\nsrc/ix_moe_combine.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_moe_combine.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_router_top10_wave.cu\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_router_top10_wave.cu:5:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/ix_shared_expert.cu\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for host.\nsrc/ix_shared_expert.cu:7:9: warning: #pragma once in main file [-Wpragma-once-outside-header]\n#pragma once\n        ^\n1 warning generated when compiling for ivcore10.\n[cuda syntax] src/native_flash_attn.cu\n[cuda syntax] src/prefill_kernels.cu\n[cuda syntax] src/qsa_decode_attn.cu\n[cuda syntax] src/verify_kernels.cu\n[cuda syntax] src/prefill/gemm.cu\n[cuda syntax] src/prefill/kernels.cu\n[cuda] src/cu/dequant_bf16.cu\n[cuda] src/cu/native_mmvq.cu\n[cuda] src/cu/ple_block.cu\n[cuda] src/cu/quantize_act.cu\n[cuda] src/cu/s2_expert_grouped.cu\n[cuda] src/cu/s2_gemv_tree.cu\n[cuda] src/cu/s_gemv.cu\n[cuda] src/cu/s_gemv_block_row.cu\n[cuda] src/cu/sampler.cu\n[cuda syntax] src/kernels/cuda/bf16_gemv.cu\n[cuda syntax] src/kernels/cuda/dequant_bf16.cu\n[cuda syntax] src/kernels/cuda/dequant_s2.cu\n[cuda syntax] src/kernels/cuda/elementwise.cu\n[cuda syntax] src/kernels/cuda/fused_gdn.cu\n[cuda syntax] src/kernels/cuda/fused_gr.cu\n[cuda syntax] src/kernels/cuda/gr.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn_pre.cu\n[cuda syntax] src/kernels/cuda/iq_kernels.cu\nsrc/kernels/cuda/iq_kernels.cu:10:10: fatal error: 'kg_common.cuh' file not found\n#include \"kg_common.cuh\"\n         ^~~~~~~~~~~~~~~\n1 error generated when compiling for host.",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b",
+      "base_sha": "8ff2845ed09269ef31668567efe75304057fb5b5"
     },
     "uf3224cf6e5": {
       "kind": "compile_fail",
