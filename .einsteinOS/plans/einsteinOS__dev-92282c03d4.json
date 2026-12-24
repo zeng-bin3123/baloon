@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T16:36:28.734595365Z"
+    "renewed": "2026-12-24T16:45:49.672077764Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -840,9 +840,9 @@
   "in_progress": {
     "u7fb2c42158": {
       "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu) but it wrote no .cu/.cuh file\nport_extra: 7 line(s) of .einsteinOS/port/u7fb2c42158.tsv name no definition this unit ports — the map holds exactly the 89 the kernel measured from the reference:\n  include/ref/kernels/ple.hpp advance_kernel → src/kernels/cuda/ple.cu:advance_kernel: the line names no definition this unit ports\n  include/ref/kernels/ple.hpp bf16_key_kernel → src/kernels/cuda/ple.cu:bf16_key_kernel: the line names no definition this unit ports\n  include/ref/kernels/ple.hpp bf16_val_kernel → src/kernels/cuda/ple.cu:bf16_val_kernel: the line names no definition this unit ports\n  include/ref/kernels/ple.hpp gated_kernel → src/kernels/cuda/ple.cu:gated_kernel: the line names no definition this unit ports\n  include/ref/kernels/ple.hpp residual_kernel → src/kernels/cuda/ple.cu:residual_kernel: the line names no definition this unit ports\n  include/ref/kernels/ple.hpp round_bf16_kernel → src/kernels/cuda/ple.cu:round_bf16_kernel: the line names no definition this unit ports\n  include/ref/kernels/ple.hpp s2_key_kernel → src/kernels/cuda/ple.cu:s2_key_kernel: the line names no definition this unit ports\nport_name_foreign: 7 line(s) of .einsteinOS/port/u7fb2c42158.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  include/ref/kernels/ple.hpp advance_kernel → src/kernels/cuda/ple.cu:advance_kernel: advance_kernel is not a name include/ref/kernels/ple.hpp defines\n  include/ref/kernels/ple.hpp bf16_key_kernel → src/kernels/cuda/ple.cu:bf16_key_kernel: bf16_key_kernel is not a name include/ref/kernels/ple.hpp defines\n  include/ref/kernels/ple.hpp bf16_val_kernel → src/kernels/cuda/ple.cu:bf16_val_kernel: bf16_val_kernel is not a name include/ref/kernels/ple.hpp defines\n  include/ref/kernels/ple.hpp gated_kernel → src/kernels/cuda/ple.cu:gated_kernel: gated_kernel is not a name include/ref/kernels/ple.hpp defines\n  include/ref/kernels/ple.hpp residual_kernel → src/kernels/cuda/ple.cu:residual_kernel: residual_kernel is not a name include/ref/kernels/ple.hpp defines\n  include/ref/kernels/ple.hpp round_bf16_kernel → src/kernels/cuda/ple.cu:round_bf16_kernel: round_bf16_kernel is not a name include/ref/kernels/ple.hpp defines\n  include/ref/kernels/ple.hpp s2_key_kernel → src/kernels/cuda/ple.cu:s2_key_kernel: s2_key_kernel is not a name include/ref/kernels/ple.hpp defines",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu) but it wrote no .cu/.cuh file\nport_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/u7fb2c42158.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/cu/native_mmvq.cu mmvq_kernel → src/cu/native_mmvq.cu:mmvq_kernel: src/cu/native_mmvq.cu is not one of the unit's reference files\nthe unit's reference files: include/ref/kernels/gdn.hpp include/ref/kernels/gr.hpp include/ref/kernels/native_mmvq.hpp include/ref/kernels/ngram.hpp include/ref/kernels/ple.hpp src/kernels/cuda/gdn.cu",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
-      "base_sha": "281d6e529ab4d550147e4f05988e73a5be6afe6d"
+      "base_sha": "c6b7ac06e6e59aa67277903178b88c6a1584b81e"
     }
   },
   "infra_fails": 0,
