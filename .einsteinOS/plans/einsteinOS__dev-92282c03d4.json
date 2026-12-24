@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:11:32.458573304Z"
+    "renewed": "2026-12-24T03:14:30.273469457Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -655,12 +655,6 @@
     }
   },
   "in_progress": {
-    "p150f8257d5": {
-      "kind": "test_mutates_missing",
-      "text": "test_mutates_missing: .einsteinOS/verify/p150f8257d5/test.sh mutates include/baloon/ple_ngram_hash.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/p150f8257d5.tsv .einsteinOS/verify/p150f8257d5/build.sh .einsteinOS/verify/p150f8257d5/test.sh tests/k55_ple_oracle/test_ple_oracle.cpp). Mutate the files this unit wrote, or add that file to the unit.",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-p150f8257d5",
-      "base_sha": "e5af6bab1a72ce14ef1a8ae877208dea77efc8d0"
-    },
     "p33fd5fee34": {
       "kind": "",
       "text": "",
@@ -693,6 +687,21 @@
     }
   },
   "passed_pushed": {
+    "p150f8257d5": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "b80ab8a731705bd0470babf3fe3047f71519ac2c",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T02:46:36.321612465Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "6601488e-2013-433d-b75b-722c5b2aab5c",
+        "smoke": "pass"
+      },
+      "changed": [
+        "include/baloon/ple_ngram_hash.hpp"
+      ]
+    },
     "p17652417b0": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "232cbd5d21f3cad8820f1dd43f8d83fee3ce9fc5",
@@ -894,14 +903,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p984d0d954f": {
-      "compile": "pass",
-      "dev_conv": "c129d162-8df9-43e5-b6e1-311aa7f3ced0",
-      "existing_code": "true",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
