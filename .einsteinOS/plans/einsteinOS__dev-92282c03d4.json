@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T04:40:04.83236878Z"
+    "renewed": "2026-12-24T04:47:24.965162433Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -657,7 +657,7 @@
     "p71c0367d2e": {
       "kind": "review_fail",
       "text": "test.sh on the branch still contains the rejected in-script port count check (fix 222bb8e0 never reached the branch), and the dev conversation searched for and tried to use git credentials",
-      "base_ref": "einsteinOS/dev-92282c03d4"
+      "base_ref": ""
     },
     "pb75eec7375": {
       "kind": "ref_path_written",
@@ -704,21 +704,6 @@
     }
   },
   "passed_pushed": {
-    "p71c0367d2e": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "ebc641b35ec9af11c5b3b80840ccfa0034782022",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T03:35:22.840617233Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "ac06282c-d76d-41e1-9733-6874c6733666",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p71c0367d2e/test.sh"
-      ]
-    },
     "p984d0d954f": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "94fc3c6867028b455e28c0bcd4d3f6885085f10c",
@@ -1038,6 +1023,7 @@
     "p3ff4aef2d0": true,
     "p42de699ebc": true,
     "p56800282e1": true,
+    "p71c0367d2e": true,
     "pd8e380f419": true,
     "pfcccb31b26": true
   },
