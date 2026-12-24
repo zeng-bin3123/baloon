@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T02:44:18.969402166Z"
+    "renewed": "2026-12-24T02:44:46.832320483Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -672,12 +672,6 @@
       "text": "[cuda] src/kernels/cuda/fused_gr.cu\n[cuda] src/kernels/cuda/gr.cu\n[cuda] src/kernels/cuda/s_gemv.cu\n[cuda] src/kernels/cuda/sampler.cu\n[cuda] src/kernels/gpu/verify_window_kernels.cu\nsrc/kernels/gpu/verify_window_kernels.cu:318:14: error: reference to 'S' is ambiguous\n        C != S * (2 * hk + hv) || !(eps \u003e 0.f) || !std::isfinite(eps))\n             ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:18:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;       // gated-delta-net state width; same value as baloon::vwin::S from the header\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:321:49: error: reference to 'S' is ambiguous\n    gdn_conv_l2_multi_kernel\u003c\u003c\u003cdim3(2 * hk, T), S, 0, strm(stream)\u003e\u003e\u003e(out, C, eps);\n                                                ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:18:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;       // gated-delta-net state width; same value as baloon::vwin::S from the header\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:341:43: error: reference to 'S' is ambiguous\n    gdn_step_norm_multi_kernel\u003c\u003c\u003chv, RG * S, 0, strm(stream)\u003e\u003e\u003e(state, q, k, v, gate, beta, nw, out, T, hk, hv, scale, eps,\n                                          ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:18:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;       // gated-delta-net state width; same value as baloon::vwin::S from the header\n              ^\n3 errors generated when compiling for ivcore10.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be",
       "base_sha": "248e06a96b1a1918a7eb488032f158c51cecc0ae"
-    },
-    "u6b6e9d378b": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/u6b6e9d378b/build.sh (line 48), .einsteinOS/verify/u6b6e9d378b/test.sh (line 91) read the port map — the kernel checks .einsteinOS/port/u6b6e9d378b.tsv against the 72 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "9ca525aa5f956b2654b9e4255802bdebd6537cc5"
     }
   },
   "passed_pushed": {
@@ -768,6 +762,27 @@
         "gpu_kernels_launched": "63 distinct (f16 gemm_tile_kernel to_half_kernel (+52 unnamed)) in 16 probed executable(s)",
         "smoke": "pass"
       }
+    },
+    "u6b6e9d378b": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "b16174e539cf37cbe16dbafe13eb671dd0c9f986",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T02:23:53.582204391Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "b9b3f848-f751-421e-9dbe-5786edf0b932",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "11 distinct (cell_block_kernel indexer_key_append_kernel kv_append_kernel kv_gather_kernel kv_row_kernel mma_score_kernel order_key_kernel qsa_index_kernel qsa_step_fill_kernel step_kernel topk_kernel) in 5 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u6b6e9d378b.tsv",
+        ".einsteinOS/verify/u6b6e9d378b/build.sh",
+        ".einsteinOS/verify/u6b6e9d378b/test.sh",
+        "src/kernels/cuda/qsa.cu",
+        "src/kernels/cuda/qsa_select.cu"
+      ]
     }
   },
   "infra_fails": 0,
