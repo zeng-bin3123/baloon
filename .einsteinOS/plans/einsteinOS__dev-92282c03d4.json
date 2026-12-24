@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:37:06.653958476Z"
+    "renewed": "2026-12-24T05:39:18.407653499Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -702,10 +702,10 @@
       "base_sha": "cb06577f554ecadfa5e9fe1c713fe30175cf6dce"
     },
     "pa5fd68c24c": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/core/device.cu) but it wrote no .cu/.cuh file",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/pa5fd68c24c/test.sh still exits 0 with the body of poison_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-pa5fd68c24c",
-      "base_sha": "bc204440911145359fa8e3ca12be311583724e07"
+      "base_sha": "c8fdab2601c4f2dbe7d1b324c6eeafb72bbe3047"
     },
     "u4c46b6500b": {
       "kind": "gpu_code_missing",
