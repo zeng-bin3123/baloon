@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T02:20:22.91473401Z"
+    "renewed": "2026-12-24T02:21:12.327520849Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -641,10 +641,10 @@
       "base_sha": "35921b27d8fc771911d6f592622dfa38de5ab55b"
     },
     "u0f4c0b89be": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/fused_gr.cu, src/kernels/cuda/gr.cu, src/kernels/cuda/s_gemv.cu, src/kernels/cuda/sampler.cu, src/kernels/cuda/verify_kernels.cu) but it wrote no .cu/.cuh file",
+      "kind": "compile_fail",
+      "text": "[cuda] src/kernels/cuda/fused_gr.cu\n[cuda] src/kernels/cuda/gr.cu\n[cuda] src/kernels/cuda/s_gemv.cu\n[cuda] src/kernels/cuda/sampler.cu\n[cuda] src/kernels/gpu/verify_window_kernels.cu\nsrc/kernels/gpu/verify_window_kernels.cu:318:14: error: reference to 'S' is ambiguous\n        C != S * (2 * hk + hv) || !(eps \u003e 0.f) || !std::isfinite(eps))\n             ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:18:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;       // gated-delta-net state width; same value as baloon::vwin::S from the header\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:321:49: error: reference to 'S' is ambiguous\n    gdn_conv_l2_multi_kernel\u003c\u003c\u003cdim3(2 * hk, T), S, 0, strm(stream)\u003e\u003e\u003e(out, C, eps);\n                                                ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:18:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;       // gated-delta-net state width; same value as baloon::vwin::S from the header\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:341:43: error: reference to 'S' is ambiguous\n    gdn_step_norm_multi_kernel\u003c\u003c\u003chv, RG * S, 0, strm(stream)\u003e\u003e\u003e(state, q, k, v, gate, beta, nw, out, T, hk, hv, scale, eps,\n                                          ^\ninclude/baloon/verify_window_kernels.hpp:16:15: note: candidate found by name lookup is 'baloon::vwin::S'\nconstexpr int S = 128;            // gated-delta-net state width\n              ^\nsrc/kernels/gpu/verify_window_kernels.cu:18:15: note: candidate found by name lookup is 'baloon::vwin::(anonymous namespace)::S'\nconstexpr int S = 128;       // gated-delta-net state width; same value as baloon::vwin::S from the header\n              ^\n3 errors generated when compiling for ivcore10.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be",
-      "base_sha": "58a4b53c1346f4a65ffac3a193e34ec99f6027b2"
+      "base_sha": "248e06a96b1a1918a7eb488032f158c51cecc0ae"
     },
     "u6b6e9d378b": {
       "kind": "port_count_in_script",
@@ -708,14 +708,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p2810ea445a": {
-      "compile": "pass",
-      "dev_conv": "70dc930e-546e-4c82-a32d-f21e618a3a0e",
-      "existing_code": "true",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
