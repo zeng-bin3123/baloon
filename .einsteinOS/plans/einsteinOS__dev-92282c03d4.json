@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:44:09.912251275Z"
+    "renewed": "2026-12-24T07:47:47.616954525Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -754,24 +754,6 @@
       "changed": [
         ".gitignore"
       ]
-    },
-    "pcd6fc3b290": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "10fd7365e5c7a95fabfdb55817128665f912917c",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T07:34:21.346215707Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "27277413-95fb-49c5-8c48-c341eddec55a",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/pcd6fc3b290.tsv",
-        ".einsteinOS/verify/pcd6fc3b290/build.sh",
-        ".einsteinOS/verify/pcd6fc3b290/test.sh",
-        "tests/k25_prefill_port/test_prefill_port.cpp"
-      ]
     }
   },
   "infra_fails": 0,
@@ -1047,6 +1029,7 @@
     "pa5fd68c24c": true,
     "pb75eec7375": true,
     "pb7e2533792": true,
+    "pcd6fc3b290": true,
     "pd8e380f419": true,
     "pfcccb31b26": true
   },
