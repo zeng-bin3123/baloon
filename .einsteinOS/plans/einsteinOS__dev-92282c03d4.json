@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T08:53:08.915521077Z"
+    "renewed": "2026-12-24T08:57:17.832432168Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -721,10 +721,10 @@
   },
   "in_progress": {
     "u0f4c0b89be": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u0f4c/VerifyWindowKernels.lean does not check in Lean (Axle, lean-4.35.0): -:21:95-22:29: error: unsolved goals\nhist x : ℕ → ℤ\n⊢ [if 0 \u003c 3 then hist 0 else x (0 - 3), if 0 + 1 \u003c 3 then hist (0 + 1) else x (0 + 1 - 3),\n      if 0 + 2 \u003c 3 then hist (0 + 2) else x (0 + 2 - 3), x 0] =\n    [hist 0, hist 1, hist 2, x 0]",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/fused_gr.cu, src/kernels/cuda/gr.cu, src/kernels/cuda/s_gemv.cu, src/kernels/cuda/sampler.cu, src/kernels/cuda/verify_kernels.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be-cont",
-      "base_sha": "bbdf8456148b1c2d64a7936d374a88a7c1614817"
+      "base_sha": "a18c33a9fcc8fa756df80227f60741c336f3382f"
     },
     "u6b6e9d378b": {
       "kind": "lean_unproved",
