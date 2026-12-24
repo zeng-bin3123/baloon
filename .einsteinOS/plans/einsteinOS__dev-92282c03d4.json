@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:35:48.835015203Z"
+    "renewed": "2026-12-24T03:39:12.717439934Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -671,12 +671,6 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-pb75eec7375",
       "base_sha": "cb78df5d82a2e32c7444cbab5aeed577cf0bff9c"
     },
-    "pb7e2533792": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-pb7e2533792",
-      "base_sha": "e0ed4d53b0d52ff6e1486a2b2f9cf9b856a4482e"
-    },
     "u4c46b6500b": {
       "kind": "gpu_unused",
       "text": "gpu_unused: test.sh exited 0 but none of its 15 process(es) opened a GPU device (^/dev/(iluvatar|nvidia)[0-9]+$); executables that ran: /usr/bin/bash /usr/bin/x86_64-linux-gnu-ld.bfd /usr/local/corex-3.2.3/bin/clang-16 /usr/local/corex-3.2.3/bin/llc\ngpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (beta_sigmoid conv_silu gate_softplus l2_norm out_norm); kernels its processes launched: none; executables the launch probe was in: /tmp/baloon_unit_u4c4_test/gpu_open /usr/bin/bash /usr/bin/cat /usr/bin/dirname /usr/bin/grep /usr/bin/mawk /usr/bin/mkdir /usr/bin/rm (+6 more) — a test that opens the device and checks on the CPU proves nothing about the kernels\nport_count_in_script: .einsteinOS/verify/u4c46b6500b/test.sh (line 20) read the port map — the kernel checks .einsteinOS/port/u4c46b6500b.tsv against the 114 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)\nport_incomplete: 25 of the 114 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/prefill/kernels.cu kernel blob_dequant_kernel → include/baloon/prefill_kernels_api.hpp:blob_dequant_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gate_attn_kernel → include/baloon/prefill_kernels_api.hpp:gate_attn_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gather_rows16_kernel → include/baloon/prefill_kernels_api.hpp:gather_rows16_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gdn_conv_kernel → include/baloon/prefill_kernels_api.hpp:gdn_conv_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gdn_gates_kernel → include/baloon/prefill_kernels_api.hpp:gdn_gates_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gdn_l2_kernel → include/baloon/prefill_kernels_api.hpp:gdn_l2_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gdn_rec_kernel → include/baloon/prefill_kernels_api.hpp:gdn_rec_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gr_broadcast_kernel → include/baloon/prefill_kernels_api.hpp:gr_broadcast_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gr_mix_kernel → include/baloon/prefill_kernels_api.hpp:gr_mix_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gr_norm_kernel → include/baloon/prefill_kernels_api.hpp:gr_norm_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gr_silu_kernel → include/baloon/prefill_kernels_api.hpp:gr_silu_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel gr_write_kernel → include/baloon/prefill_kernels_api.hpp:gr_write_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel kv_append_kernel → include/baloon/prefill_kernels_api.hpp:kv_append_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel moe_combine_kernel → include/baloon/prefill_kernels_api.hpp:moe_combine_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel rms_rows_kernel → include/baloon/prefill_kernels_api.hpp:rms_rows_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel rope_kernel → include/baloon/prefill_kernels_api.hpp:rope_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel route_kernel → include/baloon/prefill_kernels_api.hpp:route_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel split_q_kernel → include/baloon/prefill_kernels_api.hpp:split_q_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel swiglu_il_kernel → include/baloon/prefill_kernels_api.hpp:swiglu_il_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel swiglu_pair_kernel → include/baloon/prefill_kernels_api.hpp:swiglu_pair_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel to_bf16_kernel → include/baloon/prefill_kernels_api.hpp:to_bf16_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/prefill/kernels.cu kernel to_f16_kernel → include/baloon/prefill_kernels_api.hpp:to_f16_kernel: defined there, but not as a __global__ kernel of a .cu/.cuh file — a host function about a kernel is not its port\n  src/program/generate.cpp drive_pool → src/program/generate.cpp:drive_pool: not defined in that file\n    src/program/generate.cpp #includes include/baloon/generate_cli.hpp, which defines drive_pool at its line 298\n  src/program/generate.cpp drive_pool_multi → src/program/generate.cpp:drive_pool_multi: not defined in that file\n    src/program/generate.cpp #includes include/baloon/generate_cli.hpp, which defines drive_pool_multi at its line 0\n  src/program/generate.cpp main → src/program/generate.cpp:main: not defined in that file",
@@ -866,6 +860,22 @@
         "existing_code": "true",
         "smoke": "pass"
       }
+    },
+    "pb7e2533792": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "07b7dc0f5b179a291fa772cdc8a53541af1ebdf2",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T03:24:27.743674346Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "a85b7b7f-d071-4108-9e1d-d745a8e93a68",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pb7e2533792/test.sh",
+        "include/baloon/gguf_reader.hpp"
+      ]
     },
     "pd8e380f419": {
       "pushed": "einsteinOS/dev-92282c03d4",
