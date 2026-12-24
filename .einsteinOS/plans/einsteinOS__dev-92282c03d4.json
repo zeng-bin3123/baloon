@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:15:17.806515169Z"
+    "renewed": "2026-12-24T03:16:45.32971641Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -903,13 +903,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p150f8257d5": {
-      "compile": "pass",
-      "dev_conv": "6601488e-2013-433d-b75b-722c5b2aab5c",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
@@ -1181,6 +1174,7 @@
     "pb7e2533792": true,
     "pfcccb31b26": true,
     "u0f4c0b89be": true,
+    "u4c46b6500b": true,
     "u6b6e9d378b": true,
     "uc6b177ad17": true,
     "uf3224cf6e5": true
