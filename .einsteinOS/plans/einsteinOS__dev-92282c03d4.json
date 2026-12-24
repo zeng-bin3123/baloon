@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T23:47:20.984459097Z"
+    "renewed": "2026-12-24T23:52:05.87103964Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -945,9 +945,9 @@
   "in_progress": {
     "u3c54588b18": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u3c54/GatedResidualHyperConnection.lean does not check in Lean (Axle, lean-4.35.0): -:19:10-19:21: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?n + ?m) * ?k\nin the target expression\n  c1.succ * g.ne ≤ c2 * g.ne\n\ncase inl\ng : Geo\nc1 c2 d1 d2 : ℕ\nh1 : d1 \u003c g.ne\nh2 : d2 \u003c g.ne\ne : c1 * g.ne + d1 = c2 * g.ne + d2\nhne : ¬c1 = c2\nhlt : c1 \u003c c2\nh3 : c1.succ * g.ne ≤ c2 * g.ne\n⊢ False\n-:21:10-21:21: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?n + ?m) * ?k\nin the target expression\n  c2.succ * g.ne ≤ c1 * g.ne\n\ncase inr\ng : Geo\nc1 c2 d1 d2 : ℕ\nh1 : d1 \u003c g.ne\nh2 : d2 \u003c g.ne\ne : c1 * g.ne + d1 = c2 * g.ne + d2\nhne : ¬c1 = c2\nhgt : c1 \u003e c2\nh3 : c2.succ * g.ne ≤ c1 * g.ne\n⊢ False\n-:22:16-22:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑g.ne\n b := ↑d2\n c := ↑c1 * ↑g.ne\n d := ↑c2 * ↑g.ne\n f := ↑c2\nlean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
+      "text": "lean_unproved: lean/u3c54/GatedResidualHyperConnection.lean does not check in Lean (Axle, lean-4.35.0): -:22:16-22:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑g.ne\n b := ↑d2\n c := ↑c1 * ↑g.ne\n d := ↑c2 * ↑g.ne\n f := ↑c2\nlean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:125:2-125:7: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
-      "base_sha": "2877fa423d06f6bf82bb21f90be2b56378e2eaf6"
+      "base_sha": "2ae9ce002c9bdd12f5866c100a6844aff3e87491"
     }
   },
   "infra_fails": 0,
