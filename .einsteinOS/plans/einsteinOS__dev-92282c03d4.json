@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:21:27.708013472Z"
+    "renewed": "2026-12-24T05:22:17.030623977Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -699,6 +699,12 @@
       "text": "gpu_result_unchecked: .einsteinOS/verify/p33fd5fee34/test.sh still exits 0 with the body of append broadcast_kernel combine conv_residual_kernel gate gate_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-p33fd5fee34",
       "base_sha": "1fc89baec063c4800499b003c07d540875de857f"
+    },
+    "pa5fd68c24c": {
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/core/device.cu) but it wrote no .cu/.cuh file",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-pa5fd68c24c",
+      "base_sha": "bc204440911145359fa8e3ca12be311583724e07"
     },
     "pb75eec7375": {
       "kind": "ref_path_written",
