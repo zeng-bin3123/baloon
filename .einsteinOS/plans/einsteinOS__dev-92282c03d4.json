@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T13:11:23.548247837Z"
+    "renewed": "2026-12-24T13:14:58.69788083Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -750,10 +750,10 @@
   },
   "in_progress": {
     "u2120530232": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 26 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u2120/CpuExpertPool.lean: def claimed\n  lean/u2120/CpuExpertPool.lean: def piece\n  lean/u2120/CpuExpertPool.lean: def restores\n  lean/u2120/ExpertMultiTokenTest.lean: def synthScale\n  lean/u2120/ExpertMultiTokenTest.lean: def exitCode\n  lean/u2120/ExpertMultiTokenTest.lean: theorem exit_iff — the theory's exit_zero_iff under another name\n  lean/u2120/ExpertParityTest.lean: def blobIndex\n  lean/u2120/ExpertParityTest.lean: theorem blobIndex_inj\n  lean/u2120/ExpertParityTest.lean: def liveScales\n  lean/u2120/ExpertParityTest.lean: def nextDiffers\n  lean/u2120/ExpertParityTest.lean: theorem same_blob_fails\n  lean/u2120/ExpertParityTest.lean: def kernelOk\n  lean/u2120/ExpertParityTest.lean: def contractVisible\n  lean/u2120/ExpertParityTest.lean: inductive Outcome\n  lean/u2120/ExpertParityTest.lean: def exitCode\n  lean/u2120/ExpertPoolTest.lean: def expertIndex\n  lean/u2120/ExpertPoolTest.lean: theorem sizes_5_workers — the theory's five_workers under another name\n  lean/u2120/ExpertPoolTest.lean: def contended\n  lean/u2120/ExpertPoolTest.lean: theorem quiet\n  lean/u2120/ExpertPoolTest.lean: inductive Outcome\n  lean/u2120/IQuantAvx512Rows.lean: def supported\n  lean/u2120/IQuantAvx512Rows.lean: theorem five — the theory's five_tokens under another name\n  lean/u2120/IQuantAvx512Rows.lean: theorem scale_quarters — the theory's scaleLane_quarters under another name\n  lean/u2120/IQuantAvx512Rows.lean: theorem kDen_values — the theory's k_values under another name\n  lean/u2120/Q2ExpertCpuKernel.lean: def dispatch — the theory's dispatchNT under another name\n  lean/u2120/Q2ExpertCpuKernel.lean: theorem blob_bytes",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u2120/Q2ExpertCpuKernel.lean does not check in Lean (Axle, lean-4.35.0): -:60:82-60:87: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u2120530232",
-      "base_sha": "fd8d95ec141fcc8954f2ab4afa35ae4708648569"
+      "base_sha": "5793b1e18d0673be11029f2a01355e654f20bef7"
     },
     "u6b6e9d378b": {
       "kind": "lean_unproved",
