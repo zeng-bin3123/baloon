@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T18:37:46.012638846Z"
+    "renewed": "2026-12-24T18:49:30.898307321Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -838,12 +838,58 @@
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u24612d87cf": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u24612d87cf",
-      "base_sha": "9821000cd7204dbf46b7adcdafe6ad9933bf7a5b"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "7138b95aa2cbf10eeb97055724f9e8f599de6499",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T18:39:50.611556522Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "6cea63df-45d0-4e0c-ac4c-b06601aa6efe",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "60 distinct (add3_kernel add_kernel apply bcast_kernel bf16_gemv_kernel bf16_gemv_naive_kernel bf16_gemv_split_kernel bf16_gemv_warp_kernel conv_kernel dequant_q8_0_kernel dequant_q8_K_kernel doorbell_publish_kernel doorbell_ring_kernel doorbell_wait_kernel embedding_gather_kernel fnv1a_chunks_kernel gate_kernel gdn_gate_kernel gnorm_kernel gr_broadcast_kernel history_advance_kernel indexer_key_append_kernel k36_index_write k_append k_busy k_dec k_enc kv_append_kernel kv_append_q8_kernel kv_gather_kernel kv_gather_q8_kernel mmvq_kernel qsa_attend_kernel qsa_gate_apply_f32_kernel qsa_gate_apply_kernel qsa_index_kernel qsa_step_fill_kernel quantize_q8_0_kernel quantize_q8_0_scaled_kernel quantize_q8_1_kernel quantize_q8_K_kernel rms_norm_weighted_kernel route_kernel s2_key_kernel scale_kernel silu_kernel split_q_kernel to_bf16_kernel to_f16_kernel topk_kernel) in 23 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/gen_u24612d87cf.py",
+        ".einsteinOS/port/u24612d87cf.tsv",
+        ".einsteinOS/verify/p35f619f89e/build.sh",
+        ".einsteinOS/verify/p35f619f89e/test.sh",
+        ".einsteinOS/verify/u24612d87cf/build.sh",
+        ".einsteinOS/verify/u24612d87cf/test.sh",
+        ".einsteinOS/verify/u7fb2c42158/build.sh",
+        ".einsteinOS/verify/u7fb2c42158/test.sh",
+        "include/baloon/core_layer.hpp",
+        "include/baloon/core_layout.hpp",
+        "include/baloon/core_pinned_hw.hpp",
+        "include/baloon/core_weights.hpp",
+        "include/baloon/kern_cpu_expert.hpp",
+        "include/baloon/rt_layout.hpp",
+        "src/core/layout.cpp",
+        "src/core/load_main.cpp",
+        "src/core/pinned.cu",
+        "src/core/weights.cpp",
+        "src/cpu/expert_q2.cpp",
+        "src/cu/ple_block.cu",
+        "src/ilu_kv_q8.cu",
+        "src/kernels/cuda/elementwise.cu",
+        "src/kernels/cuda/ple.cu",
+        "src/kernels/gpu/ew_ops.cu",
+        "src/rt/layout_check.cpp",
+        "tests/k18_core/test_core.cpp",
+        "tests/k36_expert_cache/test_expert_cache.cu",
+        "tests/k42_ud77/test_pinned_gpu.cu",
+        "tests/k70_core_surface/test_core_surface.cpp",
+        "tests/u1af/test_u1af.cu",
+        "tests/u2461/test_cpu_expert.cpp",
+        "tests/u2461/test_layout.cpp",
+        "tests/u2461/test_pinned_arena.cu",
+        "tests/u2461/test_weights.cpp",
+        "tests/u7fb/test_ple_block.cu",
+        "tests/unit18/test_weights_prefill_serve.cpp"
+      ]
     }
   },
   "infra_fails": 0,
