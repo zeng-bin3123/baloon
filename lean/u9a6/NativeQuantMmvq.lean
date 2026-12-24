@@ -3,7 +3,7 @@
 SOURCES: include/ref/kernels/native_mmvq.hpp
 Port of the native GGUF MMVQ storage and dispatch contract: type IDs, block geometry,
 Q8_1 scratch layout, column addressing, multi-exact switch, quantization semantics.
-Implements the reference spec with table-driven definitions and omega/native_decide proofs.
+Implements the reference spec with table-driven definitions and omega/decide proofs.
 -/
 
 namespace U9a6.NativeMmvq
@@ -41,7 +41,7 @@ def isSupported (n : Nat) : Bool := (Fmt.ofCode n).isSome
 
 /-- Code → Fmt → Code is the identity. -/
 theorem code_roundtrip (f : Fmt) : Fmt.ofCode (Fmt.code f) = some f := by
-  cases f <;> native_decide
+  cases f <;> decide
 
 /-- A supported code always round-trips. -/
 theorem supported_of_fmt (f : Fmt) : isSupported (Fmt.code f) = true := by
@@ -49,7 +49,7 @@ theorem supported_of_fmt (f : Fmt) : isSupported (Fmt.code f) = true := by
 
 /-- The support set among [0, 64) is exactly the ten native codes. -/
 theorem support_set : (List.range 64).filter isSupported =
-    [2, 6, 8, 11, 12, 13, 14, 20, 23, 42] := by native_decide
+    [2, 6, 8, 11, 12, 13, 14, 20, 23, 42] := by decide
 
 /-- No two formats share a code. -/
 theorem code_injective : ∀ a b : Fmt, Fmt.code a = Fmt.code b → a = b := by
@@ -97,7 +97,7 @@ theorem legacy32_geometry :
 theorem bpw_eighths :
     Fmt.bytes .q4_k * 64 / Fmt.elems .q4_k = 36 ∧
     Fmt.bytes .q2_0 * 64 / Fmt.elems .q2_0 = 18 ∧
-    Fmt.bytes .q8_0 * 64 / Fmt.elems .q8_0 = 68 := by native_decide
+    Fmt.bytes .q8_0 * 64 / Fmt.elems .q8_0 = 68 := by decide
 
 -- § shape rules
 
@@ -107,7 +107,7 @@ def validLaunch (f : Fmt) (nIn nOut ncols : Nat) : Prop :=
 
 /-- 640 is block-aligned for Q8_0 (block = 32). -/
 theorem shape_640_q8 : validLaunch .q8_0 640 2560 1 := by
-  constructor; omega; constructor; native_decide; omega
+  constructor; omega; constructor; decide; omega
 
 /-- 640 is NOT block-aligned for Q4_K (block = 256). -/
 theorem shape_640_bad_q4k : ¬ validLaunch .q4_k 640 2560 1 := by
@@ -124,10 +124,10 @@ def matrixBytes (code nIn nOut : Nat) : Option Nat :=
   (Fmt.ofCode code).map fun f => nOut * (nIn / Fmt.elems f) * Fmt.bytes f
 
 /-- Unsupported type codes yield `none`. -/
-theorem matrixBytes_unsup : matrixBytes 1 2560 2560 = none := by native_decide
+theorem matrixBytes_unsup : matrixBytes 1 2560 2560 = none := by decide
 
 /-- 2560×2560 Q4_K: 2560 × 10 blocks × 144 bytes = 3 686 400. -/
-theorem matrixBytes_q4k : matrixBytes 12 2560 2560 = some 3686400 := by native_decide
+theorem matrixBytes_q4k : matrixBytes 12 2560 2560 = some 3686400 := by decide
 
 /-- Rows are contiguous: row (r+1) starts one row-stride after row r. -/
 theorem rows_stride (f : Fmt) (nIn r : Nat) :
@@ -145,7 +145,7 @@ def scratchQ81 (nIn : Nat) (ncols : Nat := 1) : Nat := 36 * q81Blocks nIn * ncol
 
 /-- Concrete scratch sizes: single block, single column of 2560, eight columns of 2560. -/
 theorem scratch_sizes :
-    scratchQ81 32 = 36 ∧ scratchQ81 2560 = 2880 ∧ scratchQ81 2560 8 = 23040 := by native_decide
+    scratchQ81 32 = 36 ∧ scratchQ81 2560 = 2880 ∧ scratchQ81 2560 8 = 23040 := by decide
 
 /-- Default ncols is 1. -/
 theorem scratch_default_col (n : Nat) : scratchQ81 n = scratchQ81 n 1 := by
@@ -214,7 +214,7 @@ def reconstructedSum (d : Int) (codes : List Int) : Int := d * codes.foldl Int.a
 
 /-- The two sums diverge when quantization is lossy: [3,4] → sum 7, but d=2, codes=[1,2] → 6. -/
 theorem sum_divergence :
-    originalSum [3, 4] = 7 ∧ reconstructedSum 2 [1, 2] = 6 := by native_decide
+    originalSum [3, 4] = 7 ∧ reconstructedSum 2 [1, 2] = 6 := by decide
 
 /-- Shared quantization: quantize once, use for multiple weight matrices. -/
 theorem shared_quant {X Q Y : Type} (q : X → Q) (fA fB : Q → Y) (x : X) :
