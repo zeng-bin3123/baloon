@@ -25,6 +25,11 @@ constexpr int IDX_DIM    = 128;   // indexer key width in floats (4 warps × 32 
 constexpr int SCORE_WARPS = 8;    // warps per score block; each warp scores one pooled block
 constexpr int TOPK_T     = 256;   // threads per block for the radix-select top-k pass
 
+// Unit u127587a7be: port-verified constants (Lean: QsaBlockSelect.IDX_DIM, SCORE_WARPS, TOPK_T).
+static_assert(IDX_DIM    == 128, "IDX_DIM must match Lean model IDX_DIM = 128");
+static_assert(SCORE_WARPS ==  8, "SCORE_WARPS must match Lean model SCORE_WARPS = 8");
+static_assert(TOPK_T     == 256, "TOPK_T must be 256 (8 * IDX_DIM / SCORE_WARPS * 2)");
+
 // ---- device helpers ----------------------------------------------------------------------------------
 // order_key: NaN → 0 (below every finite score), negative patterns complemented, non-negative lifted.
 // -0 is not a concern for scores, but is handled by the standard bit-flip.
