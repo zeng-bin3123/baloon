@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:01:26.79795039Z"
+    "renewed": "2026-12-24T07:06:58.613268107Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -689,7 +689,7 @@
     "p45808a8a9c": {
       "kind": "review_fail",
       "text": "check 子命令回归（真机复现）——512 专家 guard 被套到所有 qwen* 架构，真实 qwen2/qwen3moe 被拒，qwen4exp 的六项 guard 被削弱；头文件只改注释来过门",
-      "base_ref": "einsteinOS/dev-92282c03d4"
+      "base_ref": ""
     },
     "p71c0367d2e": {
       "kind": "review_fail",
@@ -767,23 +767,6 @@
         "src/kernels/cuda/native_qsa.cu",
         "src/kernels/cuda/native_qsa_indexer.cu",
         "src/kernels/cuda/native_router.cu"
-      ]
-    },
-    "p45808a8a9c": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "8b8585d6a290cbd9e7f35006cc6adca50c5df90c",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T06:43:41.408734891Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "5315909a-1ac3-47af-bfb6-32987b955053",
-        "smoke": "pass"
-      },
-      "changed": [
-        "include/baloon/gguf_reader.hpp",
-        "src/artifact/gguf_reader.cpp",
-        "tests/k28_gguf_cli/test_gguf_cli.cpp"
       ]
     }
   },
@@ -1051,6 +1034,7 @@
     "p3798e66f3c": true,
     "p3ff4aef2d0": true,
     "p42de699ebc": true,
+    "p45808a8a9c": true,
     "p56800282e1": true,
     "p71c0367d2e": true,
     "p984d0d954f": true,
