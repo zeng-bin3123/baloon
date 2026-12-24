@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:22:52.195495303Z"
+    "renewed": "2026-12-24T05:27:40.998206829Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -688,12 +688,6 @@
     }
   },
   "in_progress": {
-    "p11b3c1e15c": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p11b3c1e15c/test.sh (line 18) read the port map — the kernel checks .einsteinOS/port/p11b3c1e15c.tsv against the 1 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-p11b3c1e15c",
-      "base_sha": "4cdf3ffd9cbd2f9ca086d04dd9e20df415d766da"
-    },
     "p33fd5fee34": {
       "kind": "gpu_result_unchecked",
       "text": "gpu_result_unchecked: .einsteinOS/verify/p33fd5fee34/test.sh still exits 0 with the body of append broadcast_kernel combine conv_residual_kernel gate gate_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
@@ -726,6 +720,21 @@
     }
   },
   "passed_pushed": {
+    "p11b3c1e15c": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "561f2b77170a2fc3e29aeb89d649deaecc52d531",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T05:23:11.203758468Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "a6a7d0d4-0c20-4ceb-97e9-92e63425fc13",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p11b3c1e15c/test.sh"
+      ]
+    },
     "p17652417b0": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "5950bc7230bb46aa1a69720d15834800a71267b2",
