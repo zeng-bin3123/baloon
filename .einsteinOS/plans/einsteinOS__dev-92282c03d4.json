@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:44:19.125835734Z"
+    "renewed": "2026-12-24T15:45:26.037343109Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -614,10 +614,35 @@
     }
   ],
   "state": {
+    "CpuExpertPool.lean": {
+      "hash": "f88a9c11abe3",
+      "pass": true,
+      "unit_id": "u2120530232"
+    },
     "ExpertCacheResidency.lean": {
       "hash": "02671173e632",
       "pass": true,
       "unit_id": "u4c46b6500b"
+    },
+    "ExpertLayoutTable.lean": {
+      "hash": "94f77c46eedd",
+      "pass": true,
+      "unit_id": "u2120530232"
+    },
+    "ExpertMultiTokenTest.lean": {
+      "hash": "f660f37b6c4f",
+      "pass": true,
+      "unit_id": "u2120530232"
+    },
+    "ExpertParityTest.lean": {
+      "hash": "b35482bcce4b",
+      "pass": true,
+      "unit_id": "u2120530232"
+    },
+    "ExpertPoolTest.lean": {
+      "hash": "03180d448697",
+      "pass": true,
+      "unit_id": "u2120530232"
     },
     "FusedGatedDeltaNet.lean": {
       "hash": "aab1392603bc",
@@ -638,6 +663,11 @@
       "hash": "fae8b4396a7e",
       "pass": true,
       "unit_id": "u4c46b6500b"
+    },
+    "IQuantAvx512Rows.lean": {
+      "hash": "b0459e212490",
+      "pass": true,
+      "unit_id": "u2120530232"
     },
     "IqQuantizedDotProducts.lean": {
       "hash": "34d65ddc3d4d",
@@ -663,6 +693,11 @@
       "hash": "c02b27928eda",
       "pass": true,
       "unit_id": "u4c46b6500b"
+    },
+    "Q2ExpertCpuKernel.lean": {
+      "hash": "6bcd7c479257",
+      "pass": true,
+      "unit_id": "u2120530232"
     },
     "S2ExpertGrouped.lean": {
       "hash": "76693dfa6cdc",
@@ -691,7 +726,6 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "u2120530232": 1,
     "u7fb2c42158": 1,
     "u8f88bbe0ea": 1
   },
@@ -768,11 +802,6 @@
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u2120530232": {
-      "kind": "review_fail",
-      "text": "iq_avx512.cpp adds optnone/noinline vpermb and a redundant vpmultishiftqb sign path to force VBMI instructions into the object (ISA-gate gaming with a hot-loop slowdown), not a faithful port",
-      "base_ref": "einsteinOS/dev-92282c03d4"
-    },
     "u7fb2c42158": {
       "kind": "missing",
       "text": "no build.sh was written; the unit cannot be verified",
@@ -804,23 +833,6 @@
       "text": "lean_copied: 10 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7fb/GatedDeltaNet.lean: def layout — the theory's stateIdx under another name\n  lean/u7fb/GatedDeltaNet.lean: def dot\n  lean/u7fb/NativeQuantMmvq.lean: theorem supported_ids — the theory's supported_exactly under another name\n  lean/u7fb/NgramHashPleTable.lean: def PLE_N_HEADS\n  lean/u7fb/NgramHashPleTable.lean: def headRow\n  lean/u7fb/NgramHashPleTable.lean: def order — the theory's ngramLen under another name\n  lean/u7fb/NgramHashPleTable.lean: def iq4 — the theory's kvaluesIq4nl under another name\n  lean/u7fb/PleBlock.lean: def sgn\n  lean/u7fb/PleBlock.lean: theorem gate_arg_zero — the theory's gate_zero under another name\n  lean/u7fb/PleBlock.lean: theorem taps — the theory's tap_rows under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
       "base_sha": "409f0df7538ed043dc6416e41bcc52b2856e3f32"
-    }
-  },
-  "passed_pushed": {
-    "u2120530232": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "a2c3042de72352a2757ff215b68a56c16faa3208",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T15:32:06.524607555Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "84f198c1-30f8-4373-9983-998030919433",
-        "smoke": "pass"
-      },
-      "changed": [
-        "src/kernels/cpu/iq_avx512.cpp"
-      ]
     }
   },
   "infra_fails": 0,
