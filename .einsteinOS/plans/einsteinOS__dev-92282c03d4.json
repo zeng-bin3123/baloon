@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T22:32:29.769075168Z"
+    "renewed": "2026-12-24T22:37:54.548468862Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -921,12 +921,30 @@
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u855ff13cb9": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u855ff13cb9/test.sh still exits 0 with the body of to_f16_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u855ff13cb9",
-      "base_sha": "f48abdb77c4e9d7ac2039134469007df0915fa52"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "2ff7d3b7b894da9972850fd920dc9bcbb9ef7802",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T22:37:10.512383512Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "e4cf5578-cd0e-4ccd-949c-d9421231f478",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "6 distinct (bf16_f32_mmvf_kernel moe_combine_kernel scalar_gate_kernel scale_rows_kernel swiglu_kernel to_f16_kernel) in 5 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u855ff13cb9.tsv",
+        ".einsteinOS/verify/u855ff13cb9/build.sh",
+        ".einsteinOS/verify/u855ff13cb9/test.sh",
+        "lean/u855f/GroupedExpertTier.lean",
+        "lean/u855f/QsaSparseAttention.lean",
+        "lean/u855f/SFormGemv.lean",
+        "lean/u855f/SharedExpertCombine.lean",
+        "tests/u855f_gpu/test_u855f_gpu.cu"
+      ]
     }
   },
   "infra_fails": 0,
