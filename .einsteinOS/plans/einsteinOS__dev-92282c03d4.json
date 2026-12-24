@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T01:25:12.869052419Z"
+    "renewed": "2026-12-24T01:33:11.232120548Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -906,7 +906,8 @@
     }
   ],
   "verify_seen": {
-    "p29442642b2": true
+    "p29442642b2": true,
+    "pb75eec7375": true
   },
   "gates": "build+test+gpu+isa+port+integration",
   "integration_unit": {
