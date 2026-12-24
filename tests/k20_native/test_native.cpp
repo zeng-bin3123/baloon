@@ -43,10 +43,10 @@ int main() {
     using namespace expert_layout_ns;
     // ---- block table (type -> values / bytes)
     struct { int t; int64_t v, b; } tab[] = {{42, 64, 18}, {16, 256, 66}, {17, 256, 74}, {18, 256, 98}, {21, 256, 110}, {22, 256, 82}};
-    for (auto& e : tab) { CHECK(block_values(e.t) == e.v && block_bytes(e.t) == e.b); CHECK(native_fmt(e.t) != NativeFmt::None); CHECK(native_type_id(native_fmt(e.t)) == e.t); }
-    for (int t : {0, 1, 2, 7, 8, 19, 20, 23, 41, 43, 100}) { CHECK(block_values(t) == 0 && block_bytes(t) == 0 && native_fmt(t) == NativeFmt::None); }
-    CHECK(native_fmt(42) == NativeFmt::Q2_0 && native_fmt(16) == NativeFmt::IQ2_XXS && native_fmt(17) == NativeFmt::IQ2_XS);
-    CHECK(native_fmt(18) == NativeFmt::IQ3_XXS && native_fmt(21) == NativeFmt::IQ3_S && native_fmt(22) == NativeFmt::IQ2_S);
+    for (auto& e : tab) { CHECK(block_values(e.t) == e.v && block_bytes(e.t) == e.b); CHECK(native_kind(e.t) != NativeKind::None); CHECK(native_type_id(native_kind(e.t)) == e.t); }
+    for (int t : {0, 1, 2, 7, 8, 19, 20, 23, 41, 43, 100}) { CHECK(block_values(t) == 0 && block_bytes(t) == 0 && native_kind(t) == NativeKind::None); }
+    CHECK(native_kind(42) == NativeKind::Q2_0 && native_kind(16) == NativeKind::IQ2_XXS && native_kind(17) == NativeKind::IQ2_XS);
+    CHECK(native_kind(18) == NativeKind::IQ3_XXS && native_kind(21) == NativeKind::IQ3_S && native_kind(22) == NativeKind::IQ2_S);
     CHECK(block_bytes(16) == 2 + 64 && block_bytes(17) == 2 + 64 + 8 && block_bytes(18) == 2 + 96 && block_bytes(22) == 2 + 64 + 8 + 8 && block_bytes(21) == 2 + 64 + 8 + 32 + 4);
     CHECK(row_bytes(42, 2560) == 720 && row_bytes(42, 640) == 180 && row_bytes(42, 100) == 0 && row_bytes(42, 0) == 0 && row_bytes(42, -64) == 0);
     CHECK(row_bytes(16, 2560) == 660 && row_bytes(16, 640) == 0 && row_bytes(16, 512) == 132);
@@ -66,13 +66,13 @@ int main() {
       CHECK(!expert_layout_load(o, 42, 2560, 640, 0) && !expert_layout_load(o, 9, 2560, 640, 1382400)); }
 
     // ---- activation byte sizes and capacities
-    CHECK(native_act_bytes(NativeFmt::Q2_0, 2560, 1) == 3200 && kNativeActBytes == 3200);
-    CHECK(native_act_bytes(NativeFmt::IQ2_XXS, 2560, 1) == 10 * 292 && native_act_bytes(NativeFmt::IQ2_XXS, 2560, 1) <= kNativeActBytes);
-    CHECK(native_act_bytes(NativeFmt::Q2_0, 640, 1) == 800 && native_act_bytes(NativeFmt::Q2_0, 640, 1) <= kNativeHBytes);
-    CHECK(native_act_bytes(NativeFmt::Q2_0, 640, 3) == 3 * 800 && native_act_bytes(NativeFmt::IQ3_S, 512, 4) == 4 * 2 * 292);
-    CHECK(native_act_bytes(NativeFmt::Q2_0, 40, 1) == 0 && native_act_bytes(NativeFmt::IQ3_S, 640, 1) == 0 && native_act_bytes(NativeFmt::None, 256, 1) == 0 && native_act_bytes(NativeFmt::Q2_0, 64, 0) == 0);
+    CHECK(native_act_bytes(NativeKind::Q2_0, 2560, 1) == 3200 && kNativeActBytes == 3200);
+    CHECK(native_act_bytes(NativeKind::IQ2_XXS, 2560, 1) == 10 * 292 && native_act_bytes(NativeKind::IQ2_XXS, 2560, 1) <= kNativeActBytes);
+    CHECK(native_act_bytes(NativeKind::Q2_0, 640, 1) == 800 && native_act_bytes(NativeKind::Q2_0, 640, 1) <= kNativeHBytes);
+    CHECK(native_act_bytes(NativeKind::Q2_0, 640, 3) == 3 * 800 && native_act_bytes(NativeKind::IQ3_S, 512, 4) == 4 * 2 * 292);
+    CHECK(native_act_bytes(NativeKind::Q2_0, 40, 1) == 0 && native_act_bytes(NativeKind::IQ3_S, 640, 1) == 0 && native_act_bytes(NativeKind::None, 256, 1) == 0 && native_act_bytes(NativeKind::Q2_0, 64, 0) == 0);
     { std::vector<float> x(64, 1.f); alignas(4) uint8_t buf[512];
-      CHECK(!native_quant_act(NativeFmt::Q2_0, x.data(), 40, 1, buf) && !native_quant_act(NativeFmt::None, x.data(), 64, 1, buf) && !native_quant_act(NativeFmt::IQ2_S, x.data(), 64, 1, buf)); }
+      CHECK(!native_quant_act(NativeKind::Q2_0, x.data(), 40, 1, buf) && !native_quant_act(NativeKind::None, x.data(), 64, 1, buf) && !native_quant_act(NativeKind::IQ2_S, x.data(), 64, 1, buf)); }
 
     // ---- activation quantizer: half away from zero, clamp, scale = amax/127, chunk sum
     { float x[32]; for (int i = 0; i < 32; ++i) x[i] = 0.f;
@@ -126,9 +126,9 @@ int main() {
         CHECK(!native_experts_available(42, E + 32, F) && !native_experts_available(42, E, 0) && !native_experts_available(9, E, F));
         std::vector<uint8_t> blob((size_t)l.bytes); fill_q2(blob, (uint64_t)l.bytes / 18);
         std::vector<float> x((size_t)nt * E); for (auto& v : x) v = rndf() * 2.f;
-        std::vector<uint8_t> xq(native_act_bytes(NativeFmt::Q2_0, E, nt) + 4);
+        std::vector<uint8_t> xq(native_act_bytes(NativeKind::Q2_0, E, nt) + 4);
         uint8_t* xqa = (uint8_t*)(((uintptr_t)xq.data() + 3) / 4 * 4);
-        CHECK(native_quant_act(NativeFmt::Q2_0, x.data(), E, nt, xqa));
+        CHECK(native_quant_act(NativeKind::Q2_0, x.data(), E, nt, xqa));
         // packing: token t's chunk data equals act_quant_any of token t
         const int8_t* pq = (const int8_t*)xqa; const float* pd = (const float*)(xqa + (nt * E + 3) / 4 * 4); const int32_t* ph = (const int32_t*)(pd + nt * (E / 32));
         for (uint32_t t = 0; t < nt; ++t) {
@@ -138,8 +138,8 @@ int main() {
             for (uint32_t c = 0; c < E / 32; ++c) CHECK(d[c] == pd[t * (E / 32) + c] && hx[c] == ph[t * (E / 32) + c]);
         }
         std::vector<float> act((size_t)nt * F, -5.f);
-        CHECK(native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, F / 2, xqa, nt, act.data(), F));
-        CHECK(native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, F / 2, F, xqa, nt, act.data(), F));
+        CHECK(native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, F / 2, xqa, nt, act.data(), F));
+        CHECK(native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, F / 2, F, xqa, nt, act.data(), F));
         for (uint32_t t = 0; t < nt; ++t)
             for (uint32_t r = 0; r < F; ++r) {
                 const float g = q2_row_model(&blob[(size_t)r * l.gu_row_bytes], E / 64, pq + (size_t)t * E, pd + t * (E / 32));
@@ -147,24 +147,24 @@ int main() {
                 const float ref = g / (1.f + std::exp(-g)) * u;
                 CHECK(near(act[(size_t)t * F + r], ref, 3e-3f));
             }
-        std::vector<uint8_t> hq(native_act_bytes(NativeFmt::Q2_0, F, nt) + 4);
+        std::vector<uint8_t> hq(native_act_bytes(NativeKind::Q2_0, F, nt) + 4);
         uint8_t* hqa = (uint8_t*)(((uintptr_t)hq.data() + 3) / 4 * 4);
-        CHECK(native_quant_h(NativeFmt::Q2_0, act.data(), F, nt, hqa));
+        CHECK(native_quant_h(NativeKind::Q2_0, act.data(), F, nt, hqa));
         const int8_t* hq8 = (const int8_t*)hqa; const float* hd = (const float*)(hqa + (nt * F + 3) / 4 * 4);
         std::vector<float> out((size_t)nt * E, -5.f);
-        CHECK(native_down_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, 100, hqa, nt, out.data(), E));
-        CHECK(native_down_rows(NativeFmt::Q2_0, blob.data(), E, F, 100, E, hqa, nt, out.data(), E));
+        CHECK(native_down_rows(NativeKind::Q2_0, blob.data(), E, F, 0, 100, hqa, nt, out.data(), E));
+        CHECK(native_down_rows(NativeKind::Q2_0, blob.data(), E, F, 100, E, hqa, nt, out.data(), E));
         for (uint32_t t = 0; t < nt; ++t)
             for (uint32_t r = 0; r < E; ++r)
                 CHECK(near(out[(size_t)t * E + r], q2_row_model(&blob[(size_t)l.down_off + (size_t)r * l.down_row_bytes], F / 64, hq8 + (size_t)t * F, hd + t * (F / 32)), 3e-3f));
         // argument validation
-        CHECK(!native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, F + 1, xqa, nt, act.data(), F + 1));
-        CHECK(!native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 5, 4, xqa, nt, act.data(), F));
-        CHECK(!native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, F, xqa, 0, act.data(), F));
-        CHECK(!native_down_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, E + 1, hqa, nt, out.data(), E + 1));
-        CHECK(!native_down_rows(NativeFmt::None, blob.data(), E, F, 0, 1, hqa, nt, out.data(), E));
-        CHECK(!native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, F, xqa, nt, act.data(), F - 1));   // stride shorter than the row range
-        CHECK(!native_down_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, E, hqa, nt, out.data(), E - 1));
+        CHECK(!native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, F + 1, xqa, nt, act.data(), F + 1));
+        CHECK(!native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 5, 4, xqa, nt, act.data(), F));
+        CHECK(!native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, F, xqa, 0, act.data(), F));
+        CHECK(!native_down_rows(NativeKind::Q2_0, blob.data(), E, F, 0, E + 1, hqa, nt, out.data(), E + 1));
+        CHECK(!native_down_rows(NativeKind::None, blob.data(), E, F, 0, 1, hqa, nt, out.data(), E));
+        CHECK(!native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, F, xqa, nt, act.data(), F - 1));   // stride shorter than the row range
+        CHECK(!native_down_rows(NativeKind::Q2_0, blob.data(), E, F, 0, E, hqa, nt, out.data(), E - 1));
     }
 
     // ---- i-quants: availability needs the codebooks; rows are consistent across token groups and with gate/up pairing
@@ -184,7 +184,7 @@ int main() {
         // quantizer: Q8_K blocks
         { std::vector<float> x(512); for (auto& v : x) v = rndf() * 4.f; 
           std::vector<kern::Q8KBlock> bb(2);
-          CHECK(native_quant_act(NativeFmt::IQ3_S, x.data(), 512, 1, bb.data()));
+          CHECK(native_quant_act(NativeKind::IQ3_S, x.data(), 512, 1, bb.data()));
           for (int k = 0; k < 2; ++k) {
               float amax = 0.f; for (int i = 0; i < 256; ++i) amax = std::fmax(amax, std::fabs(x[k * 256 + i]));
               CHECK(near(bb[k].d, amax / 127.f, 1e-6f));
@@ -193,7 +193,7 @@ int main() {
           } }
         if (avx512) {
             for (int type : {16, 17, 18, 21, 22}) {
-                const NativeFmt f = native_fmt(type); const ExpertLayout l = expert_layout(type, E, F); CHECK(l.ok);
+                const NativeKind f = native_kind(type); const ExpertLayout l = expert_layout(type, E, F); CHECK(l.ok);
                 std::vector<uint8_t> blob((size_t)l.bytes); for (auto& v : blob) v = (uint8_t)rnd32();
                 for (int64_t o = 0; o < l.bytes; ) { // fp16 scale of every block must be finite
                     const int64_t bb = block_bytes(type); uint16_t h = (uint16_t)(0x2C00 + (rnd32() & 0xFF)); std::memcpy(&blob[o], &h, 2); o += bb; }

@@ -237,9 +237,9 @@ static void test_expert_layout() {
     bool avx = baloon::cpu_avx512_ok();
     (void)avx;  // just must not crash
 
-    // NativeFmt
-    CHECK(baloon::native_fmt(42) == baloon::NativeFmt::Q2_0, "native_fmt Q2_0");
-    CHECK(baloon::native_fmt(999) == baloon::NativeFmt::None, "native_fmt None");
+    // NativeKind
+    CHECK(baloon::native_kind(42) == baloon::NativeKind::Q2_0, "native_fmt Q2_0");
+    CHECK(baloon::native_kind(999) == baloon::NativeKind::None, "native_fmt None");
 
     // kNativeActBytes, kNativeHBytes
     CHECK(baloon::kNativeActBytes == 3200, "kNativeActBytes");

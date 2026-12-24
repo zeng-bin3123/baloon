@@ -1,7 +1,8 @@
 #!/bin/bash
 # Unit p29442642b2 (native CPU expert surface: NativeFmt, activation capacities, native_* entry points, iq512_* row kernels).
-# No new library code: every identifier of the port table already lives in include/baloon/cpu_native_expert.hpp and
-# src/cpu/iq_rows_avx512.cpp. (1) builds the WHOLE project through the previous unit's build script;
+# Library code: the two-type NativeFmt / native_fmt (gu and down types), the portable vec_dot fallback
+# (include/baloon/cpu_native_vec_dot.hpp) and the nt>=2 / REF_NO_IQ512 gate/up kernel choice in include/baloon/cpu_native_expert.hpp;
+# iq512_* in src/cpu/iq_rows_avx512.cpp. (1) builds the WHOLE project through the previous unit's build script;
 # (2) builds this unit's invariant test (and the existing native-expert test) into build_p294/. Exits 0 only if everything builds.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

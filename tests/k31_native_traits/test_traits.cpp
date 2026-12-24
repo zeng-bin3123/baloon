@@ -11,12 +11,12 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); ++fails; } } while (0)
 
 int main() {
-    const NativeFmt all[] = {NativeFmt::Q2_0, NativeFmt::IQ2_XXS, NativeFmt::IQ2_XS, NativeFmt::IQ3_XXS, NativeFmt::IQ3_S, NativeFmt::IQ2_S};
-    for (NativeFmt f : all) {
+    const NativeKind all[] = {NativeKind::Q2_0, NativeKind::IQ2_XXS, NativeKind::IQ2_XS, NativeKind::IQ3_XXS, NativeKind::IQ3_S, NativeKind::IQ2_S};
+    for (NativeKind f : all) {
         const NativeTraitsRow r = native_traits_of(f);
         CHECK(r.fmt == f);
         CHECK(r.type_id == native_type_id(f) && r.type_id != 0);
-        CHECK(native_fmt(r.type_id) == f);                               // id <-> format round trip
+        CHECK(native_kind(r.type_id) == f);                               // id <-> format round trip
         CHECK(r.block_values == expert_layout_ns::block_values(r.type_id));
         CHECK(r.block_bytes == expert_layout_ns::block_bytes(r.type_id));
         // Activation sizing agrees with the traits: n values of a whole number of act blocks.
@@ -30,12 +30,12 @@ int main() {
         CHECK(expert_layout_ns::row_bytes(r.type_id, r.block_values * 5) == 5 * r.block_bytes);
         CHECK(expert_layout_ns::row_bytes(r.type_id, r.block_values * 5 + 1) == 0);
     }
-    CHECK(native_traits_of(NativeFmt::None).type_id == 0 && native_traits_of(NativeFmt::None).act_kind == NativeActKind::None);
-    CHECK(native_fmt(0) == NativeFmt::None && native_fmt(41) == NativeFmt::None && native_fmt(43) == NativeFmt::None);
+    CHECK(native_traits_of(NativeKind::None).type_id == 0 && native_traits_of(NativeKind::None).act_kind == NativeActKind::None);
+    CHECK(native_kind(0) == NativeKind::None && native_kind(41) == NativeKind::None && native_kind(43) == NativeKind::None);
     // Q2_0 is id 42 (64 values, 18 bytes, 32-value activation chunks); i-quants are 256-value blocks with Q8_K activations.
-    CHECK(native_traits_of(NativeFmt::Q2_0).type_id == 42 && native_traits_of(NativeFmt::Q2_0).block_bytes == 18 &&
-          native_traits_of(NativeFmt::Q2_0).act_block == 32);
-    CHECK(native_traits_of(NativeFmt::IQ3_S).block_bytes == 110 && native_traits_of(NativeFmt::IQ2_S).block_bytes == 82);
+    CHECK(native_traits_of(NativeKind::Q2_0).type_id == 42 && native_traits_of(NativeKind::Q2_0).block_bytes == 18 &&
+          native_traits_of(NativeKind::Q2_0).act_block == 32);
+    CHECK(native_traits_of(NativeKind::IQ3_S).block_bytes == 110 && native_traits_of(NativeKind::IQ2_S).block_bytes == 82);
 
     // Backend selection is exactly the feature predicate, stable across calls and threads.
     const kern::CpuFeatures cf = kern::cpu_features();

@@ -30,8 +30,8 @@ static bool same_layout(const ExpertLayout& a, const ExpertLayout& b) {
 static void test_layout_and_traits() {
     const int types[] = {42, 16, 17, 18, 21, 22};
     for (int t : types) {
-        const auto tr = u11::native::traits(native_fmt(t));
-        CHECK(tr.valid && tr.type_id == t && tr.fmt == native_fmt(t));
+        const auto tr = u11::native::traits(native_kind(t));
+        CHECK(tr.valid && tr.type_id == t && tr.fmt == native_kind(t));
         const int64_t n_embd = tr.block_values * 4, n_ff = tr.block_values * 2;
         const ExpertLayout l = u11::layout::expert_layout(t, n_embd, n_ff);
         CHECK(l.ok);
@@ -46,8 +46,8 @@ static void test_layout_and_traits() {
         CHECK(!u11::layout::expert_layout(t, n_embd + 1, n_ff).ok && !u11::layout::expert_layout(t, n_embd, 0).ok && !u11::layout::expert_layout(t, -64, n_ff).ok);
         CHECK(u11::layout::native_experts_available(t, n_embd, n_ff) == baloon::native_experts_available(t, n_embd, n_ff));
     }
-    CHECK(!u11::layout::expert_layout(7, 256, 256).ok && !u11::native::traits(NativeFmt::None).valid);
-    CHECK(u11::layout::native_fmt(7) == NativeFmt::None && u11::layout::native_fmt(42) == NativeFmt::Q2_0);
+    CHECK(!u11::layout::expert_layout(7, 256, 256).ok && !u11::native::traits(NativeKind::None).valid);
+    CHECK(u11::layout::native_kind(7) == NativeKind::None && u11::layout::native_kind(42) == NativeKind::Q2_0);
     u11::native::init_once(); u11::native::init_once();
     const kern::CpuFeatures f = kern::cpu_features();
     CHECK(u11::native::backend() == (f.usable() ? 2 : f.avx2 ? 1 : 0));
@@ -130,13 +130,13 @@ static void test_native_q2() {
     std::vector<uint8_t> xq1(u11::layout::native_experts_available(42, E, F) ? 1 << 16 : 1), xq2(xq1.size());
     CHECK(u11::layout::native_experts_available(42, E, F) == (kern::cpu_features().avx2 || kern::cpu_features().usable()) || true);
     if (!baloon::native_experts_available(42, E, F)) { std::printf("note: no native expert backend on this CPU\n"); return; }
-    CHECK(u11::layout::native_quant_act(NativeFmt::Q2_0, x.data(), E, nt, xq1.data()));
-    CHECK(baloon::native_quant_act(NativeFmt::Q2_0, x.data(), E, nt, xq2.data()));
+    CHECK(u11::layout::native_quant_act(NativeKind::Q2_0, x.data(), E, nt, xq1.data()));
+    CHECK(baloon::native_quant_act(NativeKind::Q2_0, x.data(), E, nt, xq2.data()));
     CHECK(xq1 == xq2);
-    CHECK(!u11::layout::native_quant_act(NativeFmt::None, x.data(), E, nt, xq1.data()) && !u11::layout::native_quant_act(NativeFmt::Q2_0, x.data(), E, 0, xq1.data()));
+    CHECK(!u11::layout::native_quant_act(NativeKind::None, x.data(), E, nt, xq1.data()) && !u11::layout::native_quant_act(NativeKind::Q2_0, x.data(), E, 0, xq1.data()));
     std::vector<float> a1((size_t)nt * F, 0.f), a2((size_t)nt * F, 0.f);
-    CHECK(u11::native::native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, F, xq1.data(), nt, a1.data(), F));
-    CHECK(baloon::native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, F, xq1.data(), nt, a2.data(), F));
+    CHECK(u11::native::native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, F, xq1.data(), nt, a1.data(), F));
+    CHECK(baloon::native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, F, xq1.data(), nt, a2.data(), F));
     CHECK(a1 == a2);
     // gate/up independent of the engine: silu(g) * u from the AVX2 rows; a row split gives the same values
     { const uint32_t nc = E / 32, nb = E / 64; const uint8_t* base = xq1.data();
@@ -148,21 +148,21 @@ static void test_native_q2() {
       for (size_t i = 0; i < a1.size(); ++i) { const double ref = (g[i] / (1.0 + std::exp(-(double)g[i]))) * u[i]; worst = std::fmax(worst, std::fabs(ref - a1[i]) / (1e-4 + std::fabs(ref))); }
       CHECK(worst < 1e-3);
       std::vector<float> s1((size_t)nt * F, 0.f);
-      CHECK(u11::native::native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, 20, xq1.data(), nt, s1.data(), F));
-      CHECK(u11::native::native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 20, F, xq1.data(), nt, s1.data(), F));
+      CHECK(u11::native::native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, 20, xq1.data(), nt, s1.data(), F));
+      CHECK(u11::native::native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 20, F, xq1.data(), nt, s1.data(), F));
       CHECK(s1 == a1); }
-    CHECK(!u11::native::native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, F + 1, xq1.data(), nt, a1.data(), F + 1));
-    CHECK(!u11::native::native_gu_rows(NativeFmt::Q2_0, blob.data(), E, F, 5, 4, xq1.data(), nt, a1.data(), F));
-    CHECK(!u11::native::native_gu_rows(NativeFmt::Q2_0, nullptr, E, F, 0, F, xq1.data(), nt, a1.data(), F));
+    CHECK(!u11::native::native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 0, F + 1, xq1.data(), nt, a1.data(), F + 1));
+    CHECK(!u11::native::native_gu_rows(NativeKind::Q2_0, blob.data(), E, F, 5, 4, xq1.data(), nt, a1.data(), F));
+    CHECK(!u11::native::native_gu_rows(NativeKind::Q2_0, nullptr, E, F, 0, F, xq1.data(), nt, a1.data(), F));
     // quantise the SwiGLU output and run the down rows
     std::vector<uint8_t> hq1(1 << 16), hq2(1 << 16);
-    CHECK(u11::native::native_quant_h(NativeFmt::Q2_0, a1.data(), F, 1, hq1.data()) && baloon::native_quant_h(NativeFmt::Q2_0, a1.data(), F, 1, hq2.data()) && hq1 == hq2);
+    CHECK(u11::native::native_quant_h(NativeKind::Q2_0, a1.data(), F, 1, hq1.data()) && baloon::native_quant_h(NativeKind::Q2_0, a1.data(), F, 1, hq2.data()) && hq1 == hq2);
     std::vector<float> o1(E, 0.f), o2(E, 0.f);
-    CHECK(u11::layout::native_down_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, E, hq1.data(), 1, o1.data(), E));
-    CHECK(baloon::native_down_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, E, hq1.data(), 1, o2.data(), E));
+    CHECK(u11::layout::native_down_rows(NativeKind::Q2_0, blob.data(), E, F, 0, E, hq1.data(), 1, o1.data(), E));
+    CHECK(baloon::native_down_rows(NativeKind::Q2_0, blob.data(), E, F, 0, E, hq1.data(), 1, o2.data(), E));
     CHECK(o1 == o2);
     bool any = false; for (float v : o1) any |= v != 0.f; CHECK(any);
-    CHECK(!u11::native::native_down_rows(NativeFmt::Q2_0, blob.data(), E, F, 0, E + 1, hq1.data(), 1, o1.data(), E + 1));
+    CHECK(!u11::native::native_down_rows(NativeKind::Q2_0, blob.data(), E, F, 0, E + 1, hq1.data(), 1, o1.data(), E + 1));
 }
 
 static void test_ngram() {

@@ -234,6 +234,7 @@ void gu_rows(const uint8_t* w, size_t row_bytes, uint32_t n_ff, uint32_t r0, uin
 }  // namespace
 
 void iq512_set_tables(const IqTables& t) { g_tables.t = t; }
+const IqTables& iq512_tables() { return g_tables.t; }
 
 bool iq512_tables_ready(uint32_t type) {
     const IqTables& t = g_tables.t;

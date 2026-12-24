@@ -43,13 +43,23 @@ bool q2_rows_any(const uint8_t* w, uint32_t row0, uint32_t row1, uint32_t nb, ui
                  const float* xd, const int32_t* hx, size_t ch_stride, float* out, size_t out_stride) {
     return baloon::q2_rows_any(w, row0, row1, nb, nt, q, q_stride, xd, hx, ch_stride, out, out_stride);
 }
-NativeFmt native_fmt(int t) { return baloon::native_fmt(t); }
+NativeKind native_kind(int t) { return baloon::native_kind(t); }
+bool native_fmt(int gu, int d, int64_t e, int64_t f, NativeFmt* out, std::string* err) { return baloon::native_fmt(gu, d, e, f, out, err); }
+bool native_experts_available(int gu, int d, int64_t e, int64_t f) { return baloon::native_experts_available(gu, d, e, f); }
+bool native_quant_act(const NativeFmt& f, const float* x, uint32_t nt, void* out) { return baloon::native_quant_act(f, x, nt, out); }
+bool native_quant_h(const NativeFmt& f, const float* h, uint32_t nt, void* out) { return baloon::native_quant_h(f, h, nt, out); }
+bool native_gu_rows(const NativeFmt& f, const uint8_t* blob, uint32_t r0, uint32_t r1, const void* xq, uint32_t nt, float* act, size_t st) {
+    return baloon::native_gu_rows(f, blob, r0, r1, xq, nt, act, st);
+}
+bool native_down_rows(const NativeFmt& f, const uint8_t* blob, uint32_t r0, uint32_t r1, const void* hq, uint32_t nt, float* out, size_t st) {
+    return baloon::native_down_rows(f, blob, r0, r1, hq, nt, out, st);
+}
 bool native_experts_available(int t, int64_t e, int64_t f) { return baloon::native_experts_available(t, e, f); }
-bool native_quant_act(NativeFmt f, const float* x, uint32_t n, uint32_t nt, void* out) { return baloon::native_quant_act(f, x, n, nt, out); }
-bool native_quant_h(NativeFmt f, const float* h, uint32_t n, uint32_t nt, void* out) { return baloon::native_quant_h(f, h, n, nt, out); }
-bool native_gu_rows(NativeFmt f, const uint8_t* blob, uint32_t e, uint32_t ff, uint32_t r0, uint32_t r1, const void* xq, uint32_t nt,
+bool native_quant_act(NativeKind f, const float* x, uint32_t n, uint32_t nt, void* out) { return baloon::native_quant_act(f, x, n, nt, out); }
+bool native_quant_h(NativeKind f, const float* h, uint32_t n, uint32_t nt, void* out) { return baloon::native_quant_h(f, h, n, nt, out); }
+bool native_gu_rows(NativeKind f, const uint8_t* blob, uint32_t e, uint32_t ff, uint32_t r0, uint32_t r1, const void* xq, uint32_t nt,
                     float* act, size_t st) { return baloon::native_gu_rows(f, blob, e, ff, r0, r1, xq, nt, act, st); }
-bool native_down_rows(NativeFmt f, const uint8_t* blob, uint32_t e, uint32_t ff, uint32_t r0, uint32_t r1, const void* hq, uint32_t nt,
+bool native_down_rows(NativeKind f, const uint8_t* blob, uint32_t e, uint32_t ff, uint32_t r0, uint32_t r1, const void* hq, uint32_t nt,
                       float* out, size_t st) { return baloon::native_down_rows(f, blob, e, ff, r0, r1, hq, nt, out, st); }
 
 }  // namespace layout

@@ -17,11 +17,11 @@ enum class NativeBackend : int { Unavailable = 0, Avx2, Avx512 };
 
 namespace native_traits {
 
-template <NativeFmt F> struct traits;   // only the specializations below exist
+template <NativeKind F> struct traits;   // only the specializations below exist
 
 #define BALOON_NATIVE_TRAITS(FMT, ID, VALS, BYTES, ACTBLK, KIND)                         \
-    template <> struct traits<NativeFmt::FMT> {                                           \
-        static constexpr NativeFmt fmt = NativeFmt::FMT;                                  \
+    template <> struct traits<NativeKind::FMT> {                                           \
+        static constexpr NativeKind fmt = NativeKind::FMT;                                  \
         static constexpr int type_id = ID;                                                \
         static constexpr int64_t block_values = VALS;                                     \
         static constexpr int64_t block_bytes = BYTES;                                     \
@@ -38,8 +38,8 @@ BALOON_NATIVE_TRAITS(IQ2_S, 22, 256, 82, 256, Q8K);
 
 // Cross-checks against the independent tables.
 #define BALOON_NATIVE_TRAITS_CHECK(FMT)                                                                       \
-    static_assert(traits<NativeFmt::FMT>::block_values == expert_layout_ns::block_values(traits<NativeFmt::FMT>::type_id), #FMT " values"); \
-    static_assert(traits<NativeFmt::FMT>::block_bytes == expert_layout_ns::block_bytes(traits<NativeFmt::FMT>::type_id), #FMT " bytes")
+    static_assert(traits<NativeKind::FMT>::block_values == expert_layout_ns::block_values(traits<NativeKind::FMT>::type_id), #FMT " values"); \
+    static_assert(traits<NativeKind::FMT>::block_bytes == expert_layout_ns::block_bytes(traits<NativeKind::FMT>::type_id), #FMT " bytes")
 BALOON_NATIVE_TRAITS_CHECK(Q2_0);
 BALOON_NATIVE_TRAITS_CHECK(IQ2_XXS);
 BALOON_NATIVE_TRAITS_CHECK(IQ2_XS);
@@ -50,9 +50,9 @@ BALOON_NATIVE_TRAITS_CHECK(IQ2_S);
 
 }  // namespace native_traits
 
-// Runtime row of a format's traits (type_id == 0 for NativeFmt::None).
+// Runtime row of a format's traits (type_id == 0 for NativeKind::None).
 struct NativeTraitsRow {
-    NativeFmt fmt = NativeFmt::None;
+    NativeKind fmt = NativeKind::None;
     int type_id = 0;
     int64_t block_values = 0, block_bytes = 0;
     uint32_t act_block = 0;
@@ -60,20 +60,20 @@ struct NativeTraitsRow {
 };
 
 namespace native_traits {
-template <NativeFmt F> constexpr NativeTraitsRow row() {
+template <NativeKind F> constexpr NativeTraitsRow row() {
     return NativeTraitsRow{F, traits<F>::type_id, traits<F>::block_values, traits<F>::block_bytes, traits<F>::act_block, traits<F>::act_kind};
 }
 }  // namespace native_traits
 
-inline NativeTraitsRow native_traits_of(NativeFmt f) {
+inline NativeTraitsRow native_traits_of(NativeKind f) {
     using namespace native_traits;
     switch (f) {
-        case NativeFmt::Q2_0: return row<NativeFmt::Q2_0>();
-        case NativeFmt::IQ2_XXS: return row<NativeFmt::IQ2_XXS>();
-        case NativeFmt::IQ2_XS: return row<NativeFmt::IQ2_XS>();
-        case NativeFmt::IQ3_XXS: return row<NativeFmt::IQ3_XXS>();
-        case NativeFmt::IQ3_S: return row<NativeFmt::IQ3_S>();
-        case NativeFmt::IQ2_S: return row<NativeFmt::IQ2_S>();
+        case NativeKind::Q2_0: return row<NativeKind::Q2_0>();
+        case NativeKind::IQ2_XXS: return row<NativeKind::IQ2_XXS>();
+        case NativeKind::IQ2_XS: return row<NativeKind::IQ2_XS>();
+        case NativeKind::IQ3_XXS: return row<NativeKind::IQ3_XXS>();
+        case NativeKind::IQ3_S: return row<NativeKind::IQ3_S>();
+        case NativeKind::IQ2_S: return row<NativeKind::IQ2_S>();
         default: return NativeTraitsRow{};
     }
 }

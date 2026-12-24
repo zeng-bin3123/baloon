@@ -24,6 +24,8 @@ struct IqTables {
 };
 void iq512_set_tables(const IqTables& t);
 bool iq512_tables_ready(uint32_t type);
+// The registered codebooks (null grids until iq512_set_tables), read by the portable per-(row, token) vec_dot.
+const IqTables& iq512_tables();
 
 bool iq512_supported(uint32_t type);
 
