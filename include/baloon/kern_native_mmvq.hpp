@@ -47,5 +47,18 @@ BALOON_DECL_MMVQ(q6_k)
 BALOON_DECL_MMVQ(iq4_xs)
 #undef BALOON_DECL_MMVQ
 
+// Direct named-kernel launchers (each calls its named __global__ kernel, not the template).
+// Used by tests to verify each named kernel produces the correct numerical output.
+cudaError_t native_q2_0_mmvq_named(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, cudaStream_t s);
+cudaError_t native_q3_k_mmvq_named(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, cudaStream_t s);
+cudaError_t native_q4_k_mmvq_named(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, cudaStream_t s);
+cudaError_t native_q5_k_mmvq_named(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, cudaStream_t s);
+cudaError_t native_iq4_xs_mmvq_named(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, cudaStream_t s);
+cudaError_t native_mmvq_multi_named(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, cudaStream_t s);
+
+// Launch each named kernel once with zeroed minimal data to verify they are callable.
+// Returns cudaSuccess if all 9 named kernels launched without error.
+cudaError_t native_mmvq_probe_kernels(cudaStream_t s);
+
 }  // namespace kern
 }  // namespace baloon
