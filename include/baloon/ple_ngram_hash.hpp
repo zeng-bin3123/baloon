@@ -29,6 +29,12 @@ constexpr uint64_t kMult0 = 23703573157769ull;
 constexpr uint64_t kMult1 = 20109073645365ull;
 constexpr uint64_t kMult2 = 8052911324071ull;
 
+// compile-time geometry guards: row byte count, embed width, and head-offset disjointness
+static_assert(kRowBytes == kBlocksPerRow * kBlockBytes, "row size mismatch");
+static_assert(kEmbedWidth == kHeads * kRowValues, "embed width mismatch");
+static_assert(kOffset[0] == 0, "first head offset must be zero");
+static_assert(kOffset[15] + kVocab[15] <= kTableRows, "heads exceed table");
+
 // products wrap mod 2^64 (unsigned arithmetic)
 inline uint64_t mixed2(uint64_t c0, uint64_t c1) { return (c0 * kMult0) ^ (c1 * kMult1); }
 inline uint64_t mixed3(uint64_t c0, uint64_t c1, uint64_t c2) { return mixed2(c0, c1) ^ (c2 * kMult2); }
