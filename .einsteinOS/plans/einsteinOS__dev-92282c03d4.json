@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T17:45:21.963541618Z"
+    "renewed": "2026-12-24T17:45:54.536496379Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -486,7 +486,7 @@
         "PleBlock.lean"
       ],
       "reason": "initial plan",
-      "conv": "a73d6ca2-e1ed-4834-8b53-50d8ab12e084"
+      "conv": "c1542f9e-3e28-470a-9baa-db1cb610ab1b"
     },
     {
       "id": "u855ff13cb9",
@@ -873,6 +873,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u7fb2c42158": {
+      "compile": "pass",
+      "dev_conv": "c1542f9e-3e28-470a-9baa-db1cb610ab1b",
+      "smoke": "pass"
+    }
+  },
   "port_units": [
     {
       "id": "pfcccb31b26",
