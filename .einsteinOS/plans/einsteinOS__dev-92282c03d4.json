@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T08:28:27.988974384Z"
+    "renewed": "2026-12-24T08:33:36.419898613Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -728,9 +728,9 @@
     },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
-      "text": "lean_copied: 91 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/ExpertArenaLoadTool.lean: theorem table_sorted\n  lean/u8f88/LayerComposition.lean: theorem verify_all_on\n  lean/u8f88/LayerComposition.lean: def fusedOn\n  lean/u8f88/LayerComposition.lean: def pendingFfn\n  lean/u8f88/LayerComposition.lean: def pleRuns\n  lean/u8f88/LayerComposition.lean: def pleExport\n  lean/u8f88/LayerComposition.lean: def pleScratch\n  lean/u8f88/LayerComposition.lean: def postWrites\n  lean/u8f88/LayerComposition.lean: theorem post_unfused\n  lean/u8f88/LayerComposition.lean: def qsaPosOk\n  lean/u8f88/LayerComposition.lean: def isQsaReport\n  lean/u8f88/LayerComposition.lean: theorem report_split\n  lean/u8f88/LayerComposition.lean: def qSrc\n  lean/u8f88/LayerComposition.lean: def tokenOk\n  lean/u8f88/LayerComposition.lean: def rowCodes\n  lean/u8f88/LayerComposition.lean: theorem row_codes_vals\n  lean/u8f88/LayerComposition.lean: theorem head_width_ok\n  lean/u8f88/LayerComposition.lean: def dumpStride\n  lean/u8f88/LayerComposition.lean: theorem dump_last_fits\n  lean/u8f88/LayerComposition.lean: def timed\n  lean/u8f88/LayerComposition.lean: def share\n  lean/u8f88/LayerComposition.lean: theorem share_guard\n  lean/u8f88/LayerShapeChecks.lean: def tensorName\n  lean/u8f88/LayerShapeChecks.lean: theorem name_prefix\n  lean/u8f88/LayerShapeChecks.lean: theorem name_layer\n  lean/u8f88/LayerShapeChecks.lean: def Geo.hcDim\n  lean/u8f88/LayerShapeChecks.lean: def isQsa\n  lean/u8f88/LayerShapeChecks.lean: theorem isQsa_mod4\n  lean/u8f88/LayerShapeChecks.lean: def countQsa\n  lean/u8f88/LayerShapeChecks.lean: def countGdn\n  lean/u8f88/LayerShapeChecks.lean: theorem split_total\n  lean/u8f88/LayerShapeChecks.lean: theorem split_48\n  lean/u8f88/LayerShapeChecks.lean: def applies\n  lean/u8f88/LayerShapeChecks.lean: theorem qsa_only_skipped_on_gdn\n  lean/u8f88/LayerShapeChecks.lean: theorem gdn_only_skipped_on_qsa\n  lean/u8f88/LayerShapeChecks.lean: def req2\n  lean/u8f88/LayerShapeChecks.lean: theorem req2_per_family\n  lean/u8f88/LayerShapeChecks.lean: theorem indexer_widths\n  lean/u8f88/LayerShapeChecks.lean: def shapeOk\n  lean/u8f88/LayerShapeChecks.lean: def bpe\n  (+51 more)",
+      "text": "lean_copied: 8 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/MtpDraftLayer.lean: theorem window_lt\n  lean/u8f88/MtpDraftLayer.lean: theorem carve_base_independent\n  lean/u8f88/MtpDraftLayer.lean: def stepRow\n  lean/u8f88/MtpDraftLayer.lean: def decode\n  lean/u8f88/MtpDraftLayer.lean: def chainLen\n  lean/u8f88/MtpDraftLayer.lean: theorem chain_le\n  lean/u8f88/NativeDenseLoader.lean: theorem publish_shared_scratch\n  lean/u8f88/NativeHeadEmbed.lean: theorem no_reload",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
-      "base_sha": "e09d90d2fd4fc535ee06ef137e5533cedfa26b1a"
+      "base_sha": "f6df7fe81cc437f9161cf4f7618e6a813aee9ef4"
     }
   },
   "infra_fails": 0,
