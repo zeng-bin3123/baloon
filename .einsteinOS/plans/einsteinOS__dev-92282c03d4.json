@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:22:17.030623977Z"
+    "renewed": "2026-12-24T05:22:52.195495303Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -713,10 +713,10 @@
       "base_sha": "d3290a2d32662a84c0883a7454ce84fb5b9c20c2"
     },
     "u4c46b6500b": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u4c46b6500b/test.sh still exits 0 with the body of beta_sigmoid skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "kind": "gpu_code_missing",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_gdn_preprocess.cu, src/prefill/kernels.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b",
-      "base_sha": "523304554d99a810a957edb237ff70b6dc4965c7"
+      "base_sha": "7838e9cc1dad4b329b6577e3b6981c73c337a17c"
     },
     "u6b6e9d378b": {
       "kind": "lean_copied",
