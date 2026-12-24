@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T22:27:37.642895971Z"
+    "renewed": "2026-12-24T22:32:29.769075168Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -924,9 +924,9 @@
   "in_progress": {
     "u855ff13cb9": {
       "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u855ff13cb9/test.sh still exits 0 with the body of scalar_gate_kernel scale_rows_kernel swiglu_kernel to_f16_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/u855ff13cb9/test.sh still exits 0 with the body of to_f16_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u855ff13cb9",
-      "base_sha": "66924c7e63bcd885ba0238009d44be0ca337e638"
+      "base_sha": "f48abdb77c4e9d7ac2039134469007df0915fa52"
     }
   },
   "infra_fails": 0,
