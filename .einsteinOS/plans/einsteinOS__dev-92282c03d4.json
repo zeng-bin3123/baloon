@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T21:11:59.700195896Z"
+    "renewed": "2026-12-24T21:24:30.139194773Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -767,6 +767,11 @@
       "pass": true,
       "unit_id": "u127587a7be"
     },
+    "NativeQuantMmvq.lean": {
+      "hash": "42a444924275",
+      "pass": true,
+      "unit_id": "u9a6a9e62a8"
+    },
     "PinnedExpertArena.lean": {
       "hash": "4c5af6569547",
       "pass": true,
@@ -829,8 +834,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "u8f88bbe0ea": 1,
-    "u9a6a9e62a8": 1
+    "u8f88bbe0ea": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -915,38 +919,9 @@
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
-    },
-    "u9a6a9e62a8": {
-      "kind": "review_fail",
-      "text": "the review changed the unit's files (lean/u9a6/NativeQuantMmvq.lean), so its PASS was not of the tree the kernel verified; what it changed:\n--- lean/u9a6/NativeQuantMmvq.lean\n-Implements the reference spec with table-driven definitions and omega/native_decide proofs.\n-  cases f \u003c;\u003e native_decide\n-    [2, 6, 8, 11, 12, 13, 14, 20, 23, 42] := by native_decide\n-    Fmt.bytes .q8_0 * 64 / Fmt.elems .q8_0 = 68 := by native_decide\n-  constructor; omega; constructor; native_decide; omega\n-theorem matrixBytes_unsup : matrixBytes 1 2560 2560 = none := by native_decide\n-theorem matrixBytes_q4k : matrixBytes 12 2560 2560 = some 3686400 := by native_decide\n-    scratchQ81 32 = 36 ∧ scratchQ81 2560 = 2880 ∧ scratchQ81 2560 8 = 23040 := by native_decide\n-    originalSum [3, 4] = 7 ∧ reconstructedSum 2 [1, 2] = 6 := by native_decide\n+Implements the reference spec with table-driven definitions and omega/decide proofs.\n+  cases f \u003c;\u003e decide\n+    [2, 6, 8, 11, 12, 13, 14, 20, 23, 42] := by decide\n+    Fmt.bytes .q8_0 * 64 / Fmt.elems .q8_0 = 68 := by decide\n+  constructor; omega; constructor; decide; omega\n+theorem matrixBytes_unsup : matrixBytes 1 2560 2560 = none := by decide\n+theorem matrixBytes_q4k : matrixBytes 12 2560 2560 = some 3686400 := by decide\n+    scratchQ81 32 = 36 ∧ scratchQ81 2560 = 2880 ∧ scratchQ81 2560 8 = 23040 := by decide\n+    originalSum [3, 4] = 7 ∧ reconstructedSum 2 [1, 2] = 6 := by decide",
-      "base_ref": "einsteinOS/dev-92282c03d4"
-    }
-  },
-  "passed_pushed": {
-    "u9a6a9e62a8": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "b3ec8d4bb37968b00889245f8f236708c30ddc41",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T21:07:49.018100832Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "d98bba46-9709-46f3-805b-57388c6a84bb",
-        "smoke": "pass"
-      },
-      "changed": [
-        "lean/u9a6/NativeQuantMmvq.lean"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u9a6a9e62a8": {
-      "compile": "pass",
-      "dev_conv": "d98bba46-9709-46f3-805b-57388c6a84bb",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
