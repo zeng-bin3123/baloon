@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T23:34:06.158111734Z"
+    "renewed": "2026-12-24T23:40:19.251653454Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -945,9 +945,9 @@
   "in_progress": {
     "u3c54588b18": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u3c54/GatedResidualHyperConnection.lean does not check in Lean (Axle, lean-4.35.0): -:16:23-16:44: error(lean.unknownIdentifier): Unknown constant `Nat.eq_of_mul_eq_left`\n-:17:16-17:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 1\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑g.ne\n b := ↑d2\n c := ↑c1 * ↑g.ne\n d := ↑c2 * ↑g.ne\n f := ↑c2\nlean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:54:6-54:10: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  xorHash [] []\nin the target expression\n  toU64 t * m % 2 ^ 64 ^^^ (toU64 t * m % 2 ^ 64 ^^^ 0) = 0\n\nt : ℤ\nm : ℕ\nthis : xorHash [] [] = 0\n⊢ toU64 t * m % 2 ^ 64 ^^^ (toU64 t * m % 2 ^ 64 ^^^ 0) = 0\n-:91:38-91:43: error: No goals to be solved\n-:124:62-124:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:128:33-128:38: error: No goals to be solved\nlean_unproved: lean/u3c54/PleBlock.lean does not check in Lean (Axle, lean-4.35.0): -:93:2-93:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a - d ≥ 1\nwhere\n a := nz c\n b := ↑(9 - 1 + 9 * c) / 9\n d := nz ((9 - 1 + 9 * c) / 9)\n-:150:25-150:29: error: Application type mismatch: The argument\n  this\nhas type\n  0 = x\nbut is expected to have type\n  x = 0\nin the application\n  hx this",
+      "text": "lean_unproved: lean/u3c54/GatedResidualHyperConnection.lean does not check in Lean (Axle, lean-4.35.0): -:18:65-18:70: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  i ≥ 0\n  h ≥ 0\n  f ≥ 0\n  f - h ≥ 1\n  d ≥ 0\n  d - i ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑g.ne\n b := ↑d2\n c := ↑c1 * ↑g.ne\n d := ↑c2 * ↑g.ne\n f := ↑c2\n h := ↑c1\n i := ↑c1.succ * ↑g.ne\n-:19:65-19:70: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  i ≥ 0\n  h ≥ 0\n  f ≥ 0\n  f - h ≥ 1\n  d ≥ 0\n  c ≥ 0\n  c - i ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑g.ne\n b := ↑d2\n c := ↑c1 * ↑g.ne\n d := ↑c2 * ↑g.ne\n f := ↑c1\n h := ↑c2\n i := ↑c2.succ * ↑g.ne\n-:20:16-20:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑g.ne\n b := ↑d2\n c := ↑c1 * ↑g.ne\n d := ↑c2 * ↑g.ne\n f := ↑c2\nlean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:87:38-87:43: error: No goals to be solved\n-:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:125:2-125:75: error: maximum recursion depth has been reached\nuse `set_option maxRecDepth \u003cnum\u003e` to increase limit\nuse `set_option diagnostics true` to get diagnostic information",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
-      "base_sha": "171fd8e6e63b0af4c54fcfe8344faa895474d5e4"
+      "base_sha": "844e697e8942293deca1eb820e910f257426c5fb"
     }
   },
   "infra_fails": 0,
