@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:49:39.625429175Z"
+    "renewed": "2026-12-24T04:02:25.924997441Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -848,19 +848,6 @@
         "include/baloon/gguf_reader.hpp"
       ]
     },
-    "pd8e380f419": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "aeae6e0d9dcc32ec97be5148731d5d499fa07628",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T03:17:47.081170105Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "41a55f4c-0423-4ead-ba57-cb5c563f314a",
-        "existing_code": "true",
-        "smoke": "pass"
-      }
-    },
     "u0f4c0b89be": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "9346e14fcb4807d843c9334a2a6e568864b99c56",
@@ -1148,6 +1135,7 @@
     "p3199202ac2": true,
     "p3798e66f3c": true,
     "p42de699ebc": true,
+    "pd8e380f419": true,
     "pfcccb31b26": true
   },
   "verify_seen": {
