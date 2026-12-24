@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:01:53.20938443Z"
+    "renewed": "2026-12-24T20:05:57.090074619Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -895,9 +895,9 @@
     },
     "u9a6a9e62a8": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u9a6/NativeQuantMmvq.lean does not check in Lean (Axle, lean-4.35.0): -:59:24-59:26: error: Application type mismatch: The argument\n  ha\nhas type\n  some b = some a\nbut is expected to have type\n  some a = some b\nin the application\n  Option.some.inj ha\n-:180:86-181:30: error: unsolved goals\nnIn nc : ℕ\n⊢ 36 * (nIn / 32) * nc = nc * (36 * (nIn / 32))\n-:185:62-187:3: error: unexpected token '/--'; expected 'lemma'",
+      "text": "lean_unproved: lean/u9a6/NativeQuantMmvq.lean does not check in Lean (Axle, lean-4.35.0): -:59:2-59:38: error: Type mismatch\n  Eq.symm (Option.some.inj (Eq.symm ha))\nhas type\n  b = a\nbut is expected to have type\n  a = b",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u9a6a9e62a8",
-      "base_sha": "045732525366c35dcf20400d98f3c53dfe7878f1"
+      "base_sha": "5eef7b625a9576b45ffb5601c48ed9ece6f2ccd1"
     }
   },
   "infra_fails": 0,
