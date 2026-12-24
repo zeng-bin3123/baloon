@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T17:32:16.699854186Z"
+    "renewed": "2026-12-24T17:45:21.963541618Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -837,12 +837,39 @@
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u7fb2c42158": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu) but it wrote no .cu/.cuh file\nport_ref_file_unknown: 1 reference file(s) in .einsteinOS/port/u7fb2c42158.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  src/cu/native_mmvq.cu mmvq_kernel → src/cu/native_mmvq.cu:mmvq_kernel: src/cu/native_mmvq.cu is not one of the unit's reference files\nthe unit's reference files: include/ref/kernels/gdn.hpp include/ref/kernels/gr.hpp include/ref/kernels/native_mmvq.hpp include/ref/kernels/ngram.hpp include/ref/kernels/ple.hpp src/kernels/cuda/gdn.cu",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
-      "base_sha": "9c834082d975fa76cdc01ab42b1ee80128d41628"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "1a2e614a284d23f9584f132dd605a1647d7f1832",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T17:36:27.666975437Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "c1542f9e-3e28-470a-9baa-db1cb610ab1b",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "14 distinct (advance_kernel bf16_key_kernel bf16_val_kernel conv_kernel gate_kernel gated_kernel gdn_beta_gate_kernel gdn_l2_kernel gnorm_kernel mmvq_kernel quantize_q8_1_kernel residual_kernel round_bf16_kernel s2_key_kernel) in 12 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u7fb2c42158.tsv",
+        ".einsteinOS/verify/u7fb2c42158/build.sh",
+        ".einsteinOS/verify/u7fb2c42158/test.sh",
+        "include/baloon/kern_gdn.hpp",
+        "include/baloon/kern_native_mmvq.hpp",
+        "include/baloon/kern_ple.hpp",
+        "lean/u7fb/GatedDeltaNet.lean",
+        "lean/u7fb/NativeQuantMmvq.lean",
+        "lean/u7fb/NgramHashPleTable.lean",
+        "lean/u7fb/PleBlock.lean",
+        "src/cu/native_mmvq.cu",
+        "src/cu/ple_block.cu",
+        "src/kernels/cuda/gdn.cu",
+        "src/kernels/cuda/gdn_impl.cuh",
+        "src/kernels/cuda/ple.cu",
+        "tests/u7fb/ple_impl.cu",
+        "tests/u7fb/test_ple_block.cu"
+      ]
     }
   },
   "infra_fails": 0,
