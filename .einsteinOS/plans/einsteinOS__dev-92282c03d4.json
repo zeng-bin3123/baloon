@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:32:34.520560993Z"
+    "renewed": "2026-12-24T20:32:58.526374063Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -625,7 +625,8 @@
       "modules": [
         "NativeQuantMmvq.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "92aa646e-f0ee-404f-bed0-6ff20bf75af8"
     },
     {
       "id": "u3c54588b18",
@@ -917,6 +918,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u9a6a9e62a8": {
+      "compile": "pass",
+      "dev_conv": "92aa646e-f0ee-404f-bed0-6ff20bf75af8",
+      "smoke": "pass"
+    }
+  },
   "port_units": [
     {
       "id": "pfcccb31b26",
