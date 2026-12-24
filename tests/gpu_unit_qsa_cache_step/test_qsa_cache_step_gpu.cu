@@ -13,6 +13,8 @@
 #include "baloon/qsa_cache_step.hpp"
 #include "baloon/qsa_geometry_dev.hpp"
 #include "baloon/qsa_step_kernels.hpp"
+#include "baloon/qsa_native_kernels.hpp"
+#include "baloon/decode_attn_kernels.hpp"
 
 using namespace baloon;
 static long g_checks = 0, g_fail = 0;
@@ -278,6 +280,80 @@ static void test_indexer_append() {
     cudaFree(d_arena); cudaFree(d_key);
 }
 
+// test_native_qsa_score_smoke: validates that native_qsa_score rejects null/bad args (error path),
+// and that the enable toggle works. No GPU kernel is launched when args are invalid.
+static void test_native_qsa_score_smoke() {
+    using namespace baloon::qsa_native;
+    // enable flag round-trip
+    native_qsa_score_set_enabled(false);
+    CHECK(!native_qsa_score_enabled());
+    native_qsa_score_set_enabled(true);
+    CHECK(native_qsa_score_enabled());
+    // null pooled → cudaErrorInvalidValue (validation rejects before any launch)
+    ScoreArgs a{};
+    a.n = 4; a.max_cells = 16; a.max_blocks = 5; a.pos = 3; a.n_bid = 1; a.width = 4;
+    CHECK(qsa_native::native_qsa_score(a, nullptr) == cudaErrorInvalidValue);
+    // null cell_scores → rejected
+    float dummy[4096] = {};
+    a.pooled = dummy; a.iq = dummy; a.hw = dummy; a.cell_scores = nullptr;
+    CHECK(qsa_native::native_qsa_score(a, nullptr) == cudaErrorInvalidValue);
+}
+
+// test_qsa_block_select_smoke: validates that qsa_block_scores / qsa_block_topk reject bad args,
+// and runs a minimal GPU selection (n_kv=4, width=4 → identity).
+static void test_qsa_block_select_smoke() {
+    using namespace baloon::qsa_native;
+    // null pointer checks (no GPU needed)
+    CHECK(qsa_block_scores(nullptr, nullptr, nullptr, nullptr, nullptr, 4, 1, nullptr)
+          == cudaErrorInvalidValue);
+    CHECK(qsa_block_topk(nullptr, 4, 4, nullptr, nullptr, nullptr) == cudaErrorInvalidValue);
+
+    // minimal valid run: n_kv=4, 1 block, width=4 (identity path)
+    const int NKV = 4, W = 4;
+    float h_pooled[128] = {}, h_iq[4 * 128] = {}, h_hw[4] = {1.f, 1.f, 1.f, 1.f};
+    float* d_pooled = dalloc<float>(128);
+    float* d_iq    = dalloc<float>(4 * 128);
+    float* d_hw    = dalloc<float>(4);
+    float* d_scores = dalloc<float>(NKV);
+    int32_t* d_ids = dalloc<int32_t>(W);
+    int32_t* d_nout = dalloc<int32_t>(1);
+    CUOK(cudaMemcpy(d_pooled, h_pooled, sizeof(h_pooled), cudaMemcpyHostToDevice));
+    CUOK(cudaMemcpy(d_iq, h_iq, sizeof(h_iq), cudaMemcpyHostToDevice));
+    CUOK(cudaMemcpy(d_hw, h_hw, 4 * sizeof(float), cudaMemcpyHostToDevice));
+    CHECK(qsa_block_scores(d_pooled, d_iq, d_hw, nullptr, d_scores, NKV, 2, nullptr)
+          == cudaSuccess);
+    CUOK(cudaDeviceSynchronize());
+    // Verify GPU-computed scores: all-zero pooled/iq → all dots=0, relu(0)=0, score=0
+    // The tail block (n_bid=1, n_kv=4, tail=0) has no bonus. Score must be exactly 0.
+    const auto scores_h = fetch(d_scores, 1);
+    CHECK(scores_h[0] == 0.0f);  // block 0: sum_h hw[h]*relu(dot(zero,zero)) = 0
+    CHECK(qsa_block_topk(d_scores, NKV, W, d_ids, d_nout, nullptr) == cudaSuccess);
+    CUOK(cudaDeviceSynchronize());
+    const auto ids = fetch(d_ids, W);
+    int32_t nout_h = 0;
+    CUOK(cudaMemcpy(&nout_h, d_nout, sizeof(int32_t), cudaMemcpyDeviceToHost));
+    CHECK(nout_h == NKV);
+    for (int i = 0; i < NKV; ++i) CHECK(ids[i] == i);  // identity path
+    cudaFree(d_pooled); cudaFree(d_iq); cudaFree(d_hw);
+    cudaFree(d_scores); cudaFree(d_ids); cudaFree(d_nout);
+}
+
+// test_qsa_decode_attn_smoke: validates scratch-floats formula and that qsa_decode_attn_step
+// rejects a null-pointer QsaArgs with return code -1.
+static void test_qsa_decode_attn_smoke() {
+    using namespace baloon::attn_kernels;
+    // scratch-floats: cap=64 (1 chunk), n_head=12 → 1*12*(256+2)+64 = 3160
+    CHECK(qsa_decode_attn_scratch_floats(64, 12) == 1 * 12 * (256 + 2) + 64);
+    // cap=128 → 2 chunks
+    CHECK(qsa_decode_attn_scratch_floats(128, 12) == 2 * 12 * 258 + 64);
+    // null QsaArgs → rejected with -1 (no kernel launch)
+    QsaArgs bad{};
+    CHECK(qsa_decode_attn_step(bad, nullptr) == -1);
+    // nq != 1 → rejected
+    bad.nq = 2; bad.n_kv = 1; bad.cap = 64; bad.page_size = 1; bad.n_cells = 64;
+    CHECK(qsa_decode_attn_step(bad, nullptr) == -1);
+}
+
 int main() {
     int ndev = 0;
     CUOK(cudaGetDeviceCount(&ndev));
@@ -291,6 +367,9 @@ int main() {
     test_topk();
     test_index_and_score();
     test_indexer_append();
+    test_native_qsa_score_smoke();
+    test_qsa_block_select_smoke();
+    test_qsa_decode_attn_smoke();
     CUOK(cudaDeviceSynchronize());
     std::printf("%ld checks, %ld failures\n", g_checks, g_fail);
     if (g_fail) { std::printf("QSA CACHE STEP GPU TESTS FAILED\n"); return 1; }

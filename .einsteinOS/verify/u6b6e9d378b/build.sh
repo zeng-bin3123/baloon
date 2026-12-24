@@ -38,6 +38,9 @@ echo "== link test binary =="
 link "$OUT/test_u6b6e9d378b" \
      "$OBJ/t_qsa.o" \
      "$OBJ/qsa.o" \
+     "$OBJ/native_qsa_score.o" \
+     "$OBJ/qsa_decode_attn.o" \
+     "$OBJ/qsa_select.o" \
      "$OBJ/ilu_qsa_geometry.o" \
      "$OBJ/ilu_qsa_select.o" \
      "$OBJ/ilu_qsa_score.o" \
