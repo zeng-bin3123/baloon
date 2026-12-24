@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T21:55:31.759455954Z"
+    "renewed": "2026-12-24T21:56:15.93653175Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -929,27 +929,18 @@
       "base_sha": "4813c9abea00e4966d73b0895f507fec66f462d9"
     }
   },
-  "passed_pushed": {
-    "p30f89d64e6": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "0475af49085fc28e0b2b2caccc49ed5f949f1190",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T21:46:11.473700862Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "193c22ad-e94e-4e60-9239-6a3437606008",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p30f89d64e6.tsv",
-        ".einsteinOS/verify/p30f89d64e6/build.sh",
-        ".einsteinOS/verify/p30f89d64e6/test.sh",
-        "tests/k22_core_port/test_core_port.cpp"
-      ]
+  "infra_fails": 0,
+  "reopen": {
+    "uc6b177ad17": {
+      "kind": "review_fail",
+      "text": "unit test is vacuous for block_layer/pre/post, layer_fused_gr, layer_verify_compatible (always-true checks) and never calls moe_layer; gutting all four still yields 144/144 PASSED on the real machine; reference headers existed in /tmp/ref_tar_*/include/ref/core but were never compared (said by the review of unit p30f89d64e6, whose files these are not)",
+      "base_ref": "einsteinOS/dev-92282c03d4",
+      "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  moe_layer: include/baloon/layer_block_contract.hpp, src/core/layer.cpp, tests/unit18/test_layer.cpp\n"
     }
   },
-  "infra_fails": 0,
+  "reopen_count": {
+    "uc6b177ad17": 1
+  },
   "port_units": [
     {
       "id": "pfcccb31b26",
@@ -1210,6 +1201,7 @@
     "p17652417b0": true,
     "p2810ea445a": true,
     "p29442642b2": true,
+    "p30f89d64e6": true,
     "p3199202ac2": true,
     "p33fd5fee34": true,
     "p3798e66f3c": true,
