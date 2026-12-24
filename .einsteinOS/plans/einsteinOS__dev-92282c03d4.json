@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:31:20.246378997Z"
+    "renewed": "2026-12-24T07:32:14.226167759Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -720,6 +720,12 @@
     }
   },
   "in_progress": {
+    "pcd6fc3b290": {
+      "kind": "",
+      "text": "",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-pcd6fc3b290",
+      "base_sha": "893d1f63ed7bdd6207bb0748d2ccf14c99fd3177"
+    },
     "u6b6e9d378b": {
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/u6b6e9d378b/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:192:2-192:11: error: linarith failed to find a contradiction\nnKv b c : ℕ\nhb : b ≤ nKv / 4\nhc : c \u003c weight nKv (nKv / R) b\nhmod : 4 * (nKv / 4) + nKv % 4 = nKv\nthis : weight nKv (nKv / 4) b ≤ 4\na✝ : nKv ≤ c + b * 4\n⊢ False\nfailed\nlean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:177:48-177:56: error: linarith failed to find a contradiction\ncase h1\nr pos : ℕ\nhr : 2 ≤ r\nhc : r - 1 = pos % r + 0\nhmod : r * (pos / r) + pos % r = pos\nhcomm : r * (pos / r) = pos / r * r\nhexpand : r * (pos / r + 1) = r * (pos / r) + r\na✝ : r * (pos / r) + r \u003c pos + 1\n⊢ False\nfailed\n-:212:42-212:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e + f ≥ 0\n  d ≥ 0\n  a ≥ 0\n  a - e - f ≥ 1\nwhere\n a := ↑nKv\n d := ↑b\n e := ↑r * ↑b\n f := ↑c % ↑r",
