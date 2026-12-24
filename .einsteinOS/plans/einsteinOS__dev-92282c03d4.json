@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:35:26.515134902Z"
+    "renewed": "2026-12-24T15:36:40.519411454Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -789,9 +789,9 @@
   "in_progress": {
     "u127587a7be": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u127587a7be/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:63:16-63:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑mb\n b := ↑b₂\n c := ↑q₁ * ↑mb\n d := ↑q₂ * ↑mb\n e := ↑q₂\n-:150:23-150:28: error: No goals to be solved",
+      "text": "lean_unproved: lean/u127587a7be/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:150:23-150:28: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u127587a7be",
-      "base_sha": "4652681c0ba4ff3b2e180c2e01666ccaa7765474"
+      "base_sha": "bddfa8fa1dbd6e45c6476aac6d2480f890e1db6d"
     },
     "u71ef63b603": {
       "kind": "lean_unproved",
@@ -818,13 +818,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u2120530232": {
-      "compile": "pass",
-      "dev_conv": "84f198c1-30f8-4373-9983-998030919433",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
