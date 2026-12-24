@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:00:29.263922939Z"
+    "renewed": "2026-12-24T15:12:55.533372685Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -779,10 +779,10 @@
   },
   "in_progress": {
     "u127587a7be": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem tile_in_slice\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem headSum_nonneg",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u127587a7be/NativeQsaScoreMma.lean does not check in Lean (Axle, lean-4.35.0): -:76:32-76:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  0 ≤ c ≤ 31\n  0 ≤ b ≤ 15\n  0 ≤ a ≤ 1\n  a - d ≥ 0\nwhere\n a := ↑warp\n b := ↑i\n c := ↑lane\n d := ↑WARPS\nlean_unproved: lean/u127587a7be/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:59:63-59:68: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  e - f ≥ 1\n  d ≥ 0\n  d - g ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑mb\n b := ↑b₂\n c := ↑q₁ * ↑mb\n d := ↑q₂ * ↑mb\n e := ↑q₂\n f := ↑q₁\n g := ↑q₁.succ * ↑mb\n-:60:63-60:68: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  e - f ≥ 1\n  d ≥ 0\n  c ≥ 0\n  c - g ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑mb\n b := ↑b₂\n c := ↑q₁ * ↑mb\n d := ↑q₂ * ↑mb\n e := ↑q₁\n f := ↑q₂\n g := ↑q₂.succ * ↑mb\n-:61:16-61:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑mb\n b := ↑b₂\n c := ↑q₁ * ↑mb\n d := ↑q₂ * ↑mb\n e := ↑q₂\n-:148:23-148:28: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u127587a7be",
-      "base_sha": "cc9c89a9676659ae568c837ff77421d533e2f4c0"
+      "base_sha": "46d3f2eab20d794ff0ee458a60ce5a6715cd0f45"
     },
     "u71ef63b603": {
       "kind": "lean_unproved",
@@ -833,13 +833,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u2120530232": {
-      "compile": "pass",
-      "dev_conv": "d88a8029-adae-4c36-8c28-038170062710",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
