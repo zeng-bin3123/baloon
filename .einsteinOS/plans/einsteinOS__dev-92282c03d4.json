@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T18:25:22.587703342Z"
+    "renewed": "2026-12-24T18:29:29.575285891Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -840,10 +840,10 @@
   },
   "in_progress": {
     "u24612d87cf": {
-      "kind": "",
-      "text": "",
+      "kind": "gpu_not_compiled",
+      "text": "gpu_not_compiled: build.sh ran no CUDA compile of tests/k36_expert_cache/test_expert_cache.cu, tests/u1af/test_u1af.cu (CUDA compiles seen: elementwise.cu src/kernels/cuda/elementwise.cu ew_ops.cu src/kernels/gpu/ew_ops.cu gemv_bf16.cu src/kernels/gpu/gemv_bf16.cu ilu_kv_q8.cu src/ilu_kv_q8.cu ilu_qsa_step.cu src/ilu_qsa_step.cu ilu_quantize_act.cu src/ilu_quantize_act.cu kv_q8.cu src/kernels/cuda/kv_q8.cu native_mmvq.cu src/kernels/cuda/native_mmvq.cu pinned.cu src/core/pinned.cu ple.cu src/kernels/cuda/ple.cu ple_block.cu src/cu/ple_block.cu quantize_act.cu src/kernels/cuda/quantize_act.cu rope_native.cu src/kernels/gpu/rope_native.cu test_p7a6.cu tests/k73_p7a6/test_p7a6.cu test_pinned_arena.cu tests/u2461/test_pinned_arena.cu test_pinned_gpu.cu tests/k42_ud77/test_pinned_gpu.cu test_ple_block.cu tests/u7fb/test_ple_block.cu test_quant_invariants_gpu.cu tests/k40_u649/test_quant_invariants_gpu.cu test_unit7_gpu.cu tests/gpu_unit_f16bits/test_unit7_gpu.cu elementwise.cu src/kernels/cuda/elementwise.cu ew_ops.cu src/kernels/gpu/ew_ops.cu gemv_bf16.cu src/kernels/gpu/gemv_bf16.cu ilu_kv_q8.cu src/ilu_kv_q8.cu ilu_qsa_step.cu src/ilu_qsa_step.cu ilu_quantize_act.cu src/ilu_quantize_act.cu kv_q8.cu src/kernels/cuda/kv_q8.cu native_mmvq.cu src/kernels/cuda/native_mmvq.cu pinned.cu src/core/pinned.cu ple.cu src/kernels/cuda/ple.cu ple_block.cu src/cu/ple_block.cu quantize_act.cu src/kernels/cuda/quantize_act.cu rope_native.cu src/kernels/gpu/rope_native.cu test_p7a6.cu tests/k73_p7a6/test_p7a6.cu test_pinned_arena.cu tests/u2461/test_pinned_arena.cu test_pinned_gpu.cu tests/k42_ud77/test_pinned_gpu.cu test_ple_block.cu tests/u7fb/test_ple_block.cu test_quant_invariants_gpu.cu tests/k40_u649/test_quant_invariants_gpu.cu test_unit7_gpu.cu tests/gpu_unit_f16bits/test_unit7_gpu.cu tests/u7fb/test_ple_block.cu src/core/pinned.cu src/cu/ple_block.cu src/ilu_kv_q8.cu src/ilu_qsa_step.cu src/ilu_quantize_act.cu src/kernels/cuda/elementwise.cu src/kernels/cuda/kv_q8.cu src/kernels/cuda/native_mmvq.cu src/kernels/cuda/ple.cu src/kernels/cuda/quantize_act.cu src/kernels/gpu/ew_ops.cu src/kernels/gpu/gemv_bf16.cu src/kernels/gpu/rope_native.cu tests/gpu_unit_f16bits/test_unit7_gpu.cu tests/k40_u649/test_quant_invariants_gpu.cu tests/k42_ud77/test_pinned_gpu.cu tests/k73_p7a6/test_p7a6.cu tests/u2461/test_pinned_arena.cu)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u24612d87cf",
-      "base_sha": "3c0345d9e7d40772b2d3724d6e6e32032b52804a"
+      "base_sha": "acb31e69aaed19e6566bab69158eaa167f29ccf5"
     }
   },
   "infra_fails": 0,
