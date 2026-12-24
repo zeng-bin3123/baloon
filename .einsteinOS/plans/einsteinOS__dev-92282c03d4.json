@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T14:20:51.361151026Z"
+    "renewed": "2026-12-24T14:22:04.76655697Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -767,10 +767,10 @@
   },
   "in_progress": {
     "u127587a7be": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 10 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem tiles_disjoint\n  lean/u127587a7be/NativeQsaScoreMma.lean: def headSum\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem k_split_recombine\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem row_cells\n  lean/u127587a7be/NativeQsaScoreMma.lean: def overlaps\n  lean/u127587a7be/NativeQsaScoreMma.lean: def Span.valid\n  lean/u127587a7be/QsaBlockSelect.lean: def weight\n  lean/u127587a7be/QsaBlockSelect.lean: def sumN\n  lean/u127587a7be/QsaBlockSelect.lean: def radixScan\n  lean/u127587a7be/QsaBlockSelect.lean: def cellId",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u127587a7be/NativeQsaScoreMma.lean does not check in Lean (Axle, lean-4.35.0): -:50:48-50:53: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 2\n  b ≥ 0\n  0 ≤ b - 16*c ≤ 15\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑ROWS\n b := ↑ρ\n c := ↑ρ / 16\n-:67:42-67:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  0 ≤ b ≤ 31\n  b + c - 16*d ≥ 0\n  0 ≤ a ≤ 15\nwhere\n a := ↑i\n b := ↑lane\n c := ↑i * ↑STRIDE\n d := ↑STRIDE\n-:74:32-74:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  0 ≤ c ≤ 31\n  0 ≤ b ≤ 15\n  0 ≤ a ≤ 1\n  a - d ≥ 0\nwhere\n a := ↑warp\n b := ↑i\n c := ↑lane\n d := ↑WARPS\n-:113:18-113:23: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≤ -1\nwhere\n a := have s01 := max h0 0 + max h1 0;\nhave s012 := s01 + max h2 0;\ns012 + max h3 0\n-:128:12-128:17: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - d ≥ 1\n  a ≥ 0\n  0 ≤ a - 4*b ≤ 3\n  a - c ≤ -1\nwhere\n a := ↑i\n b := ↑row\n c := ↑n\n d := ↑i / ↑R\nlean_unproved: lean/u127587a7be/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:24:45-24:50: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 32\n  b ≥ 0\n  0 ≤ b - 4*c ≤ 3\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑IDX_DIM\n b := ↑d\n c := ↑d / 4\n-:54:25-54:30: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e - f ≥ 1\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑mb\n b := ↑b₂\n c := ↑q₁ * ↑mb\n d := ↑q₂ * ↑mb\n e := ↑q₂\n f := ↑q₁\n-:87:90-87:95: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b - 4*c ≥ 1\n  0 ≤ a - 4*c ≤ 3\nwhere\n a := ↑nKv\n b := ↑(if nKv / 4 ≤ nKv / 4 then nKv - nKv / 4 * 4 else 4)\n c := ↑nKv / 4\n-:129:26-129:31: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b - c ≤ 0\n  a - b - d ≥ 1\nwhere\n a := ↑width\n b := ↑cum\n c := ↑(hist (n + 1))\n d := ↑(hist (n + 1, cum).1)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u127587a7be",
-      "base_sha": "2c8d0408429356b5a1bb41767b9e8063eab263d0"
+      "base_sha": "7d070e086b67ae78042a5ef34ebf392acb935fe3"
     },
     "u2120530232": {
       "kind": "isa_path_missing",
