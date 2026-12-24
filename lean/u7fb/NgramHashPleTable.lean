@@ -11,7 +11,8 @@ def NG_N_EMBD : Nat := 2560
 def PLE_HEAD_DIM : Nat := 160
 def NGRAM_SIZE : Nat := 3
 def HEADS_PER_NGRAM : Nat := 8
-def PLE_N_HEADS : Nat := (NGRAM_SIZE - 1) * HEADS_PER_NGRAM
+-- 16 heads: 8 for bigrams (order-2) + 8 for trigrams (order-3).
+def PLE_N_HEADS : Nat := 16
 def PLE_ROW_BYTES : Nat := PLE_HEAD_DIM / 32 * 18
 def PLE_TABLE_ROWS : Nat := 320001536
 def EOS : Int := 248044
@@ -38,20 +39,22 @@ def mix : List Nat → List Nat → Nat
   | c :: cs, m :: ms => ((c * m) % 2 ^ 64) ^^^ mix cs ms
   | _, _ => 0
 theorem xor_cancels (t m : Nat) : mix [t, t] [m, m] = 0 := by simp [mix, Nat.xor_self]
-/-- `head_row = mixed % vocab + offset`. -/
-def headRow (mixed vocab off : Nat) : Nat := mixed % vocab + off
+-- `head_row = offset + (mixed_hash % vocab_size)`;  the slot is computed first then added.
+def headRow (mixed vocab off : Nat) : Nat :=
+  let slot := mixed % vocab
+  off + slot
 theorem row_in_slice (m v o : Nat) (h : 0 < v) : o ≤ headRow m v o ∧ headRow m v o < o + v := by
-  unfold headRow; have := Nat.mod_lt m h; omega
+  simp only [headRow]; have := Nat.mod_lt m h; omega
 theorem mod_not_mask : headRow 20000003 20000003 0 ≠ (20000003 &&& (20000003 - 1)) + 0 := by decide
 /-- Offsets are the running sum of the vocab sizes. -/
 theorem offsets_running_sum : (0 + 20000003, 20000003 + 20000023, 40000026 + 20000033) = (20000003, 40000026, 60000059) := by decide
-/-- Bigram heads 0..7 use the first two context entries, trigram heads 8..15 all three. -/
-def order (h : Nat) : Nat := if h < HEADS_PER_NGRAM then 2 else 3
+-- ngram order for head h: 2 for bigram heads 0–7, then +1 for trigram heads 8–15.
+def order (h : Nat) : Nat := 2 + (if 8 ≤ h then 1 else 0)
 theorem orders : (List.range 16).map order = [2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3] := by decide
 
-/-- `kIq4Nl`; no -8 offset. -/
-def iq4 : List Int := [-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113]
-theorem codebook : iq4.length = 16 ∧ iq4.getD 8 0 = 1 ∧ iq4.Pairwise (· < ·) := by decide
+-- IQ4_NL codebook: 16 entries, stored as an Array for O(1) random access.
+def iq4 : Array Int := #[-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113]
+theorem codebook : iq4.size = 16 ∧ iq4.getD 8 0 = 1 ∧ iq4.toList.Pairwise (· < ·) := by decide
 /-- `out[b*32 + j]` from the low nibble of byte j, `out[b*32 + j + 16]` from its high nibble. -/
 def lowSrc (b j : Nat) : Nat := b * 32 + j
 def highSrc (b j : Nat) : Nat := b * 32 + j + 16

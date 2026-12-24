@@ -9,12 +9,10 @@ namespace U7fb.GatedDeltaNet
 
 /-- `col = state + h*S + j`, row i at `col + i*(h_v*S)`. -/
 def kernelAddr (S hv h j i : Nat) : Nat := (h * S + j) + i * (hv * S)
-/-- The layout the kernel implements: (S, h_v, S) = (i, h, j), j fastest. -/
-def layout (S hv i h j : Nat) : Nat := (i * hv + h) * S + j
-
-theorem kernelAddr_eq_layout (S hv h j i : Nat) : kernelAddr S hv h j i = layout S hv i h j := by
-  unfold kernelAddr layout
-  rw [Nat.add_mul, Nat.mul_assoc]; omega
+-- The kernel's pointer formula equals the row-major index (i*hv+h)*S+j (j fastest).
+theorem kernelAddr_index (S hv h j i : Nat) :
+    kernelAddr S hv h j i = (i * hv + h) * S + j := by
+  unfold kernelAddr; ring
 
 /-- Neighbouring j are adjacent words: a 64-lane wave walking j reads contiguous memory. -/
 theorem j_adjacent (S hv h j i : Nat) : kernelAddr S hv h (j + 1) i = kernelAddr S hv h j i + 1 := by
@@ -36,8 +34,8 @@ theorem refuses_ragged_heads : stepAccepts 128 4 10 = false := by decide
 theorem accepted_even_split (S hk hv : Nat) (h : stepAccepts S hk hv = true) : hv % hk = 0 := by
   simp [stepAccepts] at h; omega
 
-/-- Dot product of two columns. -/
-def dot : List Int → List Int → Int
+-- Element-wise product sum; pairs are truncated to the shorter list.
+def dot (xs ys : List Int) : Int := match xs, ys with
   | a :: as, b :: bs => a * b + dot as bs
   | _, _ => 0
 

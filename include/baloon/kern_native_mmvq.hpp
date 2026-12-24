@@ -18,6 +18,8 @@ bool native_mmvq_supported(int type);
 size_t native_mmvq_weight_bytes(int type, int n_in, int n_out);
 // Bytes of the Q8_1 image of ncols columns of n_in values: ncols * (n_in / 32) * 36.
 size_t native_q8_1_bytes(int ncols, int n_in);
+// Convenience: single-column scratch size; native_q8_1_bytes(n_in) == native_q8_1_bytes(1, n_in).
+inline size_t native_q8_1_bytes(int n_in) { return native_q8_1_bytes(1, n_in); }
 // Quantize n values (n % 32 == 0) to Q8_1 blocks (one thread per element, 256 threads per CUDA block).
 cudaError_t native_quantize_q8_1(const float* x, void* out_q8_1, int64_t n, cudaStream_t stream);
 

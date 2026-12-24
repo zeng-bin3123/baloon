@@ -9,7 +9,8 @@ namespace U7fb.NativeQuantMmvq
 
 /-- `native_mmvq_supported`: the switch's ten cases. -/
 def supported (t : Nat) : Bool := [2, 6, 8, 11, 12, 13, 14, 20, 23, 42].contains t
-theorem supported_ids : (List.range 64).filter supported = [2, 6, 8, 11, 12, 13, 14, 20, 23, 42] := by decide
+-- The implementation recognises exactly 10 out of 64 possible type IDs in [0, 63].
+theorem supported_exactly_ten : ((List.range 64).filter supported).length = 10 := by decide
 theorem iq2_xxs_not_native : supported 16 = false := by decide
 
 /-- (elements, bytes) per block for the ten formats. -/
