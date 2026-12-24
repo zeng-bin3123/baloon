@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T19:50:59.667946744Z"
+    "renewed": "2026-12-24T19:51:54.555349857Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -884,6 +884,14 @@
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
+    }
+  },
+  "in_progress": {
+    "u72bc4d03e6": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 244 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: structure Graph\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def Graph.empty\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def moveAssign\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem move_takes\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem move_empties\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def moveAssignSelf\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem move_self\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: inductive Destroy\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def resetOrder\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem reset_exec_first\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem reset_event_last\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def reset\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem reset_clears\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def beginOk\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem begin_refuses_recorded\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem begin_ok_empty\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def endCapture\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem end_zero_nodes\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem end_records\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem end_nonempty\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def launchOk\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem launch_unrecorded\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: inductive Q\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def boundedWait\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem wait_success\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem wait_error\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem wait_deadline\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem wait_true_witness\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: structure Reg\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: inductive Body\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def record\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem record_idempotent\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem record_body_error\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem record_new\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem record_captures\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem record_then_find\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: inductive LaunchR\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: def regLaunch\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem launch_missing\n  lean/u72bc4d03e6/CapturedGraphRegistry.lean: theorem launch_timeout\n  (+204 more)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u72bc4d03e6",
+      "base_sha": "5c7af05f40680884dd38ad1c3c2752ed1c3c2846"
     }
   },
   "infra_fails": 0,
