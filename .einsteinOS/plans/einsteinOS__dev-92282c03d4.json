@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T11:48:04.556076551Z"
+    "renewed": "2026-12-24T11:54:39.81472789Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -741,9 +741,9 @@
   "in_progress": {
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:270:50-270:55: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  e - f ≤ 0\n  d ≥ 0\n  d - f ≤ -1\n  d - g ≥ 0\n  c ≥ 0\n  a ≥ 1\n  a - d + g ≤ 0\n  a - e ≥ 1\nwhere\n a := ↑r\n c := ↑b\n d := ↑j\n e := ↑nKv % ↑r\n f := ↑nKv\n g := ↑b * ↑r\n-:345:8-345:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:271:4-271:29: error: `simp` made no progress\n-:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "5d1d2b0604f5927f0390138f00fa7e63e2082847"
+      "base_sha": "9566e8d6a334cd86f35ecd9e5aa227563278812f"
     },
     "u8f88bbe0ea": {
       "kind": "lean_unproved",
