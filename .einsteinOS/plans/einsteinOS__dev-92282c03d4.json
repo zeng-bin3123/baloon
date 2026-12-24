@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T02:21:12.327520849Z"
+    "renewed": "2026-12-24T02:22:15.353937857Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -584,7 +584,28 @@
       "reason": "initial plan"
     }
   ],
-  "state": {},
+  "state": {
+    "FusedGatedDeltaNet.lean": {
+      "hash": "aab1392603bc",
+      "pass": true,
+      "unit_id": "uc6b177ad17"
+    },
+    "IqQuantizedDotProducts.lean": {
+      "hash": "34d65ddc3d4d",
+      "pass": true,
+      "unit_id": "uc6b177ad17"
+    },
+    "NativeFlashAttnShort.lean": {
+      "hash": "36e7ef34ece2",
+      "pass": true,
+      "unit_id": "uc6b177ad17"
+    },
+    "S2ExpertGrouped.lean": {
+      "hash": "76693dfa6cdc",
+      "pass": true,
+      "unit_id": "uc6b177ad17"
+    }
+  },
   "fix_attempts": {
     "p29442642b2": 1
   },
@@ -681,30 +702,6 @@
         "gpu_kernels_launched": "63 distinct (f16 gemm_tile_kernel to_half_kernel (+52 unnamed)) in 16 probed executable(s)",
         "smoke": "pass"
       }
-    },
-    "uc6b177ad17": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "4d5ea2f9765fe6f1f62840579e0c258ae5e9440c",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T01:51:10.430142775Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "bfd64fe3-4cc8-4707-bd4a-86ce211b4de5",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "12 distinct (activation_correction_kernel add_hits_kernel attend cpu_order_quantize_kernel down_grouped_kernel down_kernel gdn_ab_kernel gdn_conv_l2_kernel gdn_step_norm_kernel gu_grouped_kernel gu_kernel swiglu_kernel) in 3 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/uc6b177ad17.tsv",
-        ".einsteinOS/verify/uc6b177ad17/build.sh",
-        ".einsteinOS/verify/uc6b177ad17/test.sh",
-        "include/baloon/fused_gdn.hpp",
-        "src/kernels/cuda/fused_gdn.cu",
-        "src/kernels/cuda/native_flash_attn.cu",
-        "src/kernels/cuda/s2_expert_grouped.cu",
-        "tests/uc6b177ad17/test_uc6b.cu"
-      ]
     }
   },
   "infra_fails": 0,
