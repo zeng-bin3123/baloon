@@ -39,7 +39,7 @@ static bool le(double x, double t) { return std::isfinite(x) && x <= t; }
 
 struct Model { std::vector<double> key, value, gate, gated, normalized, conv, result; };
 // The theory, in double: key = gnorm(K @ emb), query = gnorm(hidden), s = key.query/sqrt(NE), gate = sigma(sgn(s) sqrt(max(|s|,1e-6))),
-// value = V @ act, gated = value*gate, normalized = gnorm(gated), conv over [hist | normalized], result = hidden + gated + silu(conv).
+// value = V @ act, gated = value*gate, normalized = gnorm(gated), conv = silu(conv over [hist | normalized]), result = hidden + gated + conv.
 static Model model(const std::vector<double>& keyraw, const std::vector<uint16_t>& V, const std::vector<float>& act,
                    const std::vector<float>& hidden, const std::vector<float>& kn, const std::vector<float>& qn,
                    const std::vector<float>& cn, const std::vector<float>& cw, const std::vector<float>& hist) {
@@ -70,8 +70,8 @@ static Model model(const std::vector<double>& keyraw, const std::vector<uint16_t
     for (int c = 0; c < HCD; ++c) {
         double a = 0;
         for (int k = 0; k < 4; ++k) { const int row = 9 - (3 - k) * 3; a += (double)cw[k + 4 * c] * (row == 9 ? m.normalized[c] : (double)hist[row + NH * c]); }
-        m.conv[c] = a;
-        m.result[c] = hidden[c] + m.gated[c] + a / (1.0 + std::exp(-a));
+        m.conv[c] = a / (1.0 + std::exp(-a));          // the conv stage includes the SiLU
+        m.result[c] = hidden[c] + m.gated[c] + m.conv[c];
     }
     return m;
 }
@@ -81,7 +81,7 @@ int main() {
     std::mt19937 rng(7);
     std::uniform_real_distribution<float> U(-1.f, 1.f);
     auto rv = [&](size_t n, float a) { std::vector<float> v(n); for (auto& x : v) x = a * U(rng); return v; };
-    CHECK(ple_block_scratch_bytes() == (size_t)4 * (5 * HCD + NE + HC) + NE / 32 * 36 + 2 * NE);   // 215056 + 2880 + 5120
+    CHECK(ple_block_scratch_bytes() == 223152);   // align16(215056) | align16(2720-byte Q8 image) | 5120-byte bf16 copy | 256
 
     // weights and inputs
     std::vector<uint8_t> codes((size_t)HCD * NE / 4); for (auto& b : codes) b = (uint8_t)(rng() & 255);
@@ -120,7 +120,7 @@ int main() {
     CHECK(host(dhist, (size_t)NH * HCD) == hist);   // the block never writes the history
     const auto res_sep = host(dres, HCD);
     // rival readings are observable: gated as the conv input, or the result without silu(conv), differ by > 5%
-    { std::vector<double> rival(HCD); for (int c = 0; c < HCD; ++c) { double a = 0; for (int k = 0; k < 4; ++k) { const int row = 9 - (3 - k) * 3; a += cw[k + 4 * c] * (row == 9 ? m_s2.gated[c] : hist[row + NH * c]); } rival[c] = a; }
+    { std::vector<double> rival(HCD); for (int c = 0; c < HCD; ++c) { double a = 0; for (int k = 0; k < 4; ++k) { const int row = 9 - (3 - k) * 3; a += cw[k + 4 * c] * (row == 9 ? m_s2.gated[c] : hist[row + NH * c]); } rival[c] = a / (1.0 + std::exp(-a)); }
       CHECK(rel_l1(host(dconv, HCD), rival) > 0.05); }
 
     // 2) native_postops: the fused residual gives the same result bits

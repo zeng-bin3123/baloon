@@ -44,6 +44,8 @@ struct WeightRef {
     bool wants_q8k = false;            // K-quant: wants the Q8_K activation image
     uint64_t group_elems = 64;         // elements sharing one scale (S2 forms: 64)
     int code_bias = -1;                // code -> signed level bias (S2 forms: -1)
+    bool quantized() const { return code_bits != 0; }
+    int act_kind() const { return wants_q8k ? 1 : 0; }   // wants_q8k <=> act_kind = 1 (the Q8_K activation image)
 };
 struct Planes {
     bool ok = false;

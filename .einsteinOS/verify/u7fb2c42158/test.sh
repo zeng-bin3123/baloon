@@ -143,10 +143,10 @@ CUDA
   echo "[run] u7fb_result_test"
   "$OUT/u7fb_result_test" || { echo "result test FAILED"; rc=1; }
 
-  # Step 6: compile ple_impl.cu (full kernel impl, test file) and native_mmvq.cu.
-  echo "[cuda compile] tests/u7fb/ple_impl.cu"
-  "$CLANG" $CUFLAGS -Itests/u7fb -c tests/u7fb/ple_impl.cu \
-    -o "$OUT/ple_impl.o" || { echo "ple_impl.cu compile FAILED"; rc=1; }
+  # Step 6: compile the library PLE block (src/kernels/cuda/ple.cu) and native_mmvq.cu.
+  echo "[cuda compile] src/kernels/cuda/ple.cu"
+  "$CLANG" $CUFLAGS -c src/kernels/cuda/ple.cu \
+    -o "$OUT/ple_lib.o" || { echo "ple.cu compile FAILED"; rc=1; }
   echo "[cuda compile] src/kernels/cuda/native_mmvq.cu"
   "$CLANG" $CUFLAGS -c src/kernels/cuda/native_mmvq.cu \
     -o "$OUT/native_mmvq.o" || { echo "native_mmvq.cu compile FAILED"; rc=1; }
@@ -159,7 +159,7 @@ CUDA
   fi
   if [ $rc -eq 0 ]; then
     echo "[link] test_ple_block"
-    "$CLANG" "$OUT/ple_impl.o" "$OUT/native_mmvq.o" "$OUT/test_ple_block.o" \
+    "$CLANG" "$OUT/ple_lib.o" "$OUT/native_mmvq.o" "$OUT/test_ple_block.o" \
       -o "$OUT/test_ple_block" \
       -L"$COREX/lib64" -lcudart -lpthread \
       || { echo "test_ple_block link FAILED"; rc=1; }

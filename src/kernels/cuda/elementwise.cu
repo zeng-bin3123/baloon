@@ -2,6 +2,7 @@
 // f16/bf16 conversion, weighted RMS norm, mapped-memory copies, and the doorbell protocol.
 #include <cuda_runtime.h>
 #include <cstdint>
+#include <initializer_list>
 #include <cstdio>
 #include <cmath>
 
@@ -101,6 +102,12 @@ __global__ void gdn_gate_kernel(const float* __restrict__ alpha,
 }
 inline cudaError_t gdn_gate(const float* alpha, const float* dt, const float* ssm_a,
                             float* gate, int hv, int64_t n, cudaStream_t s = 0) {
+    if (n <= 0 || hv <= 0 || !alpha || !dt || !ssm_a || !gate) return cudaErrorInvalidValue;
+    {   // input and output buffers differ: the gate may not overlap alpha, dt or ssm_a
+        const uintptr_t G = (uintptr_t)gate, B = (uintptr_t)n * sizeof(float), H = (uintptr_t)hv * sizeof(float);
+        if ((uintptr_t)alpha < G + B && G < (uintptr_t)alpha + B) return cudaErrorInvalidValue;
+        for (const float* in : {dt, ssm_a}) if ((uintptr_t)in < G + B && G < (uintptr_t)in + H) return cudaErrorInvalidValue;
+    }
     gdn_gate_kernel<<<grid_for((int)n), THREADS, 0, s>>>(alpha, dt, ssm_a, gate, hv, n);
     return check_launch("gdn_gate");
 }
@@ -121,7 +128,7 @@ __global__ void rms_norm_weighted_kernel(const float* __restrict__ x,
     // warp reduction
     for (int m = 16; m >= 1; m >>= 1) ss += __shfl_xor_sync(0xFFFFFFFF, ss, m);
     float scale = rsqrtf(ss / (float)cols + eps);
-    for (int c = lane; c < cols; c += 32) or_[c] = xr[c] * scale * gamma[c];
+    for (int c = lane; c < cols; c += 32) or_[c] = xr[c] * scale * (gamma ? gamma[c] : 1.f);   // null weight = 1
 }
 inline cudaError_t rms_norm_weighted(const float* x, const float* gamma, float* out,
                                      int rows, int cols, float eps, cudaStream_t s = 0) {

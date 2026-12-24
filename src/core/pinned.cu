@@ -3,6 +3,9 @@
 
 #include <sys/mman.h>
 
+#include <cerrno>
+#include <cstdio>
+#include <string>
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -44,10 +47,25 @@ std::vector<uint64_t> uniform_bounds(uint64_t total, uint64_t parts) {
     return b;
 }
 
+uint64_t chunk_of(uint64_t off, uint64_t total, uint64_t parts) {
+    // The first r chunks hold q+1 offsets, the rest q (q = total/parts, r = total%parts).
+    const uint64_t q = total / parts, r = total % parts, big = r * (q + 1);
+    return off < big ? off / (q + 1) : r + (off - big) / q;
+}
+
 int clear_error() {
     int n = 0;
     while (cudaGetLastError() != cudaSuccess && n < 16) ++n;
     return n;
+}
+
+const char* page_backing_name(PageBacking b) {
+    switch (b) {
+        case PageBacking::LargePages: return "2 MiB pages";
+        case PageBacking::NormalPages: return "4 KiB pages";
+        case PageBacking::PinnedByCuda: return "cudaHostAlloc";
+    }
+    return "?";
 }
 
 PinnedArena::PinnedArena() {}
@@ -57,46 +75,79 @@ bool PinnedArena::reserve(uint64_t bytes, uint64_t slice) {
     if (bytes == 0 || bytes > (uint64_t)SIZE_MAX / 2) return false;
     const uint64_t huge = 2ull << 20, page = 4096;
     void* m = MAP_FAILED; uint64_t mapped = 0;
-    if (bytes >= huge) {
-        const uint64_t hb = (bytes + huge - 1) / huge * huge;
-        m = mmap(nullptr, (size_t)hb, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB | MAP_HUGE_2MB, -1, 0);
-        if (m != MAP_FAILED) { mapped = hb; backing_ = Backing::HugePinned; }
-    }
-    if (m == MAP_FAILED) {
+    const uint64_t hb = (bytes + huge - 1) / huge * huge;
+    m = mmap(nullptr, (size_t)hb, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB | MAP_HUGE_2MB, -1, 0);
+    if (m != MAP_FAILED) { mapped = hb; backing_ = PageBacking::LargePages; fallback_.clear(); }
+    else {
+        const int err = errno;
+        fallback_ = std::string("2 MiB pages unavailable (") + std::strerror(err) + "), using 4 KiB pages: ~" +
+                    std::to_string(bytes / page) + " TLB entries instead of " + std::to_string(hb / huge);
+        std::fprintf(stderr, "pinned arena: %s\n", fallback_.c_str());
         m = mmap(nullptr, (size_t)bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-        if (m == MAP_FAILED) { backing_ = Backing::None; return false; }
-        mapped = bytes; backing_ = Backing::Pageable;
+        if (m != MAP_FAILED) { mapped = bytes; backing_ = PageBacking::NormalPages; }
+    }
+    if (m == MAP_FAILED) {   // no mappable memory at all: let CUDA allocate pinned pages
+        void* h = nullptr;
+        if (cudaHostAlloc(&h, (size_t)bytes, cudaHostAllocDefault) != cudaSuccess || !h) { clear_error(); return false; }
+        std::memset(h, 0, (size_t)bytes);
+        fallback_ += "; mmap failed, memory pinned by cudaHostAlloc";
+        p_ = (uint8_t*)h; bytes_ = bytes; map_bytes_ = 0; cuda_alloc_ = true; backing_ = PageBacking::PinnedByCuda;
+        slice_ = bytes; registered_ = bytes; locked_ok_ = true;   // already page-locked and DMA-able as one piece
+        return true;
     }
     p_ = (uint8_t*)m; bytes_ = bytes; map_bytes_ = mapped;
     if (slice == 0 || slice >= bytes) slice = bytes;
     else { slice = slice / page * page; if (slice < page) slice = page; }
-    slice_ = slice;
-    const uint64_t nslices = bytes / slice;          // whole slices only; the remainder (< slice) is the tail
     registered_ = 0;
-    for (uint64_t i = 0; i < nslices; ++i) {
-        if (cudaHostRegister(p_ + i * slice, (size_t)slice, cudaHostRegisterDefault) != cudaSuccess) { clear_error(); break; }
-        registered_ = (i + 1) * slice;
+    // The whole arena first; when it cannot be registered as one piece it is registered in slices from the start.
+    if (slice == bytes || cudaHostRegister(p_, (size_t)bytes, cudaHostRegisterDefault) != cudaSuccess) {
+        clear_error();
+        if (slice == bytes && cudaHostRegister(p_, (size_t)bytes, cudaHostRegisterDefault) == cudaSuccess) registered_ = bytes;
+        else {
+            clear_error();
+            const uint64_t nslices = bytes / slice;   // whole slices only; the remainder (< slice) is the tail
+            for (uint64_t i = 0; i < nslices; ++i) {
+                if (cudaHostRegister(p_ + i * slice, (size_t)slice, cudaHostRegisterDefault) != cudaSuccess) { clear_error(); break; }
+                registered_ = (i + 1) * slice;
+            }
+        }
+    } else {
+        registered_ = bytes; slice = bytes;
     }
-    // Tail (or everything, if registration failed at once): locked resident instead of registered.
-    locked_ok_ = true;
+    slice_ = slice;
+    locked_ok_ = true;   // the unregistered tail (or everything) stays resident through mlock instead
     if (registered_ < bytes) locked_ok_ = (mlock(p_ + registered_, (size_t)(bytes - registered_)) == 0);
-    if (registered_ == bytes && backing_ == Backing::Pageable) backing_ = Backing::Pinned;
-    else if (registered_ != bytes && backing_ == Backing::HugePinned) backing_ = Backing::Pageable;
     return true;
+}
+
+bool PinnedArena::dma_direct(uint64_t off, uint64_t n) const {
+    if (!p_ || n == 0 || slice_ == 0 || off > registered_ || n > registered_ - off) return false;
+    return off / slice_ == (off + n - 1) / slice_;
 }
 
 void PinnedArena::release() {
     if (p_) {
-        const uint64_t n = slice_ ? registered_ / slice_ : 0;
-        for (uint64_t i = 0; i < n; ++i) cudaHostUnregister(p_ + i * slice_);
+        if (cuda_alloc_) cudaFreeHost(p_);
+        else {
+            if (registered_ == bytes_ && slice_ == bytes_) cudaHostUnregister(p_);
+            else for (uint64_t i = 0, n = slice_ ? registered_ / slice_ : 0; i < n; ++i) cudaHostUnregister(p_ + i * slice_);
+            if (registered_ < bytes_ && locked_ok_) munlock(p_ + registered_, (size_t)(bytes_ - registered_));
+            munmap(p_, (size_t)map_bytes_);
+        }
         clear_error();
-        if (registered_ < bytes_ && locked_ok_) munlock(p_ + registered_, (size_t)(bytes_ - registered_));
-        munmap(p_, (size_t)map_bytes_);
     }
-    p_ = nullptr; bytes_ = map_bytes_ = registered_ = slice_ = 0; backing_ = Backing::None; locked_ok_ = true;
+    p_ = nullptr; bytes_ = map_bytes_ = registered_ = slice_ = 0;
+    backing_ = PageBacking::NormalPages; cuda_alloc_ = false; locked_ok_ = true; fallback_.clear();
 }
 
 PinnedArena::~PinnedArena() { release(); }
+
+int64_t LoadStats::first_bad_layer(const std::vector<uint64_t>& expected) const {
+    const size_t n = layer_checksums.size() < expected.size() ? layer_checksums.size() : expected.size();
+    for (size_t i = 0; i < n; ++i)
+        if (layer_checksums[i] != expected[i]) return (int64_t)i;
+    return layer_checksums.size() == expected.size() ? -1 : (int64_t)n;
+}
 
 // Reads [off, off+n) into dst_off in `chunk` steps, folding the hash chunk by chunk (running value is the next seed).
 static bool read_span(PinnedArena& a, const Reader& rd, uint64_t off, uint64_t n, uint64_t dst_off, uint64_t chunk,
@@ -111,56 +162,72 @@ static bool read_span(PinnedArena& a, const Reader& rd, uint64_t off, uint64_t n
     return true;
 }
 
-LoadResult load_experts(PinnedArena& a, const Reader& rd, uint64_t layers, uint64_t bpl, uint64_t blob, uint64_t chunk,
-                        unsigned workers) {
-    LoadResult res;
-    if (bpl != 0 && blob > UINT64_MAX / bpl) { res.ok = false; return res; }
+static int64_t now_ns() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+LoadStats load_experts(PinnedArena& a, const ReaderFactory& open, uint64_t layers, uint64_t bpl, uint64_t blob, uint64_t chunk,
+                       unsigned workers) {
+    LoadStats st;
+    if (bpl != 0 && blob > UINT64_MAX / bpl) { st.ok = false; return st; }
     const uint64_t lb = bpl * blob;
-    if (lb != 0 && layers > UINT64_MAX / lb) { res.ok = false; return res; }
-    res.hashes.assign((size_t)layers, kRefFnvSeed);
-    res.claimed_by.assign((size_t)layers, 0xFFFFFFFFu);
+    if (lb != 0 && layers > UINT64_MAX / lb) { st.ok = false; return st; }
+    st.layer_checksums.assign((size_t)layers, kRefFnvSeed);
+    st.claimed_by.assign((size_t)layers, 0xFFFFFFFFu);
     if (workers == 0) workers = 1;
-    std::atomic<uint64_t> next_layer{0};
+    if (layers && workers > layers) workers = (unsigned)layers;
+    const std::vector<uint64_t> b = uniform_bounds(layers, workers);   // thread w loads layers [b[w], b[w+1])
     std::atomic<bool> failed{false};
     std::atomic<uint64_t> tot_bytes{0}, tot_reads{0};
+    const int64_t t0 = now_ns();
     auto work = [&](unsigned w) {
-        for (;;) {
-            const uint64_t L = next_layer.fetch_add(1);           // each layer is claimed exactly once
-            if (L >= layers || failed.load()) return;
-            uint64_t h = kRefFnvSeed, b = 0, r = 0;
-            if (!read_span(a, rd, L * lb, lb, L * lb, chunk, h, b, r)) { failed.store(true); return; }
-            res.hashes[(size_t)L] = h; res.claimed_by[(size_t)L] = w;
-            tot_bytes += b; tot_reads += r;
+        const Reader rd = open();                                       // this thread's own handle
+        if (!rd) { failed.store(true); return; }
+        for (uint64_t L = b[w]; L < b[w + 1] && !failed.load(); ++L) {
+            uint64_t h = kRefFnvSeed, nb = 0, nr = 0;
+            if (!read_span(a, rd, L * lb, lb, L * lb, chunk, h, nb, nr)) { failed.store(true); return; }
+            st.layer_checksums[(size_t)L] = h; st.claimed_by[(size_t)L] = w;
+            tot_bytes += nb; tot_reads += nr;
         }
     };
     std::vector<std::thread> ts;
     for (unsigned w = 1; w < workers; ++w) ts.emplace_back(work, w);
-    work(0);
+    if (!b.empty()) work(0);
     for (auto& t : ts) t.join();
-    res.ok = !failed.load();
-    res.bytes = tot_bytes.load(); res.reads = tot_reads.load();
-    return res;
+    st.ns = now_ns() - t0;
+    st.ok = !failed.load();
+    st.bytes = tot_bytes.load(); st.reads = tot_reads.load();
+    return st;
 }
 
-LoadResult load_experts_ranges(PinnedArena& a, const Reader& rd, const std::vector<std::pair<uint64_t, uint64_t>>& ranges,
-                               uint64_t chunk) {
-    LoadResult res; uint64_t dst = 0;
+LoadStats load_experts(PinnedArena& a, const Reader& rd, uint64_t layers, uint64_t bpl, uint64_t blob, uint64_t chunk,
+                       unsigned workers) {
+    return load_experts(a, [&rd]() { return rd; }, layers, bpl, blob, chunk, workers);
+}
+
+LoadStats load_experts_ranges(PinnedArena& a, const Reader& rd, const std::vector<std::pair<uint64_t, uint64_t>>& ranges,
+                              uint64_t chunk) {
+    LoadStats st; uint64_t dst = 0;
+    const int64_t t0 = now_ns();
     for (auto& r : ranges) {
         uint64_t h = kRefFnvSeed;
-        if (!read_span(a, rd, r.first, r.second, dst, chunk, h, res.bytes, res.reads)) { res.ok = false; break; }
-        res.hashes.push_back(h); dst += r.second;
+        if (!read_span(a, rd, r.first, r.second, dst, chunk, h, st.bytes, st.reads)) { st.ok = false; break; }
+        st.layer_checksums.push_back(h); dst += r.second;
     }
-    return res;
+    st.ns = now_ns() - t0;
+    return st;
 }
 
-Bandwidth stream_bandwidth(PinnedArena& a, void* dst, uint64_t chunk, uint64_t passes, cudaStream_t stream) {
-    Bandwidth s;
-    if (chunk == 0 || !dst || !a.data()) { s.ok = false; return s; }
+StreamStats stream_bandwidth(PinnedArena& a, void* dst, uint64_t chunk, uint64_t passes, cudaStream_t stream) {
+    StreamStats s;
+    if (chunk == 0 || !dst || !a.data() || chunk > a.bytes()) { s.ok = false; return s; }
     const uint64_t moved = a.bytes() / chunk * chunk;
     const auto t0 = std::chrono::steady_clock::now();
     for (uint64_t p = 0; p < passes && s.ok; ++p) {
-        for (uint64_t pos = 0; pos < moved; pos += chunk)
-            if (cudaMemcpyAsync((uint8_t*)dst + pos, a.data() + pos, (size_t)chunk, cudaMemcpyHostToDevice, stream) != cudaSuccess) { s.ok = false; break; }
+        for (uint64_t pos = 0; pos < moved; pos += chunk) {   // same total, chunk-sized transfers, one reused destination
+            if (cudaMemcpyAsync(dst, a.data() + pos, (size_t)chunk, cudaMemcpyHostToDevice, stream) != cudaSuccess) { s.ok = false; break; }
+            ++s.transfers;
+        }
         if (s.ok) { s.bytes += moved; ++s.passes; }
     }
     if (cudaStreamSynchronize(stream) != cudaSuccess) { clear_error(); s.ok = false; }

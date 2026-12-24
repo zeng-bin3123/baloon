@@ -15,6 +15,7 @@
 #include "baloon/cpu_expert_layout.hpp"
 #include "baloon/cpu_native_expert.hpp"
 #include "baloon/ple_reader.hpp"
+#include "baloon/ple_row_reader.hpp"
 #include "baloon/generate_cli.hpp"
 
 static int g_fail = 0;
@@ -185,7 +186,7 @@ static void test_pinned_arena_gpu() {
     err = cudaMalloc(&d_buf, 4096);
     CHECK(err == cudaSuccess, "cudaMalloc");
     if (d_buf) {
-        Bandwidth bw = stream_bandwidth(arena, d_buf, 4096, 1);
+        StreamStats bw = stream_bandwidth(arena, d_buf, 4096, 1);
         CHECK(bw.ok, "stream_bandwidth ok");
         CHECK(bw.bytes > 0, "stream_bandwidth bytes > 0");
         cudaFree(d_buf);
@@ -202,18 +203,18 @@ static void test_pinned_arena_gpu() {
         std::memset(dst, (int)(off & 0xFF), (size_t)n);
         return true;
     };
-    LoadResult lr = load_experts(a2, reader, 2, 1, 512, 256, 1);
+    LoadStats lr = load_experts(a2, reader, 2, 1, 512, 256, 1);
     CHECK(lr.ok, "load_experts ok");
     CHECK(lr.bytes == 1024, "load_experts bytes");
-    CHECK(lr.hashes.size() == 2, "load_experts hashes");
+    CHECK(lr.layer_checksums.size() == 2, "load_experts hashes");
 
     // load_experts_ranges
     std::vector<std::pair<uint64_t, uint64_t>> ranges = {{0, 256}, {256, 256}};
     PinnedArena a3;
     a3.reserve(512, 512);
-    LoadResult lr2 = load_experts_ranges(a3, reader, ranges, 128);
+    LoadStats lr2 = load_experts_ranges(a3, reader, ranges, 128);
     CHECK(lr2.ok, "load_experts_ranges ok");
-    CHECK(lr2.hashes.size() == 2, "load_experts_ranges hashes");
+    CHECK(lr2.layer_checksums.size() == 2, "load_experts_ranges hashes");
     a3.release();
     a2.release();
 }
@@ -247,27 +248,31 @@ static void test_expert_layout() {
 }
 
 static void test_ple_reader() {
-    using namespace baloon::pler;
-    CHECK(EMPTY == ~0ull, "EMPTY");
-    CHECK(WAYS == 8, "WAYS");
-    CHECK(LATENCY_RING == 65536, "LATENCY_RING");
+    // The reader's page/cache/ticket rules now live in baloon::ple_row (ple_row_reader.hpp); ple_reader.cpp keeps its
+    // copies private, so the public header is what is checked here.
+    using namespace baloon::ple_row;
+    CHECK(kWays == 8, "WAYS");
+    CHECK(kLatencyRing == 65536, "LATENCY_RING");
+    CHECK(kPage == 4096, "PAGE");
 
-    // RowCache
+    // RowCache: capacity, and an empty cache holds no row (every tag is the empty marker)
     RowCache rc(64);
     CHECK(rc.capacity() == 64, "cache capacity");
+    CHECK(rc.resident() == 0 && rc.lookup(5) == nullptr, "empty cache misses");
+    std::vector<uint8_t> row(kRowBytes, 7);
+    rc.insert(5, row.data());
+    CHECK(rc.lookup(5) != nullptr && rc.resident() == 1, "inserted row hits");
 
-    // Job
-    Job j;
-    j.first = 0; j.length = 4096;
-    CHECK(j.length == PAGE, "job length");
+    // Job: a row at offset 0 is read as one page starting at 0
+    const Job j = make_job(0);
+    CHECK(j.first == 0 && j.length == kPage && j.in_page == 0, "job length");
 
-    // Use
-    Use u; u.row = 0; u.in_page = 0; u.ticket = 1; u.dst = nullptr;
-    CHECK(u.ticket == 1, "use ticket");
-
-    // TicketState
-    TicketState ts;
-    CHECK(ts.pending == 0, "ticket pending");
+    // slot accounting: one queued read issued and finished returns to the start
+    const Slots s0{4, 0, 1};
+    const Slots s1 = pump_step(s0);
+    CHECK(s1.free_slots == 3 && s1.inflight == 1 && s1.queue == 0, "ticket pending");
+    const Slots s2 = finish_step(s1);
+    CHECK(s2.free_slots == 4 && s2.inflight == 0 && s2.queue == 0, "ticket done");
 
     // next_ticket
     CHECK(next_ticket(0) == 1, "next_ticket 0->1");

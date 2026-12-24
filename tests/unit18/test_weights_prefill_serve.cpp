@@ -44,7 +44,7 @@ void test_weights() {
         uint64_t at = 0;
         for (int i = 0; i < n; ++i) {
             const WIndexRow* r = t.find("t" + std::to_string(i));
-            if (skip.count("t" + std::to_string(i))) { CHECK(r == nullptr); continue; }
+            if (skip.count("t" + std::to_string(i))) { CHECK(r && !r->resident()); continue; }   // metadata kept, no data
             CHECK(r && r->arena_off == at && r->arena_off % 256 == 0);
             CHECK(r->arena_off + sz[(size_t)i] <= r->arena_off + weight_align256(sz[(size_t)i]));   // rows never overlap
             at += weight_align256(sz[(size_t)i]);

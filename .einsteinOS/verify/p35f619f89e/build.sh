@@ -132,8 +132,10 @@ echo "[build] overlap_main (CUDA)"
 "$CLANG" $CUFLAGS -c src/core/overlap_main.cpp    -o "$OUT/overlap_main.o"
 "$CLANG" "$OUT/overlap_main.o" -o "$OUT/overlap_main" -L"$COREX/lib64" -lcudart -lpthread
 
-echo "[build] load_main (host)"
-$HOSTCXX $HFLAGS src/core/load_main.cpp -o "$OUT/load_main"
+echo "[build] load_main (CUDA: links the pinned arena)"
+"$CLANG" $CUFLAGS -c src/core/load_main.cpp -o "$OUT/load_main.o"
+"$CLANG" $CUFLAGS -c src/core/pinned.cu -o "$OUT/pinned_for_load.o"
+"$CLANG" "$OUT/load_main.o" "$OUT/pinned_for_load.o" -o "$OUT/load_main" -L"$COREX/lib64" -lcudart -lpthread
 
 echo "[build] native_head (CUDA syntax)"
 "$CLANG" $CUFLAGS -fsyntax-only -x cuda src/core/native_head.cpp

@@ -1,6 +1,7 @@
 // ew_ops.cu - elementwise kernels and the host<->device doorbell primitives.
 //   add / scale / silu in place, f32 -> bf16/f16 bulk conversion, embedding gather, GDN gate, weighted RMS norm,
 //   copies out of host-mapped memory and a bounded-spin doorbell (ring / publish / wait).
+#include <initializer_list>
 #include "kg_common.cuh"
 #include "baloon/kg_kernels.hpp"
 
@@ -66,7 +67,7 @@ __global__ void rms_norm_weighted_kernel(const float* __restrict__ x, const floa
     float tot = 0.f;
     for (int k = 0; k < (int)(blockDim.x >> 6); ++k) tot += part[k];
     const float inv = 1.0f / sqrtf(tot / (float)cols + eps);
-    for (int i = threadIdx.x; i < cols; i += blockDim.x) y[(size_t)blockIdx.x * cols + i] = px[i] * inv * w[i];
+    for (int i = threadIdx.x; i < cols; i += blockDim.x) y[(size_t)blockIdx.x * cols + i] = px[i] * inv * (w ? w[i] : 1.f);   // null weight = 1, no (1+w) folding
 }
 
 // Doorbell word protocol (device-visible, host-mapped uint32): ring = counter++ ; publish = counter := value ;
@@ -141,11 +142,16 @@ cudaError_t embedding_gather(const float* table, long long vocab, long long n, c
 }
 cudaError_t gdn_gate(const float* alpha, const float* a_log, const float* dt_bias, float* g, int n, cudaStream_t s) {
     if (n <= 0 || !alpha || !a_log || !dt_bias || !g) return cudaErrorInvalidValue;
+    {   // the gate is written to its own buffer: it may not overlap any input
+        const uintptr_t G = (uintptr_t)g, B = (uintptr_t)n * sizeof(float);
+        for (const float* in : {alpha, a_log, dt_bias})
+            if ((uintptr_t)in < G + B && G < (uintptr_t)in + B) return cudaErrorInvalidValue;
+    }
     gdn_gate_kernel<<<grid_for(n, 128), 128, 0, s>>>(alpha, a_log, dt_bias, g, n);
     return check_launch("gdn_gate");
 }
 cudaError_t rms_norm_weighted(const float* x, const float* w, float* y, int rows, int cols, float eps, cudaStream_t s) {
-    if (rows <= 0 || cols <= 0 || !x || !w || !y) return cudaErrorInvalidValue;
+    if (rows <= 0 || cols <= 0 || !x || !y) return cudaErrorInvalidValue;   // w may be null (weight 1)
     rms_norm_weighted_kernel<<<rows, THREADS, 0, s>>>(x, w, y, cols, eps);
     return check_launch("rms_norm");
 }
