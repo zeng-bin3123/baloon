@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T22:16:47.38443973Z"
+    "renewed": "2026-12-24T22:22:23.889904876Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -923,10 +923,10 @@
   },
   "in_progress": {
     "u855ff13cb9": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u855f/GroupedExpertTier.lean does not check in Lean (Axle, lean-4.35.0): -:114:50-114:69: error: Function expected at\n  List.length_range\nbut this term has type\n  (List.range ?m.13).length = ?m.13\n\nNote: Expected a function because this term is being applied to the argument\n  k",
+      "kind": "gpu_kernel_not_launched",
+      "text": "gpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (moe_combine_kernel native_scalar_sigmoid_kernel native_swiglu_kernel scalar_gate_kernel scale_kernel scale_rows_kernel swiglu_kernel to_f16_kernel); kernels its processes launched: probe_kernel; executables the launch probe was in: /tmp/einsteinos_verify_u855ff13cb9/build/test_u855ff13cb9 /usr/bin/bash /usr/bin/dirname /usr/bin/tail /usr/bin/timeout — a test that opens the device and checks on the CPU proves nothing about the kernels\nport_incomplete: 1 of the 65 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  include/ref/kernels/qsa.hpp qsa_step_fill → include/baloon/qsa_cache_step.hpp:qsa_step_fill: not defined in that file\n    include/baloon/qsa_cache_step.hpp #includes include/baloon/qsa_step_kernels.hpp, which defines qsa_step_fill at its line 27",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u855ff13cb9",
-      "base_sha": "9919806a8675fa3e6039a766886eaab55a33c1ab"
+      "base_sha": "19a27caf5c7fe61d657f7cded2d4af9ffb012a53"
     }
   },
   "infra_fails": 0,
