@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:33:01.033107184Z"
+    "renewed": "2026-12-24T07:33:47.360731961Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -725,6 +725,12 @@
       "text": "",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-pcd6fc3b290",
       "base_sha": "893d1f63ed7bdd6207bb0748d2ccf14c99fd3177"
+    },
+    "u0f4c0b89be": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u0f4c/FusedGatedResidual.lean: abbrev tiles\n  lean/u0f4c/SamplerChain.lean: inductive Stage\n  lean/u0f4c/VerifyWindowKernels.lean: def softplusBranch — the theory's softplusUsesIdentity under another name",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be-cont",
+      "base_sha": "135fb72899d3c298c8c12b108114de08c716f8a7"
     },
     "u6b6e9d378b": {
       "kind": "lean_unproved",
