@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T06:35:08.119865814Z"
+    "renewed": "2026-12-24T06:36:20.045535192Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -673,8 +673,7 @@
     "pb75eec7375": {
       "kind": "ref_path_written",
       "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/spec/suffix_drafter.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/spec/suffix_drafter.hpp",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-pb75eec7375",
-      "base_sha": "ff621781b71ddef4fe7fd7b9ab1a18995a96c403"
+      "base_ref": ""
     },
     "pb7e2533792": {
       "kind": "port_count_in_script",
@@ -777,21 +776,6 @@
         ".einsteinOS/verify/pa5fd68c24c/test.sh",
         "include/baloon/device_launch.cuh",
         "src/core/device.cu"
-      ]
-    },
-    "pb75eec7375": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "8c235e6e991db8c5845d0203255d8d6481807270",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T05:23:16.179258953Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "45713a0c-c6e7-4dd8-a99e-2dc4bc564b47",
-        "smoke": "pass"
-      },
-      "removed": [
-        "include/ref/spec/suffix_drafter.hpp"
       ]
     },
     "u4c46b6500b": {
@@ -1111,6 +1095,7 @@
     "p56800282e1": true,
     "p71c0367d2e": true,
     "p984d0d954f": true,
+    "pb75eec7375": true,
     "pb7e2533792": true,
     "pd8e380f419": true,
     "pfcccb31b26": true
