@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T11:58:11.909079157Z"
+    "renewed": "2026-12-24T12:02:30.051677512Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -741,9 +741,9 @@
   "in_progress": {
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:271:4-271:29: error: `simp` made no progress\n-:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "9566e8d6a334cd86f35ecd9e5aa227563278812f"
+      "base_sha": "9956402081ad165d762129306fa0db62a8a936e1"
     },
     "u8f88bbe0ea": {
       "kind": "lean_unproved",
