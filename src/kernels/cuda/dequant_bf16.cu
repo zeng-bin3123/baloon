@@ -97,5 +97,10 @@ cudaError_t dequant_bf16(int type, const void* src, uint16_t* dst, int64_t n, cu
 cudaError_t dequant_f16(int type, const void* src, uint16_t* dst, int64_t n, cudaStream_t s) { return launch<OUT_F16>(type, src, dst, n, s); }
 cudaError_t dequant_f32(int type, const void* src, float* dst, int64_t n, cudaStream_t s) { return launch<OUT_F32>(type, src, dst, n, s); }
 
+// put: convenience overload dispatching to the template specializations above.
+template <int O> __device__ __forceinline__ void put(void* dst, int64_t i, float v, int) {
+    put<O>(dst, i, v);
+}
+
 }  // namespace kern
 }  // namespace baloon
