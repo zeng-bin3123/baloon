@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T02:40:34.275969001Z"
+    "renewed": "2026-12-24T02:41:12.998265089Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -643,6 +643,12 @@
     }
   },
   "in_progress": {
+    "p150f8257d5": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/p150f8257d5/test.sh mutates include/baloon/ple_ngram_hash.hpp, which is not among the 4 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/p150f8257d5.tsv .einsteinOS/verify/p150f8257d5/build.sh .einsteinOS/verify/p150f8257d5/test.sh tests/k55_ple_oracle/test_ple_oracle.cpp). Mutate the files this unit wrote, or add that file to the unit.",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-p150f8257d5",
+      "base_sha": "e5af6bab1a72ce14ef1a8ae877208dea77efc8d0"
+    },
     "p33fd5fee34": {
       "kind": "",
       "text": "",
