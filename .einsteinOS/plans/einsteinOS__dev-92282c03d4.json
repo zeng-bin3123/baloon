@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T04:51:53.541958947Z"
+    "renewed": "2026-12-24T05:00:21.622550628Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -613,6 +613,7 @@
     "p29442642b2": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
+    "u0f4c0b89be": 1,
     "u6b6e9d378b": 1
   },
   "fail_history": {
@@ -627,6 +628,9 @@
     ],
     "pb75eec7375": [
       "ref_path_written"
+    ],
+    "u0f4c0b89be": [
+      "review_fail"
     ],
     "u6b6e9d378b": [
       "review_fail"
@@ -669,6 +673,11 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    },
+    "u0f4c0b89be": {
+      "kind": "review_fail",
+      "text": "lean/ub848/VerifyWindowKernels.lean fails Lean 4 compilation — `seqState` body uses undefined `hist` (bound name `h`), `commit` body uses undefined `n` and `hist` (bound names `k` and `h`), `committedState` matches on undefined `nKeep` (bound name `nk`); Axle confirms \"Unknown identifier `hist`\".",
+      "base_ref": "einsteinOS/dev-92282c03d4"
     },
     "u6b6e9d378b": {
       "kind": "review_fail",
@@ -718,31 +727,6 @@
       "changed": [
         ".einsteinOS/verify/pb7e2533792/test.sh",
         "include/baloon/gguf_reader.hpp"
-      ]
-    },
-    "u0f4c0b89be": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "9346e14fcb4807d843c9334a2a6e568864b99c56",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T02:43:36.427151781Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "ac88a61f-1cbe-4fdf-8dda-24489fa1d440",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "12 distinct (finish gr_down_kernel gr_gate_kernel gr_inject_kernel gr_mean_kernel gr_norm_kernel gr_write_kernel s_gemv_kernel s_gemv_q8_split_kernel sampler_greedy_kernel sampler_kernel window_ids_kernel) in 3 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u0f4c0b89be.tsv",
-        ".einsteinOS/verify/u0f4c0b89be/build.sh",
-        ".einsteinOS/verify/u0f4c0b89be/test.sh",
-        "src/kernels/cuda/fused_gr.cu",
-        "src/kernels/cuda/gr.cu",
-        "src/kernels/cuda/s_gemv.cu",
-        "src/kernels/cuda/sampler.cu",
-        "src/kernels/gpu/verify_window_kernels.cu",
-        "tests/u0f4c/test_u0f4c.cu"
       ]
     }
   },
