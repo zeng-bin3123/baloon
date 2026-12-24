@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T19:53:12.246361783Z"
+    "renewed": "2026-12-24T19:56:46.969399104Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -895,9 +895,9 @@
     },
     "u9a6a9e62a8": {
       "kind": "lean_copied",
-      "text": "lean_copied: 41 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u9a6/NativeQuantMmvq.lean: inductive GgmlType\n  lean/u9a6/NativeQuantMmvq.lean: def typeId\n  lean/u9a6/NativeQuantMmvq.lean: def ofId\n  lean/u9a6/NativeQuantMmvq.lean: def supported\n  lean/u9a6/NativeQuantMmvq.lean: theorem ofId_typeId\n  lean/u9a6/NativeQuantMmvq.lean: theorem supported_listed\n  lean/u9a6/NativeQuantMmvq.lean: theorem supported_exactly\n  lean/u9a6/NativeQuantMmvq.lean: theorem typeId_injective\n  lean/u9a6/NativeQuantMmvq.lean: def blockElems\n  lean/u9a6/NativeQuantMmvq.lean: def blockBytes\n  lean/u9a6/NativeQuantMmvq.lean: def weightBytes\n  lean/u9a6/NativeQuantMmvq.lean: theorem weight_bytes_unsupported\n  lean/u9a6/NativeQuantMmvq.lean: theorem weight_bytes_q4k\n  lean/u9a6/NativeQuantMmvq.lean: theorem row_major\n  lean/u9a6/NativeQuantMmvq.lean: theorem kquant_blocks\n  lean/u9a6/NativeQuantMmvq.lean: theorem q2_0_block\n  lean/u9a6/NativeQuantMmvq.lean: theorem legacy_blocks\n  lean/u9a6/NativeQuantMmvq.lean: theorem bits_per_weight\n  lean/u9a6/NativeQuantMmvq.lean: def validShape\n  lean/u9a6/NativeQuantMmvq.lean: theorem n640_ok_q8_0\n  lean/u9a6/NativeQuantMmvq.lean: theorem n640_bad_q4_k\n  lean/u9a6/NativeQuantMmvq.lean: theorem ncols_max\n  lean/u9a6/NativeQuantMmvq.lean: def q81Bytes\n  lean/u9a6/NativeQuantMmvq.lean: theorem q81_per_block\n  lean/u9a6/NativeQuantMmvq.lean: theorem q81_default_one\n  lean/u9a6/NativeQuantMmvq.lean: def qCol\n  lean/u9a6/NativeQuantMmvq.lean: def yCol\n  lean/u9a6/NativeQuantMmvq.lean: theorem columns_contiguous\n  lean/u9a6/NativeQuantMmvq.lean: theorem q_columns_contiguous\n  lean/u9a6/NativeQuantMmvq.lean: theorem y_columns_contiguous\n  lean/u9a6/NativeQuantMmvq.lean: theorem q81_columns\n  lean/u9a6/NativeQuantMmvq.lean: abbrev Single\n  lean/u9a6/NativeQuantMmvq.lean: def mmvqMultiExact\n  lean/u9a6/NativeQuantMmvq.lean: structure MultiSetting\n  lean/u9a6/NativeQuantMmvq.lean: theorem multi_exact_default\n  lean/u9a6/NativeQuantMmvq.lean: theorem multi_exact_bitwise\n  lean/u9a6/NativeQuantMmvq.lean: theorem exact_is_zero_tolerance\n  lean/u9a6/NativeQuantMmvq.lean: def q81Sum\n  lean/u9a6/NativeQuantMmvq.lean: def q81SumRecon\n  lean/u9a6/NativeQuantMmvq.lean: theorem sum_from_original\n  (+1 more)",
+      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u9a6/NativeQuantMmvq.lean: def scratchQ81 — the theory's q81Bytes under another name\n  lean/u9a6/NativeQuantMmvq.lean: def q81BlockStart — the theory's qCol under another name\n  lean/u9a6/NativeQuantMmvq.lean: abbrev Kernel — the theory's Single under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u9a6a9e62a8",
-      "base_sha": "16d01f87b85376e19245463530ddcaa46b0e9d36"
+      "base_sha": "0bb546f72f744beb373728cf62c68ba9d8b439b4"
     }
   },
   "infra_fails": 0,
