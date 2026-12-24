@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T11:37:33.820858026Z"
+    "renewed": "2026-12-24T11:38:27.658996182Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -741,9 +741,9 @@
   "in_progress": {
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:269:50-269:55: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  e - f ≤ 0\n  d ≥ 0\n  d - f ≤ -1\n  d - g ≥ 0\n  c ≥ 0\n  a ≥ 1\n  a - d + g ≤ 0\n  a - e ≥ 1\nwhere\n a := ↑r\n c := ↑b\n d := ↑j\n e := ↑nKv % ↑r\n f := ↑nKv\n g := ↑b * ↑r\n-:272:4-272:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  k ≥ 0\n  i ≥ 0\n  h ≥ 0\n  g ≥ 0\n  g - h ≤ 0\n  f ≥ 0\n  e ≥ 0\n  e - f ≤ -1\n  e - i ≥ 0\n  e - k ≥ 0\n  d ≥ 0\n  c - d ≥ 0\n  a ≥ 1\n  a - e + i ≥ 1\n  a - g ≥ 1\nwhere\n a := ↑r\n c := ↑nKv / ↑r\n d := ↑b\n e := ↑j\n f := ↑(if nKv / r = b then nKv else min (r + r …\n-:342:8-342:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:273:12-275:3: error: unexpected token '/--'; expected '}'\n-:269:50-269:55: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  e ≥ 0\n  e - f ≤ 0\n  d ≥ 0\n  d - f ≤ -1\n  d - g ≥ 0\n  c ≥ 0\n  a ≥ 1\n  a - d + g ≤ 0\n  a - e ≥ 1\nwhere\n a := ↑r\n c := ↑b\n d := ↑j\n e := ↑nKv % ↑r\n f := ↑nKv\n g := ↑b * ↑r\n-:343:8-343:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "0f6abf6312e73af6afa2975003250c923024ba7d"
+      "base_sha": "91caae3ebd63ac86023ffbe7c6ebb61d713b6a46"
     },
     "u8f88bbe0ea": {
       "kind": "lean_unproved",
