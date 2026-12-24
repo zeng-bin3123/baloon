@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:06:58.613268107Z"
+    "renewed": "2026-12-24T07:07:35.800600723Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -742,32 +742,6 @@
       "changed": [
         ".gitignore"
       ]
-    },
-    "p33fd5fee34": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "c1d3acd4f9939897698f722e2943cf5fe49826be",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T05:29:52.001895842Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "7538588c-fe09-4467-b638-e60de2c117bd",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "9 distinct (append broadcast_kernel combine conv_residual_kernel gate gate_kernel norm route step) in 3 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p33fd5fee34.tsv",
-        ".einsteinOS/verify/p33fd5fee34/build.sh",
-        ".einsteinOS/verify/p33fd5fee34/test.sh",
-        "src/kernels/cuda/dequant_bf16.cu",
-        "src/kernels/cuda/native_gdn.cu",
-        "src/kernels/cuda/native_moe.cu",
-        "src/kernels/cuda/native_ple_postops.cu",
-        "src/kernels/cuda/native_qsa.cu",
-        "src/kernels/cuda/native_qsa_indexer.cu",
-        "src/kernels/cuda/native_router.cu"
-      ]
     }
   },
   "infra_fails": 0,
@@ -1031,6 +1005,7 @@
     "p2810ea445a": true,
     "p29442642b2": true,
     "p3199202ac2": true,
+    "p33fd5fee34": true,
     "p3798e66f3c": true,
     "p3ff4aef2d0": true,
     "p42de699ebc": true,
