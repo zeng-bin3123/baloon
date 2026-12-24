@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T02:35:01.678939135Z"
+    "renewed": "2026-12-24T02:37:17.657768233Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -682,6 +682,37 @@
         "smoke": "pass"
       }
     },
+    "p29442642b2": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "69a618a554c150b2c0740cd74a3e3d2ad8a97c7c",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T02:11:44.069039201Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "fff48123-bb07-49d6-843b-99f748a503c7",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/p29442642b2/build.sh",
+        ".einsteinOS/verify/p29442642b2/test.sh",
+        "include/baloon/cpu_native_expert.hpp",
+        "include/baloon/cpu_native_traits.hpp",
+        "include/baloon/cpu_native_vec_dot.hpp",
+        "include/baloon/kern_cpu_iq.hpp",
+        "include/baloon/u11_expert.hpp",
+        "src/cpu/iq_rows_avx512.cpp",
+        "src/kernels/cpu/expert_layout.cpp",
+        "src/kernels/cpu/iq_avx512.cpp",
+        "src/kernels/cpu/native_expert.cpp",
+        "tests/k20_native/test_native.cpp",
+        "tests/k31_native_traits/test_traits.cpp",
+        "tests/k36_expert_cache/test_expert_cache.cu",
+        "tests/k53_native_port/test_native_port.cpp",
+        "tests/k72_port_pb03/test_port.cpp",
+        "tests/u11/test_u11_host.cpp"
+      ]
+    },
     "p3199202ac2": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "eaddd8d2b08dd9b9acfd7b5a16c48c6347afe898",
@@ -728,14 +759,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p3199202ac2": {
-      "compile": "pass",
-      "dev_conv": "c6c54f20-652f-4c46-a028-038b0c9577b1",
-      "existing_code": "true",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
