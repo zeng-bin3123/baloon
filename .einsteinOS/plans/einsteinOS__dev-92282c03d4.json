@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:45:26.037343109Z"
+    "renewed": "2026-12-24T15:50:56.077922918Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -822,17 +822,36 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u127587a7be",
       "base_sha": "d18f3da5bcdf6b9346399c7ef35d82839cbaf771"
     },
-    "u71ef63b603": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/qsa.cu) but it wrote no .cu/.cuh file",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u71ef63b603",
-      "base_sha": "db915338740bdef550722427be5aae1c8689f940"
-    },
     "u7fb2c42158": {
       "kind": "lean_copied",
       "text": "lean_copied: 10 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7fb/GatedDeltaNet.lean: def layout — the theory's stateIdx under another name\n  lean/u7fb/GatedDeltaNet.lean: def dot\n  lean/u7fb/NativeQuantMmvq.lean: theorem supported_ids — the theory's supported_exactly under another name\n  lean/u7fb/NgramHashPleTable.lean: def PLE_N_HEADS\n  lean/u7fb/NgramHashPleTable.lean: def headRow\n  lean/u7fb/NgramHashPleTable.lean: def order — the theory's ngramLen under another name\n  lean/u7fb/NgramHashPleTable.lean: def iq4 — the theory's kvaluesIq4nl under another name\n  lean/u7fb/PleBlock.lean: def sgn\n  lean/u7fb/PleBlock.lean: theorem gate_arg_zero — the theory's gate_zero under another name\n  lean/u7fb/PleBlock.lean: theorem taps — the theory's tap_rows under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
       "base_sha": "409f0df7538ed043dc6416e41bcc52b2856e3f32"
+    }
+  },
+  "passed_pushed": {
+    "u71ef63b603": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "6ad6136267c49e7654102f1dc0477efc0c5d588f",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T15:49:13.237256685Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "6f28182f-e1f5-441a-b8ee-d70afe20271f",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "13 distinct (block_scores_kernel block_topk_kernel cell_block_kernel indexer_key_append_kernel kv_append_kernel kv_gather_kernel kv_row_kernel mma_score_kernel order_key_kernel qsa_index_kernel qsa_step_fill_kernel step_kernel topk_kernel) in 5 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u71ef63b603.tsv",
+        ".einsteinOS/verify/u71ef63b603/build.sh",
+        ".einsteinOS/verify/u71ef63b603/test.sh",
+        "lean/u71ef63b603/QsaCacheIndexerAttention.lean",
+        "lean/u71ef63b603/QsaDecodeAttnSplitK.lean",
+        "src/kernels/cuda/qsa.cu",
+        "src/kernels/cuda/qsa_step_theory.cuh"
+      ]
     }
   },
   "infra_fails": 0,
