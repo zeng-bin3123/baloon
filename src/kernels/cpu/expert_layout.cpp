@@ -2,6 +2,101 @@
 // The layout arithmetic is computed here from the block tables; the compute entry points defer to the engine kernels.
 #include "baloon/u11_expert.hpp"
 
+#include <fstream>
+#include <sstream>
+
+#include "baloon/kern_geometry.hpp"
+
+namespace baloon {
+
+ExpertTableLayout expert_layout(int64_t n_layers, int64_t n_expert) {
+    ExpertTableLayout t;
+    if (n_layers <= 0 || n_expert <= 0) return t;
+    t.n_layers = n_layers; t.n_expert = n_expert;
+    const uint64_t B = kern::q2geo::BLOB;
+    t.gu_type.assign((size_t)n_layers, 42); t.d_type.assign((size_t)n_layers, 42);
+    t.blob.assign((size_t)n_layers, B);
+    for (int64_t l = 0; l < n_layers; ++l) t.offset.push_back((uint64_t)l * (uint64_t)n_expert * B);
+    t.total = (uint64_t)n_layers * (uint64_t)n_expert * B;
+    t.max_blob = B;
+    return t;
+}
+
+bool expert_layout_parse(const std::string& text, int64_t n_layers, int64_t n_expert, int64_t n_embd, int64_t n_ff,
+                         ExpertTableLayout& out, std::string& err) {
+    out = ExpertTableLayout{};
+    auto fail = [&](const std::string& m) { err = "native_experts.txt: " + m; out = ExpertTableLayout{}; return false; };
+    if (!kBuiltNativeExperts) return fail("this engine was built without REF_NATIVE_EXPERTS and cannot load a native pack");
+    if (n_layers <= 0 || n_expert <= 0) return fail("bad model geometry");
+    ExpertTableLayout t;
+    t.native = true; t.n_layers = n_layers; t.n_expert = n_expert;
+    t.gu_type.assign((size_t)n_layers, 0); t.d_type.assign((size_t)n_layers, 0);
+    t.offset.assign((size_t)n_layers, kLayerMissing); t.blob.assign((size_t)n_layers, 0);
+    std::istringstream in(text);
+    std::string line;
+    int lineno = 0;
+    while (std::getline(in, line)) {
+        ++lineno;
+        const size_t h = line.find('#');
+        if (h != std::string::npos) line.erase(h);
+        std::istringstream ls(line);
+        std::vector<std::string> tok;
+        for (std::string w; ls >> w;) tok.push_back(w);
+        if (tok.empty()) continue;
+        const int ver = tok.size() == 5 ? 1 : tok.size() == 8 ? 2 : tok.size() == 9 ? 3 : 0;
+        if (ver == 0) return fail("line " + std::to_string(lineno) + ": expected `l gt dt off blob [gate up down [shard]]`");
+        if (t.version != 0 && ver != t.version) return fail("line " + std::to_string(lineno) + ": mixes table versions");
+        t.version = ver;
+        long long l = -1, gt = -1, dt = -1;
+        unsigned long long off = 0, blob = 0;
+        try {
+            size_t p = 0;
+            l = std::stoll(tok[0], &p); if (p != tok[0].size()) l = -1;
+            gt = std::stoll(tok[1]); dt = std::stoll(tok[2]);
+            off = std::stoull(tok[3]); blob = std::stoull(tok[4]);
+        } catch (...) { return fail("line " + std::to_string(lineno) + ": malformed number"); }
+        if (l < 0 || l >= n_layers) return fail("line " + std::to_string(lineno) + ": layer " + std::to_string(l) + " outside [0, n_layers)");
+        if (t.offset[(size_t)l] != kLayerMissing) return fail("layer " + std::to_string(l) + " listed twice");
+        NativeFmt f;
+        std::string ferr;
+        if (!native_fmt((int)gt, (int)dt, n_embd, n_ff, &f, &ferr)) return fail("layer " + std::to_string(l) + ": " + ferr);
+        if (blob != f.bytes)
+            return fail("layer " + std::to_string(l) + ": blob " + std::to_string(blob) + " is not the " + std::to_string(f.bytes) +
+                        " bytes types " + std::to_string(gt) + "/" + std::to_string(dt) + " make");
+        t.gu_type[(size_t)l] = (int)gt; t.d_type[(size_t)l] = (int)dt;
+        t.offset[(size_t)l] = off; t.blob[(size_t)l] = blob;
+        if (ver >= 2) {
+            if (t.gguf_off.empty()) t.gguf_off.assign(3 * (size_t)n_layers, 0);
+            try { for (int k = 0; k < 3; ++k) t.gguf_off[3 * (size_t)l + k] = std::stoull(tok[5 + k]); }
+            catch (...) { return fail("line " + std::to_string(lineno) + ": malformed GGUF offset"); }
+        }
+        if (ver == 3) { if (t.shard.empty()) t.shard.assign((size_t)n_layers, std::string()); t.shard[(size_t)l] = tok[8]; }
+    }
+    uint64_t run = 0;
+    for (int64_t l = 0; l < n_layers; ++l) {
+        if (t.offset[(size_t)l] == kLayerMissing) return fail("layer " + std::to_string(l) + " is missing");
+        if (t.offset[(size_t)l] != run)
+            return fail("layer " + std::to_string(l) + " starts at " + std::to_string(t.offset[(size_t)l]) + ", expected " + std::to_string(run));
+        run += t.blob[(size_t)l] * (uint64_t)n_expert;
+        t.max_blob = std::max(t.max_blob, t.blob[(size_t)l]);
+    }
+    t.total = run;
+    out = t;
+    err.clear();
+    return true;
+}
+
+bool expert_layout_load(const std::string& dir, int64_t n_layers, int64_t n_expert, int64_t n_embd, int64_t n_ff,
+                        ExpertTableLayout& out, std::string& err) {
+    std::ifstream f(dir + "/native_experts.txt", std::ios::binary);
+    if (!f) { out = expert_layout(n_layers, n_expert); err.clear(); return out.n_layers > 0; }
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return expert_layout_parse(ss.str(), n_layers, n_expert, n_embd, n_ff, out, err);
+}
+
+}  // namespace baloon
+
 namespace baloon {
 namespace u11 {
 namespace layout {

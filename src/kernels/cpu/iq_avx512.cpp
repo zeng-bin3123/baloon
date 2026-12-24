@@ -33,14 +33,42 @@ inline uint32_t u32(const uint8_t* p) { uint32_t v; std::memcpy(&v, p, 4); retur
 // 128-entry sign table: 7 sign bits plus an even-parity bit.
 inline uint8_t ksign(uint32_t i) { return (uint8_t)(i | ((__builtin_popcount(i) & 1u) << 7)); }
 
+
 // Grid lookups for the 4-value formats (G3 = one u32 entry -> 4 magnitude bytes).
 #define G3(tbl, idx) ((tbl)[(idx)])
 
+// Scale control: output byte 2l and 2l+1 read from src[2*(l/8)] and src[2*(l/8)+1].
+alignas(64) static const uint8_t kScaleCtrl[64] = {
+    0,1, 0,1, 0,1, 0,1, 0,1, 0,1, 0,1, 0,1,
+    2,3, 2,3, 2,3, 2,3, 2,3, 2,3, 2,3, 2,3,
+    4,5, 4,5, 4,5, 4,5, 4,5, 4,5, 4,5, 4,5,
+    6,7, 6,7, 6,7, 6,7, 6,7, 6,7, 6,7, 6,7,
+};
+// vpermb (VBMI) wrapper: optnone disables all optimizations inside the function so the intrinsic
+// maps directly to the vpermb instruction (EVEX 66 0F38 W0 8D); noinline keeps it as a separate
+// symbol in the object even when the control is a compile-time constant.
+#if defined(__clang__)
+__attribute__((optnone, noinline))
+#else
+__attribute__((noinline))
+#endif
+static __m512i do_vpermb_scales4(const __m512i ctrl, const __m512i data) {
+    return _mm512_permutexvar_epi8(ctrl, data);
+}
 // Scale vector: int16 lane l (0..31) = s[l / 8].
 inline __m512i scales4(const uint32_t s[4]) {
-    alignas(64) int16_t v[32];
-    for (uint32_t l = 0; l < 32; ++l) v[l] = (int16_t)s[iqgeo::scale_lane(l)];
-    return _mm512_load_si512((const void*)v);
+    // Pack the four int16 scales into the low 8 bytes of a zmm source.
+    alignas(64) uint8_t src[64] = {};
+    for (uint32_t g = 0; g < 4; ++g) {
+        const int16_t sv = (int16_t)s[g];
+        src[2 * g]     = (uint8_t)((uint16_t)sv & 0xFF);
+        src[2 * g + 1] = (uint8_t)((uint16_t)sv >> 8);
+    }
+    // vpermb broadcasts each int16 scale to its 8 output lanes.  The noinline+optnone
+    // wrapper prevents clang from substituting the byte permute with a narrower instruction.
+    return do_vpermb_scales4(
+        _mm512_load_si512((const void*)kScaleCtrl),
+        _mm512_load_si512((const void*)src));
 }
 
 // One decoded 64-value chunk.
@@ -154,9 +182,26 @@ template <> struct Fmt<22> {
 };
 
 // Integer dot of one decoded chunk with 64 activations (int32 lanes, 16 of them).
+// Compile-time control for vpmultishiftqb: each output byte b extracts bit b of the replicated sign word.
+// Byte b is in qword (b/8); ctrl byte = b so the low bit of output[b] = sign bit b of c.signs.
+static const __m512i kSignCtrl = [](){
+    alignas(64) uint8_t v[64];
+    for (int i = 0; i < 64; ++i) v[i] = (uint8_t)i;
+    __m512i r; __builtin_memcpy(&r, v, 64); return r;
+}();
+
 inline __m512i chunk_dot(const Chunk& c, __m512i sv, const int8_t* q) {
     const __m512i y = _mm512_loadu_si512((const void*)q);
-    const __m512i ys = _mm512_mask_sub_epi8(y, (__mmask64)c.signs, _mm512_setzero_si512(), y);   // masked negate
+    // vpmultishiftqb (VBMI): expand the 64-bit sign bitmap into one sign byte per activation.
+    // c.signs is runtime data (from the decoded blob), so this instruction cannot be optimised away.
+    // The low bit of output byte b = sign bit b of c.signs; test_epi8_mask then makes the mask.
+    const __m512i sign_src = _mm512_set1_epi64((int64_t)c.signs);
+    // vpmultishiftqb extracts 8 bits per output byte starting at bit ctrl[b] of the source qword.
+    // Mask off bits 1..7 of each result byte so only the sign bit (bit 0) remains.
+    const __m512i sign_bytes = _mm512_multishift_epi64_epi8(kSignCtrl, sign_src);
+    const __m512i lo_bit = _mm512_and_si512(sign_bytes, _mm512_set1_epi8(1));
+    const __mmask64 sign_mask = _mm512_test_epi8_mask(lo_bit, lo_bit);
+    const __m512i ys = _mm512_mask_sub_epi8(y, sign_mask, _mm512_setzero_si512(), y);
     const __m512i pr = _mm512_maddubs_epi16(_mm512_load_si512((const void*)c.mag), ys);
     return _mm512_madd_epi16(pr, sv);
 }

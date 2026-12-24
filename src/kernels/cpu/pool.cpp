@@ -7,6 +7,7 @@
 #include <windows.h>
 #endif
 #include "baloon/kern_cpu_pool.hpp"
+#include "baloon/cpu_native_expert.hpp"
 
 #include <cstddef>
 
@@ -61,6 +62,12 @@ std::vector<int> physical_cores() {
     return out;
 }
 
+std::vector<int> physical_cores(bool skip_first) {
+    std::vector<int> c = physical_cores();
+    if (skip_first && !c.empty()) c.erase(c.begin());   // the host keeps the first core
+    return c;
+}
+
 static bool pin_this_thread(int cpu) {
 #ifdef __linux__
     if (cpu < 0 || cpu >= CPU_SETSIZE) return false;
@@ -86,9 +93,36 @@ void restore_thread_affinity() {
 #endif
 }
 
+int64_t pin_current_thread_prev(int cpu) {
+#ifdef __linux__
+    if (cpu < 0 || cpu >= CPU_SETSIZE) return -1;
+    cpu_set_t prev;
+    if (pthread_getaffinity_np(pthread_self(), sizeof(prev), &prev) != 0) return -1;
+    int64_t mask = 0;
+    for (int c = 0; c < 63; ++c) if (CPU_ISSET(c, &prev)) mask |= (int64_t)1 << c;
+    cpu_set_t s;
+    CPU_ZERO(&s);
+    CPU_SET(cpu, &s);
+    if (pthread_setaffinity_np(pthread_self(), sizeof(s), &s) != 0) return -1;
+    return mask;
+#else
+    (void)cpu;
+    return -1;
+#endif
+}
+
+void restore_thread_affinity(int64_t prev) {
+    if (prev <= 0) return;   // -1 (refused pin) or an empty mask is never applied
+#ifdef __linux__
+    cpu_set_t s;
+    CPU_ZERO(&s);
+    for (int c = 0; c < 63; ++c) if ((prev >> c) & 1) CPU_SET(c, &s);
+    pthread_setaffinity_np(pthread_self(), sizeof(s), &s);
+#endif
+}
+
 ExpertPool::ExpertPool(uint32_t requested, bool skip_first, bool host_works) : host_works_(host_works) {
-    std::vector<int> cores = physical_cores();
-    if (skip_first && !cores.empty()) cores.erase(cores.begin());   // reserveHost: exactly one core dropped
+    std::vector<int> cores = physical_cores(skip_first);   // reserveHost: exactly one core dropped
     nw_ = poolsched::pool_workers(requested, (uint32_t)cores.size());
     cpus_ = cores;
     for (uint32_t i = 0; i < nw_; ++i) th_.emplace_back([this, i] { worker(i); });
@@ -96,7 +130,7 @@ ExpertPool::ExpertPool(uint32_t requested, bool skip_first, bool host_works) : h
     cv_host_.wait(lk, [&] { return parked_.load() == nw_; });
 }
 
-ExpertPool::~ExpertPool() {
+ExpertPool::~ExpertPool() {  // (out of line: nfmt_ is complete here)
     {
         std::lock_guard<std::mutex> lk(m_);
         stop_ = true;
@@ -177,7 +211,7 @@ void ExpertPool::exec(uint32_t mode, uint32_t i) {
             uint64_t per = 0;
             // all jobs of a batch share the row count of the phase; take it from the first job
             const ExpertJobMulti& j0 = mjobs_[0];
-            const bool q2 = (gu ? j0.gu_type : j0.d_type) == 42;
+            const bool q2 = !nfmt_;   // the S2 (fixed-shape Q2_0) batch, else a native layer
             per = q2 ? (gu ? FF : H) : (gu ? j0.n_ff : j0.n_embd);
             const uint64_t total = per * njobs_;
             const uint64_t g0 = poolsched::row_start(total, ntasks_, i), g1 = poolsched::row_start(total, ntasks_, i + 1);
@@ -189,9 +223,12 @@ void ExpertPool::exec(uint32_t mode, uint32_t i) {
                     if (gu) s2_expert_gu_rows_multi(j.blob, j.scratch->x, j.nt, r0, r1, j.scratch->act);
                     else s2_expert_down_rows_multi(j.blob, j.scratch->a, j.nt, r0, r1, j.out, H);
                 } else {
+                    // native layer: each phase picks its kernel by its own type — the Q2_0 rows for a Q2_0 gate/up
+                    // or down (type 42), the ggml/AVX-512 i-quant rows otherwise
                     NativeScratch& ns = ns_[pc.expert];
-                    if (gu) iq512_gu_rows(j.gu_type, j.gu_w, j.gu_row_bytes, j.n_ff, r0, r1, j.n_embd / 256, ns.x8.data(), j.nt, ns.act.data(), j.n_ff);
-                    else iq512_rows(j.d_type, j.d_w, j.d_row_bytes, r0, r1, j.n_ff / 256, ns.a8.data(), j.nt, j.out, j.n_embd);
+                    const NativeFmt& f = *nfmt_;
+                    if (gu) native_gu_rows(f, j.gu_w, r0, r1, ns.xq.data(), j.nt, ns.act.data(), f.n_ff);
+                    else native_detail::vec_dot_rows(f.d, j.d_w, f.d_row, f.n_ff, r0, r1, ns.hq.data(), j.nt, j.out, f.n_embd);
                 }
             }
             break;
@@ -220,20 +257,37 @@ bool ExpertPool::run_split(const ExpertJob* jobs, uint32_t n) {
     return true;
 }
 
+namespace {
+// A native job's types: not the S2 pair (42, 42).
+inline bool is_native(const ExpertJobMulti& j) { return !(j.gu_type == 42 && j.d_type == 42); }
+}  // namespace
+
 bool ExpertPool::multi_impl(const ExpertJobMulti* jobs, uint32_t n, bool native_only) {
     if (n == 0) return true;
     if (!poolsched::use_split(n, kMaxSplitMulti, expert_oracle_q8_0_enabled(), nw_)) return false;
-    const bool q2 = jobs[0].gu_type == 42;
-    for (uint32_t e = 0; e < n; ++e) {   // a batch is homogeneous: all Q2_0 or all native, same geometry
-        if ((jobs[e].gu_type == 42) != q2 || jobs[e].nt == 0 || jobs[e].nt > MAXT) return false;
-        if (q2 != (jobs[e].d_type == 42)) return false;
-        if (!q2 && (jobs[e].n_ff != jobs[0].n_ff || jobs[e].n_embd != jobs[0].n_embd || jobs[e].n_ff % 256 || jobs[e].n_embd % 256)) return false;
+    const bool native = is_native(jobs[0]);
+    for (uint32_t e = 0; e < n; ++e) {   // a batch is homogeneous: S2 or one native format, same geometry
+        const ExpertJobMulti& j = jobs[e];
+        if (is_native(j) != native || j.nt == 0 || j.nt > MAXT) return false;
+        if (native && (j.gu_type != jobs[0].gu_type || j.d_type != jobs[0].d_type || j.n_ff != jobs[0].n_ff ||
+                       j.n_embd != jobs[0].n_embd || !j.gu_w || !j.d_w || !j.out))
+            return false;
     }
-    if (native_only && q2) return false;
+    if (native_only && !native) return false;
+    if (native) {
+        NativeFmt f;
+        if (!native_fmt((int)jobs[0].gu_type, (int)jobs[0].d_type, jobs[0].n_embd, jobs[0].n_ff, &f)) return false;
+        if (!native_experts_available(f.gu_type, f.d_type, f.n_embd, f.n_ff)) return false;
+        for (uint32_t e = 0; e < n; ++e)
+            if (jobs[e].gu_row_bytes != f.gu_row || jobs[e].d_row_bytes != f.d_row) return false;
+        nfmt_.reset(new NativeFmt(f));
+    } else {
+        nfmt_.reset();
+    }
     mjobs_ = jobs;
     njobs_ = n;
     const uint32_t tasks = 3 * threads();
-    if (q2) {
+    if (!native) {
         for (uint32_t e = 0; e < n; ++e)
             for (uint32_t t = 0; t < jobs[e].nt; ++t)
                 act_quant_q8_1(jobs[e].x + (size_t)t * H, H, jobs[e].scratch->x[t].q, jobs[e].scratch->x[t].d, jobs[e].scratch->x[t].hx);
@@ -244,26 +298,45 @@ bool ExpertPool::multi_impl(const ExpertJobMulti* jobs, uint32_t n, bool native_
         run_phase(6, tasks);
         return true;
     }
+    const NativeFmt& f = *nfmt_;
     ns_.assign(n, NativeScratch{});
     for (uint32_t e = 0; e < n; ++e) {
         const ExpertJobMulti& j = jobs[e];
-        const uint32_t nbe = j.n_embd / 256, nbf = j.n_ff / 256;
-        ns_[e].x8.resize((size_t)j.nt * nbe);
-        ns_[e].a8.resize((size_t)j.nt * nbf);
-        ns_[e].act.assign((size_t)j.nt * j.n_ff, 0.f);
-        for (uint32_t t = 0; t < j.nt; ++t) iquant512::q8k_quantize(j.x + (size_t)t * j.n_embd, j.n_embd, ns_[e].x8.data() + (size_t)t * nbe);
+        ns_[e].xq.resize(native_detail::vec_bytes(f.gu_vec, f.n_embd, j.nt));
+        ns_[e].hq.resize(native_detail::vec_bytes(f.d_vec, f.n_ff, j.nt));
+        ns_[e].act.assign((size_t)j.nt * f.n_ff, 0.f);
+        native_quant_act(f, j.x, j.nt, ns_[e].xq.data());
     }
     run_phase(5, tasks);
-    for (uint32_t e = 0; e < n; ++e) {
-        const ExpertJobMulti& j = jobs[e];
-        const uint32_t nbf = j.n_ff / 256;
-        for (uint32_t t = 0; t < j.nt; ++t) iquant512::q8k_quantize(ns_[e].act.data() + (size_t)t * j.n_ff, j.n_ff, ns_[e].a8.data() + (size_t)t * nbf);
-    }
+    for (uint32_t e = 0; e < n; ++e) native_quant_h(f, ns_[e].act.data(), jobs[e].nt, ns_[e].hq.data());
     run_phase(6, tasks);
+    nfmt_.reset();
     return true;
 }
 
 bool ExpertPool::run_split_multi(const ExpertJobMulti* jobs, uint32_t n) { return multi_impl(jobs, n, false); }
+
+bool ExpertPool::run_multi_any(const ExpertJobMulti* jobs, uint32_t n) {
+    for (uint32_t e = 0; e < n; ++e)
+        if (is_native(jobs[e]) || jobs[e].nt == 0 || jobs[e].nt > MAXT || !jobs[e].blob || !jobs[e].x || !jobs[e].out) return false;
+    if (n == 0 || run_split_multi(jobs, n)) return true;
+    // flatten: one job per (expert, token), in batches of kMaxSplit
+    std::vector<ExpertJob> all;
+    for (uint32_t e = 0; e < n; ++e)
+        for (uint32_t t = 0; t < jobs[e].nt; ++t) {
+            ExpertJob j;
+            j.blob = jobs[e].blob; j.x = jobs[e].x + (size_t)t * H; j.out = jobs[e].out + (size_t)t * H;
+            all.push_back(j);
+        }
+    flat_scr_.resize(kMaxSplit);
+    for (size_t b0 = 0; b0 < all.size(); b0 += kMaxSplit) {
+        const uint32_t nb = (uint32_t)std::min<size_t>(kMaxSplit, all.size() - b0);
+        flat_.assign(all.begin() + b0, all.begin() + b0 + nb);
+        for (uint32_t i = 0; i < nb; ++i) flat_[i].scratch = &flat_scr_[i];
+        if (!run_split(flat_.data(), nb)) run(flat_.data(), nb);
+    }
+    return true;
+}
 bool ExpertPool::run_split_multi_native(const ExpertJobMulti* jobs, uint32_t n) {
     if (n <= kMaxSplitMulti) return multi_impl(jobs, n, true);
     // More native experts than one batch holds: validate every job up front (nothing runs unless all are acceptable),
@@ -271,8 +344,8 @@ bool ExpertPool::run_split_multi_native(const ExpertJobMulti* jobs, uint32_t n) 
     if (nw_ == 1 || expert_oracle_q8_0_enabled()) return false;
     for (uint32_t e = 0; e < n; ++e) {
         const ExpertJobMulti& j = jobs[e];
-        if (j.gu_type == 42 || j.d_type == 42 || j.nt == 0 || j.nt > MAXT) return false;
-        if (j.n_ff != jobs[0].n_ff || j.n_embd != jobs[0].n_embd || j.n_ff % 256 || j.n_embd % 256) return false;
+        if (!is_native(j) || j.gu_type != jobs[0].gu_type || j.d_type != jobs[0].d_type || j.nt == 0 || j.nt > MAXT) return false;
+        if (j.n_ff != jobs[0].n_ff || j.n_embd != jobs[0].n_embd) return false;
     }
     for (uint32_t b0 = 0; b0 < n; b0 += kMaxSplitMulti) {
         const uint32_t nb = n - b0 < kMaxSplitMulti ? n - b0 : kMaxSplitMulti;
