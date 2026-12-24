@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T06:39:01.510611815Z"
+    "renewed": "2026-12-24T06:41:18.916998375Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -589,10 +589,20 @@
     }
   ],
   "state": {
+    "ExpertCacheResidency.lean": {
+      "hash": "02671173e632",
+      "pass": true,
+      "unit_id": "u4c46b6500b"
+    },
     "FusedGatedDeltaNet.lean": {
       "hash": "aab1392603bc",
       "pass": true,
       "unit_id": "uc6b177ad17"
+    },
+    "GraphRegistryReplay.lean": {
+      "hash": "fae8b4396a7e",
+      "pass": true,
+      "unit_id": "u4c46b6500b"
     },
     "IqQuantizedDotProducts.lean": {
       "hash": "34d65ddc3d4d",
@@ -603,6 +613,16 @@
       "hash": "36e7ef34ece2",
       "pass": true,
       "unit_id": "uc6b177ad17"
+    },
+    "NativeGdnPreprocess.lean": {
+      "hash": "569a48fb9fe1",
+      "pass": true,
+      "unit_id": "u4c46b6500b"
+    },
+    "PrefillLayerKernels.lean": {
+      "hash": "c02b27928eda",
+      "pass": true,
+      "unit_id": "u4c46b6500b"
     },
     "S2ExpertGrouped.lean": {
       "hash": "76693dfa6cdc",
@@ -761,34 +781,6 @@
         ".einsteinOS/verify/pa5fd68c24c/test.sh",
         "include/baloon/device_launch.cuh",
         "src/core/device.cu"
-      ]
-    },
-    "u4c46b6500b": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "2b79cdcda37a2ed20f1803906f9e1f6aaf4f19a9",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T05:29:15.084205466Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "3e22c2a3-4675-475e-a9d4-8ec9004efbc8",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "1 distinct (beta_sigmoid) in 11 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u4c46b6500b.tsv",
-        ".einsteinOS/verify/u4c46b6500b/build.sh",
-        ".einsteinOS/verify/u4c46b6500b/test.sh",
-        "include/baloon/core_expert_cache.hpp",
-        "include/baloon/core_graph.hpp",
-        "include/baloon/generate_cli.hpp",
-        "include/baloon/prefill_kernels_api.hpp",
-        "src/core/expert_cache.cpp",
-        "src/core/graph.cpp",
-        "src/kernels/cuda/native_gdn_preprocess.cu",
-        "src/prefill/kernels_api.cuh",
-        "src/program/generate.cpp"
       ]
     },
     "uf3224cf6e5": {
