@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T02:54:02.141242663Z"
+    "renewed": "2026-12-24T02:54:39.239359185Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -608,10 +608,14 @@
     }
   },
   "fix_attempts": {
-    "p29442642b2": 1
+    "p29442642b2": 1,
+    "u6b6e9d378b": 1
   },
   "fail_history": {
     "p29442642b2": [
+      "review_fail"
+    ],
+    "u6b6e9d378b": [
       "review_fail"
     ]
   },
@@ -641,6 +645,12 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    },
+    "u6b6e9d378b": {
+      "kind": "review_fail",
+      "text": "3 of 4 claimed Lean modules missing, QsaBlockSelect.lean not Axle-verified, and qsa_select/native_qsa_score/qsa_decode_attn compiled but never linked or tested",
+      "base_ref": "einsteinOS/dev-92282c03d4",
+      "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  native_qsa_score: include/baloon/port_kernels_ref.hpp, src/kernels/cuda/native_qsa_score.cu, src/kernels/gpu/qsa_score_native.cu\n"
     }
   },
   "in_progress": {
@@ -830,27 +840,6 @@
         "tests/k42_ud77/test_ud77.cpp",
         "tests/pk_unit3/test_ple_reader.cpp",
         "tests/ua96/test_ua96.cu"
-      ]
-    },
-    "u6b6e9d378b": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "b16174e539cf37cbe16dbafe13eb671dd0c9f986",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T02:23:53.582204391Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "b9b3f848-f751-421e-9dbe-5786edf0b932",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "11 distinct (cell_block_kernel indexer_key_append_kernel kv_append_kernel kv_gather_kernel kv_row_kernel mma_score_kernel order_key_kernel qsa_index_kernel qsa_step_fill_kernel step_kernel topk_kernel) in 5 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u6b6e9d378b.tsv",
-        ".einsteinOS/verify/u6b6e9d378b/build.sh",
-        ".einsteinOS/verify/u6b6e9d378b/test.sh",
-        "src/kernels/cuda/qsa.cu",
-        "src/kernels/cuda/qsa_select.cu"
       ]
     }
   },
