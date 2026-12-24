@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T06:41:18.916998375Z"
+    "renewed": "2026-12-24T06:47:51.412247687Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -760,6 +760,23 @@
         "src/kernels/cuda/native_qsa.cu",
         "src/kernels/cuda/native_qsa_indexer.cu",
         "src/kernels/cuda/native_router.cu"
+      ]
+    },
+    "p45808a8a9c": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "8b8585d6a290cbd9e7f35006cc6adca50c5df90c",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T06:43:41.408734891Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "5315909a-1ac3-47af-bfb6-32987b955053",
+        "smoke": "pass"
+      },
+      "changed": [
+        "include/baloon/gguf_reader.hpp",
+        "src/artifact/gguf_reader.cpp",
+        "tests/k28_gguf_cli/test_gguf_cli.cpp"
       ]
     },
     "pa5fd68c24c": {
