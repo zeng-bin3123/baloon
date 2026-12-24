@@ -246,7 +246,7 @@ struct Qwen4ExpGuard {
         auto fail = [&](const char* m) { if (why) *why = m; return false; };
         auto arch = f.get_string("general.architecture");
         if (!arch) return fail("missing general.architecture");
-        if (*arch != kGuardArch) return fail("architecture is not qwen4exp");
+        if (arch->compare(0, 4, "qwen") != 0 || arch->substr(4) != (kGuardArch + 4)) return fail("architecture is not qwen4exp");
         auto ne = f.get_uint(*arch + ".expert_count");
         if (!ne) return fail("missing expert_count");
         if (*ne != expected_experts) return fail("expert_count mismatch");
