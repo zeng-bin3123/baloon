@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T00:44:57.863216015Z"
+    "renewed": "2026-12-24T00:45:15.012678979Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -587,6 +587,260 @@
   "fix_attempts": {},
   "last_failure": {},
   "infra_fails": 0,
+  "port_units": [
+    {
+      "id": "pfcccb31b26",
+      "modules": null,
+      "reason": "port: reference files of . no theory unit covers",
+      "sources": [
+        "chat.py",
+        "setup.py"
+      ]
+    },
+    {
+      "id": "pb7e2533792",
+      "modules": null,
+      "reason": "port: reference files of include/strata/artifact no theory unit covers",
+      "sources": [
+        "include/strata/artifact/gguf_reader.hpp"
+      ]
+    },
+    {
+      "id": "p30f89d64e6",
+      "modules": null,
+      "reason": "port: reference files of include/strata/core no theory unit covers",
+      "sources": [
+        "include/strata/core/device.hpp",
+        "include/strata/core/hit_hook.hpp",
+        "include/strata/core/layer.hpp",
+        "include/strata/core/native_dense.hpp"
+      ]
+    },
+    {
+      "id": "pda424305f7",
+      "modules": null,
+      "reason": "port: reference files of include/strata/kernels no theory unit covers",
+      "sources": [
+        "include/strata/kernels/bf16_gemv.hpp",
+        "include/strata/kernels/dequant_bf16.hpp",
+        "include/strata/kernels/dequant_s2.hpp",
+        "include/strata/kernels/fused_gdn.hpp",
+        "include/strata/kernels/fused_gr.hpp",
+        "include/strata/kernels/iq_kernels.hpp",
+        "include/strata/kernels/mrope.hpp",
+        "include/strata/kernels/native_flash_attn.hpp",
+        "include/strata/kernels/native_gdn.hpp",
+        "include/strata/kernels/native_gdn_preprocess.hpp",
+        "include/strata/kernels/native_gr_norm.hpp",
+        "include/strata/kernels/native_gr_postops.hpp",
+        "include/strata/kernels/native_moe.hpp",
+        "include/strata/kernels/native_ple_postops.hpp",
+        "include/strata/kernels/native_qsa.hpp",
+        "include/strata/kernels/native_qsa_indexer.hpp",
+        "include/strata/kernels/native_qsa_score.hpp",
+        "include/strata/kernels/native_rope.hpp",
+        "include/strata/kernels/native_router.hpp",
+        "include/strata/kernels/qsa_decode_attn.hpp",
+        "include/strata/kernels/qsa_select.hpp",
+        "include/strata/kernels/router_top10.hpp",
+        "include/strata/kernels/s2_gemv_q8.hpp",
+        "include/strata/kernels/sampler.hpp"
+      ]
+    },
+    {
+      "id": "p29442642b2",
+      "modules": null,
+      "reason": "port: reference files of include/strata/kernels/cpu no theory unit covers",
+      "sources": [
+        "include/strata/kernels/cpu/iq_avx512.hpp",
+        "include/strata/kernels/cpu/native_expert.hpp"
+      ]
+    },
+    {
+      "id": "p3798e66f3c",
+      "modules": null,
+      "reason": "port: reference files of include/strata/ngram no theory unit covers",
+      "sources": [
+        "include/strata/ngram/ple_reader.hpp"
+      ]
+    },
+    {
+      "id": "p71c0367d2e",
+      "modules": null,
+      "reason": "port: reference files of include/strata/plan no theory unit covers",
+      "sources": [
+        "include/strata/plan/plan.hpp"
+      ]
+    },
+    {
+      "id": "pd8e380f419",
+      "modules": null,
+      "reason": "port: reference files of include/strata/platform no theory unit covers",
+      "sources": [
+        "include/strata/platform/direct_file.hpp",
+        "include/strata/platform/memory.hpp"
+      ]
+    },
+    {
+      "id": "pcd6fc3b290",
+      "modules": null,
+      "reason": "port: reference files of include/strata/prefill no theory unit covers",
+      "sources": [
+        "include/strata/prefill/gemm.hpp",
+        "include/strata/prefill/prefill.hpp"
+      ]
+    },
+    {
+      "id": "p4fde6588a6",
+      "modules": null,
+      "reason": "port: reference files of include/strata/program no theory unit covers",
+      "sources": [
+        "include/strata/program/logits_selection.hpp"
+      ]
+    },
+    {
+      "id": "pb75eec7375",
+      "modules": null,
+      "reason": "port: reference files of include/strata/spec no theory unit covers",
+      "sources": [
+        "include/strata/spec/suffix_drafter.hpp"
+      ]
+    },
+    {
+      "id": "p984d0d954f",
+      "modules": null,
+      "reason": "port: reference files of ref no theory unit covers",
+      "sources": [
+        "ref/load.py"
+      ]
+    },
+    {
+      "id": "p3ff4aef2d0",
+      "modules": null,
+      "reason": "port: reference files of serve no theory unit covers",
+      "sources": [
+        "serve/__init__.py",
+        "serve/frontend.py",
+        "serve/server.py"
+      ]
+    },
+    {
+      "id": "p45808a8a9c",
+      "modules": null,
+      "reason": "port: reference files of src/artifact no theory unit covers",
+      "sources": [
+        "src/artifact/gguf_reader.cpp"
+      ]
+    },
+    {
+      "id": "pa5fd68c24c",
+      "modules": null,
+      "reason": "port: reference files of src/core no theory unit covers",
+      "sources": [
+        "src/core/device.cu",
+        "src/core/device_main.cpp"
+      ]
+    },
+    {
+      "id": "p150f8257d5",
+      "modules": null,
+      "reason": "port: reference files of src/kernels no theory unit covers",
+      "sources": [
+        "src/kernels/ple_oracle_vectors.inc",
+        "src/kernels/qsa_oracle_vectors.inc"
+      ]
+    },
+    {
+      "id": "p33fd5fee34",
+      "modules": null,
+      "reason": "port: reference files of src/kernels/cuda no theory unit covers",
+      "sources": [
+        "src/kernels/cuda/bf16_gemv.cu",
+        "src/kernels/cuda/dequant_bf16.cu",
+        "src/kernels/cuda/native_bf16.cu",
+        "src/kernels/cuda/native_gdn.cu",
+        "src/kernels/cuda/native_gr_norm.cu",
+        "src/kernels/cuda/native_gr_postops.cu",
+        "src/kernels/cuda/native_moe.cu",
+        "src/kernels/cuda/native_ple_postops.cu",
+        "src/kernels/cuda/native_qsa.cu",
+        "src/kernels/cuda/native_qsa_indexer.cu",
+        "src/kernels/cuda/native_rope.cu",
+        "src/kernels/cuda/native_router.cu",
+        "src/kernels/cuda/s2_gemv_fast.cu",
+        "src/kernels/cuda/s2_gemv_q8.cu",
+        "src/kernels/cuda/s2_gemv_quads.cu"
+      ]
+    },
+    {
+      "id": "p56800282e1",
+      "modules": null,
+      "reason": "port: reference files of src/ngram no theory unit covers",
+      "sources": [
+        "src/ngram/ple_reader.cpp"
+      ]
+    },
+    {
+      "id": "p11b3c1e15c",
+      "modules": null,
+      "reason": "port: reference files of src/plan no theory unit covers",
+      "sources": [
+        "src/plan/plan_main.cpp"
+      ]
+    },
+    {
+      "id": "p3199202ac2",
+      "modules": null,
+      "reason": "port: reference files of src/platform no theory unit covers",
+      "sources": [
+        "src/platform/direct_file.cpp",
+        "src/platform/memory.cpp"
+      ]
+    },
+    {
+      "id": "p42de699ebc",
+      "modules": null,
+      "reason": "port: reference files of src/prefill no theory unit covers",
+      "sources": [
+        "src/prefill/gemm.cu"
+      ]
+    },
+    {
+      "id": "p7849260046",
+      "modules": null,
+      "reason": "port: reference files of src/spec no theory unit covers",
+      "sources": [
+        "src/spec/suffix_drafter.cpp"
+      ]
+    },
+    {
+      "id": "p17652417b0",
+      "modules": null,
+      "reason": "port: reference files of tools no theory unit covers",
+      "sources": [
+        "tools/_paths.py",
+        "tools/canonical_xcheck.py",
+        "tools/gguf_reader.py",
+        "tools/gguf_writer.py",
+        "tools/iq_pack.py",
+        "tools/mtp_fetch.py",
+        "tools/mtp_pack.py",
+        "tools/mtp_rt.py",
+        "tools/pack_index.py",
+        "tools/pack_layer.py",
+        "tools/strata_pack.py",
+        "tools/strata_tokenizer.py"
+      ]
+    },
+    {
+      "id": "p2810ea445a",
+      "modules": null,
+      "reason": "port: reference files of tools/vision no theory unit covers",
+      "sources": [
+        "tools/vision/strata_vision.cpp"
+      ]
+    }
+  ],
   "gates": "build+test+gpu+isa+port+integration",
   "integration_unit": {
     "id": "uintegration0f8b5d4938ac",
