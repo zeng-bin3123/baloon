@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T21:50:45.863059466Z"
+    "renewed": "2026-12-24T21:55:31.759455954Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -924,9 +924,9 @@
   "in_progress": {
     "u855ff13cb9": {
       "kind": "lean_copied",
-      "text": "lean_copied: 218 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u855f/GroupedExpertTier.lean: theorem cpu_pool_cost\n  lean/u855f/GroupedExpertTier.lean: theorem mostly_exposed\n  lean/u855f/GroupedExpertTier.lean: theorem per_expert_launches\n  lean/u855f/GroupedExpertTier.lean: theorem per_expert_cost\n  lean/u855f/GroupedExpertTier.lean: theorem grouped_launches\n  lean/u855f/GroupedExpertTier.lean: theorem all_resident_rare\n  lean/u855f/GroupedExpertTier.lean: def scratchBytes\n  lean/u855f/GroupedExpertTier.lean: theorem scratch_real\n  lean/u855f/GroupedExpertTier.lean: theorem scratch_monotone\n  lean/u855f/GroupedExpertTier.lean: def blobAddr\n  lean/u855f/GroupedExpertTier.lean: theorem blobs_disjoint\n  lean/u855f/GroupedExpertTier.lean: def guRow\n  lean/u855f/GroupedExpertTier.lean: theorem gu_interleave\n  lean/u855f/GroupedExpertTier.lean: def scatter\n  lean/u855f/GroupedExpertTier.lean: theorem scatter_hit\n  lean/u855f/GroupedExpertTier.lean: theorem scatter_miss\n  lean/u855f/GroupedExpertTier.lean: theorem halves_meet\n  lean/u855f/GroupedExpertTier.lean: theorem sequential_wrong\n  lean/u855f/GroupedExpertTier.lean: def actScale\n  lean/u855f/GroupedExpertTier.lean: theorem null_scales_unchanged\n  lean/u855f/GroupedExpertTier.lean: theorem scales_replace\n  lean/u855f/GroupedExpertTier.lean: theorem hit_equals_miss\n  lean/u855f/GroupedExpertTier.lean: theorem fp16_gap\n  lean/u855f/GroupedExpertTier.lean: def hitSelect\n  lean/u855f/GroupedExpertTier.lean: theorem hit_count_le\n  lean/u855f/GroupedExpertTier.lean: theorem hit_slot_resident\n  lean/u855f/GroupedExpertTier.lean: theorem hit_dst_nodup\n  lean/u855f/GroupedExpertTier.lean: theorem miss_not_selected\n  lean/u855f/GroupedExpertTier.lean: def hitAdd\n  lean/u855f/GroupedExpertTier.lean: theorem hit_add_exact\n  lean/u855f/GroupedExpertTier.lean: theorem hit_add_miss\n  lean/u855f/GroupedExpertTier.lean: def tokOf\n  lean/u855f/GroupedExpertTier.lean: theorem tok_map\n  lean/u855f/GroupedExpertTier.lean: theorem verify_entries\n  lean/u855f/GroupedExpertTier.lean: def groupIds\n  lean/u855f/GroupedExpertTier.lean: theorem groups_nodup\n  lean/u855f/GroupedExpertTier.lean: theorem groups_cover\n  lean/u855f/GroupedExpertTier.lean: theorem groups_le_entries\n  lean/u855f/GroupedExpertTier.lean: theorem shared_expert_one_group\n  lean/u855f/GroupedExpertTier.lean: theorem mtp_resident_addr\n  (+178 more)",
+      "text": "lean_copied: 13 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u855f/GroupedExpertTier.lean: def selectHits — the theory's hitSelect under another name\n  lean/u855f/QsaSparseAttention.lean: def beats — the theory's better under another name\n  lean/u855f/SFormGemv.lean: def iq4Table — the theory's kvaluesIq4nl under another name\n  lean/u855f/SFormGemv.lean: def wAt — the theory's wIdx under another name\n  lean/u855f/SFormGemv.lean: def roundAdd — the theory's radd under another name\n  lean/u855f/SFormGemv.lean: theorem exactAgree — the theory's exact_orders_agree under another name\n  lean/u855f/SFormGemv.lean: def quadCode — the theory's byteCode under another name\n  lean/u855f/SFormGemv.lean: theorem quadShareByte — the theory's quad_shares_byte under another name\n  lean/u855f/SFormGemv.lean: def grpValid — the theory's groupOk under another name\n  lean/u855f/SharedExpertCombine.lean: def q8kOk — the theory's q8kPossible under another name\n  lean/u855f/SharedExpertCombine.lean: def allocCount — the theory's allocationsPerCall under another name\n  lean/u855f/SharedExpertCombine.lean: def multiTok — the theory's multi under another name\n  lean/u855f/SharedExpertCombine.lean: def reNorm — the theory's renorm under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u855ff13cb9",
-      "base_sha": "bf5fd41b44923821f7d292c3c4e80fadc89c3b2d"
+      "base_sha": "4813c9abea00e4966d73b0895f507fec66f462d9"
     }
   },
   "passed_pushed": {
@@ -950,13 +950,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p30f89d64e6": {
-      "compile": "pass",
-      "dev_conv": "193c22ad-e94e-4e60-9239-6a3437606008",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
