@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:50:56.077922918Z"
+    "renewed": "2026-12-24T15:52:49.885594808Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -823,10 +823,10 @@
       "base_sha": "d18f3da5bcdf6b9346399c7ef35d82839cbaf771"
     },
     "u7fb2c42158": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 10 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u7fb/GatedDeltaNet.lean: def layout — the theory's stateIdx under another name\n  lean/u7fb/GatedDeltaNet.lean: def dot\n  lean/u7fb/NativeQuantMmvq.lean: theorem supported_ids — the theory's supported_exactly under another name\n  lean/u7fb/NgramHashPleTable.lean: def PLE_N_HEADS\n  lean/u7fb/NgramHashPleTable.lean: def headRow\n  lean/u7fb/NgramHashPleTable.lean: def order — the theory's ngramLen under another name\n  lean/u7fb/NgramHashPleTable.lean: def iq4 — the theory's kvaluesIq4nl under another name\n  lean/u7fb/PleBlock.lean: def sgn\n  lean/u7fb/PleBlock.lean: theorem gate_arg_zero — the theory's gate_zero under another name\n  lean/u7fb/PleBlock.lean: theorem taps — the theory's tap_rows under another name",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u7fb/GatedDeltaNet.lean does not check in Lean (Axle, lean-4.35.0): -:87:51-87:54: error: Type mismatch\n  rfl\nhas type\n  ?m.13 = ?m.13\nbut is expected to have type\n  dot (a :: t) (w0 :: ws) = a * w0 + dot t ws\n-:86:8-86:19: error: Not a definitional equality: the left-hand side\n  dot (a :: t) (w0 :: ws)\nis not definitionally equal to the right-hand side\n  a * w0 + dot t ws\nlean_unproved: lean/u7fb/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:49:42-49:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  a ≥ 1\n  a - b ≥ 1\nwhere\n a := ↑v\n b := ↑m % ↑v\n c := ↑o\n d := ↑(have slot := m % v;\n  o + slot)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
-      "base_sha": "409f0df7538ed043dc6416e41bcc52b2856e3f32"
+      "base_sha": "23af181d78cab008becbaad81c7fbf9513ae4316"
     }
   },
   "passed_pushed": {
