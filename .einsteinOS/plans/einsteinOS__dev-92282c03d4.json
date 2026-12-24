@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T08:38:25.564195193Z"
+    "renewed": "2026-12-24T08:41:54.102838213Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -721,10 +721,10 @@
   },
   "in_progress": {
     "u0f4c0b89be": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u0f4c/GatedResidualRead.lean does not check in Lean (Axle, lean-4.35.0): -:93:29-93:34: error: No goals to be solved\nlean_unproved: lean/u0f4c/SFamilyGemv.lean does not check in Lean (Axle, lean-4.35.0): -:85:32-85:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  0 ≤ c ≤ 15\n  b ≥ 0\n  a ≥ 1\n  a - d ≤ 0\n  a ≥ 1\nwhere\n a := ↑g / 16\n b := ↑i / 16\n c := ↑k\n d := ↑(i % g) / 16\n-:88:41-88:79: error: unsolved goals\ng i k : ℕ\nhg : g % 16 = 0\nhi : i % 16 = 0\nhk : k \u003c 16\nhg0 : 0 \u003c g\nhmod : i % g + k \u003c g\n⊢ (g * (i / g) + i % g + k) / g = (g * ((g * (i / g) + i % g) / g) + k + (g * (i / g) + i % g) % g) / g\n-:89:42-89:71: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (?m.178 + ?m.179 * g) / g\nin the target expression\n  (i / g * g + (i % g + k)) / g = i / g + (i % g + k) / g\n\ng i k : ℕ\nhg : g % 16 = 0\nhi : i % 16 = 0\nhk : k \u003c 16\nhg0 : 0 \u003c g\nhmod : i % g + k \u003c g\n⊢ (i / g * g + (i % g + k)) / g = i / g + (i % g + k) / g\nlean_unproved: lean/u0f4c/VerifyWindowKernels.lean does not check in Lean (Axle, lean-4.35.0): -:19:39-19:40: error: No goals to be solved\n-:110:9-110:84: error: unsolved goals\ncase zero\ntOut : ℕ\n⊢ 0 = 0 - tOut\n-:159:3-159:31: error: Application type mismatch: The argument\n  Eq.symm (Nat.div_add_mod i per)\nhas type\n  i = per * (i / per) + i % per\nbut is expected to have type\n  i = i / per * per + i % per\nin the application\n  And.intro (Eq.symm (Nat.div_add_mod i per))\n-:178:2-178:25: error: Type mismatch\n  Nat.div_add_mod i row16\nhas type\n  row16 * (i / row16) + i % row16 = i\nbut is expected to have type\n  i / row16 * row16 + i % row16 = i\n-:186:104-187:66: error: unsolved goals\nc : ℕ\n⊢ True ∧ True",
+      "kind": "lean_copied",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u0f4c/VerifyWindowKernels.lean: theorem taps_last_four",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be-cont",
-      "base_sha": "4d50be78844e389fcf9313c992a5aa3cebbea33f"
+      "base_sha": "160a44f3d808e6d7c969e8094b23b01cca05a592"
     },
     "u6b6e9d378b": {
       "kind": "lean_copied",
