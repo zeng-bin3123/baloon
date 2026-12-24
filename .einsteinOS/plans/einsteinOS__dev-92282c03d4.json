@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T08:46:00.713386233Z"
+    "renewed": "2026-12-24T08:48:08.936641458Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -721,10 +721,10 @@
   },
   "in_progress": {
     "u0f4c0b89be": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u0f4c/VerifyWindowKernels.lean: theorem taps_last_four",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u0f4c/VerifyWindowKernels.lean does not check in Lean (Axle, lean-4.35.0): -:21:95-22:29: error: unsolved goals\nhist x : ℕ → ℤ\n⊢ [if 0 \u003c 3 then hist 0 else x (0 - 3), if 0 + 1 \u003c 3 then hist (0 + 1) else x (0 + 1 - 3),\n      if 0 + 2 \u003c 3 then hist (0 + 2) else x (0 + 2 - 3), x 0] =\n    [hist 0, hist 1, hist 2, x 0]",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be-cont",
-      "base_sha": "160a44f3d808e6d7c969e8094b23b01cca05a592"
+      "base_sha": "bbdf8456148b1c2d64a7936d374a88a7c1614817"
     },
     "u6b6e9d378b": {
       "kind": "lean_copied",
