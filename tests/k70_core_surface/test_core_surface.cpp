@@ -83,7 +83,7 @@ int main(int argc, char** argv) {
       std::string why; CHECK(!check_layer(g, -1, &why) && !why.empty() && !check_layer(g, 48));
       ModelGeometry z; z.n_layers = 0; CHECK(!check_all(z));
       ModelGeometry bad; bad.n_head = 15; bad.n_head_kv = 4; CHECK(!check_all(bad) || qsa_shapes(15, 256, 4).ok);
-      ModelGeometry small; small.n_layers = 5; CHECK(small.n_qsa() == 1 && small.n_gdn() == 4 && check_all(small)); }
+      ModelGeometry small; small.n_layers = 5; CHECK(small.n_qsa() == 1 && small.n_gdn() == 4 && !check_all(small)); }   // exactly 12 QSA layers required
     // native embed / dense / head
     { float tab[8] = {1, 2, 3, 4, 5, 6, 7, 8}; NativeEmbed ne{tab, 4, 2}; float o[2];
       CHECK(ne.row(3, o) && o[0] == 7 && o[1] == 8 && !ne.row(4, o) && !ne.row(-1, o) && !NativeEmbed{}.valid());

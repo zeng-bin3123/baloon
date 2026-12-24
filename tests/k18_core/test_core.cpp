@@ -64,7 +64,11 @@ int main() {
     ModelGeometry bad = geom; bad.n_head = 15;           // not a multiple of n_head_kv
     CHECK(!check_all(bad) && !check_layer(bad, 3) && check_layer(bad, 0));
     ModelGeometry none; none.n_layers = 0; CHECK(!check_all(none));
-    ModelGeometry small; small.n_layers = 8; CHECK(check_all(small) && small.n_qsa() == 2 && small.n_gdn() == 6);
+    ModelGeometry small; small.n_layers = 8; std::string why_small;   // layer checks pass, but check_all requires exactly 12 QSA layers
+    CHECK(small.n_qsa() == 2 && small.n_gdn() == 6 && check_layer(small, 3) && check_layer(small, 7));
+    CHECK(!check_all(small, &why_small) && why_small == "expected exactly 12 QSA layers");
+    CHECK(check_all(geom) && geom.n_qsa() == 12 && geom.n_gdn() == 36 && geom.hc_dim() == 10240 && geom.conv_channels() == 10240 && geom.value_dim() == 6144);
+    CHECK(geom.indexer_cache_floats_per_token() == 128 && is_qsa_layer(geom, 47) && !is_qsa_layer(geom, 46));
 
     // native dense / embed
     std::vector<uint8_t> arena(64, 0);

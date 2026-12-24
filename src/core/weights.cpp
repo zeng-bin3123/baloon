@@ -66,10 +66,9 @@ bool parse_index(const std::string& text, std::vector<WIndexRow>& rows, std::str
 
 bool plan_segments(const WIndexRow& r, std::vector<WSeg>& segs) {
     segs.clear();
-    const bool quantized = r.codes != 0 || r.scales != 0 || r.offset != 0;
-    if (quantized) {
+    if (r.quantized()) {
         if (r.scales_fp16 && r.scales % 2 != 0) return false;           // an fp16 plane has whole elements
-        const uint64_t src_scales = r.scales_fp16 ? r.scales / 2 : r.scales;   // half as large in the pack
+        const uint64_t src_scales = r.scales_fp16 ? fp16_scale_src_bytes(r.scales) : r.scales;   // half as large in the pack
         const uint64_t src_total = r.codes + src_scales + r.offset, dst_total = r.codes + r.scales + r.offset;
         if (src_total != r.src_bytes || dst_total != r.dst_bytes) return false;   // checked before any byte moves
         uint64_t so = r.src_off, d = 0;
@@ -151,7 +150,8 @@ bool WeightTable::place(const std::string& index_text, const std::set<std::strin
 }
 
 const WIndexRow* WeightTable::find(const std::string& name) const {
-    for (auto& r : rows_) if (r.name == name && r.placed) return &r;
+    // A skipped tensor keeps its metadata (resident() == false, no data); only unknown names give null.
+    for (auto& r : rows_) if (r.name == name) return &r;
     return nullptr;
 }
 

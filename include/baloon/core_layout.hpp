@@ -11,12 +11,30 @@
 namespace baloon {
 namespace core {
 
+// The geometry every kernel contract depends on (ModelLayoutGeometry theory).
 struct ModelGeometry {
-    int n_layers = 48;
-    uint64_t n_embd = 2048, hc = 4, n_head = 16, head_dim = 256, n_head_kv = 2;
-    int n_qsa() const { int n = 0; for (int l = 0; l < n_layers; ++l) n += is_qsa_layer(l); return n; }
-    int n_gdn() const { return n_layers - n_qsa(); }
+    uint64_t n_embd = 2560;
+    int n_layers = 48, qsa_interval = 4;
+    // GDN: S 128, 16 key heads, 48 value heads, d_conv 4
+    uint64_t gdn_s = 128, gdn_k_heads = 16, gdn_v_heads = 48, d_conv = 4;
+    // QSA: 24 heads, 2 kv heads, head_dim 256; the indexer has 4 query heads of key dim 128 and ONE shared key head
+    uint64_t n_head = 24, n_head_kv = 2, head_dim = 256, indexer_heads = 4, indexer_key_dim = 128;
+    // gated residual: hc 4 streams, low rank 320; MoE: 512 experts, n_ff 640
+    uint64_t hc = 4, hc_lr = 320, n_expert = 512, n_ff = 640;
+    uint64_t conv_channels() const { return 2 * gdn_s * gdn_k_heads + gdn_s * gdn_v_heads; }   // 10240
+    uint64_t value_dim() const { return gdn_s * gdn_v_heads; }                                  // 6144
+    uint64_t hc_dim() const { return hc * n_embd; }
+    // The indexer caches one shared key head; sizing it from the 4 query heads would overstate it 4x.
+    uint64_t indexer_cache_floats_per_token() const { return indexer_key_dim; }
+    int n_qsa_layers() const { return qsa_interval > 0 ? n_layers / qsa_interval : 0; }
+    int n_gdn_layers() const { return n_layers - n_qsa_layers(); }
+    // l is a QSA layer iff l % qsa_interval == qsa_interval - 1: layers 3, 7, ..., 47.
+    bool is_qsa_layer(int l) const { return qsa_interval > 0 && l >= 0 && l % qsa_interval == qsa_interval - 1; }
+    int n_qsa() const { return n_qsa_layers(); }
+    int n_gdn() const { return n_gdn_layers(); }
 };
+inline bool is_qsa_layer(const ModelGeometry& g, int l) { return g.is_qsa_layer(l); }
+static_assert(2 * 128 * 16 + 128 * 48 == 10240 && 128 * 48 == 6144, "GDN conv channels / value dim");
 
 struct LayerView {
     int layer = 0;
@@ -58,6 +76,7 @@ inline bool check_all(const ModelGeometry& g, std::string* why = nullptr) {
         s.push_back(v.point);
     }
     if ((int)seen_g.size() != g.n_gdn() || (int)seen_q.size() != g.n_qsa()) { if (why) *why = "kind counts"; return false; }
+    if (seen_q.size() != 12) { if (why) *why = "expected exactly 12 QSA layers"; return false; }
     return true;
 }
 

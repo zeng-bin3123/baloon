@@ -292,7 +292,15 @@ static inline __m256i cvt_rha_epi32(__m256 t) {
     const __m256 one = _mm256_or_ps(_mm256_set1_ps(1.f), _mm256_and_ps(t, sign));
     return _mm256_cvttps_epi32(_mm256_add_ps(tr, _mm256_and_ps(ge, one)));
 }
+// act_quant_q8_1 needs n a multiple of 32 and at most H: anything else would silently drop a tail or overrun ActQ.
+static void require_act_quant(uint32_t n, const char* who) {
+    if (act_quant_ok(n)) return;
+    std::fprintf(stderr, "baloon: %s: n = %u must be a multiple of %u and at most %u\n", who, n, QKA, H);
+    std::abort();
+}
+
 void act_quant_q8_1(const float* x, uint32_t n, int8_t* q, float* d, int32_t* hx) {
+    require_act_quant(n, "act_quant_q8_1");
     if (oracle_on()) { quantize_oracle_q8_0(x, n, q, d, hx); return; }
     for (uint32_t c = 0; c < n / QKA; ++c) {
         const float* xc = x + (size_t)c * QKA;
@@ -311,6 +319,7 @@ void act_quant_q8_1(const float* x, uint32_t n, int8_t* q, float* d, int32_t* hx
 }
 
 void act_quant_q8_1_avx2(const float* x, uint32_t n, int8_t* q, float* d, int32_t* hx) {
+    require_act_quant(n, "act_quant_q8_1_avx2");
     if (oracle_on()) { quantize_oracle_q8_0(x, n, q, d, hx); return; }
     const __m256 absmask = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fffffff));
     for (uint32_t c = 0; c < n / QKA; ++c) {

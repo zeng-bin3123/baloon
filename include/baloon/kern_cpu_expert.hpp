@@ -64,6 +64,8 @@ bool expert_oracle_q8_0_enabled();
 
 // ---- activation quantization ----------------------------------------------------------------------------------
 // n % 32 == 0. Rounding is half away from zero (odd-symmetric, clamp [-127,127]); the scalar and AVX2 forms are bit-identical.
+// Precondition of both forms: n a multiple of 32 (QKA) and at most H; a call outside it is refused (aborts with a message).
+constexpr bool act_quant_ok(uint32_t n) { return n % QKA == 0 && n <= H; }
 void act_quant_q8_1(const float* x, uint32_t n, int8_t* q, float* d, int32_t* hx);
 void act_quant_q8_1_avx2(const float* x, uint32_t n, int8_t* q, float* d, int32_t* hx);
 

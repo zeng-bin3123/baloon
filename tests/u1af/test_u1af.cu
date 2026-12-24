@@ -378,23 +378,23 @@ static void test_pinned() {
     auto src = [](uint64_t off) { return (uint8_t)((off * 2654435761ull >> 7) ^ off); };
     hw::Reader rd = [&](uint64_t off, uint64_t n, uint8_t* dst) { for (uint64_t i = 0; i < n; ++i) dst[i] = src(off + i); return true; };
     for (unsigned workers : {1u, 3u, 8u}) {
-        hw::PinnedArena arena; CHECK(arena.reserve(total, 8192) && arena.data() && arena.bytes() == total && arena.backing() != hw::Backing::None);
+        hw::PinnedArena arena; CHECK(arena.reserve(total, 8192) && arena.data() && arena.bytes() == total && arena.reserved());
         CHECK(arena.registered_bytes() + arena.locked_bytes() == total && arena.registered_bytes() % arena.slice_bytes() == 0);
         auto r = hw::load_experts(arena, rd, layers, bpl, blob, chunk, workers);
-        CHECK(r.ok && r.bytes == total && r.hashes.size() == layers && r.claimed_by.size() == layers);
+        CHECK(r.ok && r.bytes == total && r.layer_checksums.size() == layers && r.claimed_by.size() == layers);
         for (uint64_t L = 0; L < layers; ++L) {
             const uint64_t b0 = L * bpl * blob, n = bpl * blob; bool same = true; std::vector<uint8_t> ref(n);
             for (uint64_t i = 0; i < n; ++i) { ref[i] = src(b0 + i); same = same && arena.data()[b0 + i] == ref[i]; }
-            CHECK(same && r.hashes[L] == hw::fnv1a64(ref.data(), n, hw::kRefFnvSeed) && r.claimed_by[L] < workers);
+            CHECK(same && r.layer_checksums[L] == hw::fnv1a64(ref.data(), n, hw::kRefFnvSeed) && r.claimed_by[L] < workers);
         }
         // a failing read latches and the load reports failure
         std::atomic<int> calls{0}; hw::Reader bad = [&](uint64_t, uint64_t, uint8_t*) { return ++calls < 4; };
         hw::PinnedArena a2; CHECK(a2.reserve(total) && !hw::load_experts(a2, bad, layers, bpl, blob, chunk, workers).ok);
         // ranges packed back to back from arena offset 0
         std::vector<std::pair<uint64_t, uint64_t>> rg = {{100, 500}, {5000, 1}, {7, 2048}};
-        auto rr = hw::load_experts_ranges(arena, rd, rg, 300); uint64_t at = 0; bool ok = rr.ok && rr.hashes.size() == rg.size();
+        auto rr = hw::load_experts_ranges(arena, rd, rg, 300); uint64_t at = 0; bool ok = rr.ok && rr.layer_checksums.size() == rg.size();
         for (size_t k = 0; k < rg.size() && ok; ++k) { std::vector<uint8_t> ref(rg[k].second); for (uint64_t i = 0; i < ref.size(); ++i) ref[i] = src(rg[k].first + i);
-            ok = ok && std::memcmp(arena.data() + at, ref.data(), ref.size()) == 0 && rr.hashes[k] == hw::fnv1a64(ref.data(), ref.size(), hw::kRefFnvSeed); at += ref.size(); }
+            ok = ok && std::memcmp(arena.data() + at, ref.data(), ref.size()) == 0 && rr.layer_checksums[k] == hw::fnv1a64(ref.data(), ref.size(), hw::kRefFnvSeed); at += ref.size(); }
         CHECK(ok);
         if (workers == 8) {   // stream to the device, then verify on the GPU against host chunk hashes
             hw::load_experts(arena, rd, layers, bpl, blob, chunk, 2);

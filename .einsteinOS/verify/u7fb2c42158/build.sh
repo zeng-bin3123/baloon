@@ -87,9 +87,6 @@ echo "[cuda compile] src/kernels/cuda/gdn.cu"
 # Compile the PLE stub (host-only, no __global__ kernels).
 echo "[cuda compile] src/kernels/cuda/ple.cu"
 "$CLANG" $CUFLAGS -c src/kernels/cuda/ple.cu -o "$OUT/ple.o"
-# Compile the full PLE kernel implementation (test file; test binary links this).
-echo "[cuda compile] tests/u7fb/ple_impl.cu"
-"$CLANG" $CUFLAGS -Itests/u7fb -c tests/u7fb/ple_impl.cu -o "$OUT/ple_impl.o"
 
 # Syntax-check the other kernel CUDA sources this unit's port references.
 echo "[cuda syntax] src/kernels/cuda/native_mmvq.cu"

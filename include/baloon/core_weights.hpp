@@ -22,6 +22,21 @@ constexpr uint64_t kWeightChunk = 8388608ull;     // 8 MiB of source per staging
 
 enum class WConv { Copy, WidenF16, Bf16High, ToF16 };
 
+// How an unquantized tensor sits in the pack (engine form, after map_kind): Verbatim bytes; BF16 values held in f32 (take
+// the high 16 bits - exact, since the low half is zero); plain f32; f16 values held in f32 (a real round-to-nearest-even
+// f32 -> f16 conversion, not a truncation).
+enum class WeightKind : int { Verbatim = 0, Bf16InF32 = 1, F32 = 2, F16InF32 = 3 };
+constexpr WeightKind weight_kind(int engine_kind) {
+    return engine_kind == 1 ? WeightKind::Bf16InF32 : engine_kind == 2 ? WeightKind::F32 : engine_kind == 3 ? WeightKind::F16InF32 : WeightKind::Verbatim;
+}
+// fp16 scale planes are widened to f32: the arena always holds 4 B per scale, the pack 2 B. Widening changes no value;
+// for the 90 of 303 quantized tensors that carry fp16 scales it costs 11,407,360 B (10.88 MiB).
+constexpr uint64_t fp16_scale_src_bytes(uint64_t arena_scale_bytes) { return arena_scale_bytes / 2; }
+constexpr uint64_t widened_scale_bytes(uint64_t pack_fp16_scale_bytes) { return pack_fp16_scale_bytes * 2; }
+constexpr uint64_t kWidenedScaleCostBytes = 11407360ull;
+static_assert(widened_scale_bytes(kWidenedScaleCostBytes) - kWidenedScaleCostBytes == kWidenedScaleCostBytes, "widening doubles the plane");
+static_assert(kWidenedScaleCostBytes * 100 / (1024 * 1024) == 1087, "10.88 MiB");
+
 struct WSeg { uint64_t src_off = 0, dst_off = 0, src_bytes = 0, dst_bytes = 0; WConv conv = WConv::Copy; };
 
 struct WIndexRow {
@@ -34,6 +49,9 @@ struct WIndexRow {
     int engine_kind = 0;                           // mapKind(kind)
     bool placed = false;
     uint64_t arena_off = 0;
+    // A skipped tensor keeps its metadata but has no data in the arena.
+    bool resident() const { return placed; }
+    bool quantized() const { return codes != 0 || scales != 0 || offset != 0; }   // codes | scales | offsets, in that order
 };
 
 constexpr int map_kind(int k) { return k == 4 ? 1 : (k == 5 ? 3 : k); }
@@ -42,7 +60,9 @@ constexpr uint64_t chunk_len_of(uint64_t rem) { return rem < kWeightChunk ? rem 
 constexpr uint64_t weight_align256(uint64_t n) { return (n + 255) / 256 * 256; }
 // Conversion applied to an unquantized row: raw 16-bit rows copy, promoted BF16 takes the high half, promoted F16 converts.
 constexpr WConv conv_for(bool raw16, int kind) {
-    return raw16 ? WConv::Copy : (kind == 1 ? WConv::Bf16High : (kind == 3 ? WConv::ToF16 : WConv::Copy));
+    return raw16 ? WConv::Copy
+                 : (weight_kind(kind) == WeightKind::Bf16InF32 ? WConv::Bf16High
+                                                               : (weight_kind(kind) == WeightKind::F16InF32 ? WConv::ToF16 : WConv::Copy));
 }
 
 // Segment list of a row; false when the segment totals disagree with src_bytes / dst_bytes.

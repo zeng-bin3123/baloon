@@ -61,8 +61,9 @@ for c in "$CLANG" g++ clang++ c++; do
   if [ -x "$c" ] || command -v "$c" >/dev/null 2>&1; then HOSTCXX="$c"; break; fi
 done
 echo "== build load_main =="
-$HOSTCXX -std=c++17 -O2 -Iinclude src/core/load_main.cpp \
-    -o "$OUT/load_main" || { echo "load_main build FAILED"; rc=1; }
+{ "$CLANG" $CUFLAGS -c src/core/load_main.cpp -o "$OUT/load_main.o" && "$CLANG" $CUFLAGS -c src/core/pinned.cu -o "$OUT/pinned_for_load.o" \
+  && "$CLANG" "$OUT/load_main.o" "$OUT/pinned_for_load.o" -o "$OUT/load_main" -L"$COREX/lib64" -lcudart -lpthread; } \
+    || { echo "load_main build FAILED"; rc=1; }
 if [ -f "$OUT/load_main" ]; then
     echo "== run load_main =="
     "$OUT/load_main" || { echo "load_main FAILED"; rc=1; }

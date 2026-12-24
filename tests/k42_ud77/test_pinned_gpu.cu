@@ -74,19 +74,19 @@ int main() {
     for (unsigned workers : {1u, 2u, 4u, 9u}) {
         PinnedArena a; CHECK(a.reserve(total, 32768));
         calls = 0;
-        LoadResult r = load_experts(a, rd, L, bpl, blob, 1000, workers);
-        CHECK(r.ok && r.bytes == total && r.hashes.size() == L);
+        LoadStats r = load_experts(a, rd, L, bpl, blob, 1000, workers);
+        CHECK(r.ok && r.bytes == total && r.layer_checksums.size() == L);
         CHECK(std::memcmp(a.data(), src.data(), total) == 0);                                      // layers tile the whole source
         CHECK(r.reads == L * ((lb + 999) / 1000) && calls == r.reads);                              // no byte read twice or skipped
         for (uint64_t l = 0; l < L; ++l) {
-            CHECK(r.hashes[l] == fnv1a64(src.data() + l * lb, lb));                                 // per-layer hash == hash of the concatenation
+            CHECK(r.layer_checksums[l] == fnv1a64(src.data() + l * lb, lb));                                 // per-layer hash == hash of the concatenation
             CHECK(r.claimed_by[l] < std::max(1u, workers));                                         // every layer claimed by exactly one worker
         }
     }
     { // a failing read latches and the load reports failure
         PinnedArena a; CHECK(a.reserve(total));
         Reader bad = [&](uint64_t off, uint64_t n, uint8_t* dst) { if (off >= 3 * lb) return false; std::memcpy(dst, src.data() + off, n); return true; };
-        LoadResult r = load_experts(a, bad, L, bpl, blob, 1000, 3); CHECK(!r.ok); CHECK(r.bytes < total);
+        LoadStats r = load_experts(a, bad, L, bpl, blob, 1000, 3); CHECK(!r.ok); CHECK(r.bytes < total);
     }
     { PinnedArena a; CHECK(a.reserve(total - 1)); CHECK(!load_experts(a, rd, L, bpl, blob, 1000, 2).ok);   // arena too small is refused
       CHECK(!load_experts(a, rd, L, bpl, blob, 0, 1).ok); }                                                // chunk 0 is refused
@@ -94,10 +94,10 @@ int main() {
     // ---- ranges packed back to back
     { PinnedArena a; CHECK(a.reserve(5000));
       std::vector<std::pair<uint64_t, uint64_t>> rg{{100, 700}, {9000, 1}, {20000, 3000}};
-      LoadResult r = load_experts_ranges(a, rd, rg, 256);
-      CHECK(r.ok && r.bytes == 3701 && r.hashes.size() == 3);
+      LoadStats r = load_experts_ranges(a, rd, rg, 256);
+      CHECK(r.ok && r.bytes == 3701 && r.layer_checksums.size() == 3);
       CHECK(std::memcmp(a.data(), src.data() + 100, 700) == 0 && a.data()[700] == src[9000] && std::memcmp(a.data() + 701, src.data() + 20000, 3000) == 0);
-      CHECK(r.hashes[2] == fnv1a64(src.data() + 20000, 3000));
+      CHECK(r.layer_checksums[2] == fnv1a64(src.data() + 20000, 3000));
       rg.push_back({0, 5000}); CHECK(!load_experts_ranges(a, rd, rg, 256).ok); }
 
     // ---- stream to the device and back
@@ -106,13 +106,15 @@ int main() {
       void* d = nullptr; CHECK(cudaMalloc(&d, bytes) == cudaSuccess && d);
       CHECK(cudaMemset(d, 0, bytes) == cudaSuccess);
       const uint64_t chunk = 1 << 20;
-      Bandwidth bw = stream_bandwidth(a, d, chunk, 3);
+      StreamStats bw = stream_bandwidth(a, d, chunk, 3);
       CHECK(bw.ok && bw.passes == 3 && bw.bytes == 3 * (bytes / chunk * chunk) && bw.gbps > 0);
       std::vector<uint8_t> back(bytes, 0xEE);
       CHECK(cudaMemcpy(back.data(), d, bytes, cudaMemcpyDeviceToHost) == cudaSuccess);
       const uint64_t moved = bytes / chunk * chunk;
-      CHECK(std::memcmp(back.data(), a.data(), moved) == 0);                                       // whole chunks arrive intact
-      bool tail_untouched = true; for (uint64_t i = moved; i < bytes; ++i) tail_untouched &= (back[i] == 0); CHECK(tail_untouched);   // only whole chunks move
+      CHECK(bw.transfers == 3 * (bytes / chunk));                                                  // chunk-sized transfers
+      CHECK(std::memcmp(back.data(), a.data() + (moved - chunk), chunk) == 0);                     // one reused destination: the last chunk wins
+      bool rest_untouched = true; for (uint64_t i = chunk; i < bytes; ++i) rest_untouched &= (back[i] == 0); CHECK(rest_untouched);   // nothing past it is written
+      CHECK(cudaMemcpy(d, a.data(), bytes, cudaMemcpyHostToDevice) == cudaSuccess);                // the whole arena on the device for the hashes
       { // the GPU kernel hashes each streamed chunk; it must equal the host hash of the same chunk
         std::vector<uint64_t> dh;
         CHECK(device_chunk_hashes(d, bytes, chunk, dh) && dh.size() == bytes / chunk);
