@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T14:44:27.216536112Z"
+    "renewed": "2026-12-24T14:48:13.241314933Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -772,17 +772,52 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u127587a7be",
       "base_sha": "cc9c89a9676659ae568c837ff77421d533e2f4c0"
     },
-    "u2120530232": {
-      "kind": "isa_path_missing",
-      "text": "isa_path_missing: the reference builds src/kernels/cpu/iq_avx512.cpp with -mavx512f -mavx512vbmi -mavx512vnni -mf16c -mfma; no binary the build produced or the test ran contains -mavx512vbmi (\\bvpermb\\b|\\bvperm[it]2b\\b|\\bvpmultishiftqb\\b) (binaries looked at: /tmp/baloon_unit_u2120_build/test_unit9 /tmp/baloon_unit_u2120_build/src__kernels__cpu__expert_layout.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__iq_avx512.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__pool.cpp.o /tmp/baloon_unit_u2120_build/src__spec__controller.cpp.o /tmp/baloon_unit_u2120_build/test_k14_cpu (+13 more)); looked for inside the unit's counterparts of the definitions of those files: Fmt G3 GGML_COMMON_DECL_CPP GGML_COMMON_IMPL_CPP dot_rows dot_rows_nt gu_rows gu_rows_nt h2f iq512_gu_rows iq512_rows iq512_supported (+5 more)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u2120530232",
-      "base_sha": "3ee37d609b3130ce2580a6f48122332537dc0a89"
-    },
     "u71ef63b603": {
       "kind": "lean_copied",
       "text": "lean_copied: 13 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: theorem pos_split — the theory's pos_page_slot under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: def blockEnd — the theory's cellHi under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: def blockInRange — the theory's blockActive under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: def hasTailBonus — the theory's tailBonus under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: theorem relu_order_matters — the theory's relu_per_head_differs under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: def flipSign — the theory's keyBits under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: theorem smem_layout — the theory's attend_smem_bounds under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: theorem scratch_in_bounds — the theory's scratch_row_bounds under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: def sigIdx — the theory's gateIdx under another name\n  lean/u71ef63b603/QsaCacheIndexerAttention.lean: def halfBits — the theory's f16Bits under another name\n  lean/u71ef63b603/QsaDecodeAttnSplitK.lean: def laneDim — the theory's load8Dim under another name\n  lean/u71ef63b603/QsaDecodeAttnSplitK.lean: theorem empty_tile_zero — the theory's empty_chunk_contributes_nothing under another name\n  lean/u71ef63b603/QsaDecodeAttnSplitK.lean: def finalOut — the theory's mergeOut under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u71ef63b603",
       "base_sha": "794072bd2db8764eb8b70a82e1617f9b7f98a091"
+    }
+  },
+  "passed_pushed": {
+    "u2120530232": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "547fe1fa45374b26951a3f43b9e722e6588c8844",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T14:38:50.834922549Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "d88a8029-adae-4c36-8c28-038170062710",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u2120530232.tsv",
+        ".einsteinOS/verify/u2120530232/build.sh",
+        ".einsteinOS/verify/u2120530232/test.sh",
+        "include/baloon/cpu_expert_layout.hpp",
+        "include/baloon/kern_cpu_pool.hpp",
+        "include/baloon/spec_controller.hpp",
+        "lean/u2120/CpuExpertPool.lean",
+        "lean/u2120/ExpertLayoutTable.lean",
+        "lean/u2120/ExpertMultiTokenTest.lean",
+        "lean/u2120/ExpertParityTest.lean",
+        "lean/u2120/ExpertPoolTest.lean",
+        "lean/u2120/IQuantAvx512Rows.lean",
+        "lean/u2120/Q2ExpertCpuKernel.lean",
+        "src/cpu/expert_pool.cpp",
+        "src/cpu/iq_rows_avx512.cpp",
+        "src/kernels/cpu/expert_layout.cpp",
+        "src/kernels/cpu/iq_avx512.cpp",
+        "src/kernels/cpu/pool.cpp",
+        "src/spec/controller.cpp",
+        "tests/u2120530232/expert_multi_test.cpp",
+        "tests/u2120530232/expert_parity.cpp",
+        "tests/u2120530232/make_pack.cpp",
+        "tests/u2120530232/pool_test.cpp",
+        "tests/u2120530232/synth_blob.hpp",
+        "tests/u2120530232/test_unit.cpp"
+      ]
     }
   },
   "infra_fails": 0,
