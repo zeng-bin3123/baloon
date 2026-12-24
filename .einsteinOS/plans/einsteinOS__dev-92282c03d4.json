@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:50:40.60211068Z"
+    "renewed": "2026-12-24T21:01:25.068340899Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -642,6 +642,16 @@
     }
   ],
   "state": {
+    "CapturedGraphRegistry.lean": {
+      "hash": "7f9e0dc62d0e",
+      "pass": true,
+      "unit_id": "u72bc4d03e6"
+    },
+    "ConcurrentBandwidthProbe.lean": {
+      "hash": "4a0a77008611",
+      "pass": true,
+      "unit_id": "u72bc4d03e6"
+    },
     "CpuExpertPool.lean": {
       "hash": "f88a9c11abe3",
       "pass": true,
@@ -686,6 +696,16 @@
       "hash": "03180d448697",
       "pass": true,
       "unit_id": "u2120530232"
+    },
+    "ExpertSlotCache.lean": {
+      "hash": "283999ca0cd4",
+      "pass": true,
+      "unit_id": "u72bc4d03e6"
+    },
+    "ExpertSourceDispatch.lean": {
+      "hash": "f77e91d1bb1b",
+      "pass": true,
+      "unit_id": "u72bc4d03e6"
     },
     "F16BitConversion.lean": {
       "hash": "6061a0df9512",
@@ -792,6 +812,11 @@
       "pass": true,
       "unit_id": "u0f4c0b89be"
     },
+    "SpeculativeVerifyKernels.lean": {
+      "hash": "4cc26fda908d",
+      "pass": true,
+      "unit_id": "u72bc4d03e6"
+    },
     "VerifyWindowKernels.lean": {
       "hash": "9bf5166ac4a3",
       "pass": true,
@@ -897,39 +922,7 @@
       "base_ref": "einsteinOS/dev-92282c03d4"
     }
   },
-  "passed_pushed": {
-    "u72bc4d03e6": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "c9af51a9f54724b3c6017927feedbe0c546d07b5",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T20:47:01.608511228Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "4746c560-d4fe-49f2-a3de-aecbee01d549",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u72bc4d03e6.tsv",
-        ".einsteinOS/verify/u72bc4d03e6/build.sh",
-        ".einsteinOS/verify/u72bc4d03e6/test.sh",
-        "lean/u72bc4d03e6/CapturedGraphRegistry.lean",
-        "lean/u72bc4d03e6/ConcurrentBandwidthProbe.lean",
-        "lean/u72bc4d03e6/ExpertSlotCache.lean",
-        "lean/u72bc4d03e6/ExpertSourceDispatch.lean",
-        "lean/u72bc4d03e6/SpeculativeVerifyKernels.lean"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u72bc4d03e6": {
-      "compile": "pass",
-      "dev_conv": "4746c560-d4fe-49f2-a3de-aecbee01d549",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
