@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T17:13:57.073263447Z"
+    "renewed": "2026-12-24T17:20:17.73892771Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -839,10 +839,10 @@
   },
   "in_progress": {
     "u7fb2c42158": {
-      "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu) but it wrote no .cu/.cuh file",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/u7fb2c42158.tsv writes a counterpart into: src/cu/native_mmvq.cu (mmvq_kernel quantize_q8_1_kernel)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
-      "base_sha": "6ed96663647efd4539fbefa4058edf1965337079"
+      "base_sha": "f1ac34a717a1a0fe3f3bb37bf4877d7beb14c184"
     }
   },
   "infra_fails": 0,
