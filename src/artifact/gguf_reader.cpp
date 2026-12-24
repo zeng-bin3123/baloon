@@ -3,7 +3,7 @@
 //   gguf_reader <file> meta            every metadata key (file order) with type and value
 //   gguf_reader <file> get <key>       one metadata value (exit 1 when absent)
 //   gguf_reader <file> tensors         tensor directory: name type shape offset bytes
-//   gguf_reader <file> check <arch>    architecture check; for "qwen4exp" also the expert-count guard
+//   gguf_reader <file> check <arch>    architecture check; for "qwen4exp" the full six-field guard
 // GGUF format: magic 0x46554747 (LE), version 2 (old) or 3 (current); alignment default 32.
 // Exit codes: 0 ok, 1 file unreadable / malformed / key absent / check failed, 2 usage error.
 #include <cinttypes>
@@ -151,10 +151,11 @@ inline int run(int argc, char** argv, std::FILE* out, std::FILE* err) {
         const std::string want = argv[3];
         if (!check_architecture(*f, want)) { std::fprintf(err, "architecture mismatch (want %s)\n", want.c_str()); return 1; }
         if (want.compare(0, 4, "qwen") == 0) {
-            auto ne = f->get_uint(want + ".expert_count");
-            if (!ne || *ne != kGuardExperts) { std::fprintf(err, "expert_count mismatch\n"); return 1; }
-            auto used = f->get_uint(want + ".expert_used_count");
-            if (!used || *used == 0 || *used > *ne) { std::fprintf(err, "expert_used_count out of range\n"); return 1; }
+            if (want == kGuardArch) {
+                Qwen4ExpGuard g;
+                std::string why;
+                if (!g.check(*f, &why)) { std::fprintf(err, "%s\n", why.c_str()); return 1; }
+            }
         }
         std::fprintf(out, "ok\n");
     }

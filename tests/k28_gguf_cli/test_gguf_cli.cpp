@@ -14,14 +14,17 @@ static void kv_str(Bytes& b, const std::string& k, const std::string& v) { pstr(
 static void kv_u32(Bytes& b, const std::string& k, uint32_t v) { pstr(b, k); put(b, 4, 4); put(b, v, 4); }
 
 // arch qwen3moe-like file: 2 tensors (F32 [4] at 0, Q2_0 [64,2] at 32 -> 36 bytes), alignment 32.
-static Bytes build(const std::string& arch, uint32_t experts, uint32_t used) {
-    Bytes b; put(b, kMagic, 4); put(b, 3, 4); put(b, 2, 8); put(b, 9, 8);
+// hidden > 0 adds arch.embedding_length (10 metadata keys instead of 9).
+static Bytes build(const std::string& arch, uint32_t experts, uint32_t used, uint32_t hidden = 0) {
+    const uint64_t nkv = hidden ? 10 : 9;
+    Bytes b; put(b, kMagic, 4); put(b, 3, 4); put(b, 2, 8); put(b, nkv, 8);
     kv_str(b, "general.architecture", arch);
     kv_u32(b, arch + ".expert_count", experts);
     kv_u32(b, arch + ".expert_used_count", used);
     kv_u32(b, arch + ".attention.head_count", 24);
     kv_u32(b, arch + ".attention.head_count_kv", 2);
     kv_u32(b, arch + ".block_count", 48);
+    if (hidden) kv_u32(b, arch + ".embedding_length", hidden);
     pstr(b, "tok.scores"); put(b, 9, 4); put(b, 6, 4); put(b, 10, 8);   // 10 floats -> truncated display
     for (int i = 0; i < 10; ++i) put(b, 0x3f800000u, 4);
     kv_str(b, "note", "a\"b\\c\nd");
@@ -81,15 +84,27 @@ int main() {
     r = call({"x", good, "tensors"});
     CK(r.rc == 0);
     CK(r.out == "w.f32 F32 [4] 0 16\nw.q2 Q2_0 [64, 2] 32 36\n");
-    // check
+    // check: architecture match only
     r = call({"x", good, "check", "qwen3moe"}); CK(r.rc == 0 && r.out == "ok\n");
     r = call({"x", good, "check", "llama"}); CK(r.rc == 1 && r.out.empty());
-    const std::string bad_experts = write_file("e8.gguf", build("qwen3moe", 8, 10));
-    r = call({"x", bad_experts, "check", "qwen3moe"}); CK(r.rc == 1 && r.err.find("expert_count mismatch") != std::string::npos);
-    const std::string bad_used = write_file("u5.gguf", build("qwen3moe", 512, 513));
-    r = call({"x", bad_used, "check", "qwen3moe"}); CK(r.rc == 1 && r.err.find("expert_used_count") != std::string::npos);
     const std::string llama = write_file("llama.gguf", build("llama", 0, 0));
-    r = call({"x", llama, "check", "llama"}); CK(r.rc == 0);   // the qwen guard applies only to qwen*
+    r = call({"x", llama, "check", "llama"}); CK(r.rc == 0);   // the qwen guard applies only to qwen4exp
+    // qwen2 and qwen3moe pass check without expert guard (no 512 expert requirement)
+    const std::string q2 = write_file("q2.gguf", build("qwen2", 64, 8));
+    r = call({"x", q2, "check", "qwen2"}); CK(r.rc == 0 && r.out == "ok\n");
+    const std::string q3_8e = write_file("q3_8e.gguf", build("qwen3moe", 8, 2));
+    r = call({"x", q3_8e, "check", "qwen3moe"}); CK(r.rc == 0 && r.out == "ok\n");
+    // qwen4exp: full six-field guard (expert_count, expert_used_count, head_count, kv_heads, block_count, embedding_length)
+    const std::string q4e = write_file("q4e.gguf", build("qwen4exp", 512, 10, 2560));
+    r = call({"x", q4e, "check", "qwen4exp"}); CK(r.rc == 0 && r.out == "ok\n");
+    const std::string bad_experts = write_file("e8.gguf", build("qwen4exp", 8, 10, 2560));
+    r = call({"x", bad_experts, "check", "qwen4exp"}); CK(r.rc == 1 && r.err.find("expert_count mismatch") != std::string::npos);
+    const std::string bad_used = write_file("u5.gguf", build("qwen4exp", 512, 513, 2560));
+    r = call({"x", bad_used, "check", "qwen4exp"}); CK(r.rc == 1 && r.err.find("expert_used_count") != std::string::npos);
+    const std::string bad_hidden = write_file("bh.gguf", build("qwen4exp", 512, 10, 1024));
+    r = call({"x", bad_hidden, "check", "qwen4exp"}); CK(r.rc == 1 && r.err.find("embedding_length mismatch") != std::string::npos);
+    const std::string no_hidden = write_file("nh.gguf", build("qwen4exp", 512, 10));
+    r = call({"x", no_hidden, "check", "qwen4exp"}); CK(r.rc == 1 && r.err.find("missing embedding_length") != std::string::npos);
     // malformed inputs exit 1, usage errors exit 2
     r = call({"x", "/nonexistent/k28.gguf", "info"}); CK(r.rc == 1 && r.err.find("cannot open") != std::string::npos);
     Bytes magic = build("qwen3moe", 512, 10); magic[0] ^= 1;

@@ -226,7 +226,7 @@ inline bool check_architecture(const GgufFile& f, const std::string& expected) {
 }
 
 // Architecture guard constants of the qwen4exp layout (theory: arch_guard_consistent).
-// The CLI uses kGuardExperts for any qwen* arch; Qwen4ExpGuard is the full six-field check.
+// The CLI uses Qwen4ExpGuard for qwen4exp only; other qwen* architectures pass with architecture match alone.
 constexpr uint64_t kGuardExperts = 512, kGuardTopK = 10, kGuardHeads = 24, kGuardKvHeads = 2, kGuardLayers = 48, kGuardHidden = 2560;
 constexpr const char* kGuardArch = "qwen4exp";
 static_assert(kGuardTopK <= kGuardExperts && kGuardHeads % kGuardKvHeads == 0 && kGuardHeads / kGuardKvHeads == 12 &&
