@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T06:56:18.999927445Z"
+    "renewed": "2026-12-24T07:01:26.79795039Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -439,7 +439,7 @@
         "VerifyWindowKernels.lean"
       ],
       "reason": "initial plan",
-      "conv": "ac88a61f-1cbe-4fdf-8dda-24489fa1d440"
+      "conv": "160f70d1-87ab-4f49-a1ea-90085bb836ea"
     },
     {
       "id": "uf3224cf6e5",
@@ -641,7 +641,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "u0f4c0b89be": 1,
+    "u0f4c0b89be": 2,
     "u6b6e9d378b": 1
   },
   "fail_history": {
@@ -662,7 +662,8 @@
       "ref_path_written"
     ],
     "u0f4c0b89be": [
-      "review_fail"
+      "review_fail",
+      "lean_copied"
     ],
     "u6b6e9d378b": [
       "review_fail"
@@ -706,9 +707,10 @@
       "base_ref": ""
     },
     "u0f4c0b89be": {
-      "kind": "review_fail",
-      "text": "lean/ub848/VerifyWindowKernels.lean fails Lean 4 compilation — `seqState` body uses undefined `hist` (bound name `h`), `commit` body uses undefined `n` and `hist` (bound names `k` and `h`), `committedState` matches on undefined `nKeep` (bound name `nk`); Axle confirms \"Unknown identifier `hist`\".",
-      "base_ref": "einsteinOS/dev-92282c03d4"
+      "kind": "lean_copied",
+      "text": "lean_copied: 227 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u0f4c/FusedGatedResidual.lean: def ins\n  lean/u0f4c/FusedGatedResidual.lean: def isort\n  lean/u0f4c/FusedGatedResidual.lean: abbrev tiles\n  lean/u0f4c/FusedGatedResidual.lean: theorem constants\n  lean/u0f4c/FusedGatedResidual.lean: theorem down_rows_exact\n  lean/u0f4c/FusedGatedResidual.lean: theorem down_rows_tile\n  lean/u0f4c/FusedGatedResidual.lean: theorem inject_block_rows\n  lean/u0f4c/FusedGatedResidual.lean: theorem down_chunks\n  lean/u0f4c/FusedGatedResidual.lean: theorem down_lane_chunks\n  lean/u0f4c/FusedGatedResidual.lean: theorem bf16Lo\n  lean/u0f4c/FusedGatedResidual.lean: theorem bf16Hi\n  lean/u0f4c/FusedGatedResidual.lean: theorem bf16_halves\n  lean/u0f4c/FusedGatedResidual.lean: theorem stream_decomp\n  lean/u0f4c/FusedGatedResidual.lean: theorem float4_one_stream\n  lean/u0f4c/FusedGatedResidual.lean: theorem step1_cover\n  lean/u0f4c/FusedGatedResidual.lean: theorem select_accum\n  lean/u0f4c/FusedGatedResidual.lean: theorem partial_sum\n  lean/u0f4c/FusedGatedResidual.lean: def upIndex\n  lean/u0f4c/FusedGatedResidual.lean: theorem up_bounded\n  lean/u0f4c/FusedGatedResidual.lean: theorem up_injective\n  lean/u0f4c/FusedGatedResidual.lean: theorem up_count\n  lean/u0f4c/FusedGatedResidual.lean: theorem column_owner\n  lean/u0f4c/FusedGatedResidual.lean: theorem up_rows_per_warp\n  lean/u0f4c/FusedGatedResidual.lean: theorem up_lane_chunks\n  lean/u0f4c/FusedGatedResidual.lean: theorem up_tail\n  lean/u0f4c/FusedGatedResidual.lean: theorem stream_mean\n  lean/u0f4c/FusedGatedResidual.lean: theorem tile_constants\n  lean/u0f4c/FusedGatedResidual.lean: theorem tile_lane_chunks\n  lean/u0f4c/FusedGatedResidual.lean: theorem multi_weight_once\n  lean/u0f4c/FusedGatedResidual.lean: theorem stage_index\n  lean/u0f4c/FusedGatedResidual.lean: theorem lane_per_token\n  lean/u0f4c/FusedGatedResidual.lean: theorem upm_constants\n  lean/u0f4c/FusedGatedResidual.lean: theorem upm_tile\n  lean/u0f4c/FusedGatedResidual.lean: theorem epilogue_cells\n  lean/u0f4c/FusedGatedResidual.lean: def supported\n  lean/u0f4c/FusedGatedResidual.lean: theorem supported_iff\n  lean/u0f4c/FusedGatedResidual.lean: def singleOk\n  lean/u0f4c/FusedGatedResidual.lean: theorem single_alias\n  lean/u0f4c/FusedGatedResidual.lean: def sharedWeights\n  lean/u0f4c/FusedGatedResidual.lean: theorem shared_weights_check\n  (+187 more)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u0f4c0b89be",
+      "base_sha": "cc4d10f5f1f138f2869c88da567441d8b27a6b65"
     },
     "u6b6e9d378b": {
       "kind": "review_fail",
