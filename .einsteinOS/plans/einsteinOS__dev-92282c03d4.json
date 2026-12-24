@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:00:21.622550628Z"
+    "renewed": "2026-12-24T05:03:31.909593958Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -704,12 +704,6 @@
       "text": "lean_copied: 188 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def accepts\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def stepOk\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem fill_passes_guard\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem full_lt_maxBlocks\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem row_owner\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem a_tiles_cover\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def kCol\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem kCol_cover\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem kCol_injective\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem tile_in_slice\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem tiles_disjoint\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def fragRow\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def fragCol\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem frag_bijective\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem frag_bounds\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def combineIdx\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem combine_bounds\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem combine_pairs_warps\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def headSum\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem headSum_nonneg\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem k_split_recombine\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def tailBonus\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem tailBonus_full_rows\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem row_cells\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def overlaps\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem overlaps_symm\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem disjoint_of_ordered\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: def Span.valid\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem span_end_bounded\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem lane_float4_cover\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def scoreBlock\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem score_grid_cover\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def scoreActive\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem score_inactive_past\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def keyRow\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem keyRow_spec\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def scoreOut\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem scoreOut_injective\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem relu_sum_nonneg\n  lean/u6b6e9d378b/QsaBlockSelect.lean: def bonus\n  (+148 more)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
       "base_sha": "da7808263a778170d0dff458ec82cdf3c94683b8"
-    },
-    "uf3224cf6e5": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/uf3224cf6e5/test.sh still exits 0 with the body of native_iq4_xs_mmvq_kernel native_mmvq_multi_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-uf3224cf6e5",
-      "base_sha": "f540f681c9d5d51f6639c108a82bce47fe1b1f24"
     }
   },
   "passed_pushed": {
@@ -727,6 +721,28 @@
       "changed": [
         ".einsteinOS/verify/pb7e2533792/test.sh",
         "include/baloon/gguf_reader.hpp"
+      ]
+    },
+    "uf3224cf6e5": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "bea882fe6855ea057f8be3f4e9eee9c07c3a9156",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T04:40:31.954926049Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "6b1fe111-d704-4306-a981-0e5774600ae5",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "37 distinct (mmvq_kernel native_iq4_xs_mmvq_kernel native_mmvq_multi_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel quantize_q8_1_kernel) in 6 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/uf3224cf6e5.tsv",
+        ".einsteinOS/verify/uf3224cf6e5/build.sh",
+        ".einsteinOS/verify/uf3224cf6e5/test.sh",
+        "include/baloon/kern_native_mmvq.hpp",
+        "src/cu/native_mmvq.cu",
+        "tests/k14gpu_mmvq/test_named_kernels.cu"
       ]
     }
   },
