@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T12:31:38.306562904Z"
+    "renewed": "2026-12-24T12:35:01.932880953Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -516,7 +516,7 @@
         "StreamOverlapProbe.lean"
       ],
       "reason": "initial plan",
-      "conv": "1c034208-02c3-4247-8b2a-3a452ccb2910"
+      "conv": "9bf7d69f-52ae-46ed-bc2d-f3817743da1e"
     },
     {
       "id": "u1ccad955d4",
@@ -667,7 +667,8 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "u6b6e9d378b": 2
+    "u6b6e9d378b": 2,
+    "u8f88bbe0ea": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -693,6 +694,9 @@
     "u6b6e9d378b": [
       "review_fail",
       "review_fail"
+    ],
+    "u8f88bbe0ea": [
+      "lean_copied"
     ]
   },
   "last_failure": {
@@ -736,6 +740,12 @@
       "kind": "review_fail",
       "text": "Lean modules were cosmetically rewritten from theory.md to evade the lean_copied gate, the decode-attention/score/attend/gate kernels are never launched or checked on GPU, and qsa_select drops the batched-query and spare-key semantics.",
       "base_ref": "einsteinOS/dev-92282c03d4"
+    },
+    "u8f88bbe0ea": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
+      "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
     }
   },
   "in_progress": {
@@ -744,12 +754,6 @@
       "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit\n-:420:8-420:15: error: Tactic `rewrite` failed: motive is not type correct:\n  fun _a =\u003e\n    (if _a = true then 1 else 0) + countTo (fun j =\u003e decide (selected key thr bud j)) n =\n      (if decide (thr \u003c key n) = true then 1 else 0) + countTo (fun j =\u003e decide (thr \u003c key j)) n +\n        min ((if decide (key n = thr) = true then 1 else 0) + countTo (fun j =\u003e decide (key j = thr)) n) bud\nError: Applica…",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
       "base_sha": "5c06b2d106068d4e9a0434870acd71d0c22490ac"
-    },
-    "u8f88bbe0ea": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
-      "base_sha": "5f18f94eebbf68b40f845133a4f5703e050ad32e"
     }
   },
   "infra_fails": 0,
