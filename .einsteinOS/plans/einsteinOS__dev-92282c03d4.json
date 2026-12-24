@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T16:17:14.707163737Z"
+    "renewed": "2026-12-24T16:27:30.554476675Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -691,6 +691,11 @@
       "pass": true,
       "unit_id": "uf3224cf6e5"
     },
+    "NativeQsaScoreMma.lean": {
+      "hash": "8440023af235",
+      "pass": true,
+      "unit_id": "u127587a7be"
+    },
     "PrefillLayerKernels.lean": {
       "hash": "c02b27928eda",
       "pass": true,
@@ -700,6 +705,11 @@
       "hash": "6bcd7c479257",
       "pass": true,
       "unit_id": "u2120530232"
+    },
+    "QsaBlockSelect.lean": {
+      "hash": "a4d0a5a1e7b7",
+      "pass": true,
+      "unit_id": "u127587a7be"
     },
     "QsaCacheIndexerAttention.lean": {
       "hash": "53b2f138cc86",
@@ -835,38 +845,7 @@
       "base_sha": "4acfaeede4ec6000cc2bf7e573b9dc17b4438093"
     }
   },
-  "passed_pushed": {
-    "u127587a7be": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "7b2391e2a8d5a0c5274c937d4f62aff5daaa282b",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T16:15:17.22858812Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "efe49419-963e-4bfc-aa57-71df046d9e9f",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "13 distinct (block_scores_kernel block_topk_kernel cell_block_kernel indexer_key_append_kernel kv_append_kernel kv_gather_kernel kv_row_kernel mma_score_kernel order_key_kernel qsa_index_kernel qsa_step_fill_kernel step_kernel topk_kernel) in 5 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u127587a7be.tsv",
-        ".einsteinOS/verify/u127587a7be/build.sh",
-        ".einsteinOS/verify/u127587a7be/test.sh",
-        "lean/u127587a7be/NativeQsaScoreMma.lean",
-        "lean/u127587a7be/QsaBlockSelect.lean",
-        "src/kernels/cuda/qsa_select.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u127587a7be": {
-      "compile": "pass",
-      "dev_conv": "efe49419-963e-4bfc-aa57-71df046d9e9f",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
