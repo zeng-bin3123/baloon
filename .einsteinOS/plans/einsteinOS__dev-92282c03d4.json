@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T14:48:13.241314933Z"
+    "renewed": "2026-12-24T14:53:22.277646452Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -485,7 +485,8 @@
         "NgramHashPleTable.lean",
         "PleBlock.lean"
       ],
-      "reason": "initial plan"
+      "reason": "initial plan",
+      "conv": "a73d6ca2-e1ed-4834-8b53-50d8ab12e084"
     },
     {
       "id": "u855ff13cb9",
@@ -689,6 +690,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
+    "u7fb2c42158": 1,
     "u8f88bbe0ea": 1
   },
   "fail_history": {
@@ -716,6 +718,9 @@
       "review_fail",
       "review_fail",
       "lean_unproved"
+    ],
+    "u7fb2c42158": [
+      "missing"
     ],
     "u8f88bbe0ea": [
       "lean_copied"
@@ -757,6 +762,12 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    },
+    "u7fb2c42158": {
+      "kind": "missing",
+      "text": "no build.sh was written; the unit cannot be verified",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158",
+      "base_sha": "d4dc5eeac7650bc40ca2aaddbce8f5a4d617b768"
     },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
