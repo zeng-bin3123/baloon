@@ -3,6 +3,7 @@
 // arithmetic; ~DeviceArena frees the block.  poison_kernel writes 0xDE over a device buffer so
 // stale reads are detectable.  check() aborts on any CUDA error.  device_info() queries properties.
 #include "baloon/core_device_cu.hpp"
+#include "baloon/device_launch.cuh"
 
 #include <cstdio>
 #include <cstdlib>
