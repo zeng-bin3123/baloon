@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:26:58.385048445Z"
+    "renewed": "2026-12-24T20:29:13.468721725Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -888,10 +888,10 @@
   },
   "in_progress": {
     "u72bc4d03e6": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u72bc4d03e6/SpeculativeVerifyKernels.lean does not check in Lean (Axle, lean-4.35.0): -:115:31-115:54: error(lean.unknownIdentifier): Unknown constant `Int.add_sub_cancel_left`\n-:114:52-115:55: error: unsolved goals\nh : ℕ → ℕ → ℕ → ℤ\ne : ℕ → ℕ → ℤ\nt c d : ℕ\n⊢ h t c d + e t d - h t c d = e t d",
+      "kind": "compile_fail",
+      "text": "…d_main.cpp:73:93: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"hit rate %.2f: %.1f MB/token over the bus, %.1f tok/s bus-bound\\n\", h, mb / 1e6, ss.gbps \u003e 0 \u0026\u0026 mb \u003e 0 ? ss.gbps * 1e9 / mb : 0.0);\n                                    ~~~~                                                    ^~~~~~~~\n                                    %.1f\nsrc/core/load_main.cpp:73:103: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"hit rate %.2f: %.1f MB/token over the bus, %.1f tok/s bus-bound\\n\", h, mb / 1e6, ss.gbps \u003e 0 \u0026\u0026 mb \u003e 0 ? ss.gbps * 1e9 / mb : 0.0);\n                                                                ~~~~                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n                                                                %.1f\n6 warnings generated when compiling for ivcore10.\n[cuda object] src/core/overlap_main.cpp\nsrc/core/overlap_main.cpp:85:17: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                ^~~~~~~~~~~~\nsrc/core/overlap_main.cpp:85:31: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                              ^~~~~~~~~~~~~\nsrc/core/overlap_main.cpp:85:46: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                                             ^~~~~~~~~~~~\nsrc/core/overlap_main.cpp:85:60: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                                                           ^~~~~~~~~\n4 warnings generated when compiling for ivcore10.\n[cuda syntax] src/verify_kernels.cu\n[cuda] src/core/device.cu\n[cuda] src/core/pinned.cu\n[cuda] src/cu/dequant_bf16.cu\n[cuda] src/cu/native_mmvq.cu\n[cuda] src/cu/ple_block.cu\n[cuda] src/cu/quantize_act.cu\n[cuda] src/cu/s2_expert_grouped.cu\n[cuda] src/cu/s2_gemv_tree.cu\n[cuda] src/cu/s_gemv.cu\n[cuda] src/cu/s_gemv_block_row.cu\n[cuda] src/cu/sampler.cu\n[cuda syntax] src/kernels/cuda/bf16_gemv.cu\n[cuda syntax] src/kernels/cuda/dequant_bf16.cu\n[cuda syntax] src/kernels/cuda/dequant_s2.cu\n[cuda syntax] src/kernels/cuda/elementwise.cu\n[cuda syntax] src/kernels/cuda/fused_gdn.cu\n[cuda syntax] src/kernels/cuda/fused_gr.cu\n[cuda syntax] src/kernels/cuda/gdn.cu\n[cuda syntax] src/kernels/cuda/gr.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn_pre.cu\n[cuda syntax] src/kernels/cuda/iq_kernels.cu\nsrc/kernels/cuda/iq_kernels.cu:10:10: fatal error: 'kg_common.cuh' file not found\n#include \"kg_common.cuh\"\n         ^~~~~~~~~~~~~~~\n1 error generated when compiling for host.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u72bc4d03e6",
-      "base_sha": "698b074bb1678fa63e560c67ad0b251fc0c5fadf"
+      "base_sha": "d71bdbb73ac0331299318866cf8cc46cc0a981ac"
     },
     "u9a6a9e62a8": {
       "kind": "compile_fail",
