@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T17:23:23.975867731Z"
+    "renewed": "2026-12-24T17:25:58.604598361Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -840,9 +840,9 @@
   "in_progress": {
     "u7fb2c42158": {
       "kind": "gpu_code_missing",
-      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu) but it wrote no .cu/.cuh file\nport_incomplete: 2 of the 89 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  src/kernels/cuda/gdn.cu sigmoid_f → src/kernels/cuda/gdn.cu:sigmoid_f: not defined in that file\n    src/kernels/cuda/gdn.cu #includes src/kernels/cuda/gdn_impl.cuh, which defines sigmoid_f at its line 10\n  src/kernels/cuda/gdn.cu softplus_f → src/kernels/cuda/gdn.cu:softplus_f: not defined in that file\n    src/kernels/cuda/gdn.cu #includes src/kernels/cuda/gdn_impl.cuh, which defines softplus_f at its line 16",
+      "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/gdn.cu) but it wrote no .cu/.cuh file",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u7fb2c42158-cont",
-      "base_sha": "73c693a3d712976356e46cb0dbf840bd29358487"
+      "base_sha": "bf63cdb46a5516270ced2964bc552267493c5e28"
     }
   },
   "infra_fails": 0,
