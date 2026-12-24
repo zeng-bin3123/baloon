@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T01:54:04.358966388Z"
+    "renewed": "2026-12-24T01:54:36.322829817Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -613,6 +613,12 @@
     }
   },
   "in_progress": {
+    "p3ff4aef2d0": {
+      "kind": "test_mutates_missing",
+      "text": "test_mutates_missing: .einsteinOS/verify/p3ff4aef2d0/test.sh mutates include/baloon/serve_server.hpp, which is not among the 10 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (.einsteinOS/port/p3ff4aef2d0.tsv .einsteinOS/verify/p3ff4aef2d0/build.sh .einsteinOS/verify/p3ff4aef2d0/test.sh include/baloon/serve_chat.hpp include/baloon/serve_frontend.hpp include/baloon/serve_http.hpp serve/__init__.py serve/frontend.py (+2 more)). Mutate the files this unit wrote, or add that file to the unit.\nport_incomplete: 1 of the 31 definitions of the unit's reference files have no counterpart, and the gate passes when every one has:\n  serve/server.py func _debug_req: no line in .einsteinOS/port/p3ff4aef2d0.tsv",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-p3ff4aef2d0",
+      "base_sha": "bd66e8da62bc8ebf6297f8055a94bde441537f53"
+    },
     "pb75eec7375": {
       "kind": "",
       "text": "",
