@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T19:56:46.969399104Z"
+    "renewed": "2026-12-24T19:58:45.90259622Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -894,10 +894,10 @@
       "base_sha": "5c7af05f40680884dd38ad1c3c2752ed1c3c2846"
     },
     "u9a6a9e62a8": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u9a6/NativeQuantMmvq.lean: def scratchQ81 — the theory's q81Bytes under another name\n  lean/u9a6/NativeQuantMmvq.lean: def q81BlockStart — the theory's qCol under another name\n  lean/u9a6/NativeQuantMmvq.lean: abbrev Kernel — the theory's Single under another name",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u9a6/NativeQuantMmvq.lean does not check in Lean (Axle, lean-4.35.0): -:59:24-59:26: error: Application type mismatch: The argument\n  ha\nhas type\n  some b = some a\nbut is expected to have type\n  some a = some b\nin the application\n  Option.some.inj ha\n-:180:86-181:30: error: unsolved goals\nnIn nc : ℕ\n⊢ 36 * (nIn / 32) * nc = nc * (36 * (nIn / 32))\n-:185:62-187:3: error: unexpected token '/--'; expected 'lemma'",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u9a6a9e62a8",
-      "base_sha": "0bb546f72f744beb373728cf62c68ba9d8b439b4"
+      "base_sha": "045732525366c35dcf20400d98f3c53dfe7878f1"
     }
   },
   "infra_fails": 0,
