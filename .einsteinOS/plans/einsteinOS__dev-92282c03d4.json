@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:43:35.954594773Z"
+    "renewed": "2026-12-24T03:44:32.3451524Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -633,7 +633,7 @@
     "p29442642b2": {
       "kind": "review_fail",
       "text": "native_fmt/NativeFmt 被移植成单一类型 enum，丢掉了参考按 gu/d 两类型推导布局、vec_dot 回退和 nt≥2/REF_NO_IQ512 选核；在模型形状 2560/640 下所有 i-quant 专家都不可用（真机探针已复现）",
-      "base_ref": "einsteinOS/dev-92282c03d4",
+      "base_ref": "",
       "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  native_fmt: include/baloon/cpu_native_expert.hpp, src/kernels/cpu/expert_layout.cpp, src/kernels/cpu/native_expert.cpp\n"
     },
     "p45808a8a9c": {
@@ -725,37 +725,6 @@
         "existing_code": "true",
         "smoke": "pass"
       }
-    },
-    "p29442642b2": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "69a618a554c150b2c0740cd74a3e3d2ad8a97c7c",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T02:11:44.069039201Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "fff48123-bb07-49d6-843b-99f748a503c7",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p29442642b2/build.sh",
-        ".einsteinOS/verify/p29442642b2/test.sh",
-        "include/baloon/cpu_native_expert.hpp",
-        "include/baloon/cpu_native_traits.hpp",
-        "include/baloon/cpu_native_vec_dot.hpp",
-        "include/baloon/kern_cpu_iq.hpp",
-        "include/baloon/u11_expert.hpp",
-        "src/cpu/iq_rows_avx512.cpp",
-        "src/kernels/cpu/expert_layout.cpp",
-        "src/kernels/cpu/iq_avx512.cpp",
-        "src/kernels/cpu/native_expert.cpp",
-        "tests/k20_native/test_native.cpp",
-        "tests/k31_native_traits/test_traits.cpp",
-        "tests/k36_expert_cache/test_expert_cache.cu",
-        "tests/k53_native_port/test_native_port.cpp",
-        "tests/k72_port_pb03/test_port.cpp",
-        "tests/u11/test_u11_host.cpp"
-      ]
     },
     "p3ff4aef2d0": {
       "pushed": "einsteinOS/dev-92282c03d4",
@@ -932,13 +901,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p71c0367d2e": {
-      "compile": "pass",
-      "dev_conv": "ac06282c-d76d-41e1-9733-6874c6733666",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
@@ -1194,6 +1156,7 @@
     }
   ],
   "port_pass": {
+    "p29442642b2": true,
     "p3199202ac2": true,
     "p3798e66f3c": true,
     "p42de699ebc": true,
