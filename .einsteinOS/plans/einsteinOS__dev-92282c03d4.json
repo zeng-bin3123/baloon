@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T14:14:31.948988049Z"
+    "renewed": "2026-12-24T14:15:38.891826326Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -766,6 +766,12 @@
     }
   },
   "in_progress": {
+    "u127587a7be": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 10 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem tiles_disjoint\n  lean/u127587a7be/NativeQsaScoreMma.lean: def headSum\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem k_split_recombine\n  lean/u127587a7be/NativeQsaScoreMma.lean: theorem row_cells\n  lean/u127587a7be/NativeQsaScoreMma.lean: def overlaps\n  lean/u127587a7be/NativeQsaScoreMma.lean: def Span.valid\n  lean/u127587a7be/QsaBlockSelect.lean: def weight\n  lean/u127587a7be/QsaBlockSelect.lean: def sumN\n  lean/u127587a7be/QsaBlockSelect.lean: def radixScan\n  lean/u127587a7be/QsaBlockSelect.lean: def cellId",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u127587a7be",
+      "base_sha": "2c8d0408429356b5a1bb41767b9e8063eab263d0"
+    },
     "u2120530232": {
       "kind": "isa_path_missing",
       "text": "isa_path_missing: the reference builds src/kernels/cpu/iq_avx512.cpp with -mavx512f -mavx512vbmi -mavx512vnni -mf16c -mfma; no binary the build produced or the test ran contains -mavx512vbmi (\\bvpermb\\b|\\bvperm[it]2b\\b|\\bvpmultishiftqb\\b) (binaries looked at: /tmp/baloon_unit_u2120_build/test_unit9 /tmp/baloon_unit_u2120_build/src__kernels__cpu__expert_layout.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__iq_avx512.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__pool.cpp.o /tmp/baloon_unit_u2120_build/src__spec__controller.cpp.o /tmp/baloon_unit_u2120_build/test_k14_cpu (+13 more)); looked for inside the unit's counterparts of the definitions of those files: Fmt G3 GGML_COMMON_DECL_CPP GGML_COMMON_IMPL_CPP dot_rows dot_rows_nt gu_rows gu_rows_nt h2f iq512_gu_rows iq512_rows iq512_supported (+5 more)",
