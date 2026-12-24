@@ -168,7 +168,43 @@ CUDA
     echo "[run] test_ple_block"
     "$OUT/test_ple_block" || { echo "test_ple_block FAILED"; rc=1; }
   fi
+
+  # Step 8: compile and run test_native_mmvq (GPU correctness for MMVQ kernels).
+  if [ $rc -eq 0 ]; then
+    echo "[cuda compile] tests/u7fb/test_native_mmvq.cu"
+    "$CLANG" $CUFLAGS -Itests/u7fb -c tests/u7fb/test_native_mmvq.cu \
+      -o "$OUT/test_native_mmvq.o" || { echo "test_native_mmvq compile FAILED"; rc=1; }
+  fi
+  if [ $rc -eq 0 ]; then
+    echo "[link] test_native_mmvq"
+    "$CLANG" "$OUT/native_mmvq.o" "$OUT/test_native_mmvq.o" \
+      -o "$OUT/test_native_mmvq" \
+      -L"$COREX/lib64" -lcudart -lpthread -lstdc++ -lm \
+      || { echo "test_native_mmvq link FAILED"; rc=1; }
+  fi
+  if [ $rc -eq 0 ]; then
+    echo "[run] test_native_mmvq"
+    "$OUT/test_native_mmvq" || { echo "test_native_mmvq FAILED"; rc=1; }
+  fi
 else
+
+  # Step 8: compile and run test_native_mmvq (GPU correctness for MMVQ kernels).
+  if [ $rc -eq 0 ]; then
+    echo "[cuda compile] tests/u7fb/test_native_mmvq.cu"
+    "$CLANG" $CUFLAGS -Itests/u7fb -c tests/u7fb/test_native_mmvq.cu \
+      -o "$OUT/test_native_mmvq.o" || { echo "test_native_mmvq compile FAILED"; rc=1; }
+  fi
+  if [ $rc -eq 0 ]; then
+    echo "[link] test_native_mmvq"
+    "$CLANG" "$OUT/native_mmvq.o" "$OUT/test_native_mmvq.o" \
+      -o "$OUT/test_native_mmvq" \
+      -L"$COREX/lib64" -lcudart -lpthread -lstdc++ -lm \
+      || { echo "test_native_mmvq link FAILED"; rc=1; }
+  fi
+  if [ $rc -eq 0 ]; then
+    echo "[run] test_native_mmvq"
+    "$OUT/test_native_mmvq" || { echo "test_native_mmvq FAILED"; rc=1; }
+  fi
   echo "corex toolchain missing at $CLANG"
   rc=1
 fi

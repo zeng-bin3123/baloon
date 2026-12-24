@@ -487,5 +487,11 @@ cudaError_t native_mmvq(int type, const void* w, const void* x, float* y, int n_
     }
 }
 
+cudaError_t native_mmvq_multi_named(const void* w, const void* x, float* y, int nblk, int n_in32, int n_out, cudaStream_t s) {
+    if (!w || !x || !y || n_out <= 0 || nblk <= 0) return cudaErrorInvalidValue;
+    native_mmvq_multi_kernel<<<(n_out + 1) / 2, 64, 0, s>>>(
+        static_cast<const Q40Block*>(w), static_cast<const Q81Block*>(x), y, nblk, n_in32, n_out, 1);
+    return launch_check();
+}
 }  // namespace kern
 }  // namespace baloon

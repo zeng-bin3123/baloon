@@ -89,8 +89,8 @@ echo "[cuda compile] src/kernels/cuda/ple.cu"
 "$CLANG" $CUFLAGS -c src/kernels/cuda/ple.cu -o "$OUT/ple.o"
 
 # Syntax-check the other kernel CUDA sources this unit's port references.
-echo "[cuda syntax] src/kernels/cuda/native_mmvq.cu"
-"$CLANG" $CUFLAGS -fsyntax-only src/kernels/cuda/native_mmvq.cu
+echo "[cuda compile] src/kernels/cuda/native_mmvq.cu"
+"$CLANG" $CUFLAGS -c src/kernels/cuda/native_mmvq.cu -o "$OUT/native_mmvq.o"
 echo "[cuda syntax] src/kernels/cuda/native_gdn_preprocess.cu"
 "$CLANG" $CUFLAGS -fsyntax-only src/kernels/cuda/native_gdn_preprocess.cu
 
