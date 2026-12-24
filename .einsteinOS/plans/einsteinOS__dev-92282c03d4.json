@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:28:19.824524901Z"
+    "renewed": "2026-12-24T05:32:26.69400876Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -700,12 +700,6 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-pa5fd68c24c",
       "base_sha": "bc204440911145359fa8e3ca12be311583724e07"
     },
-    "pb75eec7375": {
-      "kind": "ref_path_written",
-      "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/spec/suffix_drafter.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/spec/suffix_drafter.hpp",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-pb75eec7375-cont",
-      "base_sha": "d3290a2d32662a84c0883a7454ce84fb5b9c20c2"
-    },
     "u4c46b6500b": {
       "kind": "gpu_code_missing",
       "text": "gpu_code_missing: the unit's modules come from CUDA sources in the reference (src/kernels/cuda/native_gdn_preprocess.cu, src/prefill/kernels.cu) but it wrote no .cu/.cuh file",
@@ -750,6 +744,21 @@
         ".gitignore"
       ]
     },
+    "pb75eec7375": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "8c235e6e991db8c5845d0203255d8d6481807270",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T05:23:16.179258953Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "45713a0c-c6e7-4dd8-a99e-2dc4bc564b47",
+        "smoke": "pass"
+      },
+      "removed": [
+        "include/ref/spec/suffix_drafter.hpp"
+      ]
+    },
     "uf3224cf6e5": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "bea882fe6855ea057f8be3f4e9eee9c07c3a9156",
@@ -774,13 +783,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p11b3c1e15c": {
-      "compile": "pass",
-      "dev_conv": "a6a7d0d4-0c20-4ceb-97e9-92e63425fc13",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
