@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T13:07:13.619717113Z"
+    "renewed": "2026-12-24T13:11:23.548247837Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -757,9 +757,9 @@
     },
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit\n-:368:0-368:8: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Classical.propDecidable', which is 'noncomputable'\n-:371:4-371:8: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'instDecidableSelected', which is 'noncomputable'\n-:406:18-406:22: error: trying to realize `_private.Lean.Environment.0.Lean.Environment.RealizeConstKey` value but `enableRealizationsForConst` must be called for 'Ref.Qsa.selC' first\n-:406:9-406:42: error: unsolved goals\ncase zero\nkey : ℕ → ℕ\nthr bud : ℕ\n⊢ selC key thr bud 0 = 0\n-:408:15-408:19: error: trying to realize `_private.Lean.Environment.0.Lean.Environment.RealizeConstKey` value but `enableRealizationsForConst` must be called for 'Ref.Qsa.selC' first\n-:411:82-412:26: error: unsolved goals\nkey : ℕ → ℕ\nthr bud n : ℕ\nih :\n  selC key thr bud n = countTo (fun j =\u003e decide (thr \u003c key j)) n + min (countTo (fun j =\u003e decide (key j = thr)) n) bud\n⊢ decide (thr \u003c key n ∨ key n = thr ∧ countTo (fun j =\u003e decide (key j = thr)) n \u003c bud) =\n    (decide (thr \u003c key n) || decide (key n = thr) \u0026\u0026 decide (countTo (fun j =\u003e decide (key j = thr)) n \u003c bud…\n-:413:4-413:23: error: `simp` made no progress",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:349:8-349:27: error: (kernel) deep recursion detected, use `set_option maxRecDepth \u003cnum\u003e` to increase the limit\n-:419:103-419:106: error: Type mismatch\n  rfl\nhas type\n  ?m.32 = ?m.32\nbut is expected to have type\n  decide (selected key thr bud n) = (decide (thr \u003c key n) || decide (key n = thr) \u0026\u0026 decide (eqC key thr n \u003c bud))",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "7c84a56f496f11d8fe076534a6f4ceca838998bf"
+      "base_sha": "e329170682f8cc53fec9fb970197e9b31da1dd8a"
     }
   },
   "infra_fails": 0,
