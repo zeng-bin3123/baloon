@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T13:55:18.109116251Z"
+    "renewed": "2026-12-24T14:08:46.43505891Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -768,9 +768,9 @@
   "in_progress": {
     "u2120530232": {
       "kind": "isa_path_missing",
-      "text": "isa_path_missing: the reference builds src/kernels/cpu/iq_avx512.cpp with -mavx512f -mavx512vbmi -mavx512vnni -mf16c -mfma; no binary the build produced or the test ran contains -mavx512vbmi (\\bvpermb\\b|\\bvperm[it]2b\\b|\\bvpmultishiftqb\\b) (binaries looked at: /tmp/baloon_unit_u2120_build/src__cu__quantize_act.cu.o /tmp/baloon_unit_u2120_build/src__cu__s2_expert_grouped.cu.o /tmp/baloon_unit_u2120_build/test_unit9 /tmp/baloon_unit_u2120_build/src__core__expert_cache.cpp.o /tmp/baloon_unit_u2120_build/src__cpu__expert_q2.cpp.o /tmp/baloon_unit_u2120_build/src__cpu__expert_table.cpp.o (+13 more)); looked for inside the unit's counterparts of the definitions of those files: Fmt G3 GGML_COMMON_DECL_CPP GGML_COMMON_IMPL_CPP dot_rows dot_rows_nt gu_rows gu_rows_nt h2f iq512_gu_rows iq512_rows iq512_supported (+5 more)\nport_name_foreign: 3 line(s) of .einsteinOS/port/u2120530232.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  include/ref/kernels/cpu/expert_layout.hpp ExpertLayout → include/baloon/cpu_expert_layout.hpp:ExpertTableLayout: ExpertTableLayout is not a name include/ref/kernels/cpu/expert_layout.hpp defines\n  include/ref/kernels/cpu/pool.hpp pin_current_thread → src/kernels/cpu/pool.cpp:pin_current_thread_prev: pin_current_thread_prev is not a name include/ref/kernels/cpu/pool.hpp defines\n  src/kernels/cpu/pool.cpp pin_current_thread → src/kernels/cpu/pool.cpp:pin_current_thread_prev: pin_current_thread_prev is not a name src/kernels/cpu/pool.cpp defines",
+      "text": "isa_path_missing: the reference builds src/kernels/cpu/iq_avx512.cpp with -mavx512f -mavx512vbmi -mavx512vnni -mf16c -mfma; no binary the build produced or the test ran contains -mavx512vbmi (\\bvpermb\\b|\\bvperm[it]2b\\b|\\bvpmultishiftqb\\b) (binaries looked at: /tmp/baloon_unit_u2120_build/test_unit9 /tmp/baloon_unit_u2120_build/src__kernels__cpu__expert_layout.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__iq_avx512.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__pool.cpp.o /tmp/baloon_unit_u2120_build/src__spec__controller.cpp.o /tmp/baloon_unit_u2120_build/test_k14_cpu (+13 more)); looked for inside the unit's counterparts of the definitions of those files: Fmt G3 GGML_COMMON_DECL_CPP GGML_COMMON_IMPL_CPP dot_rows dot_rows_nt gu_rows gu_rows_nt h2f iq512_gu_rows iq512_rows iq512_supported (+5 more)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u2120530232",
-      "base_sha": "55f255c1a68f1fd8e6e461dd735ae1296d0497bf"
+      "base_sha": "c218d0e370f4aadef145e92f534455726a59e48b"
     }
   },
   "infra_fails": 0,
