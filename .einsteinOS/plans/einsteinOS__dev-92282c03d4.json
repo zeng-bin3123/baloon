@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T06:47:51.412247687Z"
+    "renewed": "2026-12-24T06:48:28.575332988Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -779,27 +779,6 @@
         "tests/k28_gguf_cli/test_gguf_cli.cpp"
       ]
     },
-    "pa5fd68c24c": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "356b41af238213ce128000b12c165d00df801bed",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T05:40:21.869287011Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "019f9dc4-e095-4120-9efd-99ef72efacd1",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "1 distinct (poison_kernel) in 14 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/pa5fd68c24c.tsv",
-        ".einsteinOS/verify/pa5fd68c24c/build.sh",
-        ".einsteinOS/verify/pa5fd68c24c/test.sh",
-        "include/baloon/device_launch.cuh",
-        "src/core/device.cu"
-      ]
-    },
     "uf3224cf6e5": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "bea882fe6855ea057f8be3f4e9eee9c07c3a9156",
@@ -1090,6 +1069,7 @@
     "p56800282e1": true,
     "p71c0367d2e": true,
     "p984d0d954f": true,
+    "pa5fd68c24c": true,
     "pb75eec7375": true,
     "pb7e2533792": true,
     "pd8e380f419": true,
