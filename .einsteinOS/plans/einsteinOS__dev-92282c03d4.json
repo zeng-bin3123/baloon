@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:33:47.360731961Z"
+    "renewed": "2026-12-24T07:38:09.613643557Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -720,12 +720,6 @@
     }
   },
   "in_progress": {
-    "pcd6fc3b290": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-pcd6fc3b290",
-      "base_sha": "893d1f63ed7bdd6207bb0748d2ccf14c99fd3177"
-    },
     "u0f4c0b89be": {
       "kind": "lean_copied",
       "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u0f4c/FusedGatedResidual.lean: abbrev tiles\n  lean/u0f4c/SamplerChain.lean: inductive Stage\n  lean/u0f4c/VerifyWindowKernels.lean: def softplusBranch — the theory's softplusUsesIdentity under another name",
@@ -759,6 +753,24 @@
       },
       "changed": [
         ".gitignore"
+      ]
+    },
+    "pcd6fc3b290": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "10fd7365e5c7a95fabfdb55817128665f912917c",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T07:34:21.346215707Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "27277413-95fb-49c5-8c48-c341eddec55a",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/pcd6fc3b290.tsv",
+        ".einsteinOS/verify/pcd6fc3b290/build.sh",
+        ".einsteinOS/verify/pcd6fc3b290/test.sh",
+        "tests/k25_prefill_port/test_prefill_port.cpp"
       ]
     }
   },
