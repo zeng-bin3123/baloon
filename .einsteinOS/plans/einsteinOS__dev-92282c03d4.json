@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T08:48:08.936641458Z"
+    "renewed": "2026-12-24T08:49:45.074482Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -728,9 +728,9 @@
     },
     "u6b6e9d378b": {
       "kind": "lean_copied",
-      "text": "lean_copied: 37 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u6b6e9d378b/NativeQsaScoreMma.lean: theorem tailBonus_full_rows\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem score_inactive_past\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem relu_sum_nonneg\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem bonus_aligned\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem key_digits\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem digits_determine\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem cap_fits\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem valid_groups_exact\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem block_pos_first\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem fill_nkv\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem fill_passes_index_guard\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem width_2051\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem uploadWidth_spec\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem grid_covers\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem bonus_only_tail\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem relu_per_head_differs\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem orderKey_neg_zero\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem orderKey_nan_lowest\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: instance \n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def selC\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem selC_exact\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem buggy_rule_selects_no_equal\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem buggy_rule_agrees_all_equal\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem kvHeadOf_not_mod\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem attend_scale_256\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem attendEmpty_zero\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem attend_smem_bounds\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem f16_one\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem rounded_add_not_assoc\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem fma_contraction_differs\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem coarse_rounding_moves\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: theorem geometry_consts\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: theorem supported_grid_z\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: structure ExpW\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: def chunkL\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: theorem empty_chunk_contributes_nothing\n  lean/u6b6e9d378b/QsaDecodeAttnSplitK.lean: theorem mergeOut_empty",
+      "text": "lean_copied: 5 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem key_digits\n  lean/u6b6e9d378b/QsaBlockSelect.lean: theorem digits_determine\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: def selC\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem buggy_rule_selects_no_equal\n  lean/u6b6e9d378b/QsaCacheIndexerAttention.lean: theorem buggy_rule_agrees_all_equal",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "ddbcfed8782056f7e0dd1a09bfbd8b2ef358be01"
+      "base_sha": "7a1bfe7d6a6f40fa112bba2845709a09c9b3cb2a"
     },
     "u8f88bbe0ea": {
       "kind": "lean_unproved",
