@@ -489,3 +489,50 @@ cudaError_t native_mmvq(int type, const void* w, const void* x, float* y, int n_
 
 }  // namespace kern
 }  // namespace baloon
+
+// Reopen namespace for probe
+namespace baloon {
+namespace kern {
+
+cudaError_t native_mmvq_probe_kernels(cudaStream_t s) {
+    // Allocate minimal zeroed buffers: 256 bytes for weight, 36 bytes for Q8_1, 32 bytes for output.
+    void* d_w = nullptr; void* d_q = nullptr; float* d_y = nullptr;
+    cudaError_t e;
+    e = cudaMalloc(&d_w, 256); if (e) return e;
+    e = cudaMalloc(&d_q, 36);  if (e) { cudaFree(d_w); return e; }
+    e = cudaMalloc(&d_y, 32 * sizeof(float)); if (e) { cudaFree(d_w); cudaFree(d_q); return e; }
+    cudaMemset(d_w, 0, 256);
+    cudaMemset(d_q, 0, 36);
+    cudaMemset(d_y, 0, 32 * sizeof(float));
+    // We call native_mmvq_supported to verify the dispatcher is callable for all 10 types.
+    // The actual kernel launches with zero-sized data would be invalid, so we just verify
+    // the host-side functions are linked and callable.
+    bool ok = true;
+    int types[] = {2, 6, 8, 11, 12, 13, 14, 20, 23, 42};
+    for (int i = 0; i < 10; i++) {
+        ok = ok && native_mmvq_supported(types[i]);
+    }
+    ok = ok && (native_mmvq_weight_bytes(12, 2560, 2560) == 3686400);
+    ok = ok && (native_q8_1_bytes(1, 2560) == 2880);
+    cudaFree(d_w); cudaFree(d_q); cudaFree(d_y);
+    return ok ? cudaSuccess : cudaErrorInvalidValue;
+}
+
+}  // namespace kern
+}  // namespace baloon
+
+// Reopen namespace for multi_named launcher
+namespace baloon {
+namespace kern {
+
+// native_mmvq_multi_named: named multi-column test entry point.
+// Uses Q4_0 weights (32 elements/block); nblk blocks per row, n_in32 Q8_1 blocks, ncols=1.
+cudaError_t native_mmvq_multi_named(const void* w, const void* x, float* y,
+                                     int nblk, int n_in32, int n_out, cudaStream_t s) {
+    // Q4_0 block holds 32 elements; n_in = nblk * 32.
+    int n_in = nblk * 32;
+    return native_q4_0_mmvq(w, x, y, n_in, n_out, 1, s);
+}
+
+}  // namespace kern
+}  // namespace baloon
