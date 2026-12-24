@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:43:39.808945408Z"
+    "renewed": "2026-12-24T05:44:44.891096621Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -690,12 +690,6 @@
     }
   },
   "in_progress": {
-    "p33fd5fee34": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/p33fd5fee34/test.sh still exits 0 with the body of append broadcast_kernel combine conv_residual_kernel gate gate_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-p33fd5fee34",
-      "base_sha": "1fc89baec063c4800499b003c07d540875de857f"
-    },
     "p45808a8a9c": {
       "kind": "test_mutates_missing",
       "text": "test_mutates_missing: .einsteinOS/verify/p45808a8a9c/test.sh mutates include/baloon/gguf_reader.hpp, which is not among the 5 file(s) the kernel has from this unit, so the verification tree does not hold it and the mutation finds nothing (src/artifact/gguf_reader.cpp .einsteinOS/port/p45808a8a9c.tsv .einsteinOS/verify/p45808a8a9c/build.sh .einsteinOS/verify/p45808a8a9c/test.sh tests/k28_gguf_cli/test_gguf_cli.cpp). Mutate the files this unit wrote, or add that file to the unit.\nport_count_in_script: .einsteinOS/verify/p45808a8a9c/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p45808a8a9c.tsv against the 1 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -729,6 +723,32 @@
       },
       "changed": [
         ".einsteinOS/verify/p11b3c1e15c/test.sh"
+      ]
+    },
+    "p33fd5fee34": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "c1d3acd4f9939897698f722e2943cf5fe49826be",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T05:29:52.001895842Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "7538588c-fe09-4467-b638-e60de2c117bd",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "9 distinct (append broadcast_kernel combine conv_residual_kernel gate gate_kernel norm route step) in 3 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/p33fd5fee34.tsv",
+        ".einsteinOS/verify/p33fd5fee34/build.sh",
+        ".einsteinOS/verify/p33fd5fee34/test.sh",
+        "src/kernels/cuda/dequant_bf16.cu",
+        "src/kernels/cuda/native_gdn.cu",
+        "src/kernels/cuda/native_moe.cu",
+        "src/kernels/cuda/native_ple_postops.cu",
+        "src/kernels/cuda/native_qsa.cu",
+        "src/kernels/cuda/native_qsa_indexer.cu",
+        "src/kernels/cuda/native_router.cu"
       ]
     },
     "pb75eec7375": {
@@ -798,13 +818,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u4c46b6500b": {
-      "compile": "pass",
-      "dev_conv": "3e22c2a3-4675-475e-a9d4-8ec9004efbc8",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
