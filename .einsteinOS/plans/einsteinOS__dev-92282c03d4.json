@@ -1,0 +1,590 @@
+{
+  "holder": {
+    "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
+    "pid": 17745,
+    "started": "2026-12-23T19:32:36.566770383Z",
+    "renewed": "2026-12-24T00:44:08.048342894Z"
+  },
+  "version": 1,
+  "ref": "Niko1221/Strata",
+  "ref_sha": "0f8b5d4938acb9490da51fa59ccee080580892d5",
+  "theory_hash": "70adddcacf92",
+  "modules": {
+    "ActivationQuantizerQ8Parity.lean": {
+      "name": "ActivationQuantizerQ8Parity.lean",
+      "hash": "a5c27b0dc28f",
+      "bytes": 10741
+    },
+    "Bf16GemvParityTest.lean": {
+      "name": "Bf16GemvParityTest.lean",
+      "hash": "4d9e24f7f17e",
+      "bytes": 6741
+    },
+    "CapturedGraphRegistry.lean": {
+      "name": "CapturedGraphRegistry.lean",
+      "hash": "7f9e0dc62d0e",
+      "bytes": 8117
+    },
+    "ChunkedPrefillPipeline.lean": {
+      "name": "ChunkedPrefillPipeline.lean",
+      "hash": "50284f28c8fb",
+      "bytes": 18904
+    },
+    "ConcurrentBandwidthProbe.lean": {
+      "name": "ConcurrentBandwidthProbe.lean",
+      "hash": "4a0a77008611",
+      "bytes": 9234
+    },
+    "CpuExpertPool.lean": {
+      "name": "CpuExpertPool.lean",
+      "hash": "f88a9c11abe3",
+      "bytes": 11780
+    },
+    "CpuQ2ExpertKernel.lean": {
+      "name": "CpuQ2ExpertKernel.lean",
+      "hash": "5e0e40c4696f",
+      "bytes": 8804
+    },
+    "DenseWeightLoader.lean": {
+      "name": "DenseWeightLoader.lean",
+      "hash": "665e314c864a",
+      "bytes": 14946
+    },
+    "DenseWeightTable.lean": {
+      "name": "DenseWeightTable.lean",
+      "hash": "a7cf521f1404",
+      "bytes": 7258
+    },
+    "DequantBf16DeviceTest.lean": {
+      "name": "DequantBf16DeviceTest.lean",
+      "hash": "ce6a90152a81",
+      "bytes": 5064
+    },
+    "DequantS2Parity.lean": {
+      "name": "DequantS2Parity.lean",
+      "hash": "049e7672d0ed",
+      "bytes": 5615
+    },
+    "ElementwiseGlueParity.lean": {
+      "name": "ElementwiseGlueParity.lean",
+      "hash": "44384a1b40c2",
+      "bytes": 7812
+    },
+    "ElementwiseKernels.lean": {
+      "name": "ElementwiseKernels.lean",
+      "hash": "64acf9397c52",
+      "bytes": 13940
+    },
+    "ExpertArenaLoadTool.lean": {
+      "name": "ExpertArenaLoadTool.lean",
+      "hash": "49e3f844182d",
+      "bytes": 6591
+    },
+    "ExpertCacheResidency.lean": {
+      "name": "ExpertCacheResidency.lean",
+      "hash": "02671173e632",
+      "bytes": 16808
+    },
+    "ExpertLayoutTable.lean": {
+      "name": "ExpertLayoutTable.lean",
+      "hash": "94f77c46eedd",
+      "bytes": 8495
+    },
+    "ExpertMultiTokenTest.lean": {
+      "name": "ExpertMultiTokenTest.lean",
+      "hash": "f660f37b6c4f",
+      "bytes": 4464
+    },
+    "ExpertParityTest.lean": {
+      "name": "ExpertParityTest.lean",
+      "hash": "b35482bcce4b",
+      "bytes": 7368
+    },
+    "ExpertPoolTest.lean": {
+      "name": "ExpertPoolTest.lean",
+      "hash": "03180d448697",
+      "bytes": 6175
+    },
+    "ExpertSlotCache.lean": {
+      "name": "ExpertSlotCache.lean",
+      "hash": "283999ca0cd4",
+      "bytes": 14437
+    },
+    "ExpertSourceDispatch.lean": {
+      "name": "ExpertSourceDispatch.lean",
+      "hash": "f77e91d1bb1b",
+      "bytes": 15885
+    },
+    "F16BitConversion.lean": {
+      "name": "F16BitConversion.lean",
+      "hash": "6061a0df9512",
+      "bytes": 13400
+    },
+    "F16RoundingOracleVectors.lean": {
+      "name": "F16RoundingOracleVectors.lean",
+      "hash": "29336f96c5e7",
+      "bytes": 10358
+    },
+    "FusedGatedDeltaNet.lean": {
+      "name": "FusedGatedDeltaNet.lean",
+      "hash": "aab1392603bc",
+      "bytes": 10737
+    },
+    "FusedGatedResidual.lean": {
+      "name": "FusedGatedResidual.lean",
+      "hash": "42e79b850248",
+      "bytes": 10850
+    },
+    "GatedDeltaNet.lean": {
+      "name": "GatedDeltaNet.lean",
+      "hash": "a6b31f727465",
+      "bytes": 12031
+    },
+    "GatedDeltaNetKernels.lean": {
+      "name": "GatedDeltaNetKernels.lean",
+      "hash": "997f2778ddf3",
+      "bytes": 11128
+    },
+    "GatedResidualHyperConnection.lean": {
+      "name": "GatedResidualHyperConnection.lean",
+      "hash": "818d6e9c61df",
+      "bytes": 12365
+    },
+    "GatedResidualParity.lean": {
+      "name": "GatedResidualParity.lean",
+      "hash": "d594e1b1ac53",
+      "bytes": 8721
+    },
+    "GatedResidualRead.lean": {
+      "name": "GatedResidualRead.lean",
+      "hash": "9f0beda1cf6a",
+      "bytes": 10003
+    },
+    "GdnParityChecks.lean": {
+      "name": "GdnParityChecks.lean",
+      "hash": "53d1165d2e5b",
+      "bytes": 8098
+    },
+    "GraphRegistryReplay.lean": {
+      "name": "GraphRegistryReplay.lean",
+      "hash": "fae8b4396a7e",
+      "bytes": 9055
+    },
+    "GroupedExpertTier.lean": {
+      "name": "GroupedExpertTier.lean",
+      "hash": "3ad73da8a73d",
+      "bytes": 13305
+    },
+    "IQuantAvx512Rows.lean": {
+      "name": "IQuantAvx512Rows.lean",
+      "hash": "b0459e212490",
+      "bytes": 10684
+    },
+    "IqQuantizedDotProducts.lean": {
+      "name": "IqQuantizedDotProducts.lean",
+      "hash": "34d65ddc3d4d",
+      "bytes": 21125
+    },
+    "KvCacheQ8Parity.lean": {
+      "name": "KvCacheQ8Parity.lean",
+      "hash": "76dcb6605e8d",
+      "bytes": 5627
+    },
+    "LayerComposition.lean": {
+      "name": "LayerComposition.lean",
+      "hash": "c848375c4d35",
+      "bytes": 18241
+    },
+    "LayerShapeChecks.lean": {
+      "name": "LayerShapeChecks.lean",
+      "hash": "58ff22d250c1",
+      "bytes": 8641
+    },
+    "ModelLayoutGeometry.lean": {
+      "name": "ModelLayoutGeometry.lean",
+      "hash": "7b9320c5c4f4",
+      "bytes": 8140
+    },
+    "MoeRouterTopKParity.lean": {
+      "name": "MoeRouterTopKParity.lean",
+      "hash": "b0630442ebf8",
+      "bytes": 5838
+    },
+    "MtpDraftLayer.lean": {
+      "name": "MtpDraftLayer.lean",
+      "hash": "11a4afcfa832",
+      "bytes": 9693
+    },
+    "NativeDenseLoader.lean": {
+      "name": "NativeDenseLoader.lean",
+      "hash": "4847850477b5",
+      "bytes": 9202
+    },
+    "NativeFlashAttnShort.lean": {
+      "name": "NativeFlashAttnShort.lean",
+      "hash": "36e7ef34ece2",
+      "bytes": 10879
+    },
+    "NativeGdnPreprocess.lean": {
+      "name": "NativeGdnPreprocess.lean",
+      "hash": "569a48fb9fe1",
+      "bytes": 12514
+    },
+    "NativeGgufExpert.lean": {
+      "name": "NativeGgufExpert.lean",
+      "hash": "bbcad2c74dd6",
+      "bytes": 7899
+    },
+    "NativeHeadEmbed.lean": {
+      "name": "NativeHeadEmbed.lean",
+      "hash": "a6aaa8e9858c",
+      "bytes": 5984
+    },
+    "NativeMmvqQuantizedDot.lean": {
+      "name": "NativeMmvqQuantizedDot.lean",
+      "hash": "e07d05aa4e35",
+      "bytes": 43654
+    },
+    "NativeQsaScoreMma.lean": {
+      "name": "NativeQsaScoreMma.lean",
+      "hash": "8440023af235",
+      "bytes": 8916
+    },
+    "NativeQuantMmvq.lean": {
+      "name": "NativeQuantMmvq.lean",
+      "hash": "42a444924275",
+      "bytes": 9875
+    },
+    "NeoxRopeParity.lean": {
+      "name": "NeoxRopeParity.lean",
+      "hash": "53b546dd8d3d",
+      "bytes": 6607
+    },
+    "NgramHashPleTable.lean": {
+      "name": "NgramHashPleTable.lean",
+      "hash": "c29b41fa0e2b",
+      "bytes": 13140
+    },
+    "PinnedExpertArena.lean": {
+      "name": "PinnedExpertArena.lean",
+      "hash": "4c5af6569547",
+      "bytes": 8063
+    },
+    "PleBlock.lean": {
+      "name": "PleBlock.lean",
+      "hash": "f21a93dbf577",
+      "bytes": 12842
+    },
+    "PleHashTableBlockParity.lean": {
+      "name": "PleHashTableBlockParity.lean",
+      "hash": "bceae8c3c206",
+      "bytes": 25117
+    },
+    "PrefillLayerKernels.lean": {
+      "name": "PrefillLayerKernels.lean",
+      "hash": "c02b27928eda",
+      "bytes": 25692
+    },
+    "Q2Avx2Fallback.lean": {
+      "name": "Q2Avx2Fallback.lean",
+      "hash": "12d5f514199b",
+      "bytes": 9257
+    },
+    "Q2ExpertCpuKernel.lean": {
+      "name": "Q2ExpertCpuKernel.lean",
+      "hash": "6bcd7c479257",
+      "bytes": 14637
+    },
+    "QsaBlockSelect.lean": {
+      "name": "QsaBlockSelect.lean",
+      "hash": "a4d0a5a1e7b7",
+      "bytes": 9430
+    },
+    "QsaCacheIndexerAttention.lean": {
+      "name": "QsaCacheIndexerAttention.lean",
+      "hash": "53b2f138cc86",
+      "bytes": 27412
+    },
+    "QsaCacheIndexerAttentionParity.lean": {
+      "name": "QsaCacheIndexerAttentionParity.lean",
+      "hash": "7d6efb70783f",
+      "bytes": 16292
+    },
+    "QsaDecodeAttnSplitK.lean": {
+      "name": "QsaDecodeAttnSplitK.lean",
+      "hash": "2b426c83b4ea",
+      "bytes": 11796
+    },
+    "QsaSparseAttention.lean": {
+      "name": "QsaSparseAttention.lean",
+      "hash": "5921b29a1259",
+      "bytes": 21114
+    },
+    "RouterTopK.lean": {
+      "name": "RouterTopK.lean",
+      "hash": "6f808278d1dd",
+      "bytes": 7267
+    },
+    "S2ExpertGrouped.lean": {
+      "name": "S2ExpertGrouped.lean",
+      "hash": "76693dfa6cdc",
+      "bytes": 14810
+    },
+    "S2GemvParity.lean": {
+      "name": "S2GemvParity.lean",
+      "hash": "a6ffe84ac276",
+      "bytes": 6928
+    },
+    "S2GemvQ8ActivationParity.lean": {
+      "name": "S2GemvQ8ActivationParity.lean",
+      "hash": "57d7d3a877e7",
+      "bytes": 7234
+    },
+    "SFamilyGemv.lean": {
+      "name": "SFamilyGemv.lean",
+      "hash": "5e18bfb14c52",
+      "bytes": 14533
+    },
+    "SFamilyGemvParity.lean": {
+      "name": "SFamilyGemvParity.lean",
+      "hash": "3cebc34863aa",
+      "bytes": 10148
+    },
+    "SFormGemv.lean": {
+      "name": "SFormGemv.lean",
+      "hash": "e38135122e68",
+      "bytes": 11340
+    },
+    "SGemvQ8KActivationParity.lean": {
+      "name": "SGemvQ8KActivationParity.lean",
+      "hash": "a7747a20ae56",
+      "bytes": 6048
+    },
+    "SamplerChain.lean": {
+      "name": "SamplerChain.lean",
+      "hash": "e952da6ac758",
+      "bytes": 12165
+    },
+    "SamplerChainOrderParity.lean": {
+      "name": "SamplerChainOrderParity.lean",
+      "hash": "614bc5a65bf4",
+      "bytes": 8023
+    },
+    "SessionTokenLoop.lean": {
+      "name": "SessionTokenLoop.lean",
+      "hash": "af1cc89e1702",
+      "bytes": 15876
+    },
+    "SharedExpertCombine.lean": {
+      "name": "SharedExpertCombine.lean",
+      "hash": "d93020dbdef0",
+      "bytes": 9333
+    },
+    "SharedExpertMoeCombineParity.lean": {
+      "name": "SharedExpertMoeCombineParity.lean",
+      "hash": "43f07eb7cc4d",
+      "bytes": 8146
+    },
+    "SpeculativeVerifyKernels.lean": {
+      "name": "SpeculativeVerifyKernels.lean",
+      "hash": "4cc26fda908d",
+      "bytes": 12318
+    },
+    "SpeculativeVerifyWindow.lean": {
+      "name": "SpeculativeVerifyWindow.lean",
+      "hash": "02a020d886f2",
+      "bytes": 16086
+    },
+    "StreamOverlapProbe.lean": {
+      "name": "StreamOverlapProbe.lean",
+      "hash": "fbb98e7ca7df",
+      "bytes": 5956
+    },
+    "VerifyWindowKernels.lean": {
+      "name": "VerifyWindowKernels.lean",
+      "hash": "9bf5166ac4a3",
+      "bytes": 14245
+    }
+  },
+  "nodes": [
+    {
+      "id": "u6b6e9d378b",
+      "modules": [
+        "QsaCacheIndexerAttention.lean",
+        "QsaDecodeAttnSplitK.lean",
+        "QsaBlockSelect.lean",
+        "NativeQsaScoreMma.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "uc6b177ad17",
+      "modules": [
+        "S2ExpertGrouped.lean",
+        "FusedGatedDeltaNet.lean",
+        "NativeFlashAttnShort.lean",
+        "IqQuantizedDotProducts.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u0f4c0b89be",
+      "modules": [
+        "SFamilyGemv.lean",
+        "SamplerChain.lean",
+        "FusedGatedResidual.lean",
+        "GatedResidualRead.lean",
+        "VerifyWindowKernels.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "uf3224cf6e5",
+      "modules": [
+        "NativeMmvqQuantizedDot.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u4c46b6500b",
+      "modules": [
+        "PrefillLayerKernels.lean",
+        "NativeGdnPreprocess.lean",
+        "ExpertCacheResidency.lean",
+        "GraphRegistryReplay.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u24612d87cf",
+      "modules": [
+        "ModelLayoutGeometry.lean",
+        "PinnedExpertArena.lean",
+        "DenseWeightTable.lean",
+        "CpuQ2ExpertKernel.lean",
+        "F16BitConversion.lean",
+        "ElementwiseKernels.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u7fb2c42158",
+      "modules": [
+        "GatedDeltaNet.lean",
+        "GatedResidualHyperConnection.lean",
+        "NativeQuantMmvq.lean",
+        "NgramHashPleTable.lean",
+        "PleBlock.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u855ff13cb9",
+      "modules": [
+        "QsaSparseAttention.lean",
+        "GroupedExpertTier.lean",
+        "SFormGemv.lean",
+        "SharedExpertCombine.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u72bc4d03e6",
+      "modules": [
+        "SpeculativeVerifyKernels.lean",
+        "ConcurrentBandwidthProbe.lean",
+        "ExpertSlotCache.lean",
+        "ExpertSourceDispatch.lean",
+        "CapturedGraphRegistry.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u8f88bbe0ea",
+      "modules": [
+        "LayerComposition.lean",
+        "LayerShapeChecks.lean",
+        "ExpertArenaLoadTool.lean",
+        "MtpDraftLayer.lean",
+        "NativeDenseLoader.lean",
+        "NativeHeadEmbed.lean",
+        "StreamOverlapProbe.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u1ccad955d4",
+      "modules": [
+        "SessionTokenLoop.lean",
+        "SpeculativeVerifyWindow.lean",
+        "DenseWeightLoader.lean",
+        "Bf16GemvParityTest.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u2120530232",
+      "modules": [
+        "Q2ExpertCpuKernel.lean",
+        "ExpertLayoutTable.lean",
+        "ExpertMultiTokenTest.lean",
+        "IQuantAvx512Rows.lean",
+        "CpuExpertPool.lean",
+        "ExpertPoolTest.lean",
+        "ExpertParityTest.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u714da3d1c1",
+      "modules": [
+        "NativeGgufExpert.lean",
+        "Q2Avx2Fallback.lean",
+        "GatedDeltaNetKernels.lean",
+        "RouterTopK.lean",
+        "DequantS2Parity.lean",
+        "ElementwiseGlueParity.lean",
+        "GdnParityChecks.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u58578348a3",
+      "modules": [
+        "GatedResidualParity.lean",
+        "KvCacheQ8Parity.lean",
+        "DequantBf16DeviceTest.lean",
+        "PleHashTableBlockParity.lean",
+        "F16RoundingOracleVectors.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "ucfc23994d5",
+      "modules": [
+        "QsaCacheIndexerAttentionParity.lean",
+        "ActivationQuantizerQ8Parity.lean",
+        "NeoxRopeParity.lean",
+        "MoeRouterTopKParity.lean",
+        "S2GemvParity.lean",
+        "S2GemvQ8ActivationParity.lean",
+        "SFamilyGemvParity.lean"
+      ],
+      "reason": "initial plan"
+    },
+    {
+      "id": "u4e37fdd3d9",
+      "modules": [
+        "SGemvQ8KActivationParity.lean",
+        "SamplerChainOrderParity.lean",
+        "SharedExpertMoeCombineParity.lean",
+        "ChunkedPrefillPipeline.lean"
+      ],
+      "reason": "initial plan"
+    }
+  ],
+  "state": {},
+  "fix_attempts": {},
+  "last_failure": {},
+  "infra_fails": 0
+}
