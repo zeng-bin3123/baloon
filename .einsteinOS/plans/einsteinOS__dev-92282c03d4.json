@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T06:21:49.766506338Z"
+    "renewed": "2026-12-24T06:26:52.308981829Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -613,6 +613,7 @@
   "fix_attempts": {
     "p17652417b0": 2,
     "p29442642b2": 1,
+    "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
     "u0f4c0b89be": 1,
@@ -624,6 +625,9 @@
       "review_fail"
     ],
     "p29442642b2": [
+      "review_fail"
+    ],
+    "p45808a8a9c": [
       "review_fail"
     ],
     "p71c0367d2e": [
@@ -657,9 +661,9 @@
       "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  native_fmt: include/baloon/cpu_native_expert.hpp, src/kernels/cpu/expert_layout.cpp, src/kernels/cpu/native_expert.cpp\n"
     },
     "p45808a8a9c": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p45808a8a9c/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p45808a8a9c.tsv against the 1 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "review_fail",
+      "text": "check 子命令回归（真机复现）——512 专家 guard 被套到所有 qwen* 架构，真实 qwen2/qwen3moe 被拒，qwen4exp 的六项 guard 被削弱；头文件只改注释来过门",
+      "base_ref": "einsteinOS/dev-92282c03d4"
     },
     "p71c0367d2e": {
       "kind": "review_fail",
@@ -752,23 +756,6 @@
         "src/kernels/cuda/native_qsa.cu",
         "src/kernels/cuda/native_qsa_indexer.cu",
         "src/kernels/cuda/native_router.cu"
-      ]
-    },
-    "p45808a8a9c": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "ebe4ac3a50ae775d7af09a0b1020e9161732d308",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T05:51:56.198856531Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "4d6ae960-ce84-43bc-bd91-609ebb6fdc28",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p45808a8a9c/test.sh",
-        "include/baloon/gguf_reader.hpp",
-        "src/artifact/gguf_reader.cpp"
       ]
     },
     "pa5fd68c24c": {
