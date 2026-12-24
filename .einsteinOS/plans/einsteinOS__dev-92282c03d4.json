@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T23:07:28.641221874Z"
+    "renewed": "2026-12-24T23:08:05.069176899Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -940,6 +940,14 @@
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
+    }
+  },
+  "in_progress": {
+    "u3c54588b18": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 220 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u3c54/GatedDeltaNet.lean: structure GdnShapes\n  lean/u3c54/GatedDeltaNet.lean: def real\n  lean/u3c54/GatedDeltaNet.lean: def channels\n  lean/u3c54/GatedDeltaNet.lean: theorem real_channels\n  lean/u3c54/GatedDeltaNet.lean: theorem real_hv_multiple\n  lean/u3c54/GatedDeltaNet.lean: theorem real_channel_split\n  lean/u3c54/GatedDeltaNet.lean: def stateOff\n  lean/u3c54/GatedDeltaNet.lean: def refOff\n  lean/u3c54/GatedDeltaNet.lean: theorem state_j_contiguous\n  lean/u3c54/GatedDeltaNet.lean: theorem ref_j_stride\n  lean/u3c54/GatedDeltaNet.lean: theorem layouts_differ\n  lean/u3c54/GatedDeltaNet.lean: def kvHead\n  lean/u3c54/GatedDeltaNet.lean: def kvHeadInterleave\n  lean/u3c54/GatedDeltaNet.lean: theorem kvHead_in_range\n  lean/u3c54/GatedDeltaNet.lean: theorem modulo_not_interleave\n  lean/u3c54/GatedDeltaNet.lean: def sumTo\n  lean/u3c54/GatedDeltaNet.lean: theorem sumTo_congr\n  lean/u3c54/GatedDeltaNet.lean: abbrev St\n  lean/u3c54/GatedDeltaNet.lean: def decayed\n  lean/u3c54/GatedDeltaNet.lean: def skv\n  lean/u3c54/GatedDeltaNet.lean: def dWrite\n  lean/u3c54/GatedDeltaNet.lean: def gdnStep\n  lean/u3c54/GatedDeltaNet.lean: def gdnOut\n  lean/u3c54/GatedDeltaNet.lean: theorem step_column_local\n  lean/u3c54/GatedDeltaNet.lean: theorem out_column_local\n  lean/u3c54/GatedDeltaNet.lean: def gdnStepDecayAfter\n  lean/u3c54/GatedDeltaNet.lean: theorem decay_order_matters\n  lean/u3c54/GatedDeltaNet.lean: def gdnStepGate\n  lean/u3c54/GatedDeltaNet.lean: theorem gate_forms_dec\n  lean/u3c54/GatedDeltaNet.lean: def inp\n  lean/u3c54/GatedDeltaNet.lean: def convOut\n  lean/u3c54/GatedDeltaNet.lean: def convAdvance\n  lean/u3c54/GatedDeltaNet.lean: theorem tap0_oldest\n  lean/u3c54/GatedDeltaNet.lean: theorem last_tap_new\n  lean/u3c54/GatedDeltaNet.lean: theorem new_input_last_row\n  lean/u3c54/GatedDeltaNet.lean: theorem state_shifts\n  lean/u3c54/GatedDeltaNet.lean: theorem conv_weight_layout_differs\n  lean/u3c54/GatedDeltaNet.lean: theorem real_conv_state_rows\n  lean/u3c54/GatedDeltaNet.lean: def l2Den\n  lean/u3c54/GatedDeltaNet.lean: def meanDen\n  (+180 more)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
+      "base_sha": "7888fc28f0ed13f4772cb62f7dc856e1bd3f3d06"
     }
   },
   "infra_fails": 0,
