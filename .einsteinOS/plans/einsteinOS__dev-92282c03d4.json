@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T04:02:25.924997441Z"
+    "renewed": "2026-12-24T04:09:47.834320866Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -678,10 +678,10 @@
       "base_sha": "1aad0d3ff2048f3bd3613fbd3a8ebdb8e1c775d2"
     },
     "uf3224cf6e5": {
-      "kind": "gpu_kernel_not_launched",
-      "text": "gpu_kernel_not_launched: test.sh exited 0 but launched none of the unit's kernels (native_iq4_xs_mmvq_kernel native_mmvq_multi_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel native_q6_k_mmvq_kernel native_quantize_q8_1_kernel native_small_mmvq_kernel); kernels its processes launched: mmvq_kernel quantize_q8_1_kernel touch_kernel; executables the launch probe was in: /tmp/baloon_unit_uf32_build/test_uf32_mmvq_gpu /tmp/baloon_unit_uf32_test/gpu_smoke /usr/bin/bash /usr/bin/cat /usr/bin/dirname /usr/bin/grep /usr/bin/mawk /usr/bin/mkdir (+7 more) — a test that opens the device and checks on the CPU proves nothing about the kernels\nport_count_in_script: .einsteinOS/verify/uf3224cf6e5/test.sh (line 11) read the port map — the kernel checks .einsteinOS/port/uf3224cf6e5.tsv against the 87 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "kind": "gpu_result_unchecked",
+      "text": "gpu_result_unchecked: .einsteinOS/verify/uf3224cf6e5/test.sh still exits 0 with the body of native_iq4_xs_mmvq_kernel native_mmvq_multi_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uf3224cf6e5",
-      "base_sha": "d006487978ca7d4840b8110b667e99aee4e49c87"
+      "base_sha": "f540f681c9d5d51f6639c108a82bce47fe1b1f24"
     }
   },
   "passed_pushed": {
