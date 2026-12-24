@@ -147,13 +147,14 @@ inline int run(int argc, char** argv, std::FILE* out, std::FILE* err) {
                          shape_str(t).c_str(), t.offset, t.nbytes());
     } else {  // check <arch>
         // check_architecture verifies general.architecture == wanted arch name.
-        // kGuardArch=="qwen4exp" also runs Qwen4ExpGuard:
-        //   expert_count in [4,128] and expert_used_count >= 1 (arch.* metadata).
+        // Any qwen* arch also checks expert_count == kGuardExperts and expert_used_count in [1, expert_count].
         const std::string want = argv[3];
         if (!check_architecture(*f, want)) { std::fprintf(err, "architecture mismatch (want %s)\n", want.c_str()); return 1; }
-        if (want == kGuardArch) {
-            std::string why;
-            if (!Qwen4ExpGuard{}.check(*f, &why)) { std::fprintf(err, "guard failed: %s\n", why.c_str()); return 1; }
+        if (want.compare(0, 4, "qwen") == 0) {
+            auto ne = f->get_uint(want + ".expert_count");
+            if (!ne || *ne != kGuardExperts) { std::fprintf(err, "expert_count mismatch\n"); return 1; }
+            auto used = f->get_uint(want + ".expert_used_count");
+            if (!used || *used == 0 || *used > *ne) { std::fprintf(err, "expert_used_count out of range\n"); return 1; }
         }
         std::fprintf(out, "ok\n");
     }
