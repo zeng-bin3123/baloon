@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T11:11:04.30384682Z"
+    "renewed": "2026-12-24T11:16:43.840096962Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -747,9 +747,9 @@
     },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
-      "text": "lean_copied: 40 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: theorem req2_count\n  lean/u8f88/LayerShapeChecks.lean: theorem shexp_gate_bytes\n  lean/u8f88/NativeDenseLoader.lean: theorem ten_suffixes\n  lean/u8f88/NativeDenseLoader.lean: def extraShardOk\n  lean/u8f88/NativeDenseLoader.lean: def addNumber\n  lean/u8f88/NativeDenseLoader.lean: def tensorBytes\n  lean/u8f88/NativeDenseLoader.lean: theorem bytes_exact\n  lean/u8f88/NativeDenseLoader.lean: def inPayload\n  lean/u8f88/NativeDenseLoader.lean: def beforeNext\n  lean/u8f88/NativeDenseLoader.lean: def nextOffset\n  lean/u8f88/NativeDenseLoader.lean: def matchOk\n  lean/u8f88/NativeDenseLoader.lean: theorem match_unquantized\n  lean/u8f88/NativeDenseLoader.lean: def attachOk\n  lean/u8f88/NativeDenseLoader.lean: theorem no_double_attach\n  lean/u8f88/NativeDenseLoader.lean: def loadOk\n  lean/u8f88/NativeDenseLoader.lean: theorem empty_load_refused\n  lean/u8f88/NativeHeadEmbed.lean: theorem dims_partial_row\n  lean/u8f88/NativeHeadEmbed.lean: def payloadOk\n  lean/u8f88/NativeHeadEmbed.lean: theorem run_needs_stream\n  lean/u8f88/NativeHeadEmbed.lean: def rowOffset\n  lean/u8f88/NativeHeadEmbed.lean: theorem set_then_get\n  lean/u8f88/NativeHeadEmbed.lean: theorem initial_null\n  lean/u8f88/StreamOverlapProbe.lean: theorem code_bytes_val\n  lean/u8f88/StreamOverlapProbe.lean: theorem groups_per_row\n  lean/u8f88/StreamOverlapProbe.lean: theorem scale_bytes_val\n  lean/u8f88/StreamOverlapProbe.lean: theorem role_bytes_val\n  lean/u8f88/StreamOverlapProbe.lean: theorem token_roles_gt_default\n  lean/u8f88/StreamOverlapProbe.lean: def fileOff\n  lean/u8f88/StreamOverlapProbe.lean: theorem read_in_blob\n  lean/u8f88/StreamOverlapProbe.lean: def nxt\n  lean/u8f88/StreamOverlapProbe.lean: theorem cur_lt\n  lean/u8f88/StreamOverlapProbe.lean: theorem no_race\n  lean/u8f88/StreamOverlapProbe.lean: theorem handoff\n  lean/u8f88/StreamOverlapProbe.lean: theorem prologue_buffer\n  lean/u8f88/StreamOverlapProbe.lean: theorem reuse_distance\n  lean/u8f88/StreamOverlapProbe.lean: def pipeTime\n  lean/u8f88/StreamOverlapProbe.lean: def overlapRatio\n  lean/u8f88/StreamOverlapProbe.lean: theorem ratio_meaning\n  lean/u8f88/StreamOverlapProbe.lean: def status\n  lean/u8f88/StreamOverlapProbe.lean: theorem need_file",
+      "text": "lean_copied: 4 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/NativeHeadEmbed.lean: def runOk\n  lean/u8f88/StreamOverlapProbe.lean: theorem cur_lt\n  lean/u8f88/StreamOverlapProbe.lean: theorem reuse_distance\n  lean/u8f88/StreamOverlapProbe.lean: theorem unknown_flag",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
-      "base_sha": "f6e73f8ef5107f82bb4fc2a01150cc5bb9ebf937"
+      "base_sha": "24ee2d695f50105f97f593217f7290149d822460"
     }
   },
   "infra_fails": 0,
