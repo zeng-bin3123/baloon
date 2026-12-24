@@ -1,5 +1,8 @@
 #!/bin/bash
 # Unit p71c0367d2e: plan invariants against an independent oracle + mutation self-tests.
+# Port-table correctness (.einsteinOS/port/p71c0367d2e.tsv, 9 rows) is verified by the
+# kernel from the TSV file; this script exercises only the code under include/baloon/plan.hpp.
+# There is intentionally NO in-script port-count or name check here.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
