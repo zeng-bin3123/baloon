@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T01:54:36.322829817Z"
+    "renewed": "2026-12-24T01:56:09.219096644Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -584,7 +584,14 @@
     }
   ],
   "state": {},
-  "fix_attempts": {},
+  "fix_attempts": {
+    "p29442642b2": 1
+  },
+  "fail_history": {
+    "p29442642b2": [
+      "review_fail"
+    ]
+  },
   "last_failure": {
     "p11b3c1e15c": {
       "kind": "port_count_in_script",
@@ -592,9 +599,10 @@
       "base_ref": ""
     },
     "p29442642b2": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p29442642b2/build.sh (line 10), .einsteinOS/verify/p29442642b2/test.sh (line 9) read the port map — the kernel checks .einsteinOS/port/p29442642b2.tsv against the 12 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "review_fail",
+      "text": "native_fmt/NativeFmt 被移植成单一类型 enum，丢掉了参考按 gu/d 两类型推导布局、vec_dot 回退和 nt≥2/REF_NO_IQ512 选核；在模型形状 2560/640 下所有 i-quant 专家都不可用（真机探针已复现）",
+      "base_ref": "einsteinOS/dev-92282c03d4",
+      "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  native_fmt: include/baloon/cpu_native_expert.hpp, src/kernels/cpu/expert_layout.cpp, src/kernels/cpu/native_expert.cpp\n"
     },
     "p45808a8a9c": {
       "kind": "port_count_in_script",
@@ -639,23 +647,6 @@
     }
   },
   "passed_pushed": {
-    "p29442642b2": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "654ee9d471789aa7fd280518ed2658fe8d8a9474",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T01:41:04.05074486Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "f82b7e97-a8de-4ea4-a750-8e7eefeb9e06",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p29442642b2/build.sh",
-        ".einsteinOS/verify/p29442642b2/test.sh",
-        "tests/k53_native_port/test_native_port.cpp"
-      ]
-    },
     "p3798e66f3c": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "80b6f9e472a65995c73f51b49ec24dd47c63d9ab",
