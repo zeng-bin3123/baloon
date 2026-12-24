@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:04:59.320743563Z"
+    "renewed": "2026-12-24T03:06:16.298327354Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -855,14 +855,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "pfcccb31b26": {
-      "compile": "pass",
-      "dev_conv": "b8918f1c-20f8-4211-a8e9-566cf13100b3",
-      "existing_code": "true",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
@@ -1134,7 +1126,8 @@
     "pfcccb31b26": true,
     "u0f4c0b89be": true,
     "u6b6e9d378b": true,
-    "uc6b177ad17": true
+    "uc6b177ad17": true,
+    "uf3224cf6e5": true
   },
   "gates": "build+test+gpu+isa+port+integration",
   "integration_unit": {
