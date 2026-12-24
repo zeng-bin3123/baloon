@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T23:52:05.87103964Z"
+    "renewed": "2026-12-24T23:59:08.850901237Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -945,9 +945,9 @@
   "in_progress": {
     "u3c54588b18": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u3c54/GatedResidualHyperConnection.lean does not check in Lean (Axle, lean-4.35.0): -:22:16-22:21: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - c + d ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - d ≥ 1\nwhere\n a := ↑g.ne\n b := ↑d2\n c := ↑c1 * ↑g.ne\n d := ↑c2 * ↑g.ne\n f := ↑c2\nlean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:125:2-125:7: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
+      "text": "lean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
-      "base_sha": "2ae9ce002c9bdd12f5866c100a6844aff3e87491"
+      "base_sha": "3b5c084776def9e7be7eebf6eb31e177db21a1c0"
     }
   },
   "infra_fails": 0,
