@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T01:24:42.685469048Z"
+    "renewed": "2026-12-24T01:25:12.869052419Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -610,6 +610,14 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    }
+  },
+  "in_progress": {
+    "p29442642b2": {
+      "kind": "port_count_in_script",
+      "text": "port_count_in_script: .einsteinOS/verify/p29442642b2/build.sh (line 10), .einsteinOS/verify/p29442642b2/test.sh (line 9) read the port map — the kernel checks .einsteinOS/port/p29442642b2.tsv against the 12 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-p29442642b2",
+      "base_sha": "01d075030ee54005c3be1235a25f5b6f6c1689d0"
     }
   },
   "passed_pushed": {
