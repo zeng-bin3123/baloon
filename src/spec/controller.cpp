@@ -31,6 +31,18 @@ double CostModel::step_ms(uint64_t k) const {
     return table[step_idx(k)];
 }
 
+// Controller::expected: committed tokens of a k-token draft from src — 1 + sum of running acceptance products; MTP
+// reads its per-position table, lookup one bucket entry (by match length) for every position; k clipped to K_MAX,
+// plain decoding commits exactly one token.
+double Controller::expected(Source src, uint64_t k, uint64_t lookup_match) const {
+    if (src == Source::None || k == 0) return 1.0;
+    k = std::min(k, K_MAX);
+    if (src == Source::Mtp) return spec::expected(mtp_p, k);
+    double q[K_MAX];
+    for (uint64_t i = 0; i < K_MAX; ++i) q[i] = lookup_q[bucket(lookup_match)];
+    return spec::expected(q, k);
+}
+
 // Controller::choose: pick the drafter and length with the best tokens/ms.
 // Starts from the plain-decoding baseline; keeps any strictly better candidate;
 // falls back to no draft unless the best beats the baseline by the threshold factor.

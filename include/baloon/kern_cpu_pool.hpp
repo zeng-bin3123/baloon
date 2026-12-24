@@ -6,6 +6,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -15,6 +16,7 @@
 #include "baloon/kern_geometry.hpp"
 
 namespace baloon {
+struct NativeFmt;   // cpu_native_expert.hpp: the two-type layout of a native expert layer
 namespace kern {
 
 // One expert evaluated for one token (Q2_0 blob layout).
@@ -42,9 +44,15 @@ struct ExpertJobMulti {
 
 // Logical CPU ids, one per physical core, in id order (falls back to hardware_concurrency()).
 std::vector<int> physical_cores();
+// physical_cores(skip_first): with skip_first the first core is dropped and left to the host thread.
+std::vector<int> physical_cores(bool skip_first);
 // Pin the calling thread to one logical CPU (remembers the original mask on first use); false when refused.
 bool pin_current_thread(int cpu);
 void restore_thread_affinity();
+// Pin the calling thread to `cpu`; returns the previous affinity mask (CPUs 0..62 as bits) or -1 when refused.
+int64_t pin_current_thread_prev(int cpu);
+// Restore a mask pin_current_thread_prev returned; a non-positive value (the -1 error) is ignored.
+void restore_thread_affinity(int64_t prev);
 
 class ExpertPool {
 public:
@@ -71,6 +79,10 @@ public:
     // Same for experts in the native i-quant layout (every job must have gu_type != 42). A layer with more than
     // kMaxSplitMulti experts is processed in consecutive batches of at most kMaxSplitMulti (all jobs validated first).
     bool run_split_multi_native(const ExpertJobMulti* jobs, uint32_t n);
+    // Always computes an S2 multi-token batch: run_split_multi when it accepts the batch, otherwise the batch is
+    // flattened to one single-token job per (expert, token) and run in batches of kMaxSplit (run_split, or whole
+    // experts with run when the split is refused: one worker or the oracle). False only for a native or malformed job.
+    bool run_multi_any(const ExpertJobMulti* jobs, uint32_t n);
 
     // Test hook: byte offsets of the contended words inside the pool object.
     static size_t off_head();
@@ -81,8 +93,8 @@ public:
 
 private:
     struct NativeScratch {
-        std::vector<Q8KBlock> x8, a8;
-        std::vector<float> act;
+        std::vector<uint8_t> xq, hq;   // nt quantized activations in the gate/up and the down activation type
+        std::vector<float> act;        // nt * n_ff SwiGLU outputs
     };
     void worker(uint32_t idx);
     void drain();
@@ -108,6 +120,9 @@ private:
     const ExpertJob* jobs_ = nullptr;
     const ExpertJobMulti* mjobs_ = nullptr;
     std::vector<NativeScratch> ns_;
+    std::vector<ExpertJob> flat_;           // run_multi_any: the flattened single-token jobs of one batch
+    std::vector<ExpertScratch> flat_scr_;   // and their private scratch
+    std::unique_ptr<NativeFmt> nfmt_;   // the batch's native format (gate/up type, down type, shape)
 };
 
 }  // namespace kern
