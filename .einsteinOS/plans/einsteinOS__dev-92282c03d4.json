@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T15:14:56.074402252Z"
+    "renewed": "2026-12-24T15:16:44.016668138Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -795,9 +795,9 @@
     },
     "u71ef63b603": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u71ef63b603/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:16:12-16:17: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\nwhere\n b := ↑(prefixCount p a)\n c := ↑(prefixCount p 0)\n-:82:38-82:43: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c ≤ 0\n  b - c + d ≥ 1\n  a ≥ 1\nwhere\n a := ↑ps\n b := ↑pos % ↑ps\n c := ↑pos\n d := ↑(pos / ps) * ↑ps\n-:110:90-110:99: error: No goals to be solved\n-:110:23-110:99: error: unsolved goals\ncase inr\ni nkv hd : ℕ\nhi : i \u003c nkv * hd\nh : hd \u003e 0\n⊢ 0 \u003c hd\n-:182:31-182:36: error: No goals to be solved\n-:201:20-201:25: error: No goals to be solved\n-:232:63-232:68: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  h ≥ 0\n  g ≥ 0\n  f ≥ 0\n  f + g ≥ 0\n  f + g - h ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  b - f - g ≥ 1\n  b - h ≥ 0\n  a ≥ 1\n  a - g ≥ 1\nwhere\n a := ↑r\n b := ↑nKv\n c := ↑nKv / ↑r\n d := ↑j / ↑r\n f := ↑(j / r) * ↑r\n g := ↑j % ↑r\n h := ↑(j / r + 1) * ↑r\n-:239:33-239:73: error: too many tactics\n-:254:89-254:94: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  a ≥ 0\n  a - c ≥ 1\nwhere\n a := ↑nBid\n c := ↑b\n-:478:22-478:27: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b + c - e ≥ 1\nwhere\n a := ↑hd\n b := ↑d\n c := ↑h * ↑(2 * hd)\n e := ↑(2 * h + 1) * ↑hd",
+      "text": "lean_unproved: lean/u71ef63b603/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:16:38-16:48: error: No goals to be solved\n-:16:9-16:69: error: unsolved goals\ncase zero\np : ℕ → Bool\na : ℕ\nhab : a ≤ 0\nthis : a = 0\n⊢ prefixCount p a ≤ prefixCount p 0\n-:187:31-187:36: error: No goals to be solved\n-:206:20-206:25: error: No goals to be solved\n-:250:6-250:11: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  h ≥ 0\n  g ≥ 0\n  g - h ≤ 0\n  f ≥ 0\n  d ≥ 0\n  d - f ≥ 0\n  d - h ≤ -1\n  c ≥ 0\n  a ≥ 1\n  a - d + f ≤ 0\nwhere\n a := ↑r\n c := ↑b\n d := ↑j\n f := ↑b * ↑r\n g := ↑nKv % ↑r\n h := ↑nKv\n-:269:9-269:31: error: `simp` made no progress",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u71ef63b603",
-      "base_sha": "8b59e2b2ac24cc1f1f08eccc1140f754a5f70f93"
+      "base_sha": "0eda2d76447f622558f1cbdf6c064d4d74eacf34"
     }
   },
   "infra_fails": 0,
