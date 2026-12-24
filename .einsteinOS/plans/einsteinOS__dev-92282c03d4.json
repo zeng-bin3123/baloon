@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T14:22:04.76655697Z"
+    "renewed": "2026-12-24T14:29:43.865389563Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -776,7 +776,7 @@
       "kind": "isa_path_missing",
       "text": "isa_path_missing: the reference builds src/kernels/cpu/iq_avx512.cpp with -mavx512f -mavx512vbmi -mavx512vnni -mf16c -mfma; no binary the build produced or the test ran contains -mavx512vbmi (\\bvpermb\\b|\\bvperm[it]2b\\b|\\bvpmultishiftqb\\b) (binaries looked at: /tmp/baloon_unit_u2120_build/test_unit9 /tmp/baloon_unit_u2120_build/src__kernels__cpu__expert_layout.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__iq_avx512.cpp.o /tmp/baloon_unit_u2120_build/src__kernels__cpu__pool.cpp.o /tmp/baloon_unit_u2120_build/src__spec__controller.cpp.o /tmp/baloon_unit_u2120_build/test_k14_cpu (+13 more)); looked for inside the unit's counterparts of the definitions of those files: Fmt G3 GGML_COMMON_DECL_CPP GGML_COMMON_IMPL_CPP dot_rows dot_rows_nt gu_rows gu_rows_nt h2f iq512_gu_rows iq512_rows iq512_supported (+5 more)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u2120530232",
-      "base_sha": "c218d0e370f4aadef145e92f534455726a59e48b"
+      "base_sha": "3ee37d609b3130ce2580a6f48122332537dc0a89"
     },
     "u71ef63b603": {
       "kind": "lean_copied",
