@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T11:55:44.063905552Z"
+    "renewed": "2026-12-24T11:58:11.909079157Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -746,10 +746,10 @@
       "base_sha": "9566e8d6a334cd86f35ecd9e5aa227563278812f"
     },
     "u8f88bbe0ea": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/NativeDenseLoader.lean: theorem publish_length",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:61:88-61:93: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\n  a - c ≥ 1\nwhere\n a := ↑(List.filter (fun l =\u003e !p l) xs).length\n b := ↑xs.length\n c := ↑(if false = true then x :: List.filter (fun l =\u003e !p l) xs else List.filter (fun l =\u003e !p l) xs).length\n-:110:67-112:67: error: unsolved goals\ng : Geo\n⊢ (if True then\n                { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all } ::\n                  if True then\n                    { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all } ::\n                      if True then\n                        { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all } ::\n                          if True then\n             …\n-:115:63-116:62: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all },\n            { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 …\nlean_unproved: lean/u8f88/MtpDraftLayer.lean does not check in Lean (Axle, lean-4.35.0): -:99:58-99:63: error: No goals to be solved\n-:103:67-104:39: error: unsolved goals\nr : ℕ\n⊢ (true, (↑r).toNat) = (true, r)\n-:129:63-129:88: error: No goals to be solved\n-:136:34-140:97: error: unsolved goals\nt p : ℕ\nps : List ℕ\nm : ℕ\nh : p \u003c m\nht : 3 ≤ t\nk : ℕ\nhk : t - 2 = k + 1\n⊢ 1 + (if false = true then p :: List.takeWhile (fun p =\u003e decide (p ≥ m)) (List.take k ps) else []).length = 1\nlean_unproved: lean/u8f88/NativeDenseLoader.lean does not check in Lean (Axle, lean-4.35.0): -:136:58-136:73: error: `simp` made no progress\nlean_unproved: lean/u8f88/NativeHeadEmbed.lean does not check in Lean (Axle, lean-4.35.0): -:23:2-23:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  1 ≤ a ≤ 2147483647\nwhere\n a := ↑v",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
-      "base_sha": "10ccf6d930fba14055627133182b9689825e1829"
+      "base_sha": "e96f7c30def9db3435ff549ce589bb8e3e0c0d13"
     }
   },
   "infra_fails": 0,
