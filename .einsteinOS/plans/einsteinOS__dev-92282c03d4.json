@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:29:13.468721725Z"
+    "renewed": "2026-12-24T20:32:34.520560993Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -892,12 +892,28 @@
       "text": "…d_main.cpp:73:93: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"hit rate %.2f: %.1f MB/token over the bus, %.1f tok/s bus-bound\\n\", h, mb / 1e6, ss.gbps \u003e 0 \u0026\u0026 mb \u003e 0 ? ss.gbps * 1e9 / mb : 0.0);\n                                    ~~~~                                                    ^~~~~~~~\n                                    %.1f\nsrc/core/load_main.cpp:73:103: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"hit rate %.2f: %.1f MB/token over the bus, %.1f tok/s bus-bound\\n\", h, mb / 1e6, ss.gbps \u003e 0 \u0026\u0026 mb \u003e 0 ? ss.gbps * 1e9 / mb : 0.0);\n                                                                ~~~~                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n                                                                %.1f\n6 warnings generated when compiling for ivcore10.\n[cuda object] src/core/overlap_main.cpp\nsrc/core/overlap_main.cpp:85:17: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                ^~~~~~~~~~~~\nsrc/core/overlap_main.cpp:85:31: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                              ^~~~~~~~~~~~~\nsrc/core/overlap_main.cpp:85:46: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                                             ^~~~~~~~~~~~\nsrc/core/overlap_main.cpp:85:60: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                t.compute_ms, t.transfer_ms, t.overlap_ms, t.speedup);\n                                                           ^~~~~~~~~\n4 warnings generated when compiling for ivcore10.\n[cuda syntax] src/verify_kernels.cu\n[cuda] src/core/device.cu\n[cuda] src/core/pinned.cu\n[cuda] src/cu/dequant_bf16.cu\n[cuda] src/cu/native_mmvq.cu\n[cuda] src/cu/ple_block.cu\n[cuda] src/cu/quantize_act.cu\n[cuda] src/cu/s2_expert_grouped.cu\n[cuda] src/cu/s2_gemv_tree.cu\n[cuda] src/cu/s_gemv.cu\n[cuda] src/cu/s_gemv_block_row.cu\n[cuda] src/cu/sampler.cu\n[cuda syntax] src/kernels/cuda/bf16_gemv.cu\n[cuda syntax] src/kernels/cuda/dequant_bf16.cu\n[cuda syntax] src/kernels/cuda/dequant_s2.cu\n[cuda syntax] src/kernels/cuda/elementwise.cu\n[cuda syntax] src/kernels/cuda/fused_gdn.cu\n[cuda syntax] src/kernels/cuda/fused_gr.cu\n[cuda syntax] src/kernels/cuda/gdn.cu\n[cuda syntax] src/kernels/cuda/gr.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn_pre.cu\n[cuda syntax] src/kernels/cuda/iq_kernels.cu\nsrc/kernels/cuda/iq_kernels.cu:10:10: fatal error: 'kg_common.cuh' file not found\n#include \"kg_common.cuh\"\n         ^~~~~~~~~~~~~~~\n1 error generated when compiling for host.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u72bc4d03e6",
       "base_sha": "d71bdbb73ac0331299318866cf8cc46cc0a981ac"
-    },
+    }
+  },
+  "passed_pushed": {
     "u9a6a9e62a8": {
-      "kind": "compile_fail",
-      "text": "…                               ~~~~        ^~~~~\n                                         %.3f\ntests/gpu_unit6/test_ilu_gdn.cu:171:70: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"row_norm rows=%d rms=%d rel=%.3g\\n\", rows, rms, e);\n                                                 ~~~~                ^\n                                                 %.3f\ntests/gpu_unit6/test_ilu_gdn.cu:191:58: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"out_norm rows=%d rel=%.3g\\n\", rows, e);\n                                          ~~~~           ^\n                                          %.3f\n5 warnings generated when compiling for ivcore10.\n[cuda syntax] tests/gpu_unit7/test_ilu_qsa.cu\ntests/gpu_unit7/test_ilu_qsa.cu:133:91: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  decode[%s] max_abs_err=%.3e (scale %.3f, attended heads %ld)\\n\", name, err, sc, attended_heads);\n                                          ~~~~                                            ^~~\n                                          %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:133:96: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  decode[%s] max_abs_err=%.3e (scale %.3f, attended heads %ld)\\n\", name, err, sc, attended_heads);\n                                                      ~~~~                                     ^~\n                                                      %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:380:48: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  append max_abs_err=%.3e\\n\", worst);\n                                      ~~~~     ^~~~~\n                                      %.3f\n3 warnings generated when compiling for ivcore10.\n[cuda syntax] tests/gpu_unit_f16bits/test_unit7_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_decode/test_decode_bf16_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_top/test_encode_top_gpu.cu\n[cuda syntax] tests/gpu_unit_qsa_cache_step/test_qsa_cache_step_gpu.cu\n[cuda syntax] tests/gpu_unit_verify_attn/test_verify_attn_gpu.cu\n[cuda syntax] tests/pk_unit3/test_prefill_kernels.cu\n[cuda compile] src/kernels/cuda/native_mmvq.cu\n[cuda syntax] src/kernels/cuda/bf16_gemv.cu\n[cuda syntax] src/kernels/cuda/dequant_bf16.cu\n[cuda syntax] src/kernels/cuda/dequant_s2.cu\n[cuda syntax] src/kernels/cuda/elementwise.cu\n[cuda syntax] src/kernels/cuda/fused_gdn.cu\n[cuda syntax] src/kernels/cuda/fused_gr.cu\n[cuda syntax] src/kernels/cuda/gdn.cu\n[cuda syntax] src/kernels/cuda/gr.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn.cu\n[cuda syntax] src/kernels/cuda/ilu_native_gdn_pre.cu\n[cuda syntax] src/kernels/cuda/iq_kernels.cu\nsrc/kernels/cuda/iq_kernels.cu:10:10: fatal error: 'kg_common.cuh' file not found\n#include \"kg_common.cuh\"\n         ^~~~~~~~~~~~~~~\n1 error generated when compiling for host.",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u9a6a9e62a8",
-      "base_sha": "b080dd081869b18f6f06928d5943cd26f7fb6a6f"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "bf0fb4a2548e2c72b1e93ff9490946fb8ef104de",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T20:27:50.624992754Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "92aa646e-f0ee-404f-bed0-6ff20bf75af8",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u9a6a9e62a8.tsv",
+        ".einsteinOS/verify/u9a6a9e62a8/build.sh",
+        ".einsteinOS/verify/u9a6a9e62a8/test.sh",
+        "lean/u9a6/NativeQuantMmvq.lean",
+        "src/kernels/cuda/native_mmvq.cu"
+      ]
     }
   },
   "infra_fails": 0,
