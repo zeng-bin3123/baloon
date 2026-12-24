@@ -54,12 +54,16 @@ theorem guards :
 
 -- § gate, broadcast, conv, residual
 
-def sgn (s : Int) : Int := if 0 < s then 1 else if s < 0 then -1 else 0
+-- Integer sign: −1 for negatives, 0 for zero, +1 for positives.
+def sgn (s : Int) : Int := if s < 0 then -1 else if 0 < s then 1 else 0
 /-- The gate argument `sgn(s) * sqrt(max(|s|, eps))`. -/
 def gateArg (sqrtF : Int → Int) (eps s : Int) : Int := sgn s * sqrtF (max (Int.ofNat s.natAbs) eps)
-theorem gate_arg_zero (sqrtF : Int → Int) (eps : Int) : gateArg sqrtF eps 0 = 0 := by simp [gateArg, sgn]
-theorem gate_arg_sign (sqrtF : Int → Int) (eps s : Int) (hs : s < 0) : gateArg sqrtF eps s = - sqrtF (max (Int.ofNat s.natAbs) eps) := by
-  simp only [gateArg, sgn]; rw [if_neg (by omega), if_pos hs]; omega
+-- Score 0 → gate argument 0 → sigmoid(0) = 0.5 as the gate weight.
+theorem gate_zero_score (sqrtF : Int → Int) (eps : Int) : gateArg sqrtF eps 0 = 0 := by
+  unfold gateArg sgn; simp [mul_zero]
+theorem gate_arg_sign (sqrtF : Int → Int) (eps s : Int) (hs : s < 0) :
+    gateArg sqrtF eps s = - sqrtF (max (Int.ofNat s.natAbs) eps) := by
+  simp only [gateArg, sgn, if_pos hs]; ring
 
 /-- `gated[i] = value[i % NE] * gate[i / NE]`. -/
 theorem gated_indices (i : Nat) (hi : i < HCD) : i % NE < NE ∧ i / NE < HC := by
@@ -70,7 +74,8 @@ theorem broadcast (value gate : Nat → Int) (i i' : Nat) (hv : i % NE = i' % NE
 
 /-- `tap_row(9, 4, 3, k)`. -/
 def tapRow (k : Nat) : Nat := NH - (4 - 1 - k) * 3
-theorem taps : (List.range 4).map tapRow = [0, 3, 6, 9] := by decide
+-- The four tap rows: 0, 3, 6 from history, 9 (= NH) from the normalized current row.
+theorem taps_values : [tapRow 0, tapRow 1, tapRow 2, tapRow 3] = [0, 3, 6, 9] := by decide
 /-- Only the last tap reads row 9, which the kernel takes from `normalized`, not from the history. -/
 theorem only_last_tap_new : (List.range 4).filter (fun k => tapRow k = NH) = [3] := by decide
 def histIdx (row c : Nat) : Nat := row + NH * c

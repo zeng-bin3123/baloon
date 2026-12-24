@@ -60,7 +60,7 @@ static Model model(const std::vector<double>& keyraw, const std::vector<uint16_t
         double s = 0; for (int d = 0; d < NE; ++d) s += m.key[c * NE + d] * query[c * NE + d];
         s /= std::sqrt((double)NE);
         const double sg = s > 0 ? 1 : (s < 0 ? -1 : 0);
-        m.gate[c] = 1.0 / (1.0 + std::exp(-sg * std::sqrt(std::max(std::fabs(s), 1e-6))));
+        m.gate[c] = 1.0 / (1.0 + std::exp(-sg * std::sqrt(std::max(std::fabs(s), (double)1e-6))));
     }
     m.value.assign(NE, 0);
     for (int o = 0; o < NE; ++o) { double a = 0; for (int j = 0; j < NE; ++j) a += (double)bf2f(V[(size_t)o * NE + j]) * act[j]; m.value[o] = a; }
