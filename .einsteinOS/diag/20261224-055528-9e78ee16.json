@@ -1,0 +1,18 @@
+{
+ "time": "2026-12-24T05:55:28Z",
+ "conv": "9e78ee16-24f4-473f-98c4-e2ef823b0e8f",
+ "role": "review_conv",
+ "exit": "refusal",
+ "rounds": 2,
+ "tools": 3,
+ "continues": 1,
+ "text": "stop_reason refusal, category frontier_llm, retry_suggestion model claude-opus-5",
+ "request": {
+  "model": "claude-sonnet-4-6",
+  "effort": "medium",
+  "kind": "continue",
+  "prompt_bytes": 152,
+  "prompt_sha256": "872f20e23a2f9cb438bccd6809189f1d23c33aad6bab9d01482dba542a832085",
+  "prompt": "[这台机器上执行的工具调用] 这一轮有 3 个工具调用，都只在沙箱里执行，这台机器没有执行，结果以沙箱的为准\n\n"
+ }
+}
