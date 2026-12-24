@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T03:27:02.884754162Z"
+    "renewed": "2026-12-24T03:27:42.375040206Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -610,10 +610,14 @@
   },
   "fix_attempts": {
     "p29442642b2": 1,
+    "p71c0367d2e": 1,
     "u6b6e9d378b": 1
   },
   "fail_history": {
     "p29442642b2": [
+      "review_fail"
+    ],
+    "p71c0367d2e": [
       "review_fail"
     ],
     "u6b6e9d378b": [
@@ -638,9 +642,9 @@
       "base_ref": ""
     },
     "p71c0367d2e": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/p71c0367d2e/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/p71c0367d2e.tsv against the 9 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": ""
+      "kind": "review_fail",
+      "text": "test.sh on the branch still contains the rejected in-script port count check (fix 222bb8e0 never reached the branch), and the dev conversation searched for and tried to use git credentials",
+      "base_ref": "einsteinOS/dev-92282c03d4"
     },
     "pb7e2533792": {
       "kind": "port_count_in_script",
@@ -848,21 +852,6 @@
         "tests/k42_ud77/test_ud77.cpp",
         "tests/pk_unit3/test_ple_reader.cpp",
         "tests/ua96/test_ua96.cu"
-      ]
-    },
-    "p71c0367d2e": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "0f97db2dfb2e36ba8c998eb9106200c1f059dbed",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T02:54:26.125130544Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "4f2182d2-e28f-43ac-b153-499244eb527a",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p71c0367d2e/test.sh"
       ]
     },
     "p984d0d954f": {
