@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T12:07:52.720636686Z"
+    "renewed": "2026-12-24T12:09:46.658287753Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -746,10 +746,10 @@
       "base_sha": "9956402081ad165d762129306fa0db62a8a936e1"
     },
     "u8f88bbe0ea": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: theorem req2_per_family",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:61:53-61:58: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\n  a - b + c ≤ -1\nwhere\n a := ↑(List.filter (fun l =\u003e !p l) xs).length\n b := ↑xs.length\n c := ↑(if false = true then x :: List.filter p xs else List.filter p xs).length\n-:63:53-63:58: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\n  a - c ≥ 1\nwhere\n a := ↑(List.filter (fun l =\u003e !p l) xs).length\n b := ↑xs.length\n c := ↑(if false = true then x :: List.filter (fun l =\u003e !p l) xs else List.filter (fun l =\u003e !p l) xs).length\n-:116:63-117:62: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all },\n            { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 …\nlean_unproved: lean/u8f88/MtpDraftLayer.lean does not check in Lean (Axle, lean-4.35.0): -:128:63-128:88: error: No goals to be solved\nlean_unproved: lean/u8f88/NativeDenseLoader.lean does not check in Lean (Axle, lean-4.35.0): -:136:58-136:73: error: `simp` made no progress\nlean_unproved: lean/u8f88/NativeHeadEmbed.lean does not check in Lean (Axle, lean-4.35.0): -:22:2-22:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  1 ≤ a ≤ 2147483647\nwhere\n a := ↑v",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
-      "base_sha": "f17c2913f1e7ee18b30670ae7d00b0c0e066e398"
+      "base_sha": "ec55d3f7c339667c2b96442bcab43656afc8e7b8"
     }
   },
   "infra_fails": 0,
