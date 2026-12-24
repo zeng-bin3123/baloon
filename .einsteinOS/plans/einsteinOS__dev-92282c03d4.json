@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:07:35.800600723Z"
+    "renewed": "2026-12-24T07:11:50.666360734Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -722,9 +722,9 @@
   "in_progress": {
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:108:2-108:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 5\n  c ≥ 0\n  a ≥ 0\n  -3 ≤ 4*a - c ≤ 0\nwhere\n a := ↑nKv / 4\n c := ↑nKv\n d := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n-:147:28-147:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b - c ≤ 0\n  a - b - e ≥ 1\nwhere\n a := ↑width\n b := ↑cum\n c := ↑(hist (d + 1))\n e := ↑(hist (d + 1, cum).1)\n-:186:4-186:30: error: `simp` made no progress\n-:188:4-188:30: error: `simp` made no progress\nlean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:176:47-176:55: error: linarith failed to find a contradiction\ncase h1\nr pos : ℕ\nhr : 2 ≤ r\nhc : r - 1 = pos % r + 0\nhmod : r * (pos / r) + pos % r = pos\nhcomm : r * (pos / r) = pos / r * r\na✝ : pos + 1 \u003c r * (pos / r + 1)\n⊢ False\nfailed\n-:210:42-210:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e + f ≥ 0\n  d ≥ 0\n  a ≥ 0\n  a - e - f ≥ 1\nwhere\n a := ↑nKv\n d := ↑b\n e := ↑r * ↑b\n f := ↑c % ↑r\n-:213:4-213:12: error: linarith failed to find a contradiction\ncase left\nr nKv b c : ℕ\nhc : c \u003c nKv\nhb : c / r = b\nhmod : r * b + c % r = c\nhlt : c % r \u003c r\nhcomm : r * b = b * r\na✝ : c \u003c b * r\n⊢ False\nfailed",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:109:4-109:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 5\n  d ≥ 0\n  c ≥ 0\n  a ≥ 0\n  a - d ≥ 1\n  -3 ≤ 4*a - c ≤ 0\nwhere\n a := ↑nKv / 4\n c := ↑nKv\n d := ↑b\n e := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n-:110:4-110:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 5\n  d ≥ 0\n  c ≥ 0\n  a ≥ 0\n  a - d ≤ 0\n  -3 ≤ 4*a - c ≤ 0\nwhere\n a := ↑nKv / 4\n c := ↑nKv\n d := ↑b\n e := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n-:190:29-190:34: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  f - g ≥ 1\n  e ≥ 0\n  d ≥ 0\n  4*d - e + g ≥ 0\n  a ≥ 0\n  a - d ≥ 1\n  -3 ≤ 4*a - e ≤ 0\nwhere\n a := ↑nKv / 4\n d := ↑b\n e := ↑nKv\n f := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n g := ↑c\n-:190:29-190:34: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e - f ≥ 1\n  d ≥ 0\n  a ≥ 0\n  -3 ≤ 4*a - d ≤ 0\n  4*a - d + f ≥ 0\nwhere\n a := ↑b\n d := ↑nKv\n e := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n f := ↑c\nlean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:177:47-177:55: error: linarith failed to find a contradiction\ncase h1\nr pos : ℕ\nhr : 2 ≤ r\nhc : r - 1 = pos % r + 0\nhmod : r * (pos / r) + pos % r = pos\nhcomm : r * (pos / r) = pos / r * r\nhexpand : r * (pos / r + 1) = r * (pos / r) + r\na✝ : pos + 1 \u003c r * (pos / r + 1)\n⊢ False\nfailed\n-:211:42-211:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e + f ≥ 0\n  d ≥ 0\n  a ≥ 0\n  a - e - f ≥ 1\nwhere\n a := ↑nKv\n d := ↑b\n e := ↑r * ↑b\n f := ↑c % ↑r",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "dccb1ddbac0e060f8d2b4f806a1592b606200671"
+      "base_sha": "8ac1a4c2f6ca3ddc9613848c634d902c3d5da3be"
     }
   },
   "passed_pushed": {
