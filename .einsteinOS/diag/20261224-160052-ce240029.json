@@ -1,0 +1,18 @@
+{
+ "time": "2026-12-24T16:00:52Z",
+ "conv": "ce240029-9509-4c5d-85fa-54824b248896",
+ "role": "review_conv",
+ "exit": "refusal",
+ "rounds": 2,
+ "tools": 6,
+ "continues": 1,
+ "text": "stop_reason refusal, category frontier_llm, retry_suggestion model claude-opus-5",
+ "request": {
+  "model": "claude-sonnet-4-6",
+  "effort": "medium",
+  "kind": "continue",
+  "prompt_bytes": 311,
+  "prompt_sha256": "b7529259457a2f4a9b34aae87138d72eef6b9a3c2befb1a183caf8ae474b15e6",
+  "prompt": "[这台机器上执行的工具调用] 这一轮有 1 个在这台机器上执行完了，结果是这台机器的，不是沙箱的\n\n[toolu_01JGBaarcedJkoGK42pdkvBf] [LOCAL MACHINE RESULT — the real output of this machine]\n[pid 3677 exit=0] same output as your sandbox (5451 bytes, sha256 24d4c000ed45041d)\n\n"
+ }
+}
