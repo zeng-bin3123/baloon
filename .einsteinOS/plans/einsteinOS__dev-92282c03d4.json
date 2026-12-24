@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:21:58.054282273Z"
+    "renewed": "2026-12-24T07:23:17.972653716Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -722,9 +722,9 @@
   "in_progress": {
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:109:4-109:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 5\n  d ≥ 0\n  c ≥ 0\n  a ≥ 0\n  a - d ≥ 1\n  -3 ≤ 4*a - c ≤ 0\nwhere\n a := ↑nKv / 4\n c := ↑nKv\n d := ↑b\n e := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n-:110:4-110:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 5\n  d ≥ 0\n  c ≥ 0\n  a ≥ 0\n  a - d ≤ 0\n  -3 ≤ 4*a - c ≤ 0\nwhere\n a := ↑nKv / 4\n c := ↑nKv\n d := ↑b\n e := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n-:190:29-190:34: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  g ≥ 0\n  f ≥ 0\n  f - g ≥ 1\n  e ≥ 0\n  d ≥ 0\n  4*d - e + g ≥ 0\n  a ≥ 0\n  a - d ≥ 1\n  -3 ≤ 4*a - e ≤ 0\nwhere\n a := ↑nKv / 4\n d := ↑b\n e := ↑nKv\n f := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n g := ↑c\n-:190:29-190:34: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e - f ≥ 1\n  d ≥ 0\n  a ≥ 0\n  -3 ≤ 4*a - d ≤ 0\n  4*a - d + f ≥ 0\nwhere\n a := ↑b\n d := ↑nKv\n e := ↑(if b \u003c nKv / 4 then 4 else nKv - 4 * (nKv / 4))\n f := ↑c\nlean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:177:47-177:55: error: linarith failed to find a contradiction\ncase h1\nr pos : ℕ\nhr : 2 ≤ r\nhc : r - 1 = pos % r + 0\nhmod : r * (pos / r) + pos % r = pos\nhcomm : r * (pos / r) = pos / r * r\nhexpand : r * (pos / r + 1) = r * (pos / r) + r\na✝ : pos + 1 \u003c r * (pos / r + 1)\n⊢ False\nfailed\n-:211:42-211:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e + f ≥ 0\n  d ≥ 0\n  a ≥ 0\n  a - e - f ≥ 1\nwhere\n a := ↑nKv\n d := ↑b\n e := ↑r * ↑b\n f := ↑c % ↑r",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:192:2-192:11: error: linarith failed to find a contradiction\nnKv b c : ℕ\nhb : b ≤ nKv / 4\nhc : c \u003c weight nKv (nKv / R) b\nhmod : 4 * (nKv / 4) + nKv % 4 = nKv\nthis : weight nKv (nKv / 4) b ≤ 4\na✝ : nKv ≤ c + b * 4\n⊢ False\nfailed\nlean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:177:48-177:56: error: linarith failed to find a contradiction\ncase h1\nr pos : ℕ\nhr : 2 ≤ r\nhc : r - 1 = pos % r + 0\nhmod : r * (pos / r) + pos % r = pos\nhcomm : r * (pos / r) = pos / r * r\nhexpand : r * (pos / r + 1) = r * (pos / r) + r\na✝ : r * (pos / r) + r \u003c pos + 1\n⊢ False\nfailed\n-:212:42-212:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e + f ≥ 0\n  d ≥ 0\n  a ≥ 0\n  a - e - f ≥ 1\nwhere\n a := ↑nKv\n d := ↑b\n e := ↑r * ↑b\n f := ↑c % ↑r",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "8ac1a4c2f6ca3ddc9613848c634d902c3d5da3be"
+      "base_sha": "0408c00cd6194f61538243ccd60d48a434a4dfb2"
     },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
@@ -764,14 +764,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "p4fde6588a6": {
-      "compile": "pass",
-      "dev_conv": "6233a8f5-9da2-4834-b04e-9fc45d6de79d",
-      "existing_code": "true",
-      "smoke": "pass"
-    }
-  },
   "port_units": [
     {
       "id": "pfcccb31b26",
