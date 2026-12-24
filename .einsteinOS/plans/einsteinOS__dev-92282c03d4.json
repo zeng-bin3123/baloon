@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T05:36:10.19943549Z"
+    "renewed": "2026-12-24T05:37:06.653958476Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -610,7 +610,7 @@
     }
   },
   "fix_attempts": {
-    "p17652417b0": 1,
+    "p17652417b0": 2,
     "p29442642b2": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
@@ -619,6 +619,7 @@
   },
   "fail_history": {
     "p17652417b0": [
+      "review_fail",
       "review_fail"
     ],
     "p29442642b2": [
@@ -645,7 +646,7 @@
     },
     "p17652417b0": {
       "kind": "review_fail",
-      "text": "the review changed the unit's files (.pytest_cache/.gitignore, .pytest_cache/CACHEDIR.TAG, .pytest_cache/README.md, .pytest_cache/v/cache/nodeids), so its PASS was not of the tree the kernel verified; what it changed:\n--- .pytest_cache/.gitignore\n+# Created by pytest automatically.\n+*\n--- .pytest_cache/CACHEDIR.TAG\n+Signature: 8a477f597d28d172789f06886806bc55\n+# This file is a cache directory tag created by pytest.\n+# For information about cache directory tags, see:\n+#\thttps://bford.info/cachedir/spec.html\n--- .pytest_cache/README.md\n+# pytest cache directory #\n+This directory contains data from the pytest's cache plugin,\n+which provides the `--lf` and `--ff` options, as well as the `cache` fixture.\n+\n+**Do not** commit this to version control.\n+\n+See [the docs](https://docs.pytest.org/en/stable/how-to/cache.html) for more information.\n+\n--- .pytest_cache/v/cache/nodeids\n-\n+[\n+  \"tests/k37_pytools/test_pytools.py::Bpe::test_byte_map\",\n+  \"tests/k37_pytools/test_pytools.py::Bpe::test_encode_decode\",\n+  \"tests/k37_pytools/test_pytools.py::Bpe::test_extract_from_gguf\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_bias_is_integer_and_before_multiply\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_checker_can_fail\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_every_type_decodes_bit_exact\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_geometry_table\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_iq4_codebook\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_named_functions\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_names_and_offsets\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_passthrough\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_q3k_mask_bits_distinct\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_q3k_scales\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_run_full_on_real_file\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_s2_lossless\",\n+  \"tests/k37_pytools/test_pytools.py::Canonical::test_scale_min_k4\",\n+  \"tests/k37_pytools/test_pytools.py::ExpertBlob::test_arena_addressing\",\n+  \"tests/k37_pytools/test_pytools.py::ExpertBlob::test_build_roundtrip_and_interleave\",\n+  \"tests/k37_pytools/test_pytools.py::ExpertBlob::test_geometry\",\n+  \"tests/k37_pytools/test_pytools.py::ExpertBlob::test_q8_activation\",\n+  \"tests/k37_pytools/test_pytools.py::ExpertBlob::test_rejects_wrong_sizes\",\n+  \"tests/k37_pytools/test_pytools.py::Fetch::test_http_ranges\",\n+  \"tests/k37_pytools/test_pytools.py::Fetch::test_local_get_header_inventory_fetch\",\n+  \"tests/k37_pytools/test_pytools.py::Fetch::test_main\",\n+  \"tests/k37_pytools/test_pytools.py::GGUFIO::test_q2_quantiser\",\n+  \"tests/k37_pytools/test_pytools.py::GGUFIO::test_rejects_bad_files\",\n+  \"tests/k37_pytools/test_pytools.py::GGUFIO::test_roundtrip_and_alignment\",\n+  \"tests/k37_pytools/test_pytools.py::GGUFIO::test_writer_validation\",\n+  \"tests/k37_pytools/test_pytools.py::IqIndex::test_expert_names_and_sizes\",\n+  \"tests/k37_pytools/test_pytools.py::IqIndex::test_standalone_and_overlay\",\n+  \"tests/k37_pytools/test_pytools.py::Locate::test_gguf_py\",\n+  \"tests/k37_pytools/test_pytools.py::ModelView::test_model\",\n+  \"tests/k37_pytools/test_pytools.py::MtpQuant::test_against_scalar_models\",\n+  \"tests/k37_pytools/test_pytools.py::MtpQuant::test_code_ranges_and_dequant\",\n+  \"tests/k37_pytools/test_pytools.py::MtpQuant::test_load_bf16\",\n+  \"tests/k37_pytools/test_pytools.py::MtpQuant::test_totals_and_experts\",\n+  \"tests/k37_pytools/test_pytools.py::PackCatalog::test_describe\",\n+  \"tests/k37_pytools/test_pytools.py::Planes::test_lsb_first\",\n+  \"tests/k37_pytools/test_pytools.py::Planes::test_pad64\",\n+  \"tests/k37_pytools/test_pytools.py::Planes::test_rejects\",\n+  \"tests/k37_pytools/test_pytools.py::Planes::test_roundtrip_all_widths\",\n+  \"tests/k37_pytools/test_pytools.py::RefPack::test_build_verify_and_tamper\",\n+  \"tests/k37_pytools/test_pytools.py::RefPack::test_canonicalise_and_roles\",\n+  \"tests/k37_pytools/test_pytools.py::RefPack::test_code_packing\",\n+  \"tests/k37_pytools/test_pytools.py::RefPack::test_every_type_decodes_bit_exact_from_planes\",\n+  \"tests/k37_pytools/test_pytools.py::RefPack::",
+      "text": "the review changed the unit's files (.gitignore), so its PASS was not of the tree the kernel verified; what it changed:\n--- .gitignore\n-.pytest_cache/",
       "base_ref": "einsteinOS/dev-92282c03d4"
     },
     "p29442642b2": {
@@ -733,21 +734,6 @@
       },
       "changed": [
         ".einsteinOS/verify/p11b3c1e15c/test.sh"
-      ]
-    },
-    "p17652417b0": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "5950bc7230bb46aa1a69720d15834800a71267b2",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T04:57:47.901480906Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "fdbf517d-c337-4583-bf38-a91284fb7738",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".gitignore"
       ]
     },
     "pb75eec7375": {
