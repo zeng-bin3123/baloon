@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T07:41:16.768995596Z"
+    "renewed": "2026-12-24T07:44:09.912251275Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -728,9 +728,9 @@
     },
     "u6b6e9d378b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u6b6e9d378b/QsaBlockSelect.lean does not check in Lean (Axle, lean-4.35.0): -:199:34-199:44: error: 'show' tactic failed, pattern\n  R = 4\nis not definitionally equal to target\n  nKv - R * (nKv / 4) = nKv - 4 * (nKv / 4)\nlean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:211:42-211:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e + f ≥ 0\n  d ≥ 0\n  a ≥ 0\n  a - e - f ≥ 1\nwhere\n a := ↑nKv\n d := ↑b\n e := ↑r * ↑b\n f := ↑c % ↑r",
+      "text": "lean_unproved: lean/u6b6e9d378b/QsaCacheIndexerAttention.lean does not check in Lean (Axle, lean-4.35.0): -:211:42-211:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  f ≥ 0\n  e ≥ 0\n  e + f ≥ 0\n  d ≥ 0\n  a ≥ 0\n  a - e - f ≥ 1\nwhere\n a := ↑nKv\n d := ↑b\n e := ↑r * ↑b\n f := ↑c % ↑r",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u6b6e9d378b",
-      "base_sha": "8de5085e4c7ba3b6e204c45f2b8d4c4e6b2d037d"
+      "base_sha": "c0c625960c915f172f6453f977d9c808fffcfef3"
     },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
