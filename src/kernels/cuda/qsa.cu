@@ -16,6 +16,8 @@
 #include <cstdio>
 #include "baloon/f16_bits.hpp"
 #include "baloon/qsa_step_kernels.hpp"
+// u71ef63b603: compile-time invariants proved in QsaCacheIndexerAttention.lean / QsaDecodeAttnSplitK.lean
+#include "qsa_step_theory.cuh"
 
 namespace baloon {
 namespace qsa_step {
