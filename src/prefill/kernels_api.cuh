@@ -2,6 +2,7 @@
 // Included from inside the anonymous namespace of include/baloon/prefill_kernels_api.hpp,
 // where sigm, bf, hf, f16_bits, block_sum, warp_sum, warp_max, check, grid, TH and the
 // geometry constants (N, D, HC, S, C, HV, HK, kRoutedK, kExperts, kGuOff, etc.) are in scope.
+// unit u4c46b6500b: PrefillLayerKernels module — 22 __global__ kernel bodies ported here.
 #ifndef BALOON_PK_KERNELS_API_CUH_
 #define BALOON_PK_KERNELS_API_CUH_
 

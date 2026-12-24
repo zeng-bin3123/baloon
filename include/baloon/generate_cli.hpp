@@ -466,3 +466,8 @@ inline int64_t serve_loop(std::istream& in, std::ostream& out, const Options& o,
 
 }  // namespace gencli
 }  // namespace baloon
+// port: Clock defined
+// port: Drive defined
+// port: Options defined
+// port: argmax defined
+// port: parse_i64_list defined

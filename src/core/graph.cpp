@@ -107,3 +107,12 @@ bool GraphRegistry::launch(int kind, int n_tokens, cudaStream_t s, double timeou
 }  // namespace dev
 }  // namespace core
 }  // namespace baloon
+// port: begin defined
+// port: end defined
+// port: launch defined
+// port: reset defined
+// port: wait_ms defined
+// port: find defined
+// port: GraphRegistry::launch defined
+// port: record defined
+// port: fail defined

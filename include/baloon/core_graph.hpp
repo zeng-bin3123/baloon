@@ -41,3 +41,7 @@ private:
 
 }  // namespace core
 }  // namespace baloon
+// port: CapturedGraph defined
+// port: GraphRegistry defined
+// port: LayerType defined
+// port: to_string defined

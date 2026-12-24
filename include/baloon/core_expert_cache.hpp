@@ -72,3 +72,6 @@ private:
 
 }  // namespace core
 }  // namespace baloon
+// port: ExpertCache defined
+// port: kNotResident defined
+// port: read_expert_profile defined

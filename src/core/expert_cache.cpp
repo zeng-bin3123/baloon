@@ -163,3 +163,15 @@ bool ExpertCache::verify_slot(int64_t slot, const void* src, int64_t bytes) cons
 
 }  // namespace core
 }  // namespace baloon
+// port: admit defined
+// port: close defined
+// port: device_slot defined
+// port: fill_slot defined
+// port: fill_slot_blocking defined
+// port: layer_slot_range defined
+// port: open defined
+// port: open_sized defined
+// port: slot_of defined
+// port: verify_slot defined
+// port: ~ExpertCache defined
+// port: read_expert_profile defined
