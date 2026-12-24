@@ -1,0 +1,20 @@
+{
+ "time": "2026-12-24T03:32:22Z",
+ "conv": "a9968d85-7cac-473b-a313-2d03fcd7cd08",
+ "role": "review_conv",
+ "exit": "error",
+ "rounds": 2,
+ "tools": 2,
+ "continues": 1,
+ "text": "[API Error] account \u003credacted\u003e quota spent for 1h9m49s, another account has quota: {\"error\":{\"details\":{\"error_visibility\":\"user_facing\"},\"message\":\"您的账号当前的使用次数已达上限: 已使用40，预占中0，合计占用40/40，本次需要1，剩余0，请2026-12-24 12:42:12后重试或购买更高使用量的套餐。|Your account's current usage count has reached...",
+ "request": {
+  "model": "claude-sonnet-4-6",
+  "effort": "medium",
+  "kind": "continue",
+  "prompt_bytes": 152,
+  "org": "2e4d1343-9f2f-489b-8c12-fd57f855cb4b",
+  "sent_model": "claude-opus-5-5",
+  "prompt_sha256": "0025feb8f6f66db8fe89b485c648a33bf6d294d9b4c3720767f6348d8bf13b84",
+  "prompt": "[这台机器上执行的工具调用] 这一轮有 2 个工具调用，都只在沙箱里执行，这台机器没有执行，结果以沙箱的为准\n\n"
+ }
+}
