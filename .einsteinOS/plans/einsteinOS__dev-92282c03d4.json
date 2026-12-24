@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T20:48:55.7107592Z"
+    "renewed": "2026-12-24T20:50:17.460606528Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -896,12 +896,29 @@
       "base_ref": "einsteinOS/dev-92282c03d4"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u72bc4d03e6": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\n(.text+0x24): undefined reference to `main'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)\n\n[WHERE THE WORKSPACE'S SOURCES WRITE THE FUNCTIONS THE LINK FOUND NO DEFINITION OF — measured from the sources, no object file of the build being in the workspace]\n  main:\n    build_p568/hdr.cpp:2: int main(){return 0;}\n    include/baloon/serve_http.hpp:558: inline int main(int argc, char** argv, std::istream\u0026 in = std::cin, std::ostream\u0026 out = std::cout) { return serve_main(argc, argv, in, out); }\n      the port map of p3ff4aef2d0 writes into this file\n    src/core/concurrent_main.cpp:71: int main(int argc, char** argv) {\n      the port map of p35f619f89e, u72bc4d03e6 (the unit verified) writes into this file\n    src/core/device_main.cpp:43: int main(int argc, char** argv) {\n      the port map of p35f619f89e, pa5fd68c24c writes into this file\n\n[WHAT build.sh DID WITH THE FILES THAT DEFINE WHAT THE LINK FOUND NO DEFINITION OF — measured by the probe on build.sh's processes: the files each opened to read and to write]\n  main: defined at build_p568/hdr.cpp:2 — no process of build.sh read this file, so it is compiled into nothing the link could take\n  main: defined at src/artifact/dequant.cpp:22 — compiled into /tmp/einsteinos_tmp_u72bc4d03e6/dequant-5a1a57-0be0c570.o; the link that read /lib/x86_64-linux-gnu/Scrt1.o did not read it\n  main: defined at src/artifact/gguf_reader.cpp:172 — no process of build.sh read this file, so it is compiled into nothing the link could take\n  main: defined at src/core/concurrent_main.cpp:71 — compiled into /tmp/einsteinos_tmp_u72bc4d03e6/concurrent_main-3addc8-29a8881e.o; the link that read /lib/x86_64-linux-gnu/Scrt1.o did not read it\n  main: defined at src/driver/generate_cli.cpp:32 — compiled into /tmp/einsteinos_tmp_u72bc4d03e6/generate_cli-a92fe8-7674a4cb.o; the link that read /lib/x86_64-linux-gnu/Scrt1.o did not read it\n  main: defined at src/model/generate_model.cu:257 — no process of build.sh read this file, so it is compiled into nothing the link could take\n  main: defined at src/model/qwen35_attn.cu:325 — no process of build.sh read this file, so it is compiled into nothing the link could take\n  main: defined at src/plan/plan_cli.cpp:7 — no process of build.sh read this file, so it is compiled into nothing the link could take\n[THE END OF build.sh'S OUTPUT]\n…       %.3f\ntests/gpu_unit6/test_ilu_gdn.cu:171:70: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"row_norm rows=%d rms=%d rel=%.3g\\n\", rows, rms, e);\n                                                 ~~~~                ^\n                                                 %.3f\ntests/gpu_unit6/test_ilu_gdn.cu:191:58: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"out_norm rows=%d rel=%.3g\\n\", rows, e);\n                                          ~~~~           ^\n                                          %.3f\n5 warnings generated when compiling for ivcore10.\n[cuda syntax] tests/gpu_unit7/test_ilu_qsa.cu\ntests/gpu_unit7/test_ilu_qsa.cu:133:91: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  decode[%s] max_abs_err=%.3e (scale %.3f, attended heads %ld)\\n\", name, err, sc, attended_heads);\n                                          ~~~~                                            ^~~\n                                          %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:133:96: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  decode[%s] max_abs_err=%.3e (scale %.3f, attended heads %ld)\\n\", name, err, sc, attended_heads);\n                                                      ~~~~                                     ^~\n                                                      %.3f\ntests/gpu_unit7/test_ilu_qsa.cu:380:48: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    std::printf(\"  append max_abs_err=%.3e\\n\", worst);\n                                      ~~~~     ^~~~~\n                                      %.3f\n3 warnings generated when compiling for ivcore10.\n[cuda syntax] tests/gpu_unit_f16bits/test_unit7_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_decode/test_decode_bf16_gpu.cu\n[cuda syntax] tests/gpu_unit_f16bits_top/test_encode_top_gpu.cu\n[cuda syntax] tests/gpu_unit_qsa_cache_step/test_qsa_cache_step_gpu.cu\n[cuda syntax] tests/gpu_unit_verify_attn/test_verify_attn_gpu.cu\n[cuda syntax] tests/pk_unit3/test_prefill_kernels.cu\n[build] concurrent_main\nsrc/core/concurrent_main.cpp:82:37: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                r.bytes_per_stream, r.elapsed_ms, r.throughput_gbs);\n                                    ^~~~~~~~~~~~\nsrc/core/concurrent_main.cpp:82:51: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n                r.bytes_per_stream, r.elapsed_ms, r.throughput_gbs);\n                                                  ^~~~~~~~~~~~~~~~\n2 warnings generated when compiling for ivcore10.\n[build] expert_cache_source_test\n/usr/bin/ld: /lib/x86_64-linux-gnu/Scrt1.o: in function `_start':\n(.text+0x24): undefined reference to `main'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u72bc4d03e6",
-      "base_sha": "eacde0da2f47db44ded3a15182e38c347cae45e3"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "c9af51a9f54724b3c6017927feedbe0c546d07b5",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-24T20:47:01.608511228Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "4746c560-d4fe-49f2-a3de-aecbee01d549",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u72bc4d03e6.tsv",
+        ".einsteinOS/verify/u72bc4d03e6/build.sh",
+        ".einsteinOS/verify/u72bc4d03e6/test.sh",
+        "lean/u72bc4d03e6/CapturedGraphRegistry.lean",
+        "lean/u72bc4d03e6/ConcurrentBandwidthProbe.lean",
+        "lean/u72bc4d03e6/ExpertSlotCache.lean",
+        "lean/u72bc4d03e6/ExpertSourceDispatch.lean",
+        "lean/u72bc4d03e6/SpeculativeVerifyKernels.lean"
+      ]
     }
   },
   "infra_fails": 0,
