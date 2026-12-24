@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T06:36:20.045535192Z"
+    "renewed": "2026-12-24T06:39:01.510611815Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -701,21 +701,6 @@
     }
   },
   "passed_pushed": {
-    "p11b3c1e15c": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "561f2b77170a2fc3e29aeb89d649deaecc52d531",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-24T05:23:11.203758468Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "a6a7d0d4-0c20-4ceb-97e9-92e63425fc13",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/p11b3c1e15c/test.sh"
-      ]
-    },
     "p17652417b0": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "8603689baefc26a044bfe387a4aad97e2417e4d2",
@@ -1085,6 +1070,7 @@
     }
   ],
   "port_pass": {
+    "p11b3c1e15c": true,
     "p150f8257d5": true,
     "p2810ea445a": true,
     "p29442642b2": true,
