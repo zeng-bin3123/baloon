@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T04:28:36.35976019Z"
+    "renewed": "2026-12-24T04:40:04.83236878Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -612,6 +612,7 @@
     "p17652417b0": 1,
     "p29442642b2": 1,
     "p71c0367d2e": 1,
+    "pb75eec7375": 1,
     "u6b6e9d378b": 1
   },
   "fail_history": {
@@ -623,6 +624,9 @@
     ],
     "p71c0367d2e": [
       "review_fail"
+    ],
+    "pb75eec7375": [
+      "ref_path_written"
     ],
     "u6b6e9d378b": [
       "review_fail"
@@ -655,6 +659,12 @@
       "text": "test.sh on the branch still contains the rejected in-script port count check (fix 222bb8e0 never reached the branch), and the dev conversation searched for and tried to use git credentials",
       "base_ref": "einsteinOS/dev-92282c03d4"
     },
+    "pb75eec7375": {
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/spec/suffix_drafter.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/spec/suffix_drafter.hpp",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-pb75eec7375",
+      "base_sha": "ff621781b71ddef4fe7fd7b9ab1a18995a96c403"
+    },
     "pb7e2533792": {
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
@@ -673,12 +683,6 @@
       "text": "",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-p33fd5fee34",
       "base_sha": "47a9e2d84924f925c735f42162140447c4c73af4"
-    },
-    "pb75eec7375": {
-      "kind": "ref_path_written",
-      "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/spec/suffix_drafter.hpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/spec/suffix_drafter.hpp",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-pb75eec7375",
-      "base_sha": "cb78df5d82a2e32c7444cbab5aeed577cf0bff9c"
     },
     "u4c46b6500b": {
       "kind": "gpu_unused",
