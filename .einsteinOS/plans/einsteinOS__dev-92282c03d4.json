@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T08:32:46.320764666Z"
+    "renewed": "2026-12-25T08:33:20.096640134Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1058,10 +1058,9 @@
       "base_ref": ""
     },
     "p29442642b2": {
-      "kind": "review_fail",
-      "text": "native_fmt/NativeFmt 被移植成单一类型 enum，丢掉了参考按 gu/d 两类型推导布局、vec_dot 回退和 nt≥2/REF_NO_IQ512 选核；在模型形状 2560/640 下所有 i-quant 专家都不可用（真机探针已复现）",
-      "base_ref": "",
-      "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  native_fmt: include/baloon/cpu_native_expert.hpp, src/kernels/cpu/expert_layout.cpp, src/kernels/cpu/native_expert.cpp\n"
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_gu_rows → src/cpu/iq_rows_avx512.cpp:iq512_gu_rows: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_gu_rows at its line 0\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_rows → src/cpu/iq_rows_avx512.cpp:iq512_rows: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_rows at its line 0\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_supported → src/cpu/iq_rows_avx512.cpp:iq512_supported: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_supported at its line 269",
+      "base_ref": ""
     },
     "p45808a8a9c": {
       "kind": "review_fail",
@@ -1090,13 +1089,6 @@
     }
   },
   "infra_fails": 0,
-  "reopen": {
-    "p29442642b2": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_gu_rows → src/cpu/iq_rows_avx512.cpp:iq512_gu_rows: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_gu_rows at its line 0\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_rows → src/cpu/iq_rows_avx512.cpp:iq512_rows: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_rows at its line 0\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_supported → src/cpu/iq_rows_avx512.cpp:iq512_supported: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_supported at its line 269",
-      "base_ref": ""
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
@@ -1369,7 +1361,6 @@
     "p150f8257d5": true,
     "p17652417b0": true,
     "p2810ea445a": true,
-    "p29442642b2": true,
     "p30f89d64e6": true,
     "p3199202ac2": true,
     "p33fd5fee34": true,
