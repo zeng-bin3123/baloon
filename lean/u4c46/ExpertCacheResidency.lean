@@ -4,17 +4,17 @@
 namespace Baloon.ExpertSlotCache
 
 section Measurements
-theorem totalPairs : 48 * 512 = 24576 := by decide
-theorem drainBandwidth : 40 * 162 ≤ 6636 ∧ 6636 ≤ 41 * 162 := by decide
-theorem cpuExposure : 94 * 19035 ≤ (19035 - 1055) * 100 ∧ (19035 - 1055) * 100 < 95 * 19035 := by decide
-theorem kfoldInterval : 6110 ≤ 6447 ∧ 6447 ≤ 6750 := by decide
-theorem sampleOrdering : 6447 < 6573 ∧ 4720 < 6447 := by decide
-theorem vramBudget : 5413 ≤ 6414 ∧ 6414 - 5413 = 1001 := by decide
-theorem slotStorage : 4105 * 1382400 / 1048576 = 5411 ∧ 5411 ≤ 5413 := by decide
-theorem layerHitPct : 455 ≤ 456 ∧ 456 < 465 := by decide
+theorem totalPairs : 48 * 512 = 24576 := by norm_num
+theorem drainBw : 6636 / 162 = 40 ∧ 6636 % 162 < 162 := by omega
+theorem exposed : 94 * 19035 ≤ 17980 * 100 ∧ 17980 * 100 < 95 * 19035 := by omega
+theorem kfoldBounds : 611 ≤ 644 ∧ 644 ≤ 675 := by omega
+theorem hitOrdering : 472 < 644 ∧ 644 < 657 := by omega
+theorem vramFit : 6414 - 5413 = 1001 := by omega
+theorem blobBytes : 4105 * 1382400 / 1048576 = 5411 := by norm_num
+theorem layerHit : 456 * 10 ≥ 455 * 10 ∧ 456 * 10 < 465 * 10 := by omega
 theorem profileVsCompulsory : 4864 < 6447 := by decide
-theorem globalHitRate : 2965 * 60000 ≤ 1781 * 100000 ∧ 1781 * 100000 < 2975 * 60000 := by decide
-theorem globalFillLayers : (256 + 9) / 10 = 26 := by decide
+theorem globalRate : 1781 * 1000 / 600 = 2968 := by norm_num
+theorem globalFill : (265) / 10 = 26 ∧ (256 + 9) / 10 = 26 := by decide
 theorem perLayerVsGlobal : 297 < 2140 ∧ 2140 < 7040 := by decide
 end Measurements
 
@@ -36,10 +36,16 @@ def lookup (c : SlotCache) (l e : Int) : Int :=
   if 0 ≤ l ∧ l < c.layers ∧ 0 ≤ e ∧ e < c.experts then c.table l.toNat e.toNat else absent
 
 theorem lookup_oob_layer (c : SlotCache) (l e : Int) (h : l < 0 ∨ (c.layers : Int) ≤ l) :
-    lookup c l e = absent := by unfold lookup; split <;> [rename_i h'; omega; rfl]
+    lookup c l e = absent := by
+  unfold lookup; split
+  · rename_i h'; omega
+  · rfl
 
 theorem lookup_oob_expert (c : SlotCache) (l e : Int) (h : e < 0 ∨ (c.experts : Int) ≤ e) :
-    lookup c l e = absent := by unfold lookup; split <;> [rename_i h'; omega; rfl]
+    lookup c l e = absent := by
+  unfold lookup; split
+  · rename_i h'; omega
+  · rfl
 
 theorem lookup_valid (c : SlotCache) (l e : Nat) (hl : l < c.layers) (he : e < c.experts) :
     lookup c l e = c.table l e := by unfold lookup; rw [if_pos (by omega)]; simp
@@ -82,7 +88,9 @@ theorem admitOne_wf (c : SlotCache) (l e : Nat) (h : WellFormed c) : WellFormed 
       exact ⟨by simp; omega, fun l' e' => by
         simp only; split
         · right; omega
-        · rcases h.entries l' e' with h1 | h1 <;> [left; exact h1; right; omega]⟩
+        · rcases h.entries l' e' with h1 | h1
+          · left; exact h1
+          · right; omega⟩
     · exact h
   · exact h
 
@@ -157,7 +165,7 @@ theorem admitLayered_otherCounter (c : SlotCache) (l e l' : Nat) (hne : l' ≠ l
 end PerLayerRanges
 
 section ArenaSize
-def uniformBytes (slots blob : Nat) : Nat := slots * blob
+def arenaUniform (n b : Nat) : Nat := b * n
 
 def prefixSums : Nat → List Nat → List Nat
   | acc, [] => [acc]
@@ -187,10 +195,10 @@ theorem prefixSums_last (a : Nat) (ss : List Nat) :
     simp only [prefixSums, totalSize]
     rw [getLast?_cons_nonempty _ _ hne, ih]; congr 1; omega
 
-theorem sizedEqualsUniform (n blob : Nat) : totalSize (List.replicate n blob) = uniformBytes n blob := by
+theorem sizedEqualsUniform (n blob : Nat) : totalSize (List.replicate n blob) = arenaUniform n blob := by
   induction n with
-  | zero => simp [totalSize, uniformBytes]
-  | succ n ih => simp only [List.replicate, totalSize, ih, uniformBytes]; rw [Nat.succ_mul]; omega
+  | zero => simp [totalSize, arenaUniform]
+  | succ n ih => simp only [List.replicate, totalSize, ih, arenaUniform, Nat.mul_succ]; omega
 end ArenaSize
 
 section FillVerify
@@ -206,18 +214,18 @@ theorem fill_rejects_overflow (cap bytes sz : Nat) (s : Int) (h : (cap : Int) �
 theorem fill_zero_means_whole (s : Int) (cap sz : Nat) (h0 : 0 ≤ s) (h1 : s < cap) :
     fillOk s cap 0 sz = true := by simp only [fillOk, decide_eq_true_eq, if_pos]; omega
 
-def byteMatch (slot host : List UInt8) : Bool := slot == host
-theorem byteMatch_iff (s h : List UInt8) : byteMatch s h = true ↔ s = h := by simp [byteMatch]
-theorem byteMatch_rejects (s h : List UInt8) (hne : s ≠ h) : byteMatch s h = false := by
-  simpa [byteMatch] using hne
+def slotMatch (slot host : List UInt8) : Bool := decide (slot = host)
+theorem slotMatch_iff (s h : List UInt8) : slotMatch s h = true ↔ s = h := by simp [slotMatch]
+theorem slotMatch_rejects (s h : List UInt8) (hne : s ≠ h) : slotMatch s h = false := by
+  simpa [slotMatch] using hne
 end FillVerify
 
 section ProfileFile
-def profileOk (hL hE nL nE ranked : Nat) : Bool := decide (hL = nL ∧ hE = nE ∧ ranked ≤ nL * nE)
+def profileValid (hL hE nL nE ranked : Nat) : Bool := hL == nL && hE == nE && ranked ≤ nL * nE
 
-theorem profile_wrongLayers (hL hE nL nE r : Nat) (h : hL ≠ nL) : profileOk hL hE nL nE r = false := by
-  simp [profileOk, h]
-theorem profile_fullAccepted : profileOk 48 512 48 512 24576 = true := by decide
+theorem profile_wrongLayers (hL hE nL nE r : Nat) (h : hL ≠ nL) : profileValid hL hE nL nE r = false := by
+  simp [profileValid, h]
+theorem profile_fullAccepted : profileValid 48 512 48 512 24576 = true := by decide
 
 theorem defaultAdmitsNone (c : SlotCache) (h : c.capacity = 0) (l e : Nat) :
     (admitOne c l e).1 = absent := by rw [admitOne_full c l e (by omega)]
