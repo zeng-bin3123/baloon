@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-24T23:59:08.850901237Z"
+    "renewed": "2026-12-25T00:04:54.697939602Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -947,7 +947,7 @@
       "kind": "lean_unproved",
       "text": "lean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
-      "base_sha": "3b5c084776def9e7be7eebf6eb31e177db21a1c0"
+      "base_sha": "f6f67bd0a11049c267eb2624cb953893078fb33d"
     }
   },
   "infra_fails": 0,
