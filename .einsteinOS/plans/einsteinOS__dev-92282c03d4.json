@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T15:50:19.394793791Z"
+    "renewed": "2026-12-25T15:51:44.870758653Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -583,7 +583,7 @@
         "F16RoundingOracleVectors.lean"
       ],
       "reason": "initial plan",
-      "conv": "09d75e19-2235-48dd-9a0f-0ec491f1b049"
+      "conv": "f02cb776-b2f2-416b-80e0-0d629e9b1945"
     },
     {
       "id": "ucfc23994d5",
@@ -1114,6 +1114,14 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u58578348a3": {
+      "compile": "pass",
+      "dev_conv": "f02cb776-b2f2-416b-80e0-0d629e9b1945",
+      "existing_code": "true",
+      "smoke": "pass"
+    }
+  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
