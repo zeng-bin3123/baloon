@@ -1,14 +1,14 @@
 {
   "holder": {
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
-    "pid": 17745,
-    "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T08:11:51.80974973Z"
+    "pid": 1077,
+    "started": "2026-12-25T08:17:10.275283718Z",
+    "renewed": "2026-12-25T08:27:00.898280638Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
   "ref_sha": "0f8b5d4938acb9490da51fa59ccee080580892d5",
-  "theory_hash": "70adddcacf92",
+  "theory_hash": "e6f2994ff6b9",
   "modules": {
     "ActivationQuantizerQ8Parity.lean": {
       "name": "ActivationQuantizerQ8Parity.lean",
@@ -27,8 +27,8 @@
     },
     "ChunkedPrefillPipeline.lean": {
       "name": "ChunkedPrefillPipeline.lean",
-      "hash": "50284f28c8fb",
-      "bytes": 18904
+      "hash": "6596ea624cb7",
+      "bytes": 12757
     },
     "ConcurrentBandwidthProbe.lean": {
       "name": "ConcurrentBandwidthProbe.lean",
@@ -57,8 +57,8 @@
     },
     "DequantBf16DeviceTest.lean": {
       "name": "DequantBf16DeviceTest.lean",
-      "hash": "ce6a90152a81",
-      "bytes": 5064
+      "hash": "8a80621b5648",
+      "bytes": 4864
     },
     "DequantS2Parity.lean": {
       "name": "DequantS2Parity.lean",
@@ -222,13 +222,13 @@
     },
     "NativeFlashAttnShort.lean": {
       "name": "NativeFlashAttnShort.lean",
-      "hash": "36e7ef34ece2",
-      "bytes": 10879
+      "hash": "b9c9ee17ecd2",
+      "bytes": 10619
     },
     "NativeGdnPreprocess.lean": {
       "name": "NativeGdnPreprocess.lean",
-      "hash": "569a48fb9fe1",
-      "bytes": 12514
+      "hash": "7dd5422549e0",
+      "bytes": 12305
     },
     "NativeGgufExpert.lean": {
       "name": "NativeGgufExpert.lean",
@@ -287,8 +287,8 @@
     },
     "Q2Avx2Fallback.lean": {
       "name": "Q2Avx2Fallback.lean",
-      "hash": "12d5f514199b",
-      "bytes": 9257
+      "hash": "ed75d4a7a88c",
+      "bytes": 8673
     },
     "Q2ExpertCpuKernel.lean": {
       "name": "Q2ExpertCpuKernel.lean",
@@ -372,8 +372,8 @@
     },
     "SessionTokenLoop.lean": {
       "name": "SessionTokenLoop.lean",
-      "hash": "af1cc89e1702",
-      "bytes": 15876
+      "hash": "4aba1f83241c",
+      "bytes": 12268
     },
     "SharedExpertCombine.lean": {
       "name": "SharedExpertCombine.lean",
@@ -387,8 +387,8 @@
     },
     "SpeculativeVerifyKernels.lean": {
       "name": "SpeculativeVerifyKernels.lean",
-      "hash": "4cc26fda908d",
-      "bytes": 12318
+      "hash": "c7c8cc5faa61",
+      "bytes": 12026
     },
     "SpeculativeVerifyWindow.lean": {
       "name": "SpeculativeVerifyWindow.lean",
@@ -846,12 +846,12 @@
     },
     "NativeFlashAttnShort.lean": {
       "hash": "36e7ef34ece2",
-      "pass": true,
+      "pass": false,
       "unit_id": "uc6b177ad17"
     },
     "NativeGdnPreprocess.lean": {
       "hash": "569a48fb9fe1",
-      "pass": true,
+      "pass": false,
       "unit_id": "u4c46b6500b"
     },
     "NativeGgufExpert.lean": {
@@ -901,7 +901,7 @@
     },
     "Q2Avx2Fallback.lean": {
       "hash": "12d5f514199b",
-      "pass": true,
+      "pass": false,
       "unit_id": "u714da3d1c1"
     },
     "Q2ExpertCpuKernel.lean": {
@@ -956,7 +956,7 @@
     },
     "SessionTokenLoop.lean": {
       "hash": "af1cc89e1702",
-      "pass": true,
+      "pass": false,
       "unit_id": "ua6e71eabeb"
     },
     "SharedExpertCombine.lean": {
@@ -966,7 +966,7 @@
     },
     "SpeculativeVerifyKernels.lean": {
       "hash": "4cc26fda908d",
-      "pass": true,
+      "pass": false,
       "unit_id": "u72bc4d03e6"
     },
     "SpeculativeVerifyWindow.lean": {
