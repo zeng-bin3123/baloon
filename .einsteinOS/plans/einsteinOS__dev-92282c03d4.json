@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T03:33:11.756559069Z"
+    "renewed": "2026-12-25T03:56:06.904247327Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1003,6 +1003,14 @@
       "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1ccad955d4/SessionTokenLoop.lean: def roundUp256 — the theory's round256 under another name\n  lean/u1ccad955d4/SpeculativeVerifyWindow.lean: def pad256 — the theory's alignUp256 under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4",
       "base_sha": "9445b9b27061f16119459df2dec2bdce2bb86053"
+    }
+  },
+  "in_progress": {
+    "u1ccad955d4": {
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u1ccad955d4/SessionTokenLoop.lean does not check in Lean (Axle, lean-4.35.0): -:338:21-338:26: error: No goals to be solved\n-:342:21-342:26: error: No goals to be solved\nlean_unproved: lean/u1ccad955d4/SpeculativeVerifyWindow.lean does not check in Lean (Axle, lean-4.35.0): -:296:86-296:105: error: No goals to be solved",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4-cont",
+      "base_sha": "8701a120aab9276828533a698c6a3d03e5aa014f"
     }
   },
   "infra_fails": 0,
