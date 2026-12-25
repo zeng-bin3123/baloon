@@ -1,5 +1,4 @@
-// ilu_quantize_act.cu - activation quantizers: Q8_0 (ggml and CPU-parity rules), Q8_K, and their dequantizers.
-// One thread per Q8_0 block (128 threads per CUDA block) and one thread per Q8_K block (64 threads per CUDA block).
+// ilu_quantize_act.cu - activation quantizers: Q8_0, Q8_K, and their dequantizers.
 #include <cuda_runtime.h>
 #include <cstdint>
 #include <cmath>
@@ -17,7 +16,6 @@ constexpr int Q8_0_BYTES = 34;
 constexpr int Q8_0_THREADS = 128;
 constexpr int Q8_K_THREADS = 64;
 
-// Round to nearest-even via the 1.5*2^23 magic constant; exact for |x| < 2^22.
 __device__ __forceinline__ int nearest_int_dev(float x) {
     volatile float v = x + 12582912.f;
     const int i = __float_as_int(v);
@@ -25,6 +23,57 @@ __device__ __forceinline__ int nearest_int_dev(float x) {
 }
 
 __device__ __forceinline__ int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// Device type-pun via union (portable across CUDA-compatible compilers)
+__device__ __forceinline__ uint32_t dev_f2u(float f) {
+    union { float f; uint32_t u; } c;
+    c.f = f;
+    return c.u;
+}
+__device__ __forceinline__ float dev_u2f(uint32_t u) {
+    union { float f; uint32_t u; } c;
+    c.u = u;
+    return c.f;
+}
+
+__device__ __forceinline__ uint16_t dev_f16_from_f32(float f) {
+    const uint32_t x = dev_f2u(f);
+    const uint32_t sign = (x >> 16) & 0x8000u;
+    const uint32_t rawexp = (x >> 23) & 0xFFu;
+    const uint32_t man = x & 0x7FFFFFu;
+    if (rawexp == 255u) return (uint16_t)(sign + 31744u + (man != 0u ? 512u : 0u));
+    const int e = (int)rawexp - 127 + 15;
+    if (e >= 31) return (uint16_t)(sign + 31744u);
+    if (e >= 1) {
+        uint32_t h = sign + (uint32_t)e * 1024u + (man >> 13);
+        uint32_t rem = man & 8191u;
+        if (rem > 4096u || (rem == 4096u && (h & 1u))) h++;
+        return (uint16_t)h;
+    }
+    if (e < -10) return (uint16_t)sign;
+    const uint32_t full = man | 0x800000u;
+    const uint32_t sh = (uint32_t)(14 - e);
+    const uint32_t q = full >> sh;
+    const uint32_t rem = full & ((1u << sh) - 1u);
+    const uint32_t half_v = 1u << (sh - 1u);
+    uint32_t r = q;
+    if (rem > half_v || (rem == half_v && (q & 1u))) r++;
+    return (uint16_t)(sign + r);
+}
+
+__device__ __forceinline__ float dev_f32_from_f16(uint16_t h) {
+    const uint32_t sign = ((uint32_t)(h & 0x8000u)) << 16;
+    const int ex = (int)((h >> 10) & 0x1Fu);
+    uint32_t m = (uint32_t)h & 0x3FFu;
+    if (ex == 0) {
+        if (m == 0u) return dev_u2f(sign);
+        uint32_t s = 0;
+        while (m < 1024u) { m *= 2u; ++s; }
+        return dev_u2f(sign | ((113u - s) << 23) | ((m & 0x3FFu) << 13));
+    }
+    if (ex == 31) return dev_u2f(sign | 0x7F800000u | (m << 13));
+    return dev_u2f(sign | (uint32_t)((ex - 15 + 127) << 23) | (m << 13));
+}
 
 __global__ void quantize_q8_0_kernel(const float* x, uint8_t* out, int64_t nb) {
     const int64_t b = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
@@ -35,7 +84,7 @@ __global__ void quantize_q8_0_kernel(const float* x, uint8_t* out, int64_t nb) {
     const float d = amax / 127.f;
     const float id = d != 0.f ? 1.f / d : 0.f;
     uint8_t* ob = out + b * Q8_0_BYTES;
-    const uint16_t dh = f16bits::f16_from_f32(d);
+    const uint16_t dh = dev_f16_from_f32(d);
     ob[0] = (uint8_t)(dh & 0xFF);
     ob[1] = (uint8_t)(dh >> 8);
     for (int j = 0; j < QK8_0; ++j) ob[2 + j] = (uint8_t)(int8_t)clampi((int)roundf(xb[j] * id), -128, 127);
@@ -49,7 +98,7 @@ __global__ void quantize_q8_0_scaled_kernel(const float* x, uint8_t* out, int64_
     for (int j = 0; j < QK8_0; ++j) amax = fmaxf(amax, fabsf(xb[j] * scale));
     const float d = amax / 127.f;
     uint8_t* ob = out + b * Q8_0_BYTES;
-    const uint16_t dh = f16bits::f16_from_f32(d);
+    const uint16_t dh = dev_f16_from_f32(d);
     ob[0] = (uint8_t)(dh & 0xFF);
     ob[1] = (uint8_t)(dh >> 8);
     for (int j = 0; j < QK8_0; ++j) {
@@ -95,7 +144,7 @@ __global__ void dequant_q8_0_kernel(const uint8_t* in, float* y, int64_t n) {
     const int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
     const uint8_t* b = in + (i / QK8_0) * Q8_0_BYTES;
-    const float d = f16bits::f32_from_f16((uint16_t)(b[0] | (b[1] << 8)));
+    const float d = dev_f32_from_f16((uint16_t)(b[0] | (b[1] << 8)));
     y[i] = d * (float)(int8_t)b[2 + i % QK8_0];
 }
 
