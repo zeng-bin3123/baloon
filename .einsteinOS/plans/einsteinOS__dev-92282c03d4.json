@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T11:09:43.10900243Z"
+    "renewed": "2026-12-25T11:10:32.071863343Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -431,7 +431,7 @@
         "IqQuantizedDotProducts.lean"
       ],
       "reason": "initial plan",
-      "conv": "818ee35d-62a3-4a1e-8c79-7630f2796034"
+      "conv": "7f9670ea-2100-4fba-a088-1cbac5d07fb1"
     },
     {
       "id": "u0f4c0b89be",
@@ -1124,6 +1124,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "uc6b177ad17": {
+      "compile": "pass",
+      "dev_conv": "7f9670ea-2100-4fba-a088-1cbac5d07fb1",
+      "smoke": "pass"
+    }
+  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
