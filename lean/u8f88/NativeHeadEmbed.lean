@@ -18,7 +18,7 @@ theorem dims_rows (a b : Nat) (h : dimsOk a b = true) : a % 256 = 0 ∧ 0 < a �
 theorem dims_2560 (v : Nat) (h0 : 0 < v) (h1 : v ≤ INT_MAX) : dimsOk 2560 v = true := by
   have hINT : INT_MAX = 2147483647 := rfl
   rw [hINT] at h1
-  simp only [dimsOk, hINT, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+  simp only [dimsOk, hINT, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, true_and]
   omega
 
 -- fix: by simp instead of by decide (differ from theory text)

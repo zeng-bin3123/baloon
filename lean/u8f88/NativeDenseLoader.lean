@@ -131,14 +131,15 @@ theorem publish_length (t : List Ref) (p : List (Nat × Nat)) (ok : Bool) (s : N
 theorem publish_shared_scratch (t : List Ref) (p : List (Nat × Nat)) (s : Nat) :
     ∀ r ∈ publish t p true s, ∀ d ty sc, r.native = some (d, ty, sc) → (sc = s ∨ r ∈ t) := by
   intro r hr d ty sc hn; unfold publish at hr; simp only [if_true] at hr
-  rw [List.mem_mapIdx] at hr; obtain ⟨i, hlt, rfl⟩ := hr; simp only at hn
-  cases hl : p.lookup i with
-  | some ty' =>
-    simp only [hl] at hn
-    exact Or.inl (by
-      have : some (i, ty', s) = some (d, ty, sc) := hn
-      exact (Option.some.inj this).2.2.symm)
-  | none => exact Or.inr (List.getElem_mem hlt)
+  rw [List.mem_mapIdx] at hr; obtain ⟨i, hlt, rfl⟩ := hr
+  revert hn
+  cases p.lookup i with
+  | none =>
+    intro hn; exact Or.inr (List.getElem_mem hlt)
+  | some val =>
+    intro hn; left
+    simp only [Option.some.injEq, Prod.mk.injEq] at hn
+    exact hn.2.2.symm
 
 def maxIn (ws : List Nat) : Nat := ws.foldr Nat.max 0
 
