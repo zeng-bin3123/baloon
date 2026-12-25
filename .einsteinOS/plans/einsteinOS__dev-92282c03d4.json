@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T08:31:21.209434795Z"
+    "renewed": "2026-12-25T08:32:46.320764666Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -866,7 +866,7 @@
     },
     "NativeMmvqQuantizedDot.lean": {
       "hash": "e07d05aa4e35",
-      "pass": true,
+      "pass": false,
       "unit_id": "uf3224cf6e5"
     },
     "NativeQsaScoreMma.lean": {
@@ -990,7 +990,8 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1
+    "pb75eec7375": 1,
+    "uf3224cf6e5": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1081,6 +1082,11 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    },
+    "uf3224cf6e5": {
+      "kind": "port_incomplete",
+      "text": "port_incomplete: measured again when the run restarted, 87 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_mmvq.cu IQ4NLBlock → src/cu/native_mmvq.cu:IQ4NLBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu IQ4XSBlock → src/cu/native_mmvq.cu:IQ4XSBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu IQ4XSTraits → src/cu/native_mmvq.cu:IQ4XSTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu MAX_NCOLS → src/cu/native_mmvq.cu:MAX_NCOLS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q20Block → src/cu/native_mmvq.cu:Q20Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q20Traits → src/cu/native_mmvq.cu:Q20Traits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q3KBlock → src/cu/native_mmvq.cu:Q3KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q3KTraits → src/cu/native_mmvq.cu:Q3KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q40Block → src/cu/native_mmvq.cu:Q40Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q4KBlock → src/cu/native_mmvq.cu:Q4KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q4KTraits → src/cu/native_mmvq.cu:Q4KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q50Block → src/cu/native_mmvq.cu:Q50Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q5KBlock → src/cu/native_mmvq.cu:Q5KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q5KTraits → src/cu/native_mmvq.cu:Q5KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q6KBlock → src/cu/native_mmvq.cu:Q6KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q6KTraits → src/cu/native_mmvq.cu:Q6KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q80Block → src/cu/native_mmvq.cu:Q80Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q81Block → src/cu/native_mmvq.cu:Q81Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q8K → src/cu/native_mmvq.cu:Q8K: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QI → src/cu/native_mmvq.cu:QI: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QK → src/cu/native_mmvq.cu:QK: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QUANT_THREADS → src/cu/native_mmvq.cu:QUANT_THREADS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu SmallTraits → src/cu/native_mmvq.cu:SmallTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu VDR → src/cu/native_mmvq.cu:VDR: not defined in that file\n  src/kernels/cuda/native_mmvq.cu WARP → src/cu/native_mmvq.cu:WARP: not defined in that file\n  src/kernels/cuda/native_mmvq.cu WARPS → src/cu/native_mmvq.cu:WARPS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu __align__ → src/cu/native_mmvq.cu:__align__: not defined in that file\n  src/kernels/cuda/native_mmvq.cu g_multi_exact → src/cu/native_mmvq.cu:g_multi_exact: not defined in that file\n  src/kernels/cuda/native_mmvq.cu iq4_table_lookup → src/cu/native_mmvq.cu:iq4_table_lookup: not defined in that file\n  src/kernels/cuda/native_mmvq.cu iq4_xs_q8_dot → src/cu/native_mmvq.cu:iq4_xs_q8_dot: not defined in that file\n  … 57 more",
+      "base_ref": ""
     }
   },
   "infra_fails": 0,
@@ -1088,11 +1094,6 @@
     "p29442642b2": {
       "kind": "port_incomplete",
       "text": "port_incomplete: measured again when the run restarted, 3 definition(s) the reference requires of this unit have no counterpart on the branch:\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_gu_rows → src/cpu/iq_rows_avx512.cpp:iq512_gu_rows: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_gu_rows at its line 0\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_rows → src/cpu/iq_rows_avx512.cpp:iq512_rows: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_rows at its line 0\n  include/ref/kernels/cpu/iq_avx512.hpp iq512_supported → src/cpu/iq_rows_avx512.cpp:iq512_supported: not defined in that file\n    src/cpu/iq_rows_avx512.cpp #includes src/kernels/cpu/iq_avx512.cpp, which defines iq512_supported at its line 269",
-      "base_ref": ""
-    },
-    "uf3224cf6e5": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 87 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_mmvq.cu IQ4NLBlock → src/cu/native_mmvq.cu:IQ4NLBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu IQ4XSBlock → src/cu/native_mmvq.cu:IQ4XSBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu IQ4XSTraits → src/cu/native_mmvq.cu:IQ4XSTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu MAX_NCOLS → src/cu/native_mmvq.cu:MAX_NCOLS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q20Block → src/cu/native_mmvq.cu:Q20Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q20Traits → src/cu/native_mmvq.cu:Q20Traits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q3KBlock → src/cu/native_mmvq.cu:Q3KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q3KTraits → src/cu/native_mmvq.cu:Q3KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q40Block → src/cu/native_mmvq.cu:Q40Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q4KBlock → src/cu/native_mmvq.cu:Q4KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q4KTraits → src/cu/native_mmvq.cu:Q4KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q50Block → src/cu/native_mmvq.cu:Q50Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q5KBlock → src/cu/native_mmvq.cu:Q5KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q5KTraits → src/cu/native_mmvq.cu:Q5KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q6KBlock → src/cu/native_mmvq.cu:Q6KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q6KTraits → src/cu/native_mmvq.cu:Q6KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q80Block → src/cu/native_mmvq.cu:Q80Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q81Block → src/cu/native_mmvq.cu:Q81Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q8K → src/cu/native_mmvq.cu:Q8K: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QI → src/cu/native_mmvq.cu:QI: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QK → src/cu/native_mmvq.cu:QK: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QUANT_THREADS → src/cu/native_mmvq.cu:QUANT_THREADS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu SmallTraits → src/cu/native_mmvq.cu:SmallTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu VDR → src/cu/native_mmvq.cu:VDR: not defined in that file\n  src/kernels/cuda/native_mmvq.cu WARP → src/cu/native_mmvq.cu:WARP: not defined in that file\n  src/kernels/cuda/native_mmvq.cu WARPS → src/cu/native_mmvq.cu:WARPS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu __align__ → src/cu/native_mmvq.cu:__align__: not defined in that file\n  src/kernels/cuda/native_mmvq.cu g_multi_exact → src/cu/native_mmvq.cu:g_multi_exact: not defined in that file\n  src/kernels/cuda/native_mmvq.cu iq4_table_lookup → src/cu/native_mmvq.cu:iq4_table_lookup: not defined in that file\n  src/kernels/cuda/native_mmvq.cu iq4_xs_q8_dot → src/cu/native_mmvq.cu:iq4_xs_q8_dot: not defined in that file\n  … 57 more",
       "base_ref": ""
     }
   },
