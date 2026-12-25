@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T23:25:49.40162602Z"
+    "renewed": "2026-12-25T23:38:51.813350893Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1156,6 +1156,14 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f",
       "base_sha": "b98b46c77940664e1f48e45df71c96ca7b76eb6f",
       "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem magicConst — the theory's magic_value under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem sumFitsI16 — the theory's bsum_fits_int16 under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem quantFraction — the theory's third_of_quants under another name"
+    }
+  },
+  "in_progress": {
+    "uad0050f65f": {
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/uad0050f65f.tsv writes a counterpart into: src/kernels/cuda/uad_qsa_quant_parity.cu (uad_touch)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f-cont",
+      "base_sha": "86e5c08e231a3485b9f2d9485c05fdca73badb93"
     }
   },
   "infra_fails": 0,
