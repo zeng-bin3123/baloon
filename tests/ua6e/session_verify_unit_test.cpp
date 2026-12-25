@@ -161,6 +161,136 @@ TEST(ua6e_verify_window) {
     CHECK(v.next_pos0() == 0, "no commit yet: next window at p0");
 }
 
+// ---- SpeculativeVerifyWindow end to end: sw::Verifier::init / run / commit on the host graph ------------------------------
+// A window fixture: every layer weight native, an all-miss VRAM tier, and layer hooks whose head returns token + 1, so
+// the greedy output after window[t] is window[t] + 1 and the accepted prefix is known in advance.
+namespace sw = baloon::core::spec_window;
+struct WinFix {
+    ModelGeometry g = small_geom(4);
+    Arena a{g, 128, 2};
+    baloon::core::WeightRef wref;
+    std::vector<int32_t> res;
+    std::vector<uint8_t> cache;
+    VerifyTables wt;
+    sw::VerifyHits hits;
+    std::vector<std::pair<int64_t, int64_t>> pool_calls;   // (layer, n_tok) in the order the host answered
+    std::vector<int64_t> commit_layers;
+    std::vector<int32_t> commit_vec;
+    int pre_calls = 0, post_calls = 0;
+    bool output_weight = true;
+    WinFix() {
+        layer_set_native_bf16(true); layer_set_fused_gr(true); layer_set_fused_gdn(true);
+        layer_set_fast_attn(true); layer_set_native_flash_attn_short(false); layer_set_fast_select(true);
+        wref.native = true;
+        res.assign((size_t)(g.n_layers * g.n_expert), -1);
+        cache.assign(64, 0);
+        hits.d_res = res.data(); hits.cache_base = cache.data(); hits.blob = 64;
+        wt.weight = [this](int64_t l, const std::string& nm) -> const baloon::core::WeightRef* {
+            if (l < 0 && !output_weight) return nullptr;
+            (void)nm; return &wref;
+        };
+        wt.pre = [this](const WindowCtx& c) {
+            ++pre_calls;
+            for (int t = c.tb; t < c.te; ++t)
+                for (int64_t j = 0; j < a.s.k; ++j) { c.ids[t * a.s.k + j] = (int32_t)j; c.w[t * a.s.k + j] = 0.5f; }
+        };
+        wt.hit = [](const WindowCtx&, int64_t, const uint8_t*) {};
+        wt.post = [this](const WindowCtx& c) {
+            ++post_calls;
+            for (int t = c.tb; t < c.te; ++t) c.R[(size_t)t * g.hc * g.n_embd] = (float)(c.tokens[t] + 1);
+        };
+        wt.head = [](const float* R_row, int) { return (int32_t)R_row[0]; };
+        wt.commit = [this](const CommitCtx& c) {
+            commit_layers.push_back(c.layer);
+            commit_vec.assign(c.commit, c.commit + 2 + c.max_t);
+        };
+    }
+};
+static void win_pool(void* user, const float*, const int32_t*, int64_t n_tok, int64_t, float*, int64_t layer) {
+    ((WinFix*)user)->pool_calls.push_back({layer, n_tok});
+}
+
+// Sentence: init refuses a window outside 2..8 tokens, a missing VRAM tier, incomplete tables and a missing output head.
+TEST(ua6e_verify_init_guards) {
+    std::string err;
+    { WinFix f; sw::Verifier v; CHECK(!v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 1, err), "max_t 1 refused"); }
+    { WinFix f; sw::Verifier v; CHECK(!v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 9, err), "max_t 9 refused"); }
+    { WinFix f; sw::Verifier v; f.hits.d_res = nullptr; CHECK(!v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err), "no VRAM tier refused"); }
+    { WinFix f; sw::Verifier v; f.wt.head = nullptr; CHECK(!v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err), "incomplete tables refused"); }
+    { WinFix f; sw::Verifier v; f.output_weight = false;
+      CHECK(!v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err) && err.find("output.weight") != std::string::npos, "missing output.weight refused"); }
+    { WinFix f; sw::Verifier v; layer_set_fused_gr(false);
+      CHECK(!v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err), "layer flags off the native decode path refused"); }
+    { WinFix f; sw::Verifier v; CHECK(v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err) && v.arena_bytes() > 0, "valid init carves the arena"); }
+}
+
+// Sentence: run executes the recorded window, answering each layer's doorbell in order, and returns the greedy argmax per token.
+TEST(ua6e_verify_run_window) {
+    WinFix f; sw::Verifier v; std::string err;
+    CHECK(v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err), "init");
+    const int32_t win[4] = {10, 11, 12, 99};
+    int32_t out[4] = {0, 0, 0, 0};
+    CHECK(v.run(4, win, 5, win_pool, &f, out, err), "run T=4");
+    CHECK(out[0] == 11 && out[1] == 12 && out[2] == 13 && out[3] == 100, "out[t] = head(R row t)");
+    CHECK(v.groups(4) == 1 && (int)f.pool_calls.size() == f.g.n_layers, "unsplit: one doorbell per layer");
+    bool order = true;
+    for (int l = 0; l < f.g.n_layers; ++l) order = order && f.pool_calls[l].first == l && f.pool_calls[l].second == 4;
+    CHECK(order, "layers answered 0..n-1, each with all T tokens");
+    bool flags = true;
+    for (int l = 0; l < f.g.n_layers; ++l) flags = flags && v.flag_set(0, l, 0) == 1 && v.flag_set(1, l, 0) == 1;
+    CHECK(flags && v.windows == 1, "both flag phases of every layer carry window 1");
+    CHECK(!v.run(0, win, 5, win_pool, &f, out, err) && !v.run(5, win, 5, win_pool, &f, out, err), "T outside 1..max_t refused");
+    CHECK(!v.run(4, win, 126, win_pool, &f, out, err), "a window past the context refused");
+}
+
+// Sentence: commit keeps the accepted prefix: commit vector [n_keep, n_keep-1, pos0+t | -1], PLE window, next p0.
+TEST(ua6e_verify_commit_prefix) {
+    WinFix f; sw::Verifier v; std::string err;
+    CHECK(v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err), "init");
+    const int32_t win[4] = {10, 11, 12, 99};
+    int32_t out[4];
+    CHECK(v.run(4, win, 5, win_pool, &f, out, err), "run");
+    const int keep = accept_greedy(win, out, 4);
+    CHECK(keep == 3, "drafts 11, 12 match, 99 != 13: n_keep 3");
+    CHECK(!v.commit(0, err) && !v.commit(5, err), "commit count outside 1..T refused");
+    f.commit_layers.clear();
+    CHECK(v.commit(keep, err), "commit");
+    CHECK((int)f.commit_layers.size() == f.g.n_layers, "every layer replays the kept tokens");
+    CHECK(f.commit_vec.size() == 6 && f.commit_vec[0] == 3 && f.commit_vec[1] == 2 && f.commit_vec[2] == 5 &&
+          f.commit_vec[3] == 6 && f.commit_vec[4] == 7 && f.commit_vec[5] == -1, "commit vector [3, 2, 5, 6, 7, -1]");
+    CHECK(f.a.s.ple_prev[0] == 11 && f.a.s.ple_prev[1] == 12, "PLE window holds the last two kept tokens");
+    CHECK(v.next_pos0() == 8, "next window starts at p0 + n_keep");
+    CHECK(v.final_R(2)[0] == 13.0f, "final_R(t) is token t's residual row");
+}
+
+// Sentence: a split window runs two token groups per layer, [0, ceil(T/2)) then [ceil(T/2), T), each its own doorbell.
+TEST(ua6e_verify_split_groups) {
+    WinFix f; sw::Verifier v; std::string err;
+    CHECK(v.init(f.wt, f.g, f.a.s, f.hits, nullptr, 4, err), "init");
+    v.set_split(true);
+    const int32_t win[3] = {20, 21, 22};
+    int32_t out[3];
+    CHECK(v.run(3, win, 0, win_pool, &f, out, err), "run T=3 split");
+    CHECK(v.groups(3) == 2 && (int)f.pool_calls.size() == 2 * f.g.n_layers, "two doorbells per layer");
+    bool ok = true;
+    for (int k = 0; k < 2 * f.g.n_layers; ++k)
+        ok = ok && f.pool_calls[k].first == k / 2 && f.pool_calls[k].second == (k % 2 == 0 ? 2 : 1);
+    CHECK(ok, "group 0 takes ceil(T/2) = 2 tokens, group 1 the remaining 1, layer by layer");
+    CHECK(out[0] == 21 && out[1] == 22 && out[2] == 23, "split window gives the same greedy outputs");
+    CHECK(v.flag_set(0, 0, 1) == 1 && v.flag_set(1, f.g.n_layers - 1, 1) == 1, "group 1 flags raised");
+}
+
+// Sentence: the progress flag only rises: raise_flag never lowers it, whatever order the copy engine finishes in.
+TEST(ua6e_verify_flag_monotone) {
+    std::atomic<uint32_t> fl{5};
+    sw::Verifier::raise_flag(&fl, 3);
+    CHECK(fl.load() == 5, "lower value leaves the flag");
+    sw::Verifier::raise_flag(&fl, 9);
+    CHECK(fl.load() == 9, "higher value raises it");
+    sw::Verifier::raise_flag(&fl, 9);
+    CHECK(fl.load() == 9, "equal value is a no-op");
+}
+
 int main() {
     std::vector<TestReg*> all;
     for (TestReg* r = g_tests; r != nullptr; r = r->next) all.push_back(r);
