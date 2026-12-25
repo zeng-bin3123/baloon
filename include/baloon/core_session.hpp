@@ -84,6 +84,7 @@ struct TokenGraph {
     double ms_wait = 0;              // host waiting for rings
     double ms_pool = 0;              // host inside the pool
     int64_t flushes = 0;             // stream queries made because a ring was slow to appear
+    int64_t launches = 0;            // graph launches of the last session_run_token: the whole token is one
 };
 
 struct Session {

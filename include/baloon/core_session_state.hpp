@@ -37,6 +37,7 @@ struct SessionGraphs {
     std::vector<HostGraph> preB;             // half 2: FFN front + router
     bool split_captured = false;
     int64_t calls_total = 0;
+    int64_t launches = 0;                    // graph launches of the last loop / replay call (96 / 48 / 96 at 48 layers)
     double ms_host = 0;
 };
 
@@ -147,5 +148,14 @@ bool session_capture_token(const SessionTables& tables, const ModelGeometry& g, 
 bool session_run_token(const ModelGeometry& g, int64_t pos, int32_t pos_base, SessionState& s, TokenGraph& tg,
                        SessionPoolFn pool, void* user, float* y_miss_host, HostStream& stream, std::string& err);
 
+// Staging allocations the loop has made: one per SessionLoopScratch::init.  Without a scratch the loop builds one per
+// token (and frees it, a sync per token); with one, the caller's single init is the only allocation.
+int64_t session_loop_allocs();
+// The driver's per-token step of the PLE window: ple_prev holds the last two tokens, oldest first, -1 where none.
+void session_advance_ple(SessionState& s, int32_t token);
+// rings_mid_graph counts at most one ring per layer per loop call, so this ratio is in [0, 1].
+double session_rings_ratio(const SessionGraphs& gr, int64_t n_layers);
+// Tokens per second for a measured per-token time (the rate the program prints).
+double session_token_rate(double ms_per_token);
 }  // namespace core
 }  // namespace baloon

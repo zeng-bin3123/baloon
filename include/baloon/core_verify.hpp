@@ -74,6 +74,20 @@ namespace spec_window {
 constexpr int kVerifyMaxT = 8;              // the verify kernels' window
 constexpr int kCpuMaxT = 8;                 // cpu::MAXT: tokens the CPU expert pool takes at once
 constexpr int64_t kStagingBlobs = 16;       // VRAM slots for the PCIe share of the missed experts
+// window[0] is the last accepted token, window[1..T-1] the drafts, out[t] the greedy argmax after window[t].  Draft t
+// is accepted iff it equals out[t-1] and every earlier draft was; returns n_keep = 1 + accepted drafts (1 <= n_keep <= T),
+// so the kept tokens plus the bonus out[n_keep-1] are exactly what greedy decode would have produced.
+// The per-(layer, group) flag table: two phases (plan published, PCIe share landed) x up to 64 layers x two groups.
+constexpr int kFlagLayers = 64;
+constexpr int kFlagSets = 2 * kFlagLayers * 2;
+constexpr int flag_index(int phase, int64_t layer, int group) { return (phase * kFlagLayers + (int)layer) * 2 + group; }
+// The pool's output for a window is n_tok * k rows of n_embd; the doorbell payload is T * n_embd floats.
+constexpr int64_t pool_rows(int64_t n_tok, int64_t k) { return n_tok * k; }
+constexpr int64_t payload_floats(int64_t T, int64_t n_embd) { return T * n_embd; }
+int accept_greedy(const int32_t* window, const int32_t* out, int T);
+// The CPU's work for one layer of a window: the union of the T tokens' missed experts (ids rows of k, res[e] < 0 means
+// not VRAM-resident).  Shared misses are computed once, so this is at most T times one token's misses.
+int64_t window_union_misses(const int32_t* ids, int T, int64_t k, const int32_t* res_layer, int64_t n_expert);
 
 // The CPU pool for a window: (user, x rows, ids rows, n_tok, k, out rows, layer).
 using PoolMultiFn = void (*)(void* user, const float* x_f, const int32_t* ids, int64_t n_tok, int64_t k, float* out,
@@ -152,14 +166,22 @@ public:
               const NativeHead* head, int max_t, std::string& err);
     bool run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user, int32_t* out, std::string& err);
     bool commit(int n_keep, std::string& err);
+    // Where the next window starts: p0 + n_keep.  Rejected K/V cells (positions >= that) are rewritten by it first.
+    int64_t next_pos0() const { return last_pos0_ + last_keep_; }
     const float* final_R(int t) const;
     const float* final_R_all() const { return R_; }
     PlanSink* plan_sink() { return &sink_; }
     void set_split(bool on) { split_ = on; }
-    void set_pcie_mode(int mode) { sink_.pcie_mode = mode; }
+    // 0: DMA into staging, 1: the kernels read mapped host memory, 2: a copy kernel stages it.  Anything else is refused.
+    bool set_pcie_mode(int mode) {
+        if (mode < 0 || mode > 2) return false;
+        sink_.pcie_mode = mode;
+        return true;
+    }
     uint64_t arena_bytes() const { return arena_.size(); }
     int groups(int T) const { return (T >= 0 && T <= kVerifyMaxT) ? groups_[T] : 0; }
     const std::vector<std::string>& order(int T) const { return order_[T]; }   // the recorded stream order
+    uint32_t flag_set(int phase, int64_t layer, int group) const { return flag_sets_[flag_index(phase, layer, group)]; }
     double ms_wait = 0, ms_pool = 0, ms_host = 0, ms_commit = 0;
     int64_t windows = 0;
     static void raise_flag(std::atomic<uint32_t>* flag, uint32_t value);
@@ -179,6 +201,7 @@ private:
     const NativeHead* head_ = nullptr;
     int max_t_ = 0, last_t_ = 0;
     int64_t last_pos0_ = 0;
+    int last_keep_ = 0;
     int32_t last_tokens_[kVerifyMaxT] = {};
     std::unique_ptr<HostStream> cs_, copy_;
     HostGraph exec_[kVerifyMaxT + 1];
@@ -192,6 +215,8 @@ private:
     float *h_ple_ = nullptr, *h_x_ = nullptr, *h_w_ = nullptr, *h_ymiss_ = nullptr;
     int32_t* h_ids_ = nullptr;
     std::atomic<uint32_t> seq_{0}, flag_{0}, flagA_{0}, flagB_{0};
+    uint32_t flag_sets_[kFlagSets] = {};      // the window number that last served each (phase, layer, group)
+    int cur_grp_ = 0;
     int32_t* h_plan_ = nullptr;
     int64_t plan_i32_ = 0;
     PlanSink sink_;

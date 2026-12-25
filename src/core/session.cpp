@@ -371,8 +371,11 @@ bool session_replay(const ModelGeometry& g, int64_t pos, int32_t pos_base, Sessi
                     HostStream& stream, std::string& err) {
     if (!gr.layers_captured || gr.n != g.n_layers) { err = "session_replay: not captured"; return false; }
     stage_token(g, pos, pos_base, s);
-    for (int64_t l = 0; l < g.n_layers; ++l)
+    gr.launches = 0;
+    for (int64_t l = 0; l < g.n_layers; ++l) {   // only the pre graphs: n_layers launches
         if (!graph_launch(&gr.execs[(size_t)l], stream)) { err = "session_replay: layer " + std::to_string(l); return false; }
+        ++gr.launches;
+    }
     return true;
 }
 
@@ -383,10 +386,12 @@ bool session_replay_full(const ModelGeometry& g, int64_t pos, int32_t pos_base, 
         return false;
     }
     stage_token(g, pos, pos_base, s);
+    gr.launches = 0;
     for (int64_t l = 0; l < g.n_layers; ++l) {
-        // pre[l] then post[l] on one stream: post reads what pre wrote
+        // pre[l] then post[l] on one stream: post reads what pre wrote (2 * n_layers launches, the true floor)
         if (!graph_launch(&gr.execs[(size_t)l], stream)) { err = "session_replay_full: pre[" + std::to_string(l) + "]"; return false; }
         if (!graph_launch(&gr.posts[(size_t)l], stream)) { err = "session_replay_full: post[" + std::to_string(l) + "]"; return false; }
+        gr.launches += 2;
     }
     return true;
 }
@@ -404,6 +409,9 @@ void session_graphs_free(SessionGraphs& gr) {
 }
 
 // ---- the doorbell loop -------------------------------------------------------------------------------------------------
+static std::atomic<int64_t> g_loop_allocs{0};
+int64_t session_loop_allocs() { return g_loop_allocs.load(std::memory_order_relaxed); }
+
 bool SessionLoopScratch::init(size_t parts_bytes_in, std::string& err) {
     if (y_miss != nullptr) {
         err = "SessionLoopScratch::init: already initialised";
@@ -415,6 +423,7 @@ bool SessionLoopScratch::init(size_t parts_bytes_in, std::string& err) {
     }
     parts_bytes = parts_bytes_in;
     parts.assign(parts_bytes / sizeof(float), 0.0f);   // the pool's staging, zeroed: the first copy sends zeros
+    g_loop_allocs.fetch_add(1, std::memory_order_relaxed);
     y_miss = parts.data();
     probe = HostEvent{};
     return true;
@@ -457,7 +466,9 @@ bool session_loop(const ModelGeometry& g, int64_t pos, int32_t pos_base, Session
     doorbell_reset(s.db);
     uint64_t expected = 0;
     dump(0);                            // the input residual
+    gr.launches = 0;
     if (!graph_launch(&gr.execs[0], stream)) { err = "session_loop: launch pre[0]"; return false; }
+    ++gr.launches;
     event_record(probe, stream);
 
     using Clock = std::chrono::steady_clock;
@@ -493,6 +504,7 @@ bool session_loop(const ModelGeometry& g, int64_t pos, int32_t pos_base, Session
             stream.synchronize();
             return false;
         }
+        ++gr.launches;
         dump(l + 1);
         if (!overlap) stream.synchronize();   // the comparison arm: one sync per layer
         if (l + 1 < g.n_layers) {
@@ -501,6 +513,7 @@ bool session_loop(const ModelGeometry& g, int64_t pos, int32_t pos_base, Session
                 stream.synchronize();
                 return false;
             }
+            ++gr.launches;
             event_record(probe, stream);
         }
         gr.ms_host += std::chrono::duration<double, std::milli>(Clock::now() - t_ring).count();
@@ -665,6 +678,7 @@ bool session_run_token(const ModelGeometry& g, int64_t pos, int32_t pos_base, Se
     stage_token(g, pos, pos_base, s);
     doorbell_reset(s.db);
     graph_launch(&tg.exec, stream);
+    tg.launches = 1;                                    // the whole token: one launch instead of 2 * n_layers
     static const int flush_us = [] {
         const char* e = std::getenv("BALOON_TG_FLUSH_US");
         return e ? std::atoi(e) : 2000;
@@ -717,6 +731,20 @@ void SessionLoopScratch::free() {
     parts_bytes = 0;
     probe = HostEvent{};
 }
+
+void session_advance_ple(SessionState& s, int32_t token) {
+    s.ple_prev[0] = s.ple_prev[1];      // the older predecessor drops out
+    s.ple_prev[1] = token;              // the token just processed becomes the newest
+    s.ple_token = token;
+}
+
+double session_rings_ratio(const SessionGraphs& gr, int64_t n_layers) {
+    const int64_t bound = gr.calls_total * n_layers;
+    if (bound <= 0) return 0.0;
+    return (double)std::min(gr.rings_mid_graph, bound) / (double)bound;
+}
+
+double session_token_rate(double ms_per_token) { return ms_per_token > 0 ? 1000.0 / ms_per_token : 0.0; }
 
 }  // namespace core
 }  // namespace baloon

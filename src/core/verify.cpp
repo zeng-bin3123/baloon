@@ -88,6 +88,10 @@ bool Verifier::init(const VerifyTables& wt, const ModelGeometry& g, SessionState
     hits_ = hits;
     head_ = head;
     max_t_ = max_t;
+    if (g.n_layers > kFlagLayers) {
+        err = "verify: the flag table holds " + std::to_string(kFlagLayers) + " layers";
+        return false;
+    }
     if (max_t < 2 || max_t > kVerifyMaxT || max_t > kCpuMaxT) {
         err = "verify: the window must hold 2.." + std::to_string(std::min(kVerifyMaxT, kCpuMaxT)) + " tokens";
         return false;
@@ -370,11 +374,12 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
         }
         const Clock::time_point b = Clock::now();
         cur_layer_ = want - 1;
+        cur_grp_ = grp;
         set_plan_slot(grp);
         const int tb = gtb[grp], n = gte[grp] - gtb[grp];
         if (pool != nullptr)
-            pool(user, h_x_ + (size_t)tb * g.n_embd, h_ids_ + (size_t)tb * ss.k, n, ss.k,
-                 h_ymiss_ + (size_t)tb * ss.k * g.n_embd, l);
+            pool(user, h_x_ + (size_t)payload_floats(tb, g.n_embd), h_ids_ + (size_t)tb * ss.k, n, ss.k,
+                 h_ymiss_ + (size_t)pool_rows(tb, ss.k) * g.n_embd, l);
         std::atomic_thread_fence(std::memory_order_seq_cst);
         if (flagA_.load() != want) {                                   // the pool published no plan: an empty one
             sink_.counts[0] = 0; sink_.counts[1] = 0; sink_.counts[2] = 0;
@@ -383,6 +388,8 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
             flagA_.store(want, std::memory_order_release);
             raise_flag(&flagB_, want);
         }
+        flag_sets_[flag_index(0, l, grp)] = (uint32_t)windows + 1;   // this window's plan for (l, grp) is out
+        flag_sets_[flag_index(1, l, grp)] = (uint32_t)windows + 1;   // and its PCIe share is staged or mapped
         flag_.store(want, std::memory_order_release);
         ms_wait += std::chrono::duration<double, std::milli>(b - a).count();
         ms_pool += ms_since(b);
@@ -453,8 +460,28 @@ bool Verifier::commit(int n_keep, std::string& err) {
         ss_->ple_prev[0] = ss_->ple_prev[1];
         ss_->ple_prev[1] = last_tokens_[t];
     }
+    last_keep_ = n_keep;
     ms_commit += ms_since(t0);
     return true;
+}
+
+int accept_greedy(const int32_t* window, const int32_t* out, int T) {
+    if (T < 1) return 0;
+    int n_keep = 1;
+    while (n_keep < T && window[n_keep] == out[n_keep - 1]) ++n_keep;
+    return n_keep;
+}
+
+int64_t window_union_misses(const int32_t* ids, int T, int64_t k, const int32_t* res_layer, int64_t n_expert) {
+    std::vector<uint8_t> seen((size_t)std::max<int64_t>(n_expert, 0), 0);
+    int64_t n = 0;
+    for (int64_t i = 0; i < (int64_t)T * k; ++i) {
+        const int32_t e = ids[i];
+        if (e < 0 || e >= n_expert || res_layer[e] >= 0 || seen[(size_t)e]) continue;
+        seen[(size_t)e] = 1;
+        ++n;
+    }
+    return n;
 }
 
 }  // namespace spec_window
