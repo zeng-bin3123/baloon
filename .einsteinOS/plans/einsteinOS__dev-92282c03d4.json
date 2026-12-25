@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T00:04:54.697939602Z"
+    "renewed": "2026-12-25T00:05:37.600211905Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -639,7 +639,8 @@
         "NgramHashPleTable.lean",
         "PleBlock.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "1a07599c-7f9b-4e59-b31f-2c9a9ec60240"
     }
   ],
   "state": {
@@ -855,6 +856,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
+    "u3c54588b18": 1,
     "u8f88bbe0ea": 1
   },
   "fail_history": {
@@ -880,6 +882,9 @@
     ],
     "u2120530232": [
       "review_fail"
+    ],
+    "u3c54588b18": [
+      "lean_unproved"
     ],
     "u6b6e9d378b": [
       "review_fail",
@@ -935,19 +940,17 @@
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
+    "u3c54588b18": {
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
+      "base_sha": "622a4e9966ffd5ae1be6b4ff43161b5cc67c4976"
+    },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
-    }
-  },
-  "in_progress": {
-    "u3c54588b18": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
-      "base_sha": "f6f67bd0a11049c267eb2624cb953893078fb33d"
     }
   },
   "infra_fails": 0,
