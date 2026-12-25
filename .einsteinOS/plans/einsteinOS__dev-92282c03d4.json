@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T05:18:52.383631829Z"
+    "renewed": "2026-12-25T05:31:42.697775537Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1006,12 +1006,44 @@
       "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  session_loop: src/core/session.cpp, tests/k50_core_port/test_core_port.cpp, tests/u1cc/core_session_verify_weights_test.cpp, tests/unit18/test_session_mtp.cpp\n"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u1ccad955d4": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u1ccad955d4/DenseWeightLoader.lean does not check in Lean (Axle, lean-4.35.0): -:228:36-228:41: error: No goals to be solved\nlean_unproved: lean/u1ccad955d4/SessionTokenLoop.lean does not check in Lean (Axle, lean-4.35.0): -:258:72-258:77: error: No goals to be solved\n-:262:81-262:86: error: No goals to be solved",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4",
-      "base_sha": "06c9c1ed932b1f30863ba13de40c0b8f97741dc1"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "c51ef08d25977743e4a7f8d22bdbbf3757f2a67a",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-25T05:24:29.391983719Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "babef7a3-9774-4c58-bf4f-3ce6b71762db",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/u1ccad955d4/build.sh",
+        ".einsteinOS/verify/u1ccad955d4/test.sh",
+        ".einsteinOS/verify/u25c78c49e6/build.sh",
+        ".einsteinOS/verify/u25c78c49e6/test.sh",
+        ".einsteinOS/verify/ua9684a588f/build.sh",
+        ".einsteinOS/verify/ub848524604/build.sh",
+        "include/baloon/core_layer.hpp",
+        "include/baloon/core_session.hpp",
+        "include/baloon/core_session_legacy.hpp",
+        "include/baloon/core_session_state.hpp",
+        "include/baloon/core_verify.hpp",
+        "include/baloon/core_verify_legacy.hpp",
+        "include/baloon/core_weights.hpp",
+        "include/baloon/core_weights_legacy.hpp",
+        "lean/u1ccad955d4/DenseWeightLoader.lean",
+        "lean/u1ccad955d4/SessionTokenLoop.lean",
+        "lean/u1ccad955d4/SpeculativeVerifyWindow.lean",
+        "src/core/layer.cpp",
+        "src/core/session.cpp",
+        "src/core/verify.cpp",
+        "src/core/weights.cpp",
+        "tests/u1cc/session_port_test.cpp",
+        "tests/u1cc/verify_port_test.cpp",
+        "tests/u1cc/weights_port_test.cpp"
+      ]
     }
   },
   "infra_fails": 0,
