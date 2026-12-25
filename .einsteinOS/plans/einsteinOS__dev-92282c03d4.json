@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T12:51:04.796862368Z"
+    "renewed": "2026-12-25T13:00:48.120476526Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1088,9 +1088,9 @@
   "in_progress": {
     "u4c46b6500b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u4c46/PrefillLayerKernels.lean does not check in Lean (Axle, lean-4.35.0): -:279:2-279:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  h ≥ 0\n  g ≥ 0\n  0 ≤ f - 2*g ≤ 1\n  e ≥ 0\n  -1 ≤ 2*e - f ≤ 0\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c - d ≤ 0\n  b - d ≤ -1\n  a ≥ 1\n  a - b ≥ 1\n  a - d ≥ 1\nwhere\n a := ↑ps\n b := ↑s₁ % ↑ps\n c := ↑(2 * p₂ + k₂) * ↑ps\n d := ↑s₂ % ↑ps\n e := ↑p₁\n f :=…",
+      "text": "lean_unproved: lean/u4c46/PrefillLayerKernels.lean does not check in Lean (Axle, lean-4.35.0): -:278:60-278:68: error: linarith failed to find a contradiction\ncase h1\np₁ p₂ k₁ k₂ ps s₁ s₂ : ℕ\nhk₁ : k₁ \u003c 2\nhk₂ : k₂ \u003c 2\nhps : 0 \u003c ps\nheq : (2 * p₁ + k₁) * ps + s₁ % ps = (2 * p₂ + k₂) * ps + s₂ % ps\nm₁ : s₁ % ps \u003c ps\nm₂ : s₂ % ps \u003c ps\ne₁ : ((p₁ * 2 + k₁) * ps + s₁ % ps) / ps = p₁ * 2 + k₁\ne₂ : ((p₂ * 2 + k₂) * ps + s₂ % ps) / ps = p�…",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b-cont",
-      "base_sha": "5e3aeba743f4372886285cdd847e65d008cf026a",
+      "base_sha": "cfbe013bbe59c175f7cbad966447d7f3c360fe57",
       "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropeRowSplit — the theory's rope_row under another name\n  lean/u4c46/PrefillLayerKernels.lean: def kvRowAddr — the theory's kvRow under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem gridStrideIdx — the theory's grid_stride under another name"
     }
   },
