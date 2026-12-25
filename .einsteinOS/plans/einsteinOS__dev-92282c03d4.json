@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T23:07:15.609359054Z"
+    "renewed": "2026-12-25T23:10:28.063380684Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1155,9 +1155,9 @@
   "in_progress": {
     "uad0050f65f": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uad0050f65f/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:15:35-15:40: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  32*b + d ≥ 1024\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑maxPositions\n b := ↑p\n c := ↑halfRot\n d := ↑i\nlean_unproved: lean/uad0050f65f/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:94:64-94:68: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  List.foldl (fun x1 x2 =\u003e x1 + x2) x xs\nin the target expression\n  List.foldl (fun x1 x2 =\u003e x1 + x2) (a + x) xs = a + List.foldl (fun x1 x2 =\u003e x1 + x2) (0 + x) xs\n\ncase cons\ndots : List ℤ\nb : ℤ\nhb : b ≠ 0\nx : ℤ\nxs : List ℤ\nih : ∀ (a : ℤ), List.foldl (fun x1 x2 =\u003e x1 + x2) a xs = a + List.foldl (…",
+      "text": "lean_unproved: lean/uad0050f65f/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:15:52-15:57: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 31\n  d + e ≥ 1024\n  c ≥ 0\n  c - d ≥ 1\n  0 ≤ b ≤ 31\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑maxPositions\n b := ↑p\n c := ↑halfRot\n d := ↑i\n e := ↑p * ↑halfRot",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f",
-      "base_sha": "c3b621e13f67da0cbd24be2b86ee6c820e7a6b1a",
+      "base_sha": "a5bf295c495e190a53385a9feb9a997d8e15af07",
       "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem magicConst — the theory's magic_value under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem sumFitsI16 — the theory's bsum_fits_int16 under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem quantFraction — the theory's third_of_quants under another name"
     }
   },
