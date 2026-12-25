@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T06:05:08.9699052Z"
+    "renewed": "2026-12-25T06:09:52.037780729Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -944,7 +944,8 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1
+    "pb75eec7375": 1,
+    "ua6e71eabeb": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -993,6 +994,9 @@
     ],
     "u9a6a9e62a8": [
       "review_fail"
+    ],
+    "ua6e71eabeb": [
+      "review_fail"
     ]
   },
   "last_failure": {
@@ -1031,44 +1035,14 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    }
-  },
-  "passed_pushed": {
+    },
     "ua6e71eabeb": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "9fa92c4becb42813b9a67bcb061211949a93d47e",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-25T06:03:18.570947092Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "dddcb943-65e6-44dd-ab9f-353e6bd8396d",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/ua6e71eabeb.tsv",
-        ".einsteinOS/verify/ua6e71eabeb/build.sh",
-        ".einsteinOS/verify/ua6e71eabeb/test.sh",
-        "include/baloon/core_hit_hook.hpp",
-        "include/baloon/core_session.hpp",
-        "include/baloon/core_session_state.hpp",
-        "include/baloon/core_verify.hpp",
-        "lean/ua6e71eabeb/SessionTokenLoop.lean",
-        "lean/ua6e71eabeb/SpeculativeVerifyWindow.lean",
-        "src/core/session.cpp",
-        "src/core/verify.cpp",
-        "tests/ua6e/session_verify_unit_test.cpp"
-      ]
+      "kind": "review_fail",
+      "text": "port map .einsteinOS/port/ua6e71eabeb.tsv omits all 26 verify.hpp/verify.cpp definitions from the unit's reference sources, so the kernel's port gate never measured SpeculativeVerifyWindow's half of the port (counterparts exist; map must list all 73)",
+      "base_ref": "einsteinOS/dev-92282c03d4"
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "ua6e71eabeb": {
-      "compile": "pass",
-      "dev_conv": "dddcb943-65e6-44dd-ab9f-353e6bd8396d",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "uc6b177ad17": 1
   },
