@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T06:01:40.805267741Z"
+    "renewed": "2026-12-25T06:04:19.198225267Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1032,12 +1032,32 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ua6e71eabeb": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ua6e71eabeb/SessionTokenLoop.lean does not check in Lean (Axle, lean-4.35.0): -:137:50-137:55: error: No goals to be solved",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-ua6e71eabeb",
-      "base_sha": "803e473ac183c36ef038f6049033b2ec6a073c3f"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "9fa92c4becb42813b9a67bcb061211949a93d47e",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-25T06:03:18.570947092Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "dddcb943-65e6-44dd-ab9f-353e6bd8396d",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/ua6e71eabeb.tsv",
+        ".einsteinOS/verify/ua6e71eabeb/build.sh",
+        ".einsteinOS/verify/ua6e71eabeb/test.sh",
+        "include/baloon/core_hit_hook.hpp",
+        "include/baloon/core_session.hpp",
+        "include/baloon/core_session_state.hpp",
+        "include/baloon/core_verify.hpp",
+        "lean/ua6e71eabeb/SessionTokenLoop.lean",
+        "lean/ua6e71eabeb/SpeculativeVerifyWindow.lean",
+        "src/core/session.cpp",
+        "src/core/verify.cpp",
+        "tests/ua6e/session_verify_unit_test.cpp"
+      ]
     }
   },
   "infra_fails": 0,
