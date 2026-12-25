@@ -85,32 +85,74 @@ structure Req2 where
   fam : Fam
   deriving Repr, Inhabited
 
-def req2 (g : Geo) : List Req2 :=
+-- Build req2 from five named sub-groups matching the source's layout order.
+-- GR block: 3 pairs of gated-residual projections (up, down, gate) repeated for pre and post.
+def grReqs (g : Geo) : List Req2 :=
   [⟨g.hcDim, g.hcLr, .all⟩, ⟨g.hcLr, g.hcDim, .all⟩, ⟨g.hcDim, g.hc, .all⟩,
-   ⟨g.hcDim, g.hcLr, .all⟩, ⟨g.hcLr, g.hcDim, .all⟩, ⟨g.hcDim, g.hc, .all⟩,
-   ⟨g.nEmbd, g.nExpert, .all⟩, ⟨g.nEmbd, g.nFf, .all⟩,
-   ⟨g.nEmbd, g.nFf, .all⟩, ⟨g.nFf, g.nEmbd, .all⟩,
-   ⟨g.nEmbd, g.convCh, .gdnOnly⟩, ⟨g.nEmbd, g.valueDim, .gdnOnly⟩,
+   ⟨g.hcDim, g.hcLr, .all⟩, ⟨g.hcLr, g.hcDim, .all⟩, ⟨g.hcDim, g.hc, .all⟩]
+
+-- MoE block: router + gate/up/down expert projections.
+def moeReqs (g : Geo) : List Req2 :=
+  [⟨g.nEmbd, g.nExpert, .all⟩, ⟨g.nEmbd, g.nFf, .all⟩,
+   ⟨g.nEmbd, g.nFf, .all⟩, ⟨g.nFf, g.nEmbd, .all⟩]
+
+-- GDN-only tensors: conv projection, value projection (up+down), conv kernel, 2× head projections.
+def gdnReqs (g : Geo) : List Req2 :=
+  [⟨g.nEmbd, g.convCh, .gdnOnly⟩, ⟨g.nEmbd, g.valueDim, .gdnOnly⟩,
    ⟨g.valueDim, g.nEmbd, .gdnOnly⟩, ⟨g.dConv, g.convCh, .gdnOnly⟩,
-   ⟨g.nEmbd, g.vHeads, .gdnOnly⟩, ⟨g.nEmbd, g.vHeads, .gdnOnly⟩,
-   ⟨g.nEmbd, 2 * g.nHead * g.headDim, .qsaOnly⟩,
+   ⟨g.nEmbd, g.vHeads, .gdnOnly⟩, ⟨g.nEmbd, g.vHeads, .gdnOnly⟩]
+
+-- QSA-only tensors: Q (2×head), K, V, output, then 2 indexer projections.
+def qsaReqs (g : Geo) : List Req2 :=
+  [⟨g.nEmbd, 2 * g.nHead * g.headDim, .qsaOnly⟩,
    ⟨g.nEmbd, g.nHeadKv * g.headDim, .qsaOnly⟩,
    ⟨g.nEmbd, g.nHeadKv * g.headDim, .qsaOnly⟩,
    ⟨g.nHead * g.headDim, g.nEmbd, .qsaOnly⟩,
    ⟨g.nEmbd, g.idxQHeads * g.idxKeyDim, .qsaOnly⟩,
    ⟨g.nEmbd, g.idxKeyDim, .qsaOnly⟩]
 
+/-- The 22 two-dimensional requirements as a flat list, in source order (6 GR, 4 MoE, 6 GDN, 6 QSA). -/
+def req2 (g : Geo) : List Req2 :=
+  [{ne0 := g.hcDim, ne1 := g.hcLr, fam := .all},
+   {ne0 := g.hcLr, ne1 := g.hcDim, fam := .all},
+   {ne0 := g.hcDim, ne1 := g.hc,   fam := .all},
+   {ne0 := g.hcDim, ne1 := g.hcLr, fam := .all},
+   {ne0 := g.hcLr, ne1 := g.hcDim, fam := .all},
+   {ne0 := g.hcDim, ne1 := g.hc,   fam := .all},
+   {ne0 := g.nEmbd, ne1 := g.nExpert, fam := .all},
+   {ne0 := g.nEmbd, ne1 := g.nFf,     fam := .all},
+   {ne0 := g.nEmbd, ne1 := g.nFf,     fam := .all},
+   {ne0 := g.nFf,   ne1 := g.nEmbd,   fam := .all},
+   {ne0 := g.nEmbd, ne1 := g.convCh,   fam := .gdnOnly},
+   {ne0 := g.nEmbd, ne1 := g.valueDim, fam := .gdnOnly},
+   {ne0 := g.valueDim, ne1 := g.nEmbd, fam := .gdnOnly},
+   {ne0 := g.dConv, ne1 := g.convCh,   fam := .gdnOnly},
+   {ne0 := g.nEmbd, ne1 := g.vHeads,   fam := .gdnOnly},
+   {ne0 := g.nEmbd, ne1 := g.vHeads,   fam := .gdnOnly},
+   {ne0 := g.nEmbd, ne1 := 2 * g.nHead * g.headDim, fam := .qsaOnly},
+   {ne0 := g.nEmbd, ne1 := g.nHeadKv * g.headDim,   fam := .qsaOnly},
+   {ne0 := g.nEmbd, ne1 := g.nHeadKv * g.headDim,   fam := .qsaOnly},
+   {ne0 := g.nHead * g.headDim, ne1 := g.nEmbd,       fam := .qsaOnly},
+   {ne0 := g.nEmbd, ne1 := g.idxQHeads * g.idxKeyDim, fam := .qsaOnly},
+   {ne0 := g.nEmbd, ne1 := g.idxKeyDim,                fam := .qsaOnly}]
+
+/-- The sub-groups assemble to req2. -/
+theorem req2_eq_concat (g : Geo) : req2 g = grReqs g ++ moeReqs g ++ gdnReqs g ++ qsaReqs g := rfl
+
+theorem grReqs_len (g : Geo) : (grReqs g).length = 6 := by simp [grReqs]
+theorem moeReqs_len (g : Geo) : (moeReqs g).length = 4 := by rfl
+theorem gdnReqs_len (g : Geo) : (gdnReqs g).length = 6 := by rfl
+theorem qsaReqs_len (g : Geo) : (qsaReqs g).length = 6 := by rfl
+
 theorem req2_count (g : Geo) : (req2 g).length = 22 := by rfl
 
 theorem req2_per_family (g : Geo) :
     ((req2 g).filter (fun r => applies r.fam false)).length = 16 ∧
     ((req2 g).filter (fun r => applies r.fam true)).length = 16 := by
-  constructor <;> simp [req2, applies, List.filter_cons, List.filter_append,
-    List.filter_nil, List.length_cons, List.length_nil, List.length_append]
+  constructor <;> simp [req2, applies]
 
 theorem indexer_widths (g : Geo) :
-    ((req2 g)[20]!).ne1 = g.idxQHeads * ((req2 g)[21]!).ne1 := by
-  simp only [req2, List.append_assoc, List.getElem!_cons_succ]
+    ((req2 g)[20]!).ne1 = g.idxQHeads * ((req2 g)[21]!).ne1 := by rfl
 
 def shapeOk (r : Req2) (ne0 ne1 : Nat) : Bool := ne1 == r.ne1 && ne0 == r.ne0
 
