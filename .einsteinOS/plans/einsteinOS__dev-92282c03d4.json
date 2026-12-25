@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T06:09:52.037780729Z"
+    "renewed": "2026-12-25T06:17:26.478964814Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1040,6 +1040,14 @@
       "kind": "review_fail",
       "text": "port map .einsteinOS/port/ua6e71eabeb.tsv omits all 26 verify.hpp/verify.cpp definitions from the unit's reference sources, so the kernel's port gate never measured SpeculativeVerifyWindow's half of the port (counterparts exist; map must list all 73)",
       "base_ref": "einsteinOS/dev-92282c03d4"
+    }
+  },
+  "in_progress": {
+    "ua6e71eabeb": {
+      "kind": "port_ref_file_unknown",
+      "text": "port_ref_file_unknown: 2 reference file(s) in .einsteinOS/port/ua6e71eabeb.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  include/ref/core/verify.hpp NativeHead → include/baloon/core_mtp.hpp:NativeHead: include/ref/core/verify.hpp is not one of the unit's reference files\n  src/core/verify.cpp Bump → src/core/verify.cpp:Bump: src/core/verify.cpp is not one of the unit's reference files\nthe unit's reference files: include/ref/core/session.hpp src/core/session.cpp",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-ua6e71eabeb",
+      "base_sha": "2102a199efd44ae0146bbfeff3a396eee2bd7a70"
     }
   },
   "infra_fails": 0,
