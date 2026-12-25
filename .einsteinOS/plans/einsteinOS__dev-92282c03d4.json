@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T15:51:44.870758653Z"
+    "renewed": "2026-12-25T16:05:18.316932101Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -705,6 +705,11 @@
       "pass": true,
       "unit_id": "u24612d87cf"
     },
+    "DequantBf16DeviceTest.lean": {
+      "hash": "8a80621b5648",
+      "pass": true,
+      "unit_id": "u58578348a3"
+    },
     "DequantS2Parity.lean": {
       "hash": "049e7672d0ed",
       "pass": true,
@@ -765,6 +770,11 @@
       "pass": true,
       "unit_id": "u24612d87cf"
     },
+    "F16RoundingOracleVectors.lean": {
+      "hash": "29336f96c5e7",
+      "pass": true,
+      "unit_id": "u58578348a3"
+    },
     "FusedGatedDeltaNet.lean": {
       "hash": "aab1392603bc",
       "pass": true,
@@ -789,6 +799,11 @@
       "hash": "818d6e9c61df",
       "pass": true,
       "unit_id": "u3c54588b18"
+    },
+    "GatedResidualParity.lean": {
+      "hash": "d594e1b1ac53",
+      "pass": true,
+      "unit_id": "u58578348a3"
     },
     "GatedResidualRead.lean": {
       "hash": "9f0beda1cf6a",
@@ -819,6 +834,11 @@
       "hash": "34d65ddc3d4d",
       "pass": true,
       "unit_id": "uc6b177ad17"
+    },
+    "KvCacheQ8Parity.lean": {
+      "hash": "76dcb6605e8d",
+      "pass": true,
+      "unit_id": "u58578348a3"
     },
     "LayerComposition.lean": {
       "hash": "c848375c4d35",
@@ -894,6 +914,11 @@
       "hash": "f21a93dbf577",
       "pass": true,
       "unit_id": "u3c54588b18"
+    },
+    "PleHashTableBlockParity.lean": {
+      "hash": "bceae8c3c206",
+      "pass": true,
+      "unit_id": "u58578348a3"
     },
     "PrefillLayerKernels.lean": {
       "hash": "c02b27928eda",
@@ -991,8 +1016,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "u58578348a3": 2
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1089,39 +1113,9 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "u58578348a3": {
-      "kind": "review_fail",
-      "text": "dev's 6 port commits were never pushed (kernel commit 1be313de is empty) and never built; passing gates reflect only the pre-existing scaffold, which doesn't test GatedResidual/PLE/F16-oracle/dequant parity",
-      "base_ref": "einsteinOS/dev-92282c03d4"
-    }
-  },
-  "passed_pushed": {
-    "u58578348a3": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "543a3075b90b895974a7a3c4092d54c5e745e53d",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-25T15:48:27.567854745Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "f02cb776-b2f2-416b-80e0-0d629e9b1945",
-        "existing_code": "true",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "6 distinct (attn_chunk_kernel attn_merge_kernel bf16_round_kernel kv_q8_dequant_kernel kv_q8_quant_kernel to_bf16_test_kernel) in 10 probed executable(s)",
-        "smoke": "pass"
-      }
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u58578348a3": {
-      "compile": "pass",
-      "dev_conv": "f02cb776-b2f2-416b-80e0-0d629e9b1945",
-      "existing_code": "true",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
