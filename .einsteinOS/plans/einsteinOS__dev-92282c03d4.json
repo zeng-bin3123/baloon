@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T04:01:22.268455488Z"
+    "renewed": "2026-12-25T04:04:04.377604642Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1005,12 +1005,28 @@
       "base_sha": "9445b9b27061f16119459df2dec2bdce2bb86053"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u1ccad955d4": {
-      "kind": "port_name_foreign",
-      "text": "port_name_foreign: 3 line(s) of .einsteinOS/port/u1ccad955d4.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  include/ref/core/session.hpp PoolFn → include/baloon/core_session.hpp:LayerFn: LayerFn is not a name include/ref/core/session.hpp defines\n  include/ref/core/session.hpp SessionGraphs → include/baloon/core_session.hpp:Session: Session is not a name include/ref/core/session.hpp defines\n  include/ref/core/session.hpp SessionState → include/baloon/core_session.hpp:Session: Session is not a name include/ref/core/session.hpp defines",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4-cont",
-      "base_sha": "dac20f157cae543ab7f0166022e25c532ded773f"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "8271bc8a61c8792a55912896e22f744def194d58",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-25T04:03:07.085275878Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "1c5c7e6f-cc54-4bc1-ba85-2ccac1b455f1",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u1ccad955d4.tsv",
+        ".einsteinOS/verify/u1ccad955d4/build.sh",
+        ".einsteinOS/verify/u1ccad955d4/test.sh",
+        "lean/u1ccad955d4/Bf16GemvParityTest.lean",
+        "lean/u1ccad955d4/DenseWeightLoader.lean",
+        "lean/u1ccad955d4/SessionTokenLoop.lean",
+        "lean/u1ccad955d4/SpeculativeVerifyWindow.lean",
+        "tests/u1cc/core_session_verify_weights_test.cpp"
+      ]
     }
   },
   "infra_fails": 0,
