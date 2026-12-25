@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T00:31:22.149132835Z"
+    "renewed": "2026-12-25T00:41:46.876682945Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -724,6 +724,16 @@
       "pass": true,
       "unit_id": "u0f4c0b89be"
     },
+    "GatedDeltaNet.lean": {
+      "hash": "a6b31f727465",
+      "pass": true,
+      "unit_id": "u3c54588b18"
+    },
+    "GatedResidualHyperConnection.lean": {
+      "hash": "818d6e9c61df",
+      "pass": true,
+      "unit_id": "u3c54588b18"
+    },
     "GatedResidualRead.lean": {
       "hash": "9f0beda1cf6a",
       "pass": true,
@@ -779,10 +789,20 @@
       "pass": true,
       "unit_id": "u9a6a9e62a8"
     },
+    "NgramHashPleTable.lean": {
+      "hash": "c29b41fa0e2b",
+      "pass": true,
+      "unit_id": "u3c54588b18"
+    },
     "PinnedExpertArena.lean": {
       "hash": "4c5af6569547",
       "pass": true,
       "unit_id": "u24612d87cf"
+    },
+    "PleBlock.lean": {
+      "hash": "f21a93dbf577",
+      "pass": true,
+      "unit_id": "u3c54588b18"
     },
     "PrefillLayerKernels.lean": {
       "hash": "c02b27928eda",
@@ -856,7 +876,6 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "u3c54588b18": 1,
     "u8f88bbe0ea": 1
   },
   "fail_history": {
@@ -940,12 +959,6 @@
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "u3c54588b18": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18",
-      "base_sha": "622a4e9966ffd5ae1be6b4ff43161b5cc67c4976"
-    },
     "u8f88bbe0ea": {
       "kind": "lean_copied",
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
@@ -953,33 +966,7 @@
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
     }
   },
-  "passed_pushed": {
-    "u3c54588b18": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "1b24114bcd9d781a9716b079c55e539c48c881c0",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-25T00:29:52.739078699Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "df098dd6-1a42-4ca8-ad2e-751daf64ab0b",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "7 distinct (gdn_beta_gate_kernel gdn_conv_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel gr_write_kernel history_advance_kernel) in 5 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        "lean/u3c54/NgramHashPleTable.lean"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u3c54588b18": {
-      "compile": "pass",
-      "dev_conv": "df098dd6-1a42-4ca8-ad2e-751daf64ab0b",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "uc6b177ad17": {
       "kind": "review_fail",
