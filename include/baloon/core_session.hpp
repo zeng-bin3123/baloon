@@ -5,9 +5,16 @@
 // (l % 4 == 3 is QSA): 36 GDN states, 12 QSA states. Stage times are differences of consecutive prefix times.
 // session_loop expects ring value l+1 from layer l; the dump holds (n_layers+1)*hc*n_embd floats.
 #pragma once
+#include <atomic>
+#include <memory>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
+#include <mutex>
+#include <string>
+#include <thread>
 #include <vector>
 
 #include "baloon/core_layer.hpp"
@@ -29,7 +36,55 @@ constexpr uint64_t session_dump_floats(uint64_t n_layers, uint64_t hc, uint64_t 
 
 using LayerFn = std::function<void(int layer, int stage_prefix)>;
 
-struct TokenGraph { std::vector<std::function<void()>> nodes; bool captured = false; };
+// ---- the host stream the session port runs on ---------------------------------------------------------------------------
+// The reference enqueues graphs, copies and events on a CUDA stream and polls them from the host.  HostStream is that
+// stream on this side: one in-order worker thread, so a launched graph really runs while the host polls the doorbell.
+class HostStream {
+public:
+    HostStream();
+    ~HostStream();
+    HostStream(const HostStream&) = delete;
+    HostStream& operator=(const HostStream&) = delete;
+    void enqueue(std::function<void()> f);           // cudaLaunch*/cudaMemcpyAsync
+    uint64_t submitted() const { return enq_; }
+    bool reached(uint64_t ticket) const { return done_.load(std::memory_order_acquire) >= ticket; }
+    bool idle() const { return reached(enq_); }      // cudaStreamQuery == cudaSuccess
+    void synchronize();                              // cudaStreamSynchronize
+private:
+    void run();
+    mutable std::mutex m_;
+    std::condition_variable cv_, idle_cv_;
+    std::deque<std::function<void()>> q_;
+    uint64_t enq_ = 0;
+    std::atomic<uint64_t> done_{0};
+    bool stop_ = false;
+    std::thread worker_;
+};
+// cudaEvent_t: the ticket of the stream position it was recorded at, and the time the stream passed it.
+struct HostEvent {
+    uint64_t ticket = 0;
+    std::shared_ptr<std::atomic<int64_t>> at_ns = std::make_shared<std::atomic<int64_t>>(-1);
+};
+void event_record(HostEvent& e, HostStream& st);                 // cudaEventRecord
+bool event_query(const HostEvent& e, const HostStream& st);      // cudaEventQuery == cudaSuccess
+double event_elapsed_ms(const HostEvent& a, const HostEvent& b); // cudaEventElapsedTime
+// cudaGraphExec_t: the nodes captured once and replayed in order; a node is one launch.
+struct HostGraph { std::vector<std::function<void()>> nodes; };
+bool graph_launch(const HostGraph* g, HostStream& st);           // cudaGraphLaunch
+
+struct TokenGraph {
+    std::vector<std::function<void()>> nodes;          // legacy model
+    bool captured = false;
+    // reference fields (session_capture_token / session_run_token)
+    HostGraph exec;
+    int64_t n_layers = 0;
+    const float* y_src = nullptr;    // the pinned host staging the graph's H2D copies read (baked in)
+    size_t parts_bytes = 0;
+    int64_t calls = 0;
+    double ms_wait = 0;              // host waiting for rings
+    double ms_pool = 0;              // host inside the pool
+    int64_t flushes = 0;             // stream queries made because a ring was slow to appear
+};
 
 struct Session {
     uint64_t bytes = 0;
@@ -70,7 +125,12 @@ std::vector<int64_t> stage_diffs(const std::vector<int64_t>& prefix_ns);
 struct SessionLoopScratch {
     std::vector<float> parts;
     uint64_t k = 0, n_embd = 0;
+    // reference fields: the pool's answer staging (`parts_bytes` long) and the probe event of the loop
+    float* y_miss = nullptr;
+    size_t parts_bytes = 0;
+    HostEvent probe;
     bool init(uint64_t k_parts, uint64_t n_embd_);
+    bool init(size_t parts_bytes_in, std::string& err);
     void free();
     uint64_t bytes() const { return k * n_embd * 4; }
 };
@@ -83,3 +143,5 @@ bool session_loop(Doorbell& ring, int n_layers, const std::function<void(int lay
 
 }  // namespace core
 }  // namespace baloon
+
+#include "baloon/core_session_legacy.hpp"   // the legacy Session model, inline

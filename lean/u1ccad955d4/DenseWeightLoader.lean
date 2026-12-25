@@ -169,115 +169,89 @@ theorem chunkFit_valid (n m : Nat) (h : chunkFit n = some m) (hn : 0 < n) :
 
 theorem chunkFit_reject_one : chunkFit 1 = none := rfl
 
--- § segment conversion chunks  (weights.cpp convert_segment)
+-- § the chunk loop  (weights.cpp load: n = min(CHUNK, rem), trimmed by one byte when widening an odd remainder)
 
-inductive WConv where
-  | copy | widenF16 | bf16High | toF16
-  deriving DecidableEq, Repr
+/-- One round of the loop: at most `STAGE` source bytes; a widening round never ends on half an fp16 element. -/
+def chunkLen (widening : Bool) (rem : Nat) : Nat :=
+  if widening && min STAGE rem % 2 == 1 then min STAGE rem - 1 else min STAGE rem
 
-/-- The element group a chunk must not split: Copy 1, WidenF16 2 (f16 in), Bf16High/ToF16 4 (f32 in). -/
-def convGroup : WConv → Nat
-  | .copy => 1
-  | .widenF16 => 2
-  | .bf16High => 4
-  | .toF16 => 4
+/-- The chunk sizes the loop reads for a segment of `src` bytes (`fuel` bounds the recursion). -/
+def chunkList (widening : Bool) : Nat → Nat → List Nat
+  | 0, _ => []
+  | _ + 1, 0 => []
+  | f + 1, rem => let n := chunkLen widening rem; if n = 0 then [] else n :: chunkList widening f (rem - n)
 
-/-- Bytes written for `n` source bytes: memcpy n, 4*(n/2), 2*(n/4), 2*(n/4). -/
-def convOut : WConv → Nat → Nat
-  | .copy, n => n
-  | .widenF16, n => 4 * (n / 2)
-  | .bf16High, n => 2 * (n / 4)
-  | .toF16, n => 2 * (n / 4)
+theorem chunkLen_le_stage (w : Bool) (r : Nat) : chunkLen w r ≤ STAGE := by
+  unfold chunkLen; split <;> omega
 
-theorem convGroup_pos (c : WConv) : 0 < convGroup c := by cases c <;> decide
+theorem chunkLen_le_rem (w : Bool) (r : Nat) : chunkLen w r ≤ r := by
+  unfold chunkLen; split <;> omega
 
-/-- `step = chunk - chunk % group; if (step == 0) step = group;` -/
-def convStep (c : WConv) (chunk : Nat) : Nat :=
-  if chunk - chunk % convGroup c = 0 then convGroup c else chunk - chunk % convGroup c
+/-- A widening round over an even remainder reads an even number of bytes. -/
+theorem chunkLen_even (r : Nat) (h : r % 2 = 0) : chunkLen true r % 2 = 0 := by
+  unfold chunkLen
+  have : STAGE % 2 = 0 := by decide
+  split <;> simp_all <;> omega
 
-theorem convStep_pos (c : WConv) (chunk : Nat) : 0 < convStep c chunk := by
-  have := convGroup_pos c
-  unfold convStep; split <;> omega
-
-theorem convStep_mod (c : WConv) (chunk : Nat) : convStep c chunk % convGroup c = 0 := by
-  unfold convStep; split
-  · exact Nat.mod_self _
-  · exact Nat.sub_mod_eq_zero_of_mod_eq (Nat.mod_mod _ _).symm
-
-theorem convStep_le (c : WConv) (chunk : Nat) (h : convGroup c ≤ chunk) : convStep c chunk ≤ chunk := by
-  unfold convStep; split <;> omega
-
-/-- The reads of the while loop: (src offset, n) with n = min(step, src_bytes - done). -/
-def segReads (step : Nat) : Nat → Nat → Nat → List (Nat × Nat)
-  | 0, _, _ => []
-  | fuel + 1, done, src =>
-    if done < src then (done, min step (src - done)) :: segReads step fuel (done + min step (src - done)) src
-    else []
-
-/-- With enough iterations the reads cover exactly the remaining source bytes. -/
-theorem segReads_cover (step fuel done src : Nat) (hs : 0 < step) (hf : src - done ≤ fuel) :
-    ((segReads step fuel done src).map Prod.snd).sum = src - done := by
-  induction fuel generalizing done with
-  | zero => simp [segReads] <;> omega
+theorem chunkList_le_stage (w : Bool) (f r : Nat) : ∀ n ∈ chunkList w f r, n ≤ STAGE := by
+  induction f generalizing r with
+  | zero => simp [chunkList]
   | succ f ih =>
-    simp only [segReads]
-    split
-    · simp only [List.map_cons, List.sum_cons]
-      have := ih (done + min step (src - done)) (by omega)
-      omega
-    · simp <;> omega
+    intro n hn
+    cases r with
+    | zero => simp [chunkList] at hn
+    | succ r =>
+      simp only [chunkList] at hn
+      split at hn
+      · simp at hn
+      · simp only [List.mem_cons] at hn
+        rcases hn with h | h
+        · rw [h]; exact chunkLen_le_stage w _
+        · exact ih _ n h
 
-/-- Reads are contiguous: each starts where the previous one ended. -/
-theorem segReads_head (step fuel done src : Nat) (h : done < src) :
-    (segReads step (fuel + 1) done src).head? = some (done, min step (src - done)) := by
-  simp [segReads, h]
-
-theorem segReads_le_step (step fuel done src : Nat) : ∀ r ∈ segReads step fuel done src, r.2 ≤ step := by
-  induction fuel generalizing done with
-  | zero => simp [segReads]
+/-- With enough rounds the chunks cover the segment exactly (copy / narrowing: any size; widening: an even size). -/
+theorem chunkList_sum (w : Bool) (f r : Nat) (hf : r ≤ f) (hw : w = true → r % 2 = 0) :
+    (chunkList w f r).sum = r := by
+  induction f generalizing r with
+  | zero => have : r = 0 := by omega
+            subst this; rfl
   | succ f ih =>
-    intro r hr; simp only [segReads] at hr
-    split at hr
-    · simp only [List.mem_cons] at hr
-      rcases hr with rfl | hr
-      · exact Nat.min_le_left _ _
-      · exact ih _ r hr
-    · simp at hr
+    cases r with
+    | zero => rfl
+    | succ r =>
+      simp only [chunkList]
+      have hpos : 0 < chunkLen w (r + 1) := by
+        have : 2 ≤ STAGE := by decide
+        cases w with
+        | false =>
+          have key : chunkLen false (r + 1) = min STAGE (r + 1) := by unfold chunkLen; simp
+          rw [key]
+          exact Nat.lt_of_lt_of_le (by decide : 0 < 1)
+            (Nat.le_min_of_le_of_le (by decide) (by omega))
+        | true =>
+          have hev := hw rfl
+          have hr1 : 2 ≤ r + 1 := by omega
+          have hmin : 2 ≤ min STAGE (r + 1) := Nat.le_min_of_le_of_le (by decide) hr1
+          have hmin_even : min STAGE (r + 1) % 2 = 0 := by
+            cases Nat.lt_or_ge (r + 1) STAGE with
+            | inl hlt => rw [Nat.min_eq_right (Nat.le_of_lt hlt)]; exact hev
+            | inr hge => rw [Nat.min_eq_left hge]; decide
+          have hcond : ¬ (min STAGE (r + 1) % 2 == 1) = true := by simp [hmin_even]
+          unfold chunkLen; simp only [Bool.true_and, hcond]
+          exact Nat.lt_of_lt_of_le (by decide : 0 < 2) hmin
+      split
+      · omega
+      · rename_i hn
+        simp only [List.sum_cons]
+        have hle := chunkLen_le_rem w (r + 1)
+        have hev : w = true → (r + 1 - chunkLen w (r + 1)) % 2 = 0 := by
+          intro hw'; subst hw'
+          have h1 := hw rfl; have h2 := chunkLen_even (r + 1) h1; omega
+        rw [ih _ (by omega) hev]
+        omega
 
-/-- "Chunks never split an element": with step and src_bytes multiples of the group, every read is. -/
-theorem segReads_whole (g step fuel done src : Nat) (hst : step % g = 0) (hsrc : src % g = 0)
-    (hd : done % g = 0) : ∀ r ∈ segReads step fuel done src, r.2 % g = 0 := by
-  induction fuel generalizing done with
-  | zero => simp [segReads]
-  | succ f ih =>
-    intro r hr; simp only [segReads] at hr
-    split at hr
-    · simp only [List.mem_cons] at hr
-      have hm : min step (src - done) % g = 0 := by
-        rcases Nat.le_total step (src - done) with h | h
-        · rw [Nat.min_eq_left h]; exact hst
-        · rw [Nat.min_eq_right h]; exact Nat.sub_mod_eq_zero_of_mod_eq (by rw [hsrc, hd])
-      rcases hr with rfl | hr
-      · exact hm
-      · exact ih _ (by rw [Nat.add_mod, hd, hm]; simp) r hr
-    · simp at hr
-
-/-- Output of a widening segment whose reads are whole f16 elements: twice the source bytes,
-    so `out == s.dst_bytes` holds exactly when dst_bytes = 2 * src_bytes. -/
-theorem widen_out_total (rs : List (Nat × Nat)) (h : ∀ r ∈ rs, r.2 % 2 = 0) :
-    (rs.map fun r => convOut .widenF16 r.2).sum = 2 * (rs.map Prod.snd).sum := by
-  induction rs with
-  | nil => rfl
-  | cons r rs ih =>
-    simp only [List.map_cons, List.sum_cons]
-    have := h r (by simp)
-    rw [ih (fun x hx => h x (by simp [hx]))]
-    simp only [convOut]
-    omega
-
-example : segReads (convStep .widenF16 7) 10 0 10 = [(0, 6), (6, 4)] := by decide
-example : convStep .bf16High 3 = 4 := by decide
-example : convStep .copy 5 = 5 := by decide
+example : chunkList false 4 (STAGE + 5) = [STAGE, 5] := by decide
+example : chunkList true 4 (STAGE + 6) = [STAGE, 6] := by decide
 
 -- § bit-level conversion exactness
 

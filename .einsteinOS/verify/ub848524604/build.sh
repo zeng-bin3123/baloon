@@ -31,6 +31,9 @@ echo "== compile src/spec/suffix_drafter.cpp (non-inline SuffixDrafter and mix) 
 echo "== compile src/core/session.cpp (session arena, doorbell loop, replay) =="
 "$CLANG" $HF -c src/core/session.cpp -o "$OUT/session.o"
 
+echo "== compile src/core/layer.cpp (block_layer_pre/post, buffers, doorbell: what the session port runs on) =="
+"$CLANG" $HF -c src/core/layer.cpp -o "$OUT/layer.o"
+
 echo "== compile src/core/verify.cpp (window scheduler, accept_len, commit) =="
 "$CLANG" $HF -c src/core/verify.cpp -o "$OUT/verify.o"
 
@@ -43,7 +46,7 @@ echo "== compile GPU smoke test =="
 echo "== link GPU smoke test =="
 "$CLANG" "$OUT/test_ub848.o" "$OUT/verify_kernels.o" \
   "$OUT/controller.o" "$OUT/suffix_drafter.o" \
-  "$OUT/session.o" "$OUT/verify.o" \
+  "$OUT/session.o" "$OUT/layer.o" "$OUT/verify.o" \
   -o "$OUT/test_ub848" $LIBS
 
 echo "BUILD OK"

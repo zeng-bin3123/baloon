@@ -20,7 +20,7 @@ OBJS=""
 for f in src/kernels/gpu/*.cu src/native_flash_attn.cu src/kernels/cuda/ua96_geometry.cu; do
   o="$OBJ/$(echo "$f" | tr '/' '_').o"; "$CLANG" $CUF -c "$f" -o "$o"; OBJS="$OBJS $o"
 done
-for f in src/core/session.cpp src/core/weights.cpp src/ngram/ple_reader.cpp tests/ua96/doorbell_support.cpp; do
+for f in src/core/session.cpp src/core/layer.cpp src/core/weights.cpp src/ngram/ple_reader.cpp tests/ua96/doorbell_support.cpp; do
   o="$OBJ/$(echo "$f" | tr '/' '_').o"; "$CLANG" $CUF -c "$f" -o "$o"; OBJS="$OBJS $o"
 done
 "$CLANG" $CUF -c tests/ua96/test_ua96.cu -o "$OBJ/test.o"

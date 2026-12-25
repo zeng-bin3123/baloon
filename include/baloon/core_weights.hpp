@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -93,5 +94,55 @@ private:
     double last_ms_ = 0;
 };
 
+
+// ---- port of the reference dense-weight loader (src/core/weights.cpp) ----------------------------------------------------
+// Parses the pack's index.txt (a "# align A pool P tensors N" header and 19-field rows), optionally compacts the arena
+// around a skip set, and streams every tensor through two staging buffers in CHUNK-byte source rounds, converting plane
+// by plane (copy, bf16 high half, f32 -> f16, exact fp16 -> f32 widening) on the way to the arena.
+namespace dense {
+
+constexpr uint64_t kChunk = 8ull << 20;     // CHUNK: 8 MiB of SOURCE per staging round
+
+struct WeightRef {
+    const void* data = nullptr;             // inside the arena; null for a skipped tensor
+    uint64_t bytes = 0;
+    int64_t ne0 = 0, ne1 = 0, elements = 0; // the manifest's shape, ne0 the contiguous axis
+    WeightKind kind = WeightKind::Verbatim;
+    int code_bits = 0, code_bias = 0, group_elems = 0;
+    bool codebook_iq4nl = false, has_offset = false;
+    uint64_t codes_bytes = 0, scales_bytes = 0, offset_bytes = 0;   // scales: 4 B per scale in the arena
+    uint64_t src_off = 0, src_bytes = 0;
+    int file_id = 0;
+    bool scales_fp16 = false;               // the pack's width, before the loader widened it
+    int act_kind = 0;
+    bool resident = true;
+    bool wants_q8k() const { return act_kind == 1; }
+    bool quantized() const { return code_bits != 0; }
+};
+struct LoadReport {
+    size_t tensors = 0;
+    uint64_t arena_bytes = 0;
+    size_t re_rounded = 0;                  // tensors written as 16 bits out of a 32-bit container
+    uint64_t bytes_saved = 0;
+    double read_ms = 0.0, upload_ms = 0.0;
+};
+class WeightTable {
+public:
+    static bool pool_bytes(const std::string& pack_dir, uint64_t& out, std::string& err,
+                           const std::set<std::string>* skip = nullptr);
+    bool load(const std::string& pack_dir, void* arena_base, uint64_t arena_bytes, std::string& err,
+              const std::set<std::string>* skip = nullptr);
+    const WeightRef* find(const std::string& name) const;
+    const std::map<std::string, WeightRef>& all() const { return table_; }
+    const LoadReport& report() const { return report_; }
+
+private:
+    std::map<std::string, WeightRef> table_;
+    LoadReport report_;
+};
+
+}  // namespace dense
 }  // namespace core
 }  // namespace baloon
+
+#include "baloon/core_weights_legacy.hpp"   // the legacy loader, inline

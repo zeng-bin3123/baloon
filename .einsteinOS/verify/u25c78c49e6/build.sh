@@ -28,9 +28,11 @@ HF="-std=c++17 -O2 -Iinclude -Isrc -Itests/k49_u25c"
 $CLANG $CUF -c src/kernels/gpu/verify_window_kernels.cu -o "$OUT/verify_window_kernels.o"
 $CLANG $HF -c src/core/mtp.cpp -o "$OUT/core_mtp.o"
 $CLANG $HF -c src/core/verify.cpp -o "$OUT/core_verify.o"
+$CLANG $HF -c src/core/session.cpp -o "$OUT/core_session.o"   # the verify port runs on HostStream
+$CLANG $HF -c src/core/layer.cpp -o "$OUT/core_layer.o"
 $CLANG $CUF -c tests/k49_u25c/test_u25c.cu -o "$OUT/test_u25c.o"
-$CLANG "$OUT/test_u25c.o" "$OUT/verify_window_kernels.o" "$OUT/core_mtp.o" "$OUT/core_verify.o" -o "$OUT/test_u25c" -L"$COREX/lib64" -lcudart -lpthread
-$CLANG $HF tests/k49_u25c/test_host_u25c.cpp "$OUT/core_mtp.o" "$OUT/core_verify.o" -o "$OUT/test_host_u25c"
+$CLANG "$OUT/test_u25c.o" "$OUT/verify_window_kernels.o" "$OUT/core_mtp.o" "$OUT/core_verify.o" "$OUT/core_session.o" "$OUT/core_layer.o" -o "$OUT/test_u25c" -L"$COREX/lib64" -lcudart -lpthread
+$CLANG $HF tests/k49_u25c/test_host_u25c.cpp "$OUT/core_mtp.o" "$OUT/core_verify.o" "$OUT/core_session.o" "$OUT/core_layer.o" -pthread -o "$OUT/test_host_u25c"
 
 echo "== port table syntax =="
 TSV=.einsteinOS/port/u25c78c49e6.tsv

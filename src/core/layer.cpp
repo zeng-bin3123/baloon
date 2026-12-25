@@ -402,7 +402,11 @@ void doorbell_init(Doorbell* d) {
     if (d->word) delete d->word;
     d->word = new std::atomic<uint64_t>(0);
 }
-void doorbell_reset(Doorbell* d) { if (d && d->word) d->word->store(0, std::memory_order_release); }
+void doorbell_reset(Doorbell* d) {
+    if (!d) return;
+    if (d->word) d->word->store(0, std::memory_order_release);
+    if (d->flag) d->flag->store(0, std::memory_order_release);   // the reference resets seq AND flag
+}
 void doorbell_free(Doorbell* d) {
     if (!d) return;
     delete d->word;

@@ -1,7 +1,7 @@
 /-!
 # SpeculativeVerifyWindow
 Bump allocator, token-group split, stream order, doorbell rings, flag B, plan layout, staging, commit.
-Sources: include/baloon/core_verify.hpp, src/core/verify.cpp
+Sources: include/baloon/core_verify.hpp, src/core/verify.cpp (core::spec_window::Verifier)
 -/
 set_option linter.unusedVariables false
 
@@ -9,119 +9,77 @@ namespace VerifyPort
 
 -- § bump allocator  (src/core/verify.cpp, struct Bump)
 
-/-- `struct Bump { used = 0, cap = UINT64_MAX; failed = false; }`. -/
-structure Bump where
-  used : Nat := 0
-  cap : Nat
-  failed : Bool := false
+/-- `(n * sizeof(T) + 255) & ~255`: every request rounded up to a multiple of 256. -/
+-- Bump.take rounds `bytes` up by the gap to the next 256-byte boundary.
+-- gap(n) = (256 - n%256) % 256: zero when already aligned, 256 - r otherwise.
+def padded (n : Nat) : Nat := n + (256 - n % 256) % 256
 
-/-- `next` in `Bump::take`: `(used + bytes + 255) / 256 * 256`. -/
-def Bump.next (b : Bump) (bytes : Nat) : Nat := (b.used + bytes + 255) / 256 * 256
+theorem padded_ge (n : Nat) : n ≤ padded n := by unfold padded; omega
+theorem padded_mod (n : Nat) : padded n % 256 = 0 := by
+  unfold padded
+  have := Nat.mod_lt n (show 0 < 256 by decide)
+  omega
+theorem padded_lt (n : Nat) : padded n < n + 256 := by
+  unfold padded
+  have := Nat.mod_lt n (show 0 < 256 by decide)
+  omega
 
-/-- `Bump::take(bytes)`: the region starts at `used`; the cursor moves to `used + bytes`
-    rounded up to 256. Past `cap` it sets `failed` and leaves the cursor where it was. -/
-def Bump.take (b : Bump) (bytes : Nat) : Nat × Bump :=
-  if b.next bytes > b.cap then (b.used, { b with failed := true }) else (b.used, { b with used := b.next bytes })
+/-- `Bump::take`: with a base (the real pass) the pointer `base + used`, with none (the counting pass) a null
+pointer; either way `used` advances by the rounded request. -/
+def take (base : Option Nat) (used bytes : Nat) : Option Nat × Nat := (base.map (· + used), used + padded bytes)
 
-/-- init's sequence of `take`s: the region offsets and the final allocator. -/
-def Bump.takeAll : Bump → List Nat → List Nat × Bump
-  | b, [] => ([], b)
-  | b, s :: ss =>
-    let r := b.take s
-    let rest := r.2.takeAll ss
-    (r.1 :: rest.1, rest.2)
+/-- init's carve: the same sequence of requests, run once to count and once over the arena. -/
+def carve (base : Option Nat) : Nat → List Nat → List (Option Nat) × Nat
+  | u, [] => ([], u)
+  | u, s :: ss => let r := take base u s; let rest := carve base r.2 ss; (r.1 :: rest.1, rest.2)
 
-theorem take_at (b : Bump) (s : Nat) : (b.take s).1 = b.used := by
-  unfold Bump.take Bump.next; split <;> rfl
+/-- The offsets the carve hands out. -/
+def offsets : Nat → List Nat → List Nat
+  | _, [] => []
+  | u, s :: ss => u :: offsets (u + padded s) ss
 
-theorem take_cap (b : Bump) (s : Nat) : (b.take s).2.cap = b.cap := by
-  unfold Bump.take Bump.next; split <;> rfl
-
-theorem take_used_mono (b : Bump) (s : Nat) : b.used ≤ (b.take s).2.used := by
-  unfold Bump.take Bump.next; split
-  · exact Nat.le_refl _
-  · show b.used ≤ (b.used + s + 255) / 256 * 256
-    omega
-
-theorem take_within_cap (b : Bump) (s : Nat) (h : b.used ≤ b.cap) : (b.take s).2.used ≤ b.cap := by
-  unfold Bump.take Bump.next; split
-  · exact h
-  · next hn => show (b.used + s + 255) / 256 * 256 ≤ b.cap; omega
-
-theorem take_aligned (b : Bump) (s : Nat) (h : b.used % 256 = 0) : (b.take s).2.used % 256 = 0 := by
-  unfold Bump.take Bump.next; split
-  · exact h
-  · show (b.used + s + 255) / 256 * 256 % 256 = 0; omega
-
-theorem take_failed_sticky (b : Bump) (s : Nat) (h : b.failed = true) : (b.take s).2.failed = true := by
-  unfold Bump.take Bump.next; split
-  · rfl
-  · exact h
-
-/-- A `take` that did not fail hands out `[at, at + bytes)` below the new cursor. -/
-theorem take_fits (b : Bump) (s : Nat) (h : (b.take s).2.failed = false) (hb : b.failed = false) :
-    (b.take s).1 + s ≤ (b.take s).2.used := by
-  unfold Bump.take Bump.next at *; split at h
-  · simp at h
-  · next hn => simp only [if_neg hn]; show b.used + s ≤ (b.used + s + 255) / 256 * 256; omega
-
-/-- A failed `take` leaves the cursor in place. -/
-theorem take_fail_keeps (b : Bump) (s : Nat) (h : (b.take s).2.failed = true) (hb : b.failed = false) :
-    (b.take s).2.used = b.used := by
-  unfold Bump.take Bump.next at *; split at h
-  · next hn => simp only [if_pos hn]
-  · simp [hb] at h
-
-theorem takeAll_length (b : Bump) (ss : List Nat) : (b.takeAll ss).1.length = ss.length := by
-  induction ss generalizing b with
+/-- Both passes end at the same `used`: the arena the counting pass sized is exactly what the real pass carves. -/
+theorem carve_used_same (b b' : Option Nat) (u : Nat) (ss : List Nat) : (carve b u ss).2 = (carve b' u ss).2 := by
+  induction ss generalizing u with
   | nil => rfl
-  | cons _ _ ih => simp [Bump.takeAll, ih]
+  | cons s ss ih => simp only [carve, take]; exact ih _
 
-theorem takeAll_cap (b : Bump) (ss : List Nat) : (b.takeAll ss).2.cap = b.cap := by
-  induction ss generalizing b with
+/-- The counting pass hands out no pointers. -/
+theorem carve_counting_null (u : Nat) (ss : List Nat) : ∀ p ∈ (carve none u ss).1, p = none := by
+  induction ss generalizing u with
+  | nil => simp [carve]
+  | cons s ss ih =>
+    intro p hp
+    simp only [carve, take, Option.map_none, List.mem_cons] at hp
+    rcases hp with h | h
+    · exact h
+    · exact ih _ p h
+
+/-- The real pass hands out `base + offset` for the offsets the counting pass walked. -/
+theorem carve_real (B u : Nat) (ss : List Nat) : (carve (some B) u ss).1 = (offsets u ss).map (fun o => some (B + o)) := by
+  induction ss generalizing u with
   | nil => rfl
-  | cons s _ ih => simp only [Bump.takeAll]; rw [ih, take_cap]
+  | cons s ss ih => simp only [carve, take, offsets, Option.map_some, List.map_cons]; rw [ih]
 
-theorem takeAll_within_cap (b : Bump) (ss : List Nat) (h : b.used ≤ b.cap) :
-    (b.takeAll ss).2.used ≤ b.cap := by
-  induction ss generalizing b with
-  | nil => exact h
-  | cons s _ ih =>
-    simp only [Bump.takeAll]
-    have := ih (b.take s).2 (by rw [take_cap]; exact take_within_cap b s h)
-    rwa [take_cap] at this
+theorem offsets_length (u : Nat) (ss : List Nat) : (offsets u ss).length = ss.length := by
+  induction ss generalizing u with
+  | nil => rfl
+  | cons s ss ih => simp [offsets, ih]
 
-theorem takeAll_aligned (b : Bump) (ss : List Nat) (h : b.used % 256 = 0) :
-    (b.takeAll ss).2.used % 256 = 0 ∧ ∀ o ∈ (b.takeAll ss).1, o % 256 = 0 := by
-  induction ss generalizing b with
-  | nil => exact ⟨h, by simp [Bump.takeAll]⟩
-  | cons s _ ih =>
-    have ⟨h1, h2⟩ := ih (b.take s).2 (take_aligned b s h)
-    refine ⟨h1, ?_⟩
+/-- From an aligned start every buffer starts 256-aligned. -/
+theorem offsets_aligned (u : Nat) (ss : List Nat) (hu : u % 256 = 0) : ∀ o ∈ offsets u ss, o % 256 = 0 := by
+  induction ss generalizing u with
+  | nil => simp [offsets]
+  | cons s ss ih =>
     intro o ho
-    simp only [Bump.takeAll, List.mem_cons] at ho
-    rcases ho with rfl | ho
-    · rw [take_at]; exact h
-    · exact h2 o ho
+    simp only [offsets, List.mem_cons] at ho
+    rcases ho with h | h
+    · omega
+    · exact ih _ (by have := padded_mod s; omega) o h
 
-theorem takeAll_failed_sticky (b : Bump) (ss : List Nat) (h : b.failed = true) :
-    (b.takeAll ss).2.failed = true := by
-  induction ss generalizing b with
-  | nil => exact h
-  | cons s _ ih => exact ih _ (take_failed_sticky b s h)
-
-/-- init checks `!failed` once at the end: if it holds, no take failed on the way. -/
-theorem takeAll_ok_head (b : Bump) (s : Nat) (ss : List Nat)
-    (h : (b.takeAll (s :: ss)).2.failed = false) : (b.take s).2.failed = false := by
-  cases hf : (b.take s).2.failed
-  · rfl
-  · have := takeAll_failed_sticky (b.take s).2 ss hf
-    simp only [Bump.takeAll] at h; rw [h] at this; exact absurd this (by decide)
-
-example : (Bump.takeAll { cap := 1024 } [100, 300, 10]).1 = [0, 256, 768] := by decide
-example : (Bump.takeAll { cap := 1024 } [100, 300, 10]).2.failed = false := by decide
-example : (Bump.takeAll { cap := 512 } [100, 300]).2.failed = true := by decide
-example : (Bump.takeAll { cap := 512 } [100, 300]).2.used = 256 := by decide
+example : offsets 0 [100, 300, 10] = [0, 256, 768] := by decide
+example : (carve none 0 [100, 300, 10]).2 = 1024 := by decide
+example : (carve (some 4096) 0 [100, 300, 10]).1 = [some 4096, some 4352, some 4864] := by decide
 
 -- § window size
 
