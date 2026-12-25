@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T01:40:49.655626315Z"
+    "renewed": "2026-12-25T01:41:55.256123127Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -721,7 +721,7 @@
     },
     "FusedGatedDeltaNet.lean": {
       "hash": "aab1392603bc",
-      "pass": true,
+      "pass": false,
       "unit_id": "uc6b177ad17"
     },
     "FusedGatedResidual.lean": {
@@ -761,7 +761,7 @@
     },
     "IqQuantizedDotProducts.lean": {
       "hash": "34d65ddc3d4d",
-      "pass": true,
+      "pass": false,
       "unit_id": "uc6b177ad17"
     },
     "LayerComposition.lean": {
@@ -791,7 +791,7 @@
     },
     "NativeFlashAttnShort.lean": {
       "hash": "36e7ef34ece2",
-      "pass": true,
+      "pass": false,
       "unit_id": "uc6b177ad17"
     },
     "NativeGdnPreprocess.lean": {
@@ -866,7 +866,7 @@
     },
     "S2ExpertGrouped.lean": {
       "hash": "76693dfa6cdc",
-      "pass": true,
+      "pass": false,
       "unit_id": "uc6b177ad17"
     },
     "SFamilyGemv.lean": {
@@ -910,7 +910,8 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1
+    "pb75eec7375": 1,
+    "uc6b177ad17": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -992,10 +993,7 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    }
-  },
-  "infra_fails": 0,
-  "reopen": {
+    },
     "uc6b177ad17": {
       "kind": "review_fail",
       "text": "unit test is vacuous for block_layer/pre/post, layer_fused_gr, layer_verify_compatible (always-true checks) and never calls moe_layer; gutting all four still yields 144/144 PASSED on the real machine; reference headers existed in /tmp/ref_tar_*/include/ref/core but were never compared (said by the review of unit p30f89d64e6, whose files these are not)",
@@ -1003,6 +1001,7 @@
       "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  moe_layer: include/baloon/layer_block_contract.hpp, src/core/layer.cpp, tests/unit18/test_layer.cpp\n"
     }
   },
+  "infra_fails": 0,
   "reopen_count": {
     "uc6b177ad17": 1
   },
