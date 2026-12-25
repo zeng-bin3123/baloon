@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T13:17:06.942845128Z"
+    "renewed": "2026-12-25T13:27:58.451872926Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -850,8 +850,8 @@
       "unit_id": "uc6b177ad17"
     },
     "NativeGdnPreprocess.lean": {
-      "hash": "569a48fb9fe1",
-      "pass": false,
+      "hash": "7dd5422549e0",
+      "pass": true,
       "unit_id": "u4c46b6500b"
     },
     "NativeGgufExpert.lean": {
@@ -1085,39 +1085,7 @@
       "base_ref": ""
     }
   },
-  "passed_pushed": {
-    "u4c46b6500b": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "3a4952030cca2aca69803a053dfc673477c2251d",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-25T13:09:23.084643504Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "d8862274-043f-45cc-8d9c-7bbe31ef51fe",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "1 distinct (beta_sigmoid) in 11 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        "lean/u4c46/ExpertCacheResidency.lean",
-        "lean/u4c46/GraphRegistryReplay.lean",
-        "lean/u4c46/NativeGdnPreprocess.lean",
-        "lean/u4c46/PrefillLayerKernels.lean",
-        "src/kernels/cuda/native_gdn_preprocess.cu",
-        "src/prefill/kernels.cu",
-        "src/prefill/kernels_api.cuh"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u4c46b6500b": {
-      "compile": "pass",
-      "dev_conv": "d8862274-043f-45cc-8d9c-7bbe31ef51fe",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
