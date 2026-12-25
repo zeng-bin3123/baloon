@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T10:28:48.025552166Z"
+    "renewed": "2026-12-25T10:30:40.382830496Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1099,6 +1099,21 @@
       "text": "lean_copied: 46 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/ExpertCacheResidency.lean: theorem totalPairs — the theory's pool_pairs under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem drainBandwidth — the theory's drain_bandwidth_bracket under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem cpuExposure — the theory's exposed_fraction under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem kfoldInterval — the theory's kfold_in_interval under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem sampleOrdering — the theory's published_vs_heldout under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem vramBudget — the theory's vram_fits under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem slotStorage — the theory's slots_bytes_4105 under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem layerHitPct — the theory's h_layer_percent under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem globalHitRate — the theory's global_admission_hit_rate under another name\n  lean/u4c46/ExpertCacheResidency.lean: theorem globalFillLayers — the theory's global_fill_layers under another name\n  lean/u4c46/ExpertCacheResidency.lean: def uniformBytes — the theory's bytesUniform under another name\n  lean/u4c46/ExpertCacheResidency.lean: def byteMatch — the theory's verifySlot under another name\n  lean/u4c46/ExpertCacheResidency.lean: def profileOk — the theory's profileHeaderOk under another name\n  lean/u4c46/GraphRegistryReplay.lean: theorem layerRoundTrip — the theory's submission_cost under another name\n  lean/u4c46/NativeGdnPreprocess.lean: theorem epsRescale — the theory's l2_eps_rescale under another name\n  lean/u4c46/NativeGdnPreprocess.lean: def usesIdentity — the theory's softplusBranch under another name\n  lean/u4c46/NativeGdnPreprocess.lean: theorem orderMatters — the theory's out_norm_order_matters under another name\n  lean/u4c46/NativeGdnPreprocess.lean: theorem convDisjointCount — the theory's conv_disjoint_checks under another name\n  lean/u4c46/NativeGdnPreprocess.lean: def convSpans — the theory's convSpanBytes under another name\n  lean/u4c46/PrefillLayerKernels.lean: def roundBf16 — the theory's bf16Round under another name\n  lean/u4c46/PrefillLayerKernels.lean: def ceilDiv — the theory's blocksFor under another name\n  lean/u4c46/PrefillLayerKernels.lean: def allClean — the theory's checkAll under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem grSilu_elems — the theory's gr_silu_count under another name\n  lean/u4c46/PrefillLayerKernels.lean: def spIdentity — the theory's softplusUsesIdentity under another name\n  lean/u4c46/PrefillLayerKernels.lean: def convOneStep — the theory's convStep under another name\n  lean/u4c46/PrefillLayerKernels.lean: def deltaRule — the theory's deltaUpdate under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem routeOwner — the theory's route_expert_owner under another name\n  lean/u4c46/PrefillLayerKernels.lean: def preferred — the theory's better under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem routeRanks — the theory's route_ranks under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem routeFloor — the theory's route_floor under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem divSum — the theory's map_div_sum under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem guDims — the theory's blob_gu_shape under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem downDims — the theory's blob_down_shape under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem guScaleOk — the theory's blob_gu_scale_idx under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem downScaleOk — the theory's blob_down_scale_idx under another name\n  lean/u4c46/PrefillLayerKernels.lean: def moeCombine — the theory's combine under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropePairs — the theory's rope_pairs under another name\n  lean/u4c46/PrefillLayerKernels.lean: def rotatePair — the theory's rot under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropeExponents — the theory's rope_exponents under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropeRow — the theory's rope_row under another name\n  (+6 more)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b",
       "base_sha": "f0321e5faf3c77c4f9a516125e74d00979448e7f"
+    }
+  },
+  "passed_pushed": {
+    "ua6e71eabeb": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "aaa143f743edbe90662f3e29a7936a9a347f4daa",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-25T10:30:01.066017369Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "d25a71ca-24eb-4a06-adca-06695e5eb367",
+        "existing_code": "true",
+        "smoke": "pass"
+      }
     }
   },
   "infra_fails": 0,
