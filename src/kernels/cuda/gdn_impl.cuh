@@ -11,10 +11,9 @@ __device__ __forceinline__ float sigmoid_f(float x) {
     return 1.0f / (1.0f + __expf(-x));
 }
 
-// softplus_f: log(1+exp(x)); numerically stable for large positive x.
-// Used to form the softplus decay gate from pre-activation values.
+// softplus_f: ggml's softplus — x itself above 20 (exp would overflow there), log1p(exp(x)) otherwise.
 __device__ __forceinline__ float softplus_f(float x) {
-    return (x > 20.0f) ? x : __logf(1.0f + __expf(x));
+    return (x > 20.0f) ? x : log1pf(expf(x));
 }
 
 }  // namespace kern
