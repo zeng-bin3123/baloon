@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T14:39:20.58457118Z"
+    "renewed": "2026-12-25T14:48:00.142174843Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1085,12 +1085,26 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u58578348a3": {
-      "kind": "",
-      "text": "",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u58578348a3",
-      "base_sha": "64dc9c4d5d6a6fd3ee18425595e445ca476ec948"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "4c46feeec582f42a0d4915a2f269a2e2bd089f58",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-25T14:43:48.341061753Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "4a765a1e-3c43-4108-b55d-bb225f8e78f3",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "6 distinct (attn_chunk_kernel attn_merge_kernel bf16_round_kernel kv_q8_dequant_kernel kv_q8_quant_kernel to_bf16_test_kernel) in 10 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u58578348a3.tsv",
+        ".einsteinOS/verify/u58578348a3/build.sh",
+        ".einsteinOS/verify/u58578348a3/test.sh",
+        "tests/u5857_gpu/test_u5857_gpu.cu"
+      ]
     }
   },
   "infra_fails": 0,
