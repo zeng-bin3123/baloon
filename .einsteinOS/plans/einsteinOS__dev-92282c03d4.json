@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T06:35:58.978420666Z"
+    "renewed": "2026-12-25T07:31:26.183377206Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -918,6 +918,11 @@
       "pass": true,
       "unit_id": "u0f4c0b89be"
     },
+    "SessionTokenLoop.lean": {
+      "hash": "af1cc89e1702",
+      "pass": true,
+      "unit_id": "ua6e71eabeb"
+    },
     "SharedExpertCombine.lean": {
       "hash": "d93020dbdef0",
       "pass": true,
@@ -927,6 +932,11 @@
       "hash": "4cc26fda908d",
       "pass": true,
       "unit_id": "u72bc4d03e6"
+    },
+    "SpeculativeVerifyWindow.lean": {
+      "hash": "02a020d886f2",
+      "pass": true,
+      "unit_id": "ua6e71eabeb"
     },
     "StreamOverlapProbe.lean": {
       "hash": "fbb98e7ca7df",
@@ -944,8 +954,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "ua6e71eabeb": 2
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1036,41 +1045,9 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "ua6e71eabeb": {
-      "kind": "port_ref_file_unknown",
-      "text": "port_ref_file_unknown: 2 reference file(s) in .einsteinOS/port/ua6e71eabeb.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  include/ref/core/verify.hpp NativeHead → include/baloon/core_mtp.hpp:NativeHead: include/ref/core/verify.hpp is not one of the unit's reference files\n  src/core/verify.cpp Bump → src/core/verify.cpp:Bump: src/core/verify.cpp is not one of the unit's reference files\nthe unit's reference files: include/ref/core/session.hpp src/core/session.cpp",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-ua6e71eabeb",
-      "base_sha": "710ac8f720f2ae64137f57ceadff4e2a8a7b151c"
-    }
-  },
-  "passed_pushed": {
-    "ua6e71eabeb": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "1b741c17320435249785cd8d878e5ab3b9a639fe",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-25T06:34:13.206256181Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "fb38f3ce-a2ce-483b-82bf-0e5d0cd87ec4",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/ua6e71eabeb.tsv",
-        ".einsteinOS/port/ua6e71eabeb.verify.tsv",
-        "tests/ua6e/session_verify_unit_test.cpp"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "ua6e71eabeb": {
-      "compile": "pass",
-      "dev_conv": "fb38f3ce-a2ce-483b-82bf-0e5d0cd87ec4",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "uc6b177ad17": 1
   },
