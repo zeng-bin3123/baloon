@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T01:15:11.847271189Z"
+    "renewed": "2026-12-25T01:19:16.741682037Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -969,9 +969,9 @@
   "in_progress": {
     "u8f88bbe0ea": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:138:63-140:47: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all },\n            { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 …\nlean_unproved: lean/u8f88/NativeHeadEmbed.lean does not check in Lean (Axle, lean-4.35.0): -:26:13-26:20: error: Application type mismatch: The argument\n  trivial\nhas type\n  True\nbut is expected to have type\n  True ∧ 0 \u003c 2560\nin the application\n  And.intro trivial",
+      "text": "lean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:137:63-139:47: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all },\n            { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 …",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea-cont",
-      "base_sha": "9573b08776037bda4332b3052440335768497b0b"
+      "base_sha": "9d1d22e8e9decdd0facea0b75f81bba981cb4933"
     }
   },
   "infra_fails": 0,
