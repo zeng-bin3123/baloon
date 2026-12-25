@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T23:13:28.470685887Z"
+    "renewed": "2026-12-25T23:25:49.40162602Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -681,7 +681,8 @@
         "ActivationQuantizerQ8Parity.lean",
         "NeoxRopeParity.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "5a58bf01-6392-40f7-954b-392d5387c577"
     },
     {
       "id": "uca47bef68d",
@@ -1042,7 +1043,8 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1
+    "pb75eec7375": 1,
+    "uad0050f65f": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1100,6 +1102,9 @@
       "review_fail",
       "port_ref_file_unknown"
     ],
+    "uad0050f65f": [
+      "kernel_unported"
+    ],
     "uc6b177ad17": [
       "lean_unproved"
     ],
@@ -1146,18 +1151,10 @@
       "base_ref": ""
     },
     "uad0050f65f": {
-      "kind": "",
-      "text": "",
-      "base_ref": "",
-      "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean: theorem baked_position_never_completes"
-    }
-  },
-  "in_progress": {
-    "uad0050f65f": {
-      "kind": "",
-      "text": "",
+      "kind": "kernel_unported",
+      "text": "kernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/uad0050f65f.tsv writes a counterpart into: src/kernels/cuda/uad_qsa_quant_parity.cu (uad_touch)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f",
-      "base_sha": "aced0f416e0bc7d34e745ea2c062ba090eac29dc",
+      "base_sha": "b98b46c77940664e1f48e45df71c96ca7b76eb6f",
       "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem magicConst — the theory's magic_value under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem sumFitsI16 — the theory's bsum_fits_int16 under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem quantFraction — the theory's third_of_quants under another name"
     }
   },
