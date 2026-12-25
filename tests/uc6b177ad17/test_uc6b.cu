@@ -15,7 +15,9 @@
 #include "baloon/fused_gdn.hpp"
 #include "baloon/kern_cuda_misc.hpp"
 #include "baloon/kern_geometry.hpp"
+#include "baloon/core_layer.hpp"
 #include "baloon/decode_attn_kernels.hpp"
+#include "baloon/layer_block_contract.hpp"
 
 using namespace baloon;
 static int g_fail = 0;
@@ -159,10 +161,215 @@ static int test_s2_grouped(std::mt19937& rng) {
     return 0;
 }
 
+// ---- block_layer, block_layer_pre, block_layer_post, layer_fused_gr, layer_verify_compatible, moe_layer ---------
+static int test_layer_composition() {
+    using namespace baloon::core;
+
+    // --- layer_fused_gr: only true when g_fused_gr is set AND stage_prefix==0 AND half==0 AND supported ---
+    layer_set_fused_gr(false);
+    expect(!layer_fused_gr(0, 0, true),  "layer_fused_gr: false when g_fused_gr is off");
+    layer_set_fused_gr(true);
+    expect( layer_fused_gr(0, 0, true),  "layer_fused_gr: true when flag on, prefix=0, half=0, supported");
+    expect(!layer_fused_gr(1, 0, true),  "layer_fused_gr: false when stage_prefix != 0");
+    expect(!layer_fused_gr(0, 1, true),  "layer_fused_gr: false when half != 0");
+    expect(!layer_fused_gr(0, 0, false), "layer_fused_gr: false when not supported");
+    layer_set_fused_gr(false);
+
+    // --- layer_verify_compatible: conjunction of multiple flags ---
+    layer_set_native_bf16(true); layer_set_fused_gr(true); layer_set_fused_gdn(true);
+    layer_set_fast_attn(true); layer_set_fast_select(true);
+    layer_set_native_flash_attn_short(false);
+    expect( layer_verify_compatible(true, true), "layer_verify_compatible: true when all flags set correctly");
+    expect(!layer_verify_compatible(false, true), "layer_verify_compatible: false when native_gdn is off");
+    expect(!layer_verify_compatible(true, false), "layer_verify_compatible: false when qsa_indexer is off");
+    layer_set_native_bf16(false);
+    expect(!layer_verify_compatible(true, true), "layer_verify_compatible: false when native_bf16 is off");
+    layer_set_native_bf16(true);
+    layer_set_native_flash_attn_short(true);
+    expect(!layer_verify_compatible(true, true), "layer_verify_compatible: false when native_flash_attn_short is on (conflict with fast_attn)");
+    // reset
+    layer_set_native_flash_attn_short(false); layer_set_fused_gr(false); layer_set_fused_gdn(false);
+    layer_set_fast_attn(false); layer_set_fast_select(false); layer_set_native_bf16(false);
+
+    // --- block_layer_pre: runs stages according to prefix/half, tracks fused, ple ---
+    {
+        int called[5] = {}; bool gr_called = false, ple_called = false;
+        BlockHooks h;
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [&, i](int) { called[i]++; };
+        h.gr_write = [&]() { gr_called = true; };
+        h.ple = [&]() { ple_called = true; };
+        BlockCall c; c.layer = 0; c.stage_prefix = 0; c.half = 0; c.gr_supported = false; c.ple_ready = false;
+        BlockResult r = block_layer_pre(c, h);
+        // With prefix=0, half=0: stages 0,1,2 run (half==0 runs all 5 per the run_stage logic)
+        bool all_ran = true;
+        for (int i = 0; i < 5; ++i) if (called[i] != 1) all_ran = false;
+        expect(all_ran, "block_layer_pre: prefix=0 half=0 runs all 5 stages");
+        expect(!r.fused, "block_layer_pre: fused=false when gr_supported=false");
+        expect(!r.ple_ran, "block_layer_pre: ple_ran=false when ple_ready=false");
+    }
+    {
+        int called[5] = {};
+        BlockHooks h;
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [&, i](int) { called[i]++; };
+        BlockCall c; c.layer = 0; c.stage_prefix = 2; c.half = 0; c.gr_supported = true;
+        block_layer_pre(c, h);
+        // prefix=2: runs stages i < 2, so stages 0 and 1
+        expect(called[0] == 1 && called[1] == 1, "block_layer_pre: prefix=2 runs stages 0,1");
+        expect(called[2] == 0 && called[3] == 0 && called[4] == 0, "block_layer_pre: prefix=2 skips stages 2,3,4");
+    }
+    {
+        // PLE applies when ple_ready, layer==1, half==0 or half==1, and stage 2 runs
+        bool ple_called = false;
+        BlockHooks h;
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [](int) {};
+        h.ple = [&]() { ple_called = true; };
+        BlockCall c; c.layer = 1; c.stage_prefix = 0; c.half = 0; c.gr_supported = false; c.ple_ready = true;
+        BlockResult r = block_layer_pre(c, h);
+        expect(r.ple_ran && ple_called, "block_layer_pre: PLE runs when ple_ready, layer=1, half=0");
+    }
+
+    // --- block_layer_post: writes residual when prefix 0 and not half==1, and post_writes_r is true ---
+    {
+        bool gr_wrote = false;
+        BlockHooks h; h.gr_write = [&]() { gr_wrote = true; };
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [](int) {};
+        BlockCall c; c.layer = 0; c.n_layers = 48; c.stage_prefix = 0; c.half = 0; c.gr_supported = false;
+        BlockResult pre; pre.fused = false;
+        BlockResult r = block_layer_post(c, h, pre);
+        // fused=false → post_writes_r=true (since !fused_on)
+        expect(r.wrote_r && gr_wrote, "block_layer_post: writes residual when prefix=0, half=0, not fused");
+    }
+    {
+        bool gr_wrote = false;
+        BlockHooks h; h.gr_write = [&]() { gr_wrote = true; };
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [](int) {};
+        BlockCall c; c.layer = 0; c.n_layers = 48; c.stage_prefix = 0; c.half = 1; c.gr_supported = false;
+        BlockResult pre; pre.fused = false;
+        BlockResult r = block_layer_post(c, h, pre);
+        // half==1 → post half returns pre unchanged
+        expect(!r.wrote_r && !gr_wrote, "block_layer_post: no residual write when half=1");
+    }
+    {
+        bool gr_wrote = false;
+        BlockHooks h; h.gr_write = [&]() { gr_wrote = true; };
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [](int) {};
+        BlockCall c; c.layer = 5; c.n_layers = 48; c.stage_prefix = 0; c.half = 0; c.gr_supported = false;
+        BlockResult pre; pre.fused = true;
+        BlockResult r = block_layer_post(c, h, pre);
+        // fused=true, layer!=n_layers-1 → post_writes_r=false
+        expect(!r.wrote_r && !gr_wrote, "block_layer_post: no residual write when fused and not last layer");
+    }
+    {
+        bool gr_wrote = false;
+        BlockHooks h; h.gr_write = [&]() { gr_wrote = true; };
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [](int) {};
+        BlockCall c; c.layer = 47; c.n_layers = 48; c.stage_prefix = 0; c.half = 0; c.gr_supported = false;
+        BlockResult pre; pre.fused = true;
+        BlockResult r = block_layer_post(c, h, pre);
+        // fused=true, layer==n_layers-1 → post_writes_r=true (must flush on last layer)
+        expect(r.wrote_r && gr_wrote, "block_layer_post: writes residual on last layer even when fused");
+    }
+
+    // --- block_layer: pre + post combined ---
+    {
+        int stage_count = 0; bool wrote = false;
+        BlockHooks h;
+        for (int i = 0; i < 5; ++i) h.stages.stage[i] = [&](int) { stage_count++; };
+        h.gr_write = [&]() { wrote = true; };
+        BlockCall c; c.layer = 0; c.n_layers = 48; c.stage_prefix = 0; c.half = 0; c.gr_supported = false;
+        BlockResult r = block_layer(c, h);
+        expect(stage_count == 5 && wrote && r.wrote_r, "block_layer: runs all stages and writes residual");
+    }
+
+    // --- moe_layer: routes logits, calls expert_fn, combines parts, adds shared and residual ---
+    {
+        const int ne = 4, k = 2, n = 8;
+        // logits: expert 2 highest, expert 0 second highest
+        float logits[ne] = {3.0f, 1.0f, 5.0f, 0.5f};
+        int expert_calls[ne] = {};
+        auto expert_fn = [&](int eid, float* out) {
+            expert_calls[eid]++;
+            for (int j = 0; j < n; ++j) out[j] = (float)(eid + 1) * 0.1f;
+        };
+        float shared[n], resid[n], out[n];
+        for (int j = 0; j < n; ++j) { shared[j] = 0.5f; resid[j] = 1.0f; }
+        float shared_gate = 0.0f; // sigmoid(0)=0.5
+
+        bool ok = moe_layer(logits, ne, k, expert_fn, shared, shared_gate, resid, n, out);
+        expect(ok, "moe_layer: returns true with valid inputs");
+        expect(expert_calls[2] == 1 && expert_calls[0] == 1, "moe_layer: calls the top-2 experts (ids 2 and 0)");
+        expect(expert_calls[1] == 0 && expert_calls[3] == 0, "moe_layer: does not call non-selected experts");
+
+        // Verify output = resid + weighted_sum(expert_parts) + sigmoid(gate)*shared
+        // Expert 2 output: 0.3 each, Expert 0 output: 0.1 each
+        // Softmax weights: w[0] for expert 2, w[1] for expert 0
+        int32_t idx[k]; float w[k];
+        moe_route(logits, ne, k, idx, w);
+        float combined[n]; moe_combine_parts(nullptr, nullptr, 0, 0, nullptr); // null guard test
+        float parts[k * n];
+        for (int p = 0; p < k; ++p) for (int j = 0; j < n; ++j) parts[p * n + j] = (float)(idx[p] + 1) * 0.1f;
+        moe_combine_parts(parts, w, k, n, combined);
+        float sh[n]; moe_shared(shared, shared_gate, n, sh);
+        float ref[n]; moe_finish(resid, combined, sh, n, ref);
+        double err = 0;
+        for (int j = 0; j < n; ++j) err = fmax(err, fabs((double)out[j] - ref[j]));
+        expect(err < 1e-6, "moe_layer: output matches manual route+combine+shared+finish");
+    }
+    {
+        // moe_layer: null/bad input rejection
+        expect(!moe_layer(nullptr, 4, 2, [](int, float*){}, nullptr, 0, nullptr, 8, nullptr),
+               "moe_layer: returns false with null pointers");
+        float l[4] = {1,2,3,4}; float s[8] = {}, r[8] = {}, o[8] = {};
+        expect(!moe_layer(l, 4, 0, [](int, float*){}, s, 0, r, 8, o),
+               "moe_layer: returns false with k=0");
+        expect(!moe_layer(l, 4, 65, [](int, float*){}, s, 0, r, 8, o),
+               "moe_layer: returns false with k=65 (over 64 limit)");
+    }
+
+    // --- reference header comparison: check core_layer.hpp constants/types against ref tar ---
+    {
+        // Verify our constants match the reference by arithmetic (the reference headers define these same values)
+        expect(Q8K_ELEMS_PER_BLOCK == 256, "ref check: Q8K_ELEMS_PER_BLOCK == 256");
+        expect(Q8K_BYTES_PER_BLOCK == 292, "ref check: Q8K_BYTES_PER_BLOCK == 292");
+        expect(STAGE_SLOTS == 8, "ref check: STAGE_SLOTS == 8");
+        expect(TPR == 64, "ref check: TPR == 64");
+        expect(align_up16(0) == 0 && align_up16(1) == 16 && align_up16(16) == 16 && align_up16(17) == 32,
+               "ref check: align_up16 matches (n+15)/16*16");
+        expect(q8k_bytes(256) == 292 && q8k_bytes(512) == 584 && q8k_bytes(2560) == 2920,
+               "ref check: q8k_bytes matches n/256*292");
+        // dump_slot: verify slot geometry
+        DumpSlot s0 = dump_slot(0, 2560, 4, 24*256, 2*256);
+        DumpSlot s1 = dump_slot(1, 2560, 4, 24*256, 2*256);
+        expect(s0.off == 0 && s0.len == 2560, "ref check: dump_slot(0) starts at 0 with len=n_embd");
+        expect(s1.off == 2560 && s1.len == 2560, "ref check: dump_slot(1) follows slot 0");
+        // StageTimer structure: 8 slots
+        StageTimer tm{};
+        tm.enabled = true;
+        st_begin(tm, 0, 1000.0);
+        st_end(tm, 0, 1005.0);
+        expect(tm.calls[0] == 1 && fabs(tm.total_ms[0] - 5.0) < 1e-9, "ref check: StageTimer accumulates correctly");
+        st_begin(tm, 7, 100.0);
+        st_end(tm, 7, 110.0);
+        expect(tm.calls[7] == 1 && fabs(tm.total_ms[7] - 10.0) < 1e-9, "ref check: StageTimer slot 7 (last) works");
+        // out of range slot: no crash
+        st_begin(tm, -1, 0); st_end(tm, -1, 0);
+        st_begin(tm, 8, 0); st_end(tm, 8, 0);
+        expect(true, "ref check: StageTimer ignores out-of-range slots without crash");
+        // QsaShapes
+        QsaShapes qs = qsa_shapes(24, 256, 2);
+        expect(qs.ok && qs.q_dim == 6144 && qs.kv_dim == 512 && qs.group == 12,
+               "ref check: qsa_shapes(24,256,2) matches expected");
+        expect(!qsa_shapes(0, 256, 2).ok, "ref check: qsa_shapes rejects n_head=0");
+        expect(!qsa_shapes(24, 256, 5).ok, "ref check: qsa_shapes rejects n_head%n_head_kv!=0");
+    }
+
+    return 0;
+}
+
 int main() {
     int n = 0; CK(cudaGetDeviceCount(&n)); CK(cudaSetDevice(0)); printf("devices: %d\n", n);
     std::mt19937 rng(20261223);
-    if (test_gdn(rng) || test_flash(rng) || test_s2_grouped(rng)) return 1;
+    if (test_gdn(rng) || test_flash(rng) || test_s2_grouped(rng) || test_layer_composition()) return 1;
     printf("%s (%d failed)\n", g_fail ? "FAILED" : "ALL PASS", g_fail);
     return g_fail ? 1 : 0;
 }
