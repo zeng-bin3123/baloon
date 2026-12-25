@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T16:38:02.636212988Z"
+    "renewed": "2026-12-25T16:51:12.983721229Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1124,6 +1124,14 @@
       "text": "test.sh exit=1: [THE LINES OF test.sh'S OUTPUT THAT TELL OF A FAILURE — every one of its whole output, each under the last \"== \" line before it]\n  FAIL: q8_0_roundtrip_max_rel=1.0000e+00\n  FAIL: q8_K_roundtrip_max_rel=1.0000e+00\n  checks=574 failures=2\n  FAILED\n  FAIL\n  UNIT TESTS FAILED\n[THE END OF test.sh'S OUTPUT]\ntests/ucfc23_parity/test_ucfc23.cu:125:77: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        char buf[128]; snprintf(buf,sizeof(buf),\"s2_gemv_row_%d_rel=%.2e\",o,(double)rel);\n                                                                    ~~~~    ^~~~~~~~~~~\n                                                                    %.2f\ntests/ucfc23_parity/test_ucfc23.cu:145:75: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    char buf[128]; snprintf(buf,sizeof(buf),\"q8_0_roundtrip_max_rel=%.4e\",mr); chk(mr\u003c0.02,buf);\n                                                                    ~~~~  ^~\n                                                                    %.4f\ntests/ucfc23_parity/test_ucfc23.cu:165:60: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n    snprintf(buf,sizeof(buf),\"q8_K_roundtrip_max_rel=%.4e\",mrk); chk(mrk\u003c0.02,buf);\n                                                     ~~~~  ^~~\n                                                     %.4f\n3 warnings generated when compiling for ivcore10.\ntest_ucfc23: unit ucfc23994d5\n--- NeoxRopeParity ---\n--- S2GemvParity ---\n--- ActivationQuantizerQ8Parity ---\n  FAIL: q8_0_roundtrip_max_rel=1.0000e+00\n  FAIL: q8_K_roundtrip_max_rel=1.0000e+00\n--- GDN kernels ---\n--- F16Oracle + MoeRouterTopK + S2GemvQ8Act + SFamilyGemv ---\n\nchecks=574 failures=2\nFAILED\nFAIL\nUNIT TESTS FAILED",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-ucfc23994d5",
       "base_sha": "742bdbb8f313e5e8623f555352123301d0eafff6"
+    }
+  },
+  "in_progress": {
+    "ucfc23994d5": {
+      "kind": "",
+      "text": "",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-ucfc23994d5-cont",
+      "base_sha": "ce97bd2ebf86877cd6722336b9754d5f57ccc011"
     }
   },
   "infra_fails": 0,
