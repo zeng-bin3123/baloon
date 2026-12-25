@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T05:06:28.050897213Z"
+    "renewed": "2026-12-25T05:14:39.623071031Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1009,9 +1009,9 @@
   "in_progress": {
     "u1ccad955d4": {
       "kind": "lean_copied",
-      "text": "lean_copied: 12 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1ccad955d4/SessionTokenLoop.lean: def align\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem align_ge\n  lean/u1ccad955d4/SessionTokenLoop.lean: def sessionBytes\n  lean/u1ccad955d4/SessionTokenLoop.lean: def isQsa\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem gdnIndex_48 — the theory's gdn_count_48 under another name\n  lean/u1ccad955d4/SessionTokenLoop.lean: def convAt — the theory's convOffset under another name\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem want_strict\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem staging_refused — the theory's staging_mismatch under another name\n  lean/u1ccad955d4/SessionTokenLoop.lean: def checks\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem checks_rare\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem not_timed_out — the theory's not_timed_out_early under another name\n  lean/u1ccad955d4/SpeculativeVerifyWindow.lean: def round256 — the theory's alignUp256 under another name",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1ccad955d4/SpeculativeVerifyWindow.lean: def blockOf — the theory's alignUp256 under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4",
-      "base_sha": "9601c0cf1ed2297c1efac5b545f3d44a8bb729d1"
+      "base_sha": "fc81998745a2b45462b01a62c60a36afffc97566"
     }
   },
   "infra_fails": 0,
