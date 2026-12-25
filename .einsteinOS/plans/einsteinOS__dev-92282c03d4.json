@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T03:32:23.60443884Z"
+    "renewed": "2026-12-25T03:33:11.756559069Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -538,7 +538,8 @@
         "DenseWeightLoader.lean",
         "Bf16GemvParityTest.lean"
       ],
-      "reason": "initial plan"
+      "reason": "initial plan",
+      "conv": "c7feac08-3d4e-473d-85c8-298a466bd2ad"
     },
     {
       "id": "u2120530232",
@@ -910,7 +911,8 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1
+    "pb75eec7375": 1,
+    "u1ccad955d4": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -931,6 +933,9 @@
     ],
     "u0f4c0b89be": [
       "review_fail",
+      "lean_copied"
+    ],
+    "u1ccad955d4": [
       "lean_copied"
     ],
     "u2120530232": [
@@ -992,14 +997,12 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    }
-  },
-  "in_progress": {
+    },
     "u1ccad955d4": {
       "kind": "lean_copied",
       "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1ccad955d4/SessionTokenLoop.lean: def roundUp256 — the theory's round256 under another name\n  lean/u1ccad955d4/SpeculativeVerifyWindow.lean: def pad256 — the theory's alignUp256 under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4",
-      "base_sha": "3accd7b540c23ae850b53df285cec478238b8f5b"
+      "base_sha": "9445b9b27061f16119459df2dec2bdce2bb86053"
     }
   },
   "infra_fails": 0,
