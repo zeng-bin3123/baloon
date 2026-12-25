@@ -11,6 +11,7 @@ namespace native_gdn {
 
 // § constant: S = 128 (GDN head size / state size)
 constexpr int S = 128;
+static_assert(S == 128, "S must be 128 for the fixed norm geometry");
 
 // § type: Span — a device buffer described by pointer and byte count
 struct Span {

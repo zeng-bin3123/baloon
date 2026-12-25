@@ -3,9 +3,7 @@
 // the load rate, measures the host->device expert stream, and prints what the VRAM hit rate is worth per token.
 //   load_main                                   self-test on a synthetic expert file (exit 0 when every check holds)
 //   load_main <file> <layers> <blobs/layer> <blob bytes> [threads] [chunk]
-#if defined(__has_include) && __has_include(<cuda_runtime.h>)
-#include <cuda_runtime.h>
-#endif
+// cuda_runtime.h is provided by core_pinned_hw.hpp (with a host-only fallback stub).
 #include <fcntl.h>
 #include <unistd.h>
 

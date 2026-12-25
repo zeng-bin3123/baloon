@@ -4,6 +4,11 @@
 // geometry constants (N, D, HC, S, C, HV, HK, kRoutedK, kExperts, kGuOff, etc.) are in scope.
 // unit u4c46b6500b: PrefillLayerKernels module — 22 __global__ kernel bodies ported here.
 #ifndef BALOON_PK_KERNELS_API_CUH_
+
+// Compile-time geometry checks
+static_assert(N * HC == 10240, "D = N * HC must be 10240");
+static_assert(S == 128, "head size S must be 128");
+static_assert(RG * (S / RG) == S, "row groups must partition state rows exactly");
 #define BALOON_PK_KERNELS_API_CUH_
 
 __global__ void gr_norm_kernel(const float* x, float* out, float eps) {
