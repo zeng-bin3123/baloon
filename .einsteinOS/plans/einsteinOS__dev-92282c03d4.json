@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T08:03:10.010728569Z"
+    "renewed": "2026-12-25T08:11:51.80974973Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -704,6 +704,16 @@
       "pass": true,
       "unit_id": "u24612d87cf"
     },
+    "DequantS2Parity.lean": {
+      "hash": "049e7672d0ed",
+      "pass": true,
+      "unit_id": "u714da3d1c1"
+    },
+    "ElementwiseGlueParity.lean": {
+      "hash": "44384a1b40c2",
+      "pass": true,
+      "unit_id": "u714da3d1c1"
+    },
     "ElementwiseKernels.lean": {
       "hash": "64acf9397c52",
       "pass": true,
@@ -769,6 +779,11 @@
       "pass": true,
       "unit_id": "u3c54588b18"
     },
+    "GatedDeltaNetKernels.lean": {
+      "hash": "997f2778ddf3",
+      "pass": true,
+      "unit_id": "u714da3d1c1"
+    },
     "GatedResidualHyperConnection.lean": {
       "hash": "818d6e9c61df",
       "pass": true,
@@ -778,6 +793,11 @@
       "hash": "9f0beda1cf6a",
       "pass": true,
       "unit_id": "u0f4c0b89be"
+    },
+    "GdnParityChecks.lean": {
+      "hash": "53d1165d2e5b",
+      "pass": true,
+      "unit_id": "u714da3d1c1"
     },
     "GraphRegistryReplay.lean": {
       "hash": "fae8b4396a7e",
@@ -834,6 +854,11 @@
       "pass": true,
       "unit_id": "u4c46b6500b"
     },
+    "NativeGgufExpert.lean": {
+      "hash": "bbcad2c74dd6",
+      "pass": true,
+      "unit_id": "u714da3d1c1"
+    },
     "NativeHeadEmbed.lean": {
       "hash": "a6aaa8e9858c",
       "pass": true,
@@ -874,6 +899,11 @@
       "pass": true,
       "unit_id": "u4c46b6500b"
     },
+    "Q2Avx2Fallback.lean": {
+      "hash": "12d5f514199b",
+      "pass": true,
+      "unit_id": "u714da3d1c1"
+    },
     "Q2ExpertCpuKernel.lean": {
       "hash": "6bcd7c479257",
       "pass": true,
@@ -898,6 +928,11 @@
       "hash": "5921b29a1259",
       "pass": true,
       "unit_id": "u855ff13cb9"
+    },
+    "RouterTopK.lean": {
+      "hash": "6f808278d1dd",
+      "pass": true,
+      "unit_id": "u714da3d1c1"
     },
     "S2ExpertGrouped.lean": {
       "hash": "76693dfa6cdc",
@@ -1048,49 +1083,7 @@
       "base_ref": ""
     }
   },
-  "passed_pushed": {
-    "u714da3d1c1": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "efe19524b6ed75304a0032bbf61b9e7543aba321",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-25T08:01:21.500615489Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "138a1507-233c-4799-82f4-9b4e37637928",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "14 distinct (dequant_kernel dequant_s2_kernel embedding_gather_kernel gdn_beta_gate_kernel gdn_conv_kernel gdn_gate_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel rms_norm_weighted_kernel router_top10_kernel scale_kernel silu_kernel to_f16_kernel) in 4 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u714da3d1c1.tsv",
-        ".einsteinOS/verify/u714da3d1c1/build.sh",
-        ".einsteinOS/verify/u714da3d1c1/test.sh",
-        "lean/u714/DequantS2Parity.lean",
-        "lean/u714/ElementwiseGlueParity.lean",
-        "lean/u714/GatedDeltaNetKernels.lean",
-        "lean/u714/GdnParityChecks.lean",
-        "lean/u714/NativeGgufExpert.lean",
-        "lean/u714/Q2Avx2Fallback.lean",
-        "lean/u714/RouterTopK.lean",
-        "src/kernels/cuda/elementwise.cu",
-        "src/kernels/cuda/gdn.cu",
-        "src/kernels/cuda/gdn_impl.cuh",
-        "src/kernels/gpu/router_top10_k.cu",
-        "tests/u3c54_gpu/test_u3c54_gpu.cu",
-        "tests/u714/u714_cpu_test.cpp",
-        "tests/u714/u714_gpu_parity.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u714da3d1c1": {
-      "compile": "pass",
-      "dev_conv": "138a1507-233c-4799-82f4-9b4e37637928",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "uc6b177ad17": 1
   },
