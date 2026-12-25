@@ -1,0 +1,30 @@
+# SpeculativeVerifyWindow counterparts (reference include/ref/core/verify.hpp, src/core/verify.cpp).
+# The kernel's port gate for unit ua6e71eabeb measures only session.hpp/session.cpp and rejects any other reference file
+# in .einsteinOS/port/ua6e71eabeb.tsv (port_ref_file_unknown), so the 26 verify rows are kept here, same 4-column format, and are exercised by
+# tests/ua6e/session_verify_unit_test.cpp (ua6e_verify_*).
+include/ref/core/verify.hpp	NativeHead	include/baloon/core_mtp.hpp	NativeHead
+include/ref/core/verify.hpp	PoolMultiFn	include/baloon/core_session_state.hpp	PoolMultiFn
+include/ref/core/verify.hpp	Verifier	include/baloon/core_verify.hpp	Verifier
+include/ref/core/verify.hpp	VerifyHits	include/baloon/core_hit_hook.hpp	VerifyHits
+src/core/verify.cpp	Bump	src/core/verify.cpp	Bump
+src/core/verify.cpp	Clock	src/core/verify.cpp	Clock
+src/core/verify.cpp	EPS	src/core/verify.cpp	EPS
+src/core/verify.cpp	VDBG	src/core/verify.cpp	VDBG
+src/core/verify.cpp	Verifier::capture	src/core/verify.cpp	Verifier::capture
+src/core/verify.cpp	Verifier::capture_commit	src/core/verify.cpp	Verifier::capture_commit
+src/core/verify.cpp	Verifier::commit	src/core/verify.cpp	Verifier::commit
+src/core/verify.cpp	Verifier::fetch_dma	src/core/verify.cpp	Verifier::fetch_dma
+src/core/verify.cpp	Verifier::final_R	src/core/verify.cpp	Verifier::final_R
+src/core/verify.cpp	Verifier::init	src/core/verify.cpp	Verifier::init
+src/core/verify.cpp	Verifier::publish_plan	src/core/verify.cpp	Verifier::publish_plan
+src/core/verify.cpp	Verifier::raise_flag	src/core/verify.cpp	Verifier::raise_flag
+src/core/verify.cpp	Verifier::record_window	src/core/verify.cpp	Verifier::record_window
+src/core/verify.cpp	Verifier::run	src/core/verify.cpp	Verifier::run
+src/core/verify.cpp	Verifier::set_plan_slot	src/core/verify.cpp	Verifier::set_plan_slot
+src/core/verify.cpp	Verifier::~Verifier	src/core/verify.cpp	Verifier::~Verifier
+src/core/verify.cpp	g_dbg	src/core/verify.cpp	g_dbg
+src/core/verify.cpp	mapped	src/core/verify.cpp	mapped
+src/core/verify.cpp	ms_since	src/core/verify.cpp	ms_since
+src/core/verify.cpp	native_of	src/core/verify.cpp	native_of
+src/core/verify.cpp	need	src/core/verify.cpp	need
+src/core/verify.cpp	shapes_of	src/core/verify.cpp	shapes_of
