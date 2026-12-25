@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T05:37:13.302922168Z"
+    "renewed": "2026-12-25T05:43:01.234083947Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -538,6 +538,10 @@
         "DenseWeightLoader.lean",
         "Bf16GemvParityTest.lean"
       ],
+      "children": [
+        "ua6e71eabeb",
+        "u4641f4fcd3"
+      ],
       "reason": "initial plan",
       "conv": "babef7a3-9774-4c58-bf4f-3ce6b71762db"
     },
@@ -642,6 +646,24 @@
       ],
       "reason": "3 fix attempts used",
       "conv": "df098dd6-1a42-4ca8-ad2e-751daf64ab0b"
+    },
+    {
+      "id": "ua6e71eabeb",
+      "parent": "u1ccad955d4",
+      "modules": [
+        "SessionTokenLoop.lean",
+        "SpeculativeVerifyWindow.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "u4641f4fcd3",
+      "parent": "u1ccad955d4",
+      "modules": [
+        "DenseWeightLoader.lean",
+        "Bf16GemvParityTest.lean"
+      ],
+      "reason": "3 fix attempts used"
     }
   ],
   "state": {
@@ -911,8 +933,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "u1ccad955d4": 3
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -999,11 +1020,6 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "u1ccad955d4": {
-      "kind": "review_fail",
-      "text": "分支上的单元内容是被否决的旧桩版本（9 个文件，不含 session/verify/weights 移植和 port test；build.sh、test.sh 及 3 个 Lean 文件的哈希与开发对话最终验证的版本不符），开发对话的真正移植没有进入分支",
-      "base_ref": "einsteinOS/dev-92282c03d4"
     }
   },
   "infra_fails": 0,
