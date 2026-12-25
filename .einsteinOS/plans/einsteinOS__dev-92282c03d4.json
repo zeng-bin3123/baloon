@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T09:36:16.287307644Z"
+    "renewed": "2026-12-25T09:39:31.899715505Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1097,32 +1097,18 @@
       "lean_copied": "lean_copied: 25 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: structure Fmt\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: def mmvqTypes\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem iq2xxs_ls_odd\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem iq2xxs_ls_le\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem iq3xxs_ls_lt\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem iq2xs_scale\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: structure Layout\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem gu_row_split\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem gu_grid\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem down_grid\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem align256_eq_mask\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: def guTypes\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem down_out_injective\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem q8_ds_writer\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: def kvaluesIq4nl\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem and3_eq_mod4\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem q2_byte_fields\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: def iqTypes\n  lean/uc6b177ad17/IqQuantizedDotProducts.lean: theorem dequant_grid\n  lean/uc6b177ad17/NativeFlashAttnShort.lean: theorem qreg_slot\n  lean/uc6b177ad17/NativeFlashAttnShort.lean: theorem lane_and_not7\n  lean/uc6b177ad17/NativeFlashAttnShort.lean: structure ExpW\n  lean/uc6b177ad17/NativeFlashAttnShort.lean: theorem final_partials\n  lean/uc6b177ad17/S2ExpertGrouped.lean: theorem rank_lt_count\n  lean/uc6b177ad17/S2ExpertGrouped.lean: theorem entTok_lt"
     }
   },
-  "passed_pushed": {
-    "p29442642b2": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "dedd9ad5704fb6406b8ac6798b3be2ee936bb4b2",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-25T09:08:55.519983175Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "59cc6e73-fdc5-4e78-9763-20166e759331",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/p29442642b2.tsv",
-        ".einsteinOS/verify/pfcccb31b26/build.sh",
-        "include/baloon/core_pinned_hw.hpp",
-        "src/core/load_main.cpp",
-        "src/cu/native_mmvq.cu"
-      ]
+  "infra_fails": 0,
+  "reopen": {
+    "uf3224cf6e5": {
+      "kind": "review_fail",
+      "text": "commit dedd9ad5 replaced uf3224cf6e5's src/cu/native_mmvq.cu, removing the native_*_mmvq_named launchers that test_named_kernels.cu needs, so uf3224cf6e5's build no longer links (said by the review of unit p29442642b2, whose files these are not)",
+      "base_ref": "einsteinOS/dev-92282c03d4"
     }
   },
-  "infra_fails": 0,
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
-    "uf3224cf6e5": 1
+    "uf3224cf6e5": 2
   },
   "port_units": [
     {
@@ -1391,6 +1377,7 @@
     "p150f8257d5": true,
     "p17652417b0": true,
     "p2810ea445a": true,
+    "p29442642b2": true,
     "p30f89d64e6": true,
     "p3199202ac2": true,
     "p33fd5fee34": true,
