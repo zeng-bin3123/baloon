@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T04:04:38.618385828Z"
+    "renewed": "2026-12-25T04:08:54.792747646Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -912,7 +912,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "u1ccad955d4": 1
+    "u1ccad955d4": 2
   },
   "fail_history": {
     "p17652417b0": [
@@ -936,7 +936,8 @@
       "lean_copied"
     ],
     "u1ccad955d4": [
-      "lean_copied"
+      "lean_copied",
+      "review_fail"
     ],
     "u2120530232": [
       "review_fail"
@@ -999,44 +1000,13 @@
       "base_ref": ""
     },
     "u1ccad955d4": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 2 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1ccad955d4/SessionTokenLoop.lean: def roundUp256 — the theory's round256 under another name\n  lean/u1ccad955d4/SpeculativeVerifyWindow.lean: def pad256 — the theory's alignUp256 under another name",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4",
-      "base_sha": "9445b9b27061f16119459df2dec2bdce2bb86053"
-    }
-  },
-  "passed_pushed": {
-    "u1ccad955d4": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "8271bc8a61c8792a55912896e22f744def194d58",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-25T04:03:07.085275878Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "1c5c7e6f-cc54-4bc1-ba85-2ccac1b455f1",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u1ccad955d4.tsv",
-        ".einsteinOS/verify/u1ccad955d4/build.sh",
-        ".einsteinOS/verify/u1ccad955d4/test.sh",
-        "lean/u1ccad955d4/Bf16GemvParityTest.lean",
-        "lean/u1ccad955d4/DenseWeightLoader.lean",
-        "lean/u1ccad955d4/SessionTokenLoop.lean",
-        "lean/u1ccad955d4/SpeculativeVerifyWindow.lean",
-        "tests/u1cc/core_session_verify_weights_test.cpp"
-      ]
+      "kind": "review_fail",
+      "text": "unit ports no reference C++; session.cpp still contradicts theory (session_loop/run_token/zero/bytes/capture) and the Lean was reshaped to model the existing stubs, gaps admitted by the dev",
+      "base_ref": "einsteinOS/dev-92282c03d4",
+      "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  session_loop: src/core/session.cpp, tests/k50_core_port/test_core_port.cpp, tests/u1cc/core_session_verify_weights_test.cpp, tests/unit18/test_session_mtp.cpp\n"
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u1ccad955d4": {
-      "compile": "pass",
-      "dev_conv": "1c5c7e6f-cc54-4bc1-ba85-2ccac1b455f1",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "uc6b177ad17": 1
   },
