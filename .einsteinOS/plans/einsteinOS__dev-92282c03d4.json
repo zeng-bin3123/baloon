@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T01:28:55.51900529Z"
+    "renewed": "2026-12-25T01:29:22.010795778Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -528,7 +528,7 @@
         "StreamOverlapProbe.lean"
       ],
       "reason": "initial plan",
-      "conv": "9bf7d69f-52ae-46ed-bc2d-f3817743da1e"
+      "conv": "c0b923e1-c478-49bd-9f7f-cb73c9233cfb"
     },
     {
       "id": "u1ccad955d4",
@@ -994,6 +994,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u8f88bbe0ea": {
+      "compile": "pass",
+      "dev_conv": "c0b923e1-c478-49bd-9f7f-cb73c9233cfb",
+      "smoke": "pass"
+    }
+  },
   "reopen": {
     "uc6b177ad17": {
       "kind": "review_fail",
