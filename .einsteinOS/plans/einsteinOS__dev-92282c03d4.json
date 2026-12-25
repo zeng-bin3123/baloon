@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T12:11:28.597607182Z"
+    "renewed": "2026-12-25T12:13:53.916891528Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1087,10 +1087,11 @@
   },
   "in_progress": {
     "u4c46b6500b": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/PrefillLayerKernels.lean: theorem kvPositionDecomp — the theory's kv_pos_split under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem kvGrid — the theory's kv_grid under another name\n  lean/u4c46/PrefillLayerKernels.lean: def kvClampCode — the theory's clip127 under another name",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u4c46/ExpertCacheResidency.lean does not check in Lean (Axle, lean-4.35.0): -:19:74-19:80: error: Tactic `decide` proved that the proposition\n  (256 + 10 - 1) / 10 = 25 ∧ (256 + 9) / 10 = 26\nis false\n-:203:81-203:86: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c - d ≥ 1\n  a ≥ 0\nwhere\n a := ↑(arenaUniform n blob)\n b := ↑blob * ↑(n + 1)\n c := ↑blob\n d := ↑blob * ↑n\nlean_unproved: lean/u4c46/NativeGdnPreprocess.lean does not check in Lean (Axle, lean-4.35.0): -:52:14-52:18: error: No goals to be solved\nlean_unproved: lean/u4c46/PrefillLayerKernels.lean does not check in Lean (Axle, lean-4.35.0): -:233:67-233:91: error: unsolved goals\nws ds : List ℤ\n⊢ List.foldl (fun a p =\u003e a + p.1 * p.2) 0 (ws.zip ds) = (List.zipWith (fun x1 x2 =\u003e x1 * x2) ws ds).sum\n-:250:35-250:40: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b + c - d - e ≥ 1\n  a ≥ 1\nwhere\n a := ↑heads\n b := ↑((heads * (row / heads) + row % heads) / heads) * ↑heads\n c := ↑(heads * (row / heads) + row % heads) % ↑heads\n d := ↑heads * ↑(row / heads)\n e := ↑row % ↑heads\n-:276:60-276:63: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  (2 * p₁ + k₁) * ps + s₁ % ps\nin the target expression\n  ((p₁ * 2 + k₁) * ps + s₁ % ps) / ps = ((p₂ * 2 + k₂) * ps + s₂ % ps) / ps\n\np₁ p₂ k₁ k₂ ps s₁ s₂ : ℕ\nhk₁ : k₁ \u003c 2\nhk₂ : k₂ \u003c 2\nhps : 0 \u003c ps\nheq : (2 * p₁ + k₁) * ps + s₁ % ps = (2 * p₂ + k₂) * ps + s₂…\n-:279:2-279:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  h ≥ 0\n  g ≥ 0\n  0 ≤ f - 2*g ≤ 1\n  e ≥ 0\n  -1 ≤ 2*e - f ≤ 0\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c - d ≤ 0\n  b - d ≤ -1\n  a ≥ 1\n  a - b ≥ 1\n  a - d ≥ 1\nwhere\n a := ↑ps\n b := ↑s₁ % ↑ps\n c := ↑(2 * p₂ + k₂) * ↑ps\n d := ↑s₂ % ↑ps\n e := ↑p₁\n f :=…\n-:309:6-309:11: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b + c - d ≥ 1\n  a ≥ 1\nwhere\n a := ↑stride\n b := ↑i % ↑stride\n c := ↑stride * ↑(i / stride)\n d := ↑i",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b-cont",
-      "base_sha": "c0c0bd008c2989e14798a9eb6a94af6ad6ddeff3"
+      "base_sha": "25304e6805e9ef42e4dfb6b2029a2bd11732a46a",
+      "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/PrefillLayerKernels.lean: theorem kvPositionDecomp — the theory's kv_pos_split under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem kvGrid — the theory's kv_grid under another name\n  lean/u4c46/PrefillLayerKernels.lean: def kvClampCode — the theory's clip127 under another name"
     }
   },
   "infra_fails": 0,
