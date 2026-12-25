@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T09:22:49.147346867Z"
+    "renewed": "2026-12-25T09:24:54.720705723Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1089,12 +1089,6 @@
     }
   },
   "in_progress": {
-    "p29442642b2": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nple_block.cu:(.text+0x6a3): undefined reference to `baloon::kern::native_q2_0_f32(void const*, float const*, float*, int, int, int, void*, CUstream_st*)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)\n\n[WHERE THE WORKSPACE'S SOURCES WRITE THE FUNCTIONS THE LINK FOUND NO DEFINITION OF — measured from the sources, no object file of the build being in the workspace]\n  baloon::kern::native_q2_0_f32:\n    include/baloon/kern_mmvq_types.hpp:13: cudaError_t native_q2_0_f32(const void* w, const float* x, float* y, int n_in, int n_out, int ncols, void* scratch_q8_1, cudaStream_t s);\n      the port map of pf30daed133 writes into this file\n    src/kernels/cuda/native_mmvq.cu:416: cudaError_t native_q2_0_f32(const void* w, const float* x, float* y, int n_in, int n_out, int ncols, void* scratch, cudaStream_t s) {\n      the port map of u7fb2c42158, u9a6a9e62a8, uae9dca27a5, ub7edb4cd1f writes into this file\n    src/kernels/cuda/ple.cu:226: const cudaError_t e = native_q2_0_f32(w.key_native, emb, key, (int)NE, (int)HCD, 1, w.key_native_q8, s);\n      the port map of u0063babba8, u24612d87cf, u3c54588b18, u41a85163f4 writes into this file\n    tests/k14gpu_mmvq/test_mmvq.cu:134: case 42: e = native_q2_0_f32(dw, dx, dy3, n_in, n_out, ncols, scr, 0); break;\n[THE SAME FUNCTIONS THE LINKS OF OTHER UNITS OF THIS RUN FOUND NO DEFINITION OF — measured]\n  baloon::kern::native_q2_0_f32: uf3224cf6e5 at 08:57:59\n\n[WHAT build.sh DID WITH THE FILES THAT DEFINE WHAT THE LINK FOUND NO DEFINITION OF — measured by the probe on build.sh's processes: the files each opened to read and to write]\n  baloon::kern::native_q2_0_f32: defined at src/kernels/cuda/native_mmvq.cu:416 — compiled into /tmp/einsteinos_tmp_p29442642b2/baloon_p42b_whole/src__cu__native_mmvq.cu-c4773e13.o; the link that read /tmp/einsteinos_tmp_p29442642b2/baloon_p42b_whole/src__cu__ple_block.cu.o, /tmp/einsteinos_tmp_p29442642b2/ple_block-086d17/ple_block-ivcore10.o did not read it\n[THE END OF build.sh'S OUTPUT]\n…ef, got - ref);\n                                  ~~                          ^~~\n                                  %f\ntests/k14gpu_mmvq/test_named_kernels.cu:131:68: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"FAIL %s: got=%g ref=%g diff=%g\\n\", name, got, ref, got - ref);\n                                         ~~                        ^~~\n                                         %f\ntests/k14gpu_mmvq/test_named_kernels.cu:131:73: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"FAIL %s: got=%g ref=%g diff=%g\\n\", name, got, ref, got - ref);\n                                                 ~~                     ^~~~~~~~~\n                                                 %f\ntests/k14gpu_mmvq/test_named_kernels.cu:198:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok0) std::printf(\"FAIL mmvq_multi row0: got=%g ref=%g\\n\", (double)yg[0], ref0);\n                                                         ~~            ^~~~~~~~~~~~~\n                                                         %f\ntests/k14gpu_mmvq/test_named_kernels.cu:198:87: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok0) std::printf(\"FAIL mmvq_multi row0: got=%g ref=%g\\n\", (double)yg[0], ref0);\n                                                                ~~                    ^~~~\n                                                                %f\ntests/k14gpu_mmvq/test_named_kernels.cu:199:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok1) std::printf(\"FAIL mmvq_multi row1: got=%g ref=%g\\n\", (double)yg[1], ref1);\n                                                         ~~            ^~~~~~~~~~~~~\n                                                         %f\ntests/k14gpu_mmvq/test_named_kernels.cu:199:87: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok1) std::printf(\"FAIL mmvq_multi row1: got=%g ref=%g\\n\", (double)yg[1], ref1);\n                                                                ~~                    ^~~~\n                                                                %f\n7 warnings generated when compiling for ivcore10.\n[link] /tmp/einsteinos_tmp_p29442642b2/baloon_p42b_whole/test_k14_mmvq_gpu\n[link] /tmp/einsteinos_tmp_p29442642b2/baloon_p42b_whole/test_k14_misc_gpu\n/usr/bin/ld: /tmp/einsteinos_tmp_p29442642b2/baloon_p42b_whole/src__cu__ple_block.cu.o: in function `baloon::kern::ple_block(baloon::kern::PleWeights const\u0026, float const*, float const*, float const*, baloon::kern::PleOut const\u0026, void*, CUstream_st*)':\nple_block.cu:(.text+0x6a3): undefined reference to `baloon::kern::native_q2_0_f32(void const*, float const*, float*, int, int, int, void*, CUstream_st*)'\nclang-16: error: linker command failed with exit code 1 (use -v to see invocation)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-p29442642b2",
-      "base_sha": "1b6aed19bd77021c5e5789646a806641c93aadee"
-    },
     "u4c46b6500b": {
       "kind": "lean_copied",
       "text": "lean_copied: 251 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/ExpertCacheResidency.lean: theorem pool_pairs\n  lean/u4c46/ExpertCacheResidency.lean: theorem drain_bandwidth_bracket\n  lean/u4c46/ExpertCacheResidency.lean: theorem exposed_fraction\n  lean/u4c46/ExpertCacheResidency.lean: theorem kfold_in_interval\n  lean/u4c46/ExpertCacheResidency.lean: theorem published_vs_heldout\n  lean/u4c46/ExpertCacheResidency.lean: theorem vram_fits\n  lean/u4c46/ExpertCacheResidency.lean: theorem slots_bytes_4105\n  lean/u4c46/ExpertCacheResidency.lean: theorem h_layer_percent\n  lean/u4c46/ExpertCacheResidency.lean: theorem profile_beats_compulsory\n  lean/u4c46/ExpertCacheResidency.lean: theorem global_admission_hit_rate\n  lean/u4c46/ExpertCacheResidency.lean: theorem global_fill_layers\n  lean/u4c46/ExpertCacheResidency.lean: theorem per_layer_scores\n  lean/u4c46/ExpertCacheResidency.lean: theorem kNotResident_eq\n  lean/u4c46/ExpertCacheResidency.lean: structure Cache\n  lean/u4c46/ExpertCacheResidency.lean: def slotOf\n  lean/u4c46/ExpertCacheResidency.lean: theorem slotOf_bad_layer\n  lean/u4c46/ExpertCacheResidency.lean: theorem slotOf_bad_expert\n  lean/u4c46/ExpertCacheResidency.lean: theorem slotOf_in_range\n  lean/u4c46/ExpertCacheResidency.lean: def resident\n  lean/u4c46/ExpertCacheResidency.lean: theorem resident_default\n  lean/u4c46/ExpertCacheResidency.lean: def admitGlobal\n  lean/u4c46/ExpertCacheResidency.lean: theorem admit_full_refuses\n  lean/u4c46/ExpertCacheResidency.lean: theorem admit_no_eviction\n  lean/u4c46/ExpertCacheResidency.lean: def Inv\n  lean/u4c46/ExpertCacheResidency.lean: theorem empty_inv\n  lean/u4c46/ExpertCacheResidency.lean: theorem admit_preserves_inv\n  lean/u4c46/ExpertCacheResidency.lean: theorem admit_slot_in_arena\n  lean/u4c46/ExpertCacheResidency.lean: theorem resident_le_slots\n  lean/u4c46/ExpertCacheResidency.lean: def layerRange\n  lean/u4c46/ExpertCacheResidency.lean: theorem layerRange_hi_le\n  lean/u4c46/ExpertCacheResidency.lean: theorem layerRange_lo_le_hi\n  lean/u4c46/ExpertCacheResidency.lean: theorem layerRange_disjoint\n  lean/u4c46/ExpertCacheResidency.lean: theorem per_layer_slots_distinct\n  lean/u4c46/ExpertCacheResidency.lean: theorem layerRange_256_first\n  lean/u4c46/ExpertCacheResidency.lean: theorem layerRange_256_last\n  lean/u4c46/ExpertCacheResidency.lean: def admitPerLayer\n  lean/u4c46/ExpertCacheResidency.lean: theorem admitPerLayer_no_eviction\n  lean/u4c46/ExpertCacheResidency.lean: theorem admitPerLayer_in_range\n  lean/u4c46/ExpertCacheResidency.lean: theorem admitPerLayer_other_counter\n  lean/u4c46/ExpertCacheResidency.lean: def bytesUniform\n  (+211 more)",
@@ -1109,6 +1103,25 @@
     }
   },
   "passed_pushed": {
+    "p29442642b2": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "dedd9ad5704fb6406b8ac6798b3be2ee936bb4b2",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-25T09:08:55.519983175Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "59cc6e73-fdc5-4e78-9763-20166e759331",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/p29442642b2.tsv",
+        ".einsteinOS/verify/pfcccb31b26/build.sh",
+        "include/baloon/core_pinned_hw.hpp",
+        "src/core/load_main.cpp",
+        "src/cu/native_mmvq.cu"
+      ]
+    },
     "uf3224cf6e5": {
       "pushed": "einsteinOS/dev-92282c03d4",
       "sha": "e10410a5db9ab6d88e807f85102c7af5d046dd33",
@@ -1129,13 +1142,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "uf3224cf6e5": {
-      "compile": "pass",
-      "dev_conv": "a9e22614-adae-42e9-8c8f-4f358d731df9",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
