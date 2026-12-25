@@ -1,0 +1,18 @@
+{
+ "time": "2026-12-25T02:30:24Z",
+ "conv": "28b49556-ba50-4b62-b27a-e7514ed1daa3",
+ "role": "review_conv",
+ "exit": "refusal",
+ "rounds": 2,
+ "tools": 3,
+ "continues": 1,
+ "text": "stop_reason refusal, category frontier_llm, retry_suggestion model claude-opus-5",
+ "request": {
+  "model": "claude-sonnet-4-6",
+  "effort": "medium",
+  "kind": "continue",
+  "prompt_bytes": 246,
+  "prompt_sha256": "20741836206cabab88ab84c75a8a685e5c52d6c8f471152c972804795fcceaed",
+  "prompt": "[这台机器上执行的工具调用] 这一轮有 1 个在这台机器上执行完了，结果是这台机器的，不是沙箱的\n\n[toolu_015z5tsS1oLX47FGzeNsGfJ5] [LOCAL MACHINE RESULT — the real output of this machine]\n[pid 4926 exit=0] \n\n"
+ }
+}
