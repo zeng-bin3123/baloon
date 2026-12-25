@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T00:55:45.817640803Z"
+    "renewed": "2026-12-25T01:00:06.438106473Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -969,9 +969,9 @@
   "in_progress": {
     "u8f88bbe0ea": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:135:63-137:47: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n              { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n …\nlean_unproved: lean/u8f88/NativeDenseLoader.lean does not check in Lean (Axle, lean-4.35.0): -:136:58-136:73: error: `simp` made no progress\nlean_unproved: lean/u8f88/NativeHeadEmbed.lean does not check in Lean (Axle, lean-4.35.0): -:24:2-24:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  1 ≤ a ≤ 2147483647\nwhere\n a := ↑v",
+      "text": "lean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:135:63-137:47: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all },\n            { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 …\nlean_unproved: lean/u8f88/NativeDenseLoader.lean does not check in Lean (Axle, lean-4.35.0): -:136:58-136:73: error: `simp` made no progress\nlean_unproved: lean/u8f88/NativeHeadEmbed.lean does not check in Lean (Axle, lean-4.35.0): -:24:9-24:36: error: Invalid `⟨...⟩` notation: The expected type `v.le 2147483647` has more than one constructor\n\nNote: This notation can only be used when the expected type is an inductive type with a single constructor\n-:24:13-24:19: error: Expected type must not contain free variables\n  ((True ∧ 0 \u003c 2560) ∧ 0 \u003c v) ∧ 2560 ≤ 2147483647\n\nHint: Use the `+revert` option to automatically clean up and revert free variables",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea-cont",
-      "base_sha": "db9f8816545c4292a09fcfcb406ad68540212302"
+      "base_sha": "ce37ef452aa1d5302ed542c167e8b8f45a0dd598"
     }
   },
   "infra_fails": 0,
