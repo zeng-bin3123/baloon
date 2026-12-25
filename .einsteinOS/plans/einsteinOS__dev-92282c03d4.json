@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T01:29:22.010795778Z"
+    "renewed": "2026-12-25T01:40:49.655626315Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -674,6 +674,11 @@
       "pass": true,
       "unit_id": "u24612d87cf"
     },
+    "ExpertArenaLoadTool.lean": {
+      "hash": "49e3f844182d",
+      "pass": true,
+      "unit_id": "u8f88bbe0ea"
+    },
     "ExpertCacheResidency.lean": {
       "hash": "02671173e632",
       "pass": true,
@@ -759,10 +764,30 @@
       "pass": true,
       "unit_id": "uc6b177ad17"
     },
+    "LayerComposition.lean": {
+      "hash": "c848375c4d35",
+      "pass": true,
+      "unit_id": "u8f88bbe0ea"
+    },
+    "LayerShapeChecks.lean": {
+      "hash": "58ff22d250c1",
+      "pass": true,
+      "unit_id": "u8f88bbe0ea"
+    },
     "ModelLayoutGeometry.lean": {
       "hash": "7b9320c5c4f4",
       "pass": true,
       "unit_id": "u24612d87cf"
+    },
+    "MtpDraftLayer.lean": {
+      "hash": "11a4afcfa832",
+      "pass": true,
+      "unit_id": "u8f88bbe0ea"
+    },
+    "NativeDenseLoader.lean": {
+      "hash": "4847850477b5",
+      "pass": true,
+      "unit_id": "u8f88bbe0ea"
     },
     "NativeFlashAttnShort.lean": {
       "hash": "36e7ef34ece2",
@@ -773,6 +798,11 @@
       "hash": "569a48fb9fe1",
       "pass": true,
       "unit_id": "u4c46b6500b"
+    },
+    "NativeHeadEmbed.lean": {
+      "hash": "a6aaa8e9858c",
+      "pass": true,
+      "unit_id": "u8f88bbe0ea"
     },
     "NativeMmvqQuantizedDot.lean": {
       "hash": "e07d05aa4e35",
@@ -864,6 +894,11 @@
       "pass": true,
       "unit_id": "u72bc4d03e6"
     },
+    "StreamOverlapProbe.lean": {
+      "hash": "fbb98e7ca7df",
+      "pass": true,
+      "unit_id": "u8f88bbe0ea"
+    },
     "VerifyWindowKernels.lean": {
       "hash": "9bf5166ac4a3",
       "pass": true,
@@ -875,8 +910,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "u8f88bbe0ea": 1
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -958,49 +992,9 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "u8f88bbe0ea": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
-      "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
-    }
-  },
-  "passed_pushed": {
-    "u8f88bbe0ea": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "b2ce190ef3216d5b4c3146bbb45cd1ef58aa7287",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-25T01:28:04.234835062Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "c0b923e1-c478-49bd-9f7f-cb73c9233cfb",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/u8f88bbe0ea/build.sh",
-        ".einsteinOS/verify/u8f88bbe0ea/test.sh",
-        "lean/u8f88/LayerShapeChecks.lean",
-        "lean/u8f88/NativeDenseLoader.lean",
-        "lean/u8f88/NativeHeadEmbed.lean",
-        "tests/u8f88/check.hpp",
-        "tests/u8f88/test_main.cpp",
-        "tests/u8f88/test_mtp_core.cpp",
-        "tests/u8f88/test_native_dense.cpp",
-        "tests/u8f88/test_native_head.cpp",
-        "tests/u8f88/test_overlap.cpp"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "u8f88bbe0ea": {
-      "compile": "pass",
-      "dev_conv": "c0b923e1-c478-49bd-9f7f-cb73c9233cfb",
-      "smoke": "pass"
-    }
-  },
   "reopen": {
     "uc6b177ad17": {
       "kind": "review_fail",
