@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T00:19:19.729805116Z"
+    "renewed": "2026-12-25T00:30:54.308431916Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -953,12 +953,23 @@
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u3c54588b18": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18-cont",
-      "base_sha": "8596039416adb7680366ea78eb38053877e218c8"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "1b24114bcd9d781a9716b079c55e539c48c881c0",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-25T00:29:52.739078699Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "df098dd6-1a42-4ca8-ad2e-751daf64ab0b",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "7 distinct (gdn_beta_gate_kernel gdn_conv_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel gr_write_kernel history_advance_kernel) in 5 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        "lean/u3c54/NgramHashPleTable.lean"
+      ]
     }
   },
   "infra_fails": 0,
