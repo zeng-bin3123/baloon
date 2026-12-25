@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T14:52:12.700899299Z"
+    "renewed": "2026-12-25T15:11:57.373820809Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1093,6 +1093,23 @@
       "kind": "review_fail",
       "text": "none of the five modules (gr_parity, kv_q8_parity, dequant_bf16_test, ple_parity, f16 oracle vectors) was ported; the port map points only at pre-existing code, and the smoke test checks kernels defined inside the test file plus a single-cell attention case that cannot detect errors.",
       "base_ref": "einsteinOS/dev-92282c03d4"
+    }
+  },
+  "passed_pushed": {
+    "u58578348a3": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "1be313de442b7849cf81442fe6c3a8bc2e44422e",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-25T15:09:51.690586412Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "09d75e19-2235-48dd-9a0f-0ec491f1b049",
+        "existing_code": "true",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "6 distinct (attn_chunk_kernel attn_merge_kernel bf16_round_kernel kv_q8_dequant_kernel kv_q8_quant_kernel to_bf16_test_kernel) in 10 probed executable(s)",
+        "smoke": "pass"
+      }
     }
   },
   "infra_fails": 0,
