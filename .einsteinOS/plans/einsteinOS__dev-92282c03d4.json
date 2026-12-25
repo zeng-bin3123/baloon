@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T03:56:06.904247327Z"
+    "renewed": "2026-12-25T04:01:22.268455488Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1007,10 +1007,10 @@
   },
   "in_progress": {
     "u1ccad955d4": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u1ccad955d4/SessionTokenLoop.lean does not check in Lean (Axle, lean-4.35.0): -:338:21-338:26: error: No goals to be solved\n-:342:21-342:26: error: No goals to be solved\nlean_unproved: lean/u1ccad955d4/SpeculativeVerifyWindow.lean does not check in Lean (Axle, lean-4.35.0): -:296:86-296:105: error: No goals to be solved",
+      "kind": "port_name_foreign",
+      "text": "port_name_foreign: 3 line(s) of .einsteinOS/port/u1ccad955d4.tsv give a counterpart the reference file does not define — a port keeps the reference's names:\n  include/ref/core/session.hpp PoolFn → include/baloon/core_session.hpp:LayerFn: LayerFn is not a name include/ref/core/session.hpp defines\n  include/ref/core/session.hpp SessionGraphs → include/baloon/core_session.hpp:Session: Session is not a name include/ref/core/session.hpp defines\n  include/ref/core/session.hpp SessionState → include/baloon/core_session.hpp:Session: Session is not a name include/ref/core/session.hpp defines",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4-cont",
-      "base_sha": "8701a120aab9276828533a698c6a3d03e5aa014f"
+      "base_sha": "dac20f157cae543ab7f0166022e25c532ded773f"
     }
   },
   "infra_fails": 0,
