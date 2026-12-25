@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T21:49:28.37881678Z"
+    "renewed": "2026-12-25T21:57:03.161166535Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -597,7 +597,7 @@
         "SFamilyGemvParity.lean"
       ],
       "reason": "initial plan",
-      "conv": "0b9e8582-4d6d-46ad-8410-9e1184a3e08c"
+      "conv": "0724f0fe-5189-400d-8565-777104bccd15"
     },
     {
       "id": "u4e37fdd3d9",
@@ -1018,7 +1018,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "ucfc23994d5": 2
+    "ucfc23994d5": 3
   },
   "fail_history": {
     "p17652417b0": [
@@ -1081,6 +1081,7 @@
     ],
     "ucfc23994d5": [
       "smoke_fail",
+      "lean_unproved",
       "lean_unproved"
     ]
   },
@@ -1122,18 +1123,9 @@
     },
     "ucfc23994d5": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ucfc23994d5/MoeRouterTopKParity.lean does not check in Lean (Axle, lean-4.35.0): -:52:4-52:52: error: Type mismatch\n  Nat.add_le_add hx (Nat.le_trans hih hmono)\nhas type\n  x + List.foldl (fun x1 x2 =\u003e x1 + x2) 0 xs ≤\n    x.max (List.foldl Nat.max 0 xs) + xs.length * x.max (List.foldl Nat.max 0 xs)\nbut is expected to have type\n  List.foldl (fun x1 x2 =\u003e x1 + x2) (0 + x) xs ≤\n    xs.length * List.foldl Nat.max (Nat.max 0 x) xs + List.foldl Nat.max (Nat.max 0 x) xs\nlean_unproved: lean/ucfc23994d5/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:13:61-13:66: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  0 ≤ b ≤ 31\n  b + c - d ≥ 0\n  0 ≤ a ≤ 31\nwhere\n a := ↑p\n b := ↑i\n c := ↑p * ↑HALF\n d := ↑MAX_POS * ↑HALF\n-:32:2-32:22: error: Tactic `split_ifs` failed: no if-then-else conditions to split\n\nx c s : ℕ → ℤ\nd : ℕ\nh : 64 ≤ d\n⊢ (have h := 32;\n    have nr := 64;\n    if d \u003c h then x d * c d - x (d + h) * s d else if d \u003c nr then x (d - h) * s (d - h) + x d * c (d - h) else x d) =\n    x d\n-:44:2-44:22: error: Tactic `split_ifs` failed: no if-then-else conditions to split\n\nc s : ℕ → ℤ\nd : ℕ\nhd0 : d ≠ 0\nhdh : d ≠ 32\n⊢ (have h := 32;\n    have nr := 64;\n    if d \u003c h then e0 d * c d - e0 (d + h) * s d\n    else if d \u003c nr then e0 (d - h) * s (d - h) + e0 d * c (d - h) else e0 d) =\n    0\n-:59:32-59:36: error: No goals to be solved\n-:64:2-64:22: error: Tactic `split_ifs` failed: no if-then-else conditions to split\n\nx : ℕ → ℤ\nd : ℕ\n⊢ (have h := 32;\n    have nr := 64;\n    if d \u003c h then x d * (fun x =\u003e 1) d - x (d + h) * (fun x =\u003e 0) d\n    else if d \u003c nr then x (d - h) * (fun x =\u003e 0) (d - h) + x d * (fun x =\u003e 1) (d - h) else x d) =\n    x d\nlean_unproved: lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:54:29-54:34: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 2\n  0 ≤ a ≤ 23\nwhere\n a := ↑q\n b := ↑(have g := 24 / 2;\n  q / g)",
+      "text": "lean_unproved: lean/ucfc23994d5/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:28:54-28:59: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  0 ≤ a ≤ 31\n  a - b ≥ 0\nwhere\n a := ↑d\n b := ↑N_ROT\nlean_unproved: lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:27:42-27:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 0\n  0 ≤ a - 4*d ≤ 3\nwhere\n a := ↑j\n b := ↑nBid * ↑R\n c := ↑nBid\n d := ↑j / 4\n-:29:42-29:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  0 ≤ b - 4*c ≤ 3\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑nBid * ↑R\n b := ↑j\n c := ↑j / 4\n d := ↑nBid",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-ucfc23994d5",
-      "base_sha": "c6e451c85594d56c63f6066033b0e5521f282e93",
-      "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ucfc23994d5/NeoxRopeParity.lean: def rotNeox\n  lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean: theorem pos_base_matters\n  lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean: theorem first_vs_last_cell"
-    }
-  },
-  "in_progress": {
-    "ucfc23994d5": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ucfc23994d5/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:17:36-17:41: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 192\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑MAX_POS\n b := ↑p\n-:28:54-28:59: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  0 ≤ a ≤ 31\n  a - b ≥ 0\nwhere\n a := ↑d\n b := ↑N_ROT\nlean_unproved: lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:27:42-27:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 0\n  0 ≤ a - 4*d ≤ 3\nwhere\n a := ↑j\n b := ↑nBid * ↑R\n c := ↑nBid\n d := ↑j / 4\n-:29:42-29:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  0 ≤ b - 4*c ≤ 3\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑nBid * ↑R\n b := ↑j\n c := ↑j / 4\n d := ↑nBid\n-:129:122-130:88: error: unsolved goals\ntab : ℕ → ℕ\ncell h : ℕ\n⊢ tab cell * NKV + h + 0 = (tab cell + 0) * NKV + h",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-ucfc23994d5-cont",
-      "base_sha": "e7f0f923a232c1f2bd379e03bae845a6f091c1b1",
+      "base_sha": "6c234db9c1fab3110d854215d43c24a319c594b2",
       "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean: theorem baked_position_never_completes"
     }
   },
