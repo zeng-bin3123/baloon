@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T15:35:13.408723793Z"
+    "renewed": "2026-12-25T15:50:19.394793791Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1094,6 +1094,23 @@
       "kind": "review_fail",
       "text": "dev's 6 port commits were never pushed (kernel commit 1be313de is empty) and never built; passing gates reflect only the pre-existing scaffold, which doesn't test GatedResidual/PLE/F16-oracle/dequant parity",
       "base_ref": "einsteinOS/dev-92282c03d4"
+    }
+  },
+  "passed_pushed": {
+    "u58578348a3": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "543a3075b90b895974a7a3c4092d54c5e745e53d",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-25T15:48:27.567854745Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "f02cb776-b2f2-416b-80e0-0d629e9b1945",
+        "existing_code": "true",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "6 distinct (attn_chunk_kernel attn_merge_kernel bf16_round_kernel kv_q8_dequant_kernel kv_q8_quant_kernel to_bf16_test_kernel) in 10 probed executable(s)",
+        "smoke": "pass"
+      }
     }
   },
   "infra_fails": 0,
