@@ -37,7 +37,11 @@ done
 for f in src/core/*.cpp src/prefill/*.cpp; do
   [ -f "$f" ] || continue
   echo "[object] $f"
-  $HOSTCXX $HFLAGS -fsyntax-only "$f"
+  if grep -q 'cuda_runtime' "$f"; then
+    $HOSTCXX $HFLAGS -I"$COREX/include" -fsyntax-only "$f"
+  else
+    $HOSTCXX $HFLAGS -fsyntax-only "$f"
+  fi
 done
 for f in src/cpu/*.cpp; do
   [ -f "$f" ] || continue
@@ -92,7 +96,7 @@ link "$OUT/test_uf32_mmvq_gpu" "$OUT/src__cu__native_mmvq.cu.o" "$OUT/tests__k14
 link "$OUT/test_uf32_named_kernels" "$OUT/src__cu__native_mmvq.cu.o" "$OUT/tests__k14gpu_mmvq__test_named_kernels.cu.o"
 link "$OUT/test_uf32_misc_gpu" "$OUT/src__cu__dequant_bf16.cu.o" "$OUT/src__cu__s_gemv.cu.o" "$OUT/src__cu__sampler.cu.o" \
      "$OUT/src__cu__ple_block.cu.o" "$OUT/src__cu__s2_expert_grouped.cu.o" "$OUT/src__cu__quantize_act.cu.o" \
-     "$OUT/src__cpu__expert_q2.cpp.o" "$OUT/tests__k14gpu_misc__test_misc.cu.o"
+     "$OUT/src__cu__native_mmvq.cu.o" "$OUT/src__cpu__expert_q2.cpp.o" "$OUT/tests__k14gpu_misc__test_misc.cu.o"
 if [ -f tests/k15_q2rows/test_q2rows.cpp ]; then
   echo "[build] unit test (AVX2 rows)"
   $HOSTCXX $HFLAGS $ISA tests/k15_q2rows/test_q2rows.cpp src/cpu/q2_avx2_rows.cpp -o "$OUT/test_k15_q2rows"
