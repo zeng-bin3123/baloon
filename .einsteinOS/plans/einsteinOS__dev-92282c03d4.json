@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T07:51:32.141184166Z"
+    "renewed": "2026-12-25T07:58:09.231235716Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1049,10 +1049,10 @@
   },
   "in_progress": {
     "u714da3d1c1": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 29 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u714/DequantS2Parity.lean: def scale — the theory's scaleBits under another name\n  lean/u714/DequantS2Parity.lean: def patterns — the theory's scalePatterns under another name\n  lean/u714/ElementwiseGlueParity.lean: def alphaLarge\n  lean/u714/ElementwiseGlueParity.lean: def softplus\n  lean/u714/ElementwiseGlueParity.lean: def meanSq — the theory's rmsDivisorSq under another name\n  lean/u714/ElementwiseGlueParity.lean: def sumSq — the theory's sumDivisorSq under another name\n  lean/u714/ElementwiseGlueParity.lean: def perByte\n  lean/u714/ElementwiseGlueParity.lean: def code — the theory's codeAt under another name\n  lean/u714/ElementwiseGlueParity.lean: theorem per_byte — the theory's per_byte_values under another name\n  lean/u714/ElementwiseGlueParity.lean: def biasOf\n  lean/u714/GatedDeltaNetKernels.lean: def cdiv — the theory's ceilDiv under another name\n  lean/u714/GatedDeltaNetKernels.lean: def dot\n  lean/u714/GatedDeltaNetKernels.lean: theorem head_slice — the theory's out_norm_head_slice under another name\n  lean/u714/GdnParityChecks.lean: def refIdx\n  lean/u714/GdnParityChecks.lean: def devIdx\n  lean/u714/GdnParityChecks.lean: def label\n  lean/u714/GdnParityChecks.lean: theorem swap_seen — the theory's label_detects_swap under another name\n  lean/u714/GdnParityChecks.lean: def pairMod\n  lean/u714/GdnParityChecks.lean: def pairInter — the theory's pairInterleave under another name\n  lean/u714/GdnParityChecks.lean: def after\n  lean/u714/GdnParityChecks.lean: theorem same_at_one — the theory's decay_same_at_one under another name\n  lean/u714/GdnParityChecks.lean: def convDev — the theory's convDevIdx under another name\n  lean/u714/GdnParityChecks.lean: theorem weight_transpose\n  lean/u714/GdnParityChecks.lean: theorem silu_vs_sigmoid\n  lean/u714/Q2Avx2Fallback.lean: def dot\n  lean/u714/Q2Avx2Fallback.lean: def add4\n  lean/u714/RouterTopK.lean: theorem ties_low — the theory's ties_lowest_index under another name\n  lean/u714/RouterTopK.lean: theorem scale_invariant — the theory's order_only under another name\n  lean/u714/RouterTopK.lean: def takenBytes",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u714/NativeGgufExpert.lean does not check in Lean (Axle, lean-4.35.0): -:128:45-128:50: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - d ≥ 1\nwhere\n a := ↑c * ↑xs.length\n b := ↑c\n d := ↑xs.length * ↑c",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u714da3d1c1",
-      "base_sha": "f2764d21471dbf716d3659b676934bd7ce11cb74"
+      "base_sha": "02c2b67c89502010e35ea6d82d88180ebb96a36e"
     }
   },
   "infra_fails": 0,
