@@ -3,7 +3,24 @@
 // per-slice CUDA registration fallback, the parallel loader with per-layer FNV-1a checksums, and the expert-stream
 // bandwidth model that decides what the VRAM hit rate is worth.
 #pragma once
+#if defined(__has_include)
+#if __has_include(<cuda_runtime.h>)
+#define BALOON_PINNED_HAVE_CUDA 1
 #include <cuda_runtime.h>
+#endif
+#endif
+#ifndef BALOON_PINNED_HAVE_CUDA
+typedef int cudaError_t;
+typedef void* cudaStream_t;
+enum { cudaSuccess = 0 };
+static inline cudaError_t cudaMalloc(void**, size_t) { return (cudaError_t)1; }
+static inline cudaError_t cudaFree(void*) { return cudaSuccess; }
+static inline cudaError_t cudaHostAlloc(void** p, size_t n, unsigned) { *p = nullptr; (void)n; return (cudaError_t)1; }
+static inline cudaError_t cudaHostRegister(void*, size_t, unsigned) { return (cudaError_t)1; }
+static inline cudaError_t cudaHostUnregister(void*) { return cudaSuccess; }
+static inline cudaError_t cudaFreeHost(void*) { return cudaSuccess; }
+static inline cudaError_t cudaGetLastError() { return cudaSuccess; }
+#endif
 #include <cstdint>
 #include <functional>
 #include <string>
