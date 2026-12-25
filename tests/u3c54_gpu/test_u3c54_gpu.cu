@@ -189,8 +189,8 @@ int main() {
         ASSERT_TRUE(baloon::kern::gdn_out_norm(d_o, d_z, d_sn, d_y, hv, S, 1e-6f, 0) == cudaSuccess, "gdn_out_norm launch");
         CHECK_CUDA(cudaDeviceSynchronize());
         CHECK_CUDA(cudaMemcpy(h_y, d_y, sizeof(h_y), cudaMemcpyDeviceToHost));
-        // L2 norm (NO width division): inv = 1/sqrt(9+16+eps) = 1/5; y = 3*0.2*1*sigmoid(0) = 0.3
-        float l2 = sqrtf(25.0f + 1e-6f);
+        // RMS over the head's S values (mean square): inv = 1/sqrt((9+16)/2 + eps); y = 3*inv*1*sigmoid(0)
+        float l2 = sqrtf(25.0f / 2.0f + 1e-6f);
         ASSERT_TRUE(fabsf(h_y[0] - 3.0f/l2*0.5f) < 0.05f, "gdn_out_norm y[0]");
         printf("[PASS] gdn_out_norm\n");
         cudaFree(d_o); cudaFree(d_z); cudaFree(d_sn); cudaFree(d_y);

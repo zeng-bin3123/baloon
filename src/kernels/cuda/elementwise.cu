@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cmath>
 
+#include "baloon/f16_bits.hpp"
+
 namespace baloon {
 namespace kern {
 
@@ -78,7 +80,10 @@ __global__ void embedding_gather_kernel(const uint8_t* __restrict__ codes,
     int g = (int)(i / group);
     float s = scale[g];
     float o = offset ? offset[g] : 0.0f;
-    out[i] = ((float)code + (float)bias) * s + o;
+    // (code + bias) * scale, rounded, then + offset, rounded: two separate roundings. __fmul_rn / __fadd_rn are never
+    // contracted into an FMA (the device compiler fused the plain expression even under -ffp-contract=off, which
+    // changed 7423 of the parity test's values by one rounding).
+    out[i] = __fadd_rn(__fmul_rn((float)code + (float)bias, s), o);
 }
 inline cudaError_t embedding_gather(const uint8_t* codes, const float* scale, const float* offset,
                                     float* out, int bits, int group, int64_t n, int bias,
@@ -155,19 +160,9 @@ inline cudaError_t f32_to_bf16_bulk(const float* in, uint16_t* out, int64_t n, c
 // ---- f32 -> f16 ----
 __global__ void to_f16_kernel(const float* __restrict__ in, uint16_t* __restrict__ out, int64_t n) {
     int64_t i = (int64_t)blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < n) {
-        // Manual f32->f16 round-to-nearest-even (no __half on ivcore10)
-        uint32_t bits;
-        memcpy(&bits, &in[i], 4);
-        uint32_t sign = (bits >> 16) & 0x8000u;
-        int32_t exp = ((bits >> 23) & 0xFF) - 127 + 15;
-        uint32_t mant = bits & 0x7FFFFFu;
-        uint16_t result;
-        if (exp <= 0) { result = (uint16_t)sign; }
-        else if (exp >= 31) { result = (uint16_t)(sign | 0x7C00u); }
-        else { result = (uint16_t)(sign | ((uint32_t)exp << 10) | (mant >> 13)); }
-        out[i] = result;
-    }
+    // The conversion shared with the host (f16_bits.hpp): round to nearest, ties to even, subnormals rounded,
+    // finite overflow to inf, NaN kept NaN. (The previous body truncated the mantissa and flushed subnormals.)
+    if (i < n) out[i] = baloon::f16bits::f16_from_f32(in[i]);
 }
 inline cudaError_t f32_to_f16_bulk(const float* in, uint16_t* out, int64_t n, cudaStream_t s = 0) {
     if (n <= 0) return cudaSuccess;

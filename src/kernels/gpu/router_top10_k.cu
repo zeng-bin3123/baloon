@@ -99,6 +99,7 @@ __global__ void router_top10_kernel(const float* __restrict__ logits, int n_expe
 
 cudaError_t router_top10(const float* logits, int n_tokens, int n_expert, int k, int32_t* ids, float* weights, cudaStream_t s) {
     if (!logits || !ids || !weights || n_tokens <= 0 || n_expert <= 0 || k <= 0 || k > n_expert || k > 64) return cudaErrorInvalidValue;
+    if (n_expert > RT_MAX_THREADS * 64) return cudaErrorInvalidValue;   // n_expert <= 512 * 64 = 32768 (each thread strides <= 64 experts)
     const size_t smem = (size_t)router_topk::smem_bytes((uint64_t)n_expert);
     if (smem > 48 * 1024) return cudaErrorInvalidValue;
     const int threads = (int)router_topk::launch_threads((uint64_t)n_expert);
