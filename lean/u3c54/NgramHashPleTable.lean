@@ -115,12 +115,14 @@ example : flatIdx 15 159 = 2559 := by decide
 
 -- table file
 def dataOff (sec rel : Nat) : Nat := sec + rel
-example : dataOff 192 0 = 192 ∧ dataOff 192 0 ≠ 0 := ⟨rfl, by omega⟩
+example : dataOff 192 0 = 192 ∧ dataOff 192 0 ≠ 0 := ⟨rfl, by decide⟩
 def exactFit (fsz sec rel : Nat) : Bool := decide (dataOff sec rel + TROWS * RBYTES = fsz)
 theorem exact_rejects_extra (ds rel : Nat) :
     exactFit (ds + rel + TROWS * RBYTES + 1) ds rel = false := by
   unfold exactFit dataOff
-  exact decide_eq_false (by unfold TROWS RBYTES HDIM; omega)
+  have hP : TROWS * RBYTES = 28800138240 := by decide
+  rw [hP]
+  exact decide_eq_false (by omega)
 
 -- I/O
 inductive IoMode where
