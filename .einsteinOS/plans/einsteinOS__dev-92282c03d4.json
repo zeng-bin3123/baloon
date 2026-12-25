@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T14:32:27.161897075Z"
+    "renewed": "2026-12-25T14:39:20.58457118Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1087,10 +1087,10 @@
   },
   "in_progress": {
     "u58578348a3": {
-      "kind": "gpu_result_unchecked",
-      "text": "gpu_result_unchecked: .einsteinOS/verify/u58578348a3/test.sh still exits 0 with the body of attn_chunk_kernel attn_merge_kernel skipped (rebuilt so each returns at once): the test checks that the kernel ran, not what it computed — compare its outputs with what the reference computes for the same input",
+      "kind": "",
+      "text": "",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u58578348a3",
-      "base_sha": "3eca01b60ef64d34fdc5526b47c481e728025dd0"
+      "base_sha": "64dc9c4d5d6a6fd3ee18425595e445ca476ec948"
     }
   },
   "infra_fails": 0,
