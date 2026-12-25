@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T08:27:00.898280638Z"
+    "renewed": "2026-12-25T08:27:56.570581866Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1338,6 +1338,14 @@
       "reason": "port: reference files of tools/vision no theory unit covers",
       "sources": [
         "tools/vision/strata_vision.cpp"
+      ]
+    },
+    {
+      "id": "p48e80a3037",
+      "modules": null,
+      "reason": "port: reference files of src/core no theory unit covers",
+      "sources": [
+        "src/core/device.cu"
       ]
     }
   ],
