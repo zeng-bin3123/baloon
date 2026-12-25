@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T22:30:40.923971368Z"
+    "renewed": "2026-12-25T22:31:12.066461623Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1150,6 +1150,14 @@
       "text": "",
       "base_ref": "",
       "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean: theorem baked_position_never_completes"
+    }
+  },
+  "in_progress": {
+    "uad0050f65f": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 110 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def Q8_K_BYTES\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem block_sizes\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem q8k_offsets\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def q8kField\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem q8kField_cover\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem test_sizes\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def fromByte\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem byte_roundtrip\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def clip8\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem clip8_range\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem clip8_id\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def roundHalfEven\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def roundHalfAway\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem ties_disagree_even\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem ties_agree_odd\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem no_tie_exact\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem tie_fixture_fraction\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem magic_value\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def magicDecode\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def argmaxFirst\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem ties_keep_first\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem max_sign_matters\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem q8k_bound\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def bsum\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem bsums_cover\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem bsum_fits_int16\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem bsum_example\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem scale_trap_size\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem third_of_quants\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def q8_0Zero\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem zero_block\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem roundtrip_exact_when_q_agrees\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem amax_maps_to_127\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: def f16OfF32\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem overflow_vs_infnan\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem f16_cases\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem three_e38_finite\n  lean/uad0050f65f/NeoxRopeParity.lean: theorem geometry\n  lean/uad0050f65f/NeoxRopeParity.lean: theorem table_index\n  lean/uad0050f65f/NeoxRopeParity.lean: theorem freq_exponent\n  (+70 more)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f",
+      "base_sha": "5109ac3b9094def26629973ec707259af53d7383"
     }
   },
   "infra_fails": 0,
