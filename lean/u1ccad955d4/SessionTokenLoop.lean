@@ -8,56 +8,174 @@ set_option maxHeartbeats 400000
 
 namespace SessionPort
 
--- § arena
+-- § arena  (include/baloon/core_session.hpp, src/core/session.cpp)
 
-def roundUp256 (n : Nat) : Nat := (n + 255) / 256 * 256
+/-- `SESSION_STATE_ALIGN`. -/
+def sessionStateAlign : Nat := 256
+/-- `kSessionRegions`: session_init rejects more parts than this. -/
+def kSessionRegions : Nat := 7
 
-theorem roundUp256_covers (n : Nat) : n ≤ roundUp256 n := by
-  unfold roundUp256
-  have h1 := Nat.div_add_mod (n + 255) 256
-  have h2 := Nat.mod_lt (n + 255) (by decide : 0 < 256)
-  rw [Nat.mul_comm] at h1; omega
+/-- `align_up(uint64_t n, uint64_t a = SESSION_STATE_ALIGN)` = `(n + a - 1) / a * a`. -/
+def alignUp (n : Nat) (a : Nat := sessionStateAlign) : Nat := (n + a - 1) / a * a
 
-def arenaTotal (rs : List Nat) : Nat := roundUp256 rs.sum + 4096
+theorem alignUp_default (n : Nat) : alignUp n = alignUp n sessionStateAlign := rfl
 
-theorem arenaTotal_ge_parts (rs : List Nat) : rs.sum + 4096 ≤ arenaTotal rs :=
-  Nat.add_le_add_right (roundUp256_covers rs.sum) 4096
+theorem alignUp_bounds (n a : Nat) (ha : 0 < a) :
+    n ≤ alignUp n a ∧ alignUp n a + 1 ≤ n + a := by
+  unfold alignUp
+  have h1 := Nat.div_add_mod (n + a - 1) a
+  have h2 := Nat.mod_lt (n + a - 1) ha
+  rw [Nat.mul_comm] at h1
+  generalize (n + a - 1) / a * a = m at *
+  generalize (n + a - 1) % a = r at *
+  omega
+
+theorem alignUp_mod (n a : Nat) : alignUp n a % a = 0 := by
+  unfold alignUp; exact Nat.mul_mod_left _ _
+
+/-- `session_bytes(parts)` = `align_up(Σ parts, SESSION_STATE_ALIGN) + 4096`. -/
+def sessionBytes (parts : List Nat) : Nat := alignUp parts.sum + 4096
+
+theorem sessionBytes_ge (parts : List Nat) : parts.sum + 4096 ≤ sessionBytes parts := by
+  have := (alignUp_bounds parts.sum sessionStateAlign (by decide)).1
+  unfold sessionBytes; omega
+
+/-- `ple_hist_bytes(n_tokens, n_embd_ple)` = `align_up(n_tokens * n_embd_ple * 4, 16)`. -/
+def pleHistBytes (nTok nEmbd : Nat) : Nat := alignUp (nTok * nEmbd * 4) 16
+
+theorem pleHistBytes_mod16 (t e : Nat) : pleHistBytes t e % 16 = 0 := alignUp_mod _ _
+theorem pleHistBytes_ge (t e : Nat) : t * e * 4 ≤ pleHistBytes t e :=
+  (alignUp_bounds _ 16 (by decide)).1
+/-- f32 history is already a multiple of 4 bytes; 16-alignment pads at most 12 bytes. -/
+theorem pleHistBytes_pad (t e : Nat) : pleHistBytes t e ≤ t * e * 4 + 12 := by
+  have := (alignUp_bounds (t * e * 4) 16 (by decide)).2
+  have h2 := alignUp_mod (t * e * 4) 16
+  unfold pleHistBytes
+  generalize t * e = k at *
+  generalize alignUp (k * 4) 16 = m at *
+  omega
+
+/-- session_init's cursor: `off[i] = used; used = align_up(used + parts[i], ALIGN)`. -/
+def regionOffsets : Nat → List Nat → List Nat
+  | _, [] => []
+  | u, p :: ps => u :: regionOffsets (alignUp (u + p) sessionStateAlign) ps
+
+/-- The cursor after the last region. -/
+def regionEnd : Nat → List Nat → Nat
+  | u, [] => u
+  | u, p :: ps => regionEnd (alignUp (u + p) sessionStateAlign) ps
+
+theorem regionOffsets_length (u : Nat) (ps : List Nat) :
+    (regionOffsets u ps).length = ps.length := by
+  induction ps generalizing u with
+  | nil => rfl
+  | cons _ _ ih => simp [regionOffsets, ih]
+
+theorem regionOffsets_aligned (u : Nat) (ps : List Nat) (hu : u % 256 = 0) :
+    ∀ o ∈ regionOffsets u ps, o % 256 = 0 := by
+  induction ps generalizing u with
+  | nil => simp [regionOffsets]
+  | cons p ps ih =>
+    intro o ho
+    simp only [regionOffsets, List.mem_cons] at ho
+    rcases ho with rfl | ho
+    · exact hu
+    · exact ih _ (alignUp_mod _ _) o ho
+
+/-- Each region pads by < 256 bytes. -/
+theorem regionEnd_le (u : Nat) (ps : List Nat) :
+    regionEnd u ps ≤ u + ps.sum + 255 * ps.length := by
+  induction ps generalizing u with
+  | nil => simp [regionEnd]
+  | cons p ps ih =>
+    simp only [regionEnd, List.sum_cons, List.length_cons]
+    have h1 := ih (alignUp (u + p) sessionStateAlign)
+    have h2 := (alignUp_bounds (u + p) sessionStateAlign (by decide)).2
+    simp only [sessionStateAlign] at h1 h2 ⊢
+    omega
+
+/-- Why session_bytes adds 4096: with at most kSessionRegions parts, the per-region
+    aligned layout of session_init always fits in the arena it allocated. -/
+theorem regionEnd_fits (ps : List Nat) (h : ps.length ≤ kSessionRegions) :
+    regionEnd 0 ps ≤ sessionBytes ps := by
+  have h1 := regionEnd_le 0 ps
+  have h2 := sessionBytes_ge ps
+  unfold kSessionRegions at h
+  omega
+
+example : sessionBytes [100, 300] = 4608 := by decide
+example : pleHistBytes 3 5 = 64 := by decide
 
 def qsaArena (nq rope plain : Nat) : Nat := match nq with | 0 => 0 | n + 1 => rope + n * plain
 
 theorem qsaArena_zero : qsaArena 0 r p = 0 := rfl
-theorem qsaArena_model : qsaArena 12 r p = r + 11 * p := by simp [qsaArena]; ring
+theorem qsaArena_model : qsaArena 12 r p = r + 11 * p := rfl
 
--- § GDN/QSA classification
+-- § GDN/QSA classification  (core_layer.hpp is_qsa_layer, session.cpp gdn_point_at/qsa_point_at)
 
-def qsaTest (l : Nat) : Bool := l % 4 == 3
+/-- C++ `l % 4` on an `int`: truncating, so a negative layer gives a non-positive remainder. -/
+def cMod4 (l : Int) : Int := if l < 0 then -((-l) % 4) else l % 4
 
-def gdnCount : Nat → Nat
-  | 0 => 0
-  | l + 1 => gdnCount l + (if qsaTest l then 0 else 1)
+/-- `constexpr bool is_qsa_layer(int l) { return l % 4 == 3; }`. -/
+def isQsaLayer (l : Int) : Bool := cMod4 l == 3
 
-theorem gdnCount_step_gdn (l : Nat) (h : qsaTest l = false) : gdnCount (l + 1) = gdnCount l + 1 := by
-  simp [gdnCount, h]
+theorem isQsaLayer_neg (l : Int) (h : l < 0) : isQsaLayer l = false := by
+  unfold isQsaLayer cMod4; rw [if_pos h]; simp <;> omega
 
-theorem gdnCount_step_qsa (l : Nat) (h : qsaTest l = true) : gdnCount (l + 1) = gdnCount l := by
-  simp [gdnCount, h]
-
-theorem gdnCount_nondecreasing : ∀ l, gdnCount l ≤ gdnCount (l + 1) := by
-  intro l; simp [gdnCount]; split <;> omega
-
-theorem gdnCount_injective (a b : Nat) (h : a < b) (ha : qsaTest a = false) :
-    gdnCount a < gdnCount b := by
-  have h1 := gdnCount_step_gdn a ha
-  have h2 : gdnCount (a + 1) ≤ gdnCount b := by
-    induction b with
-    | zero => omega
-    | succ n ih =>
-      rcases Nat.eq_or_lt_of_le (Nat.lt_succ_iff.mp h) with rfl | hlt
-      · exact Nat.le_refl _
-      · exact Nat.le_trans (ih hlt) (gdnCount_nondecreasing n)
+theorem isQsaLayer_nat (n : Nat) : isQsaLayer n = (n % 4 == 3) := by
+  unfold isQsaLayer cMod4
+  rw [if_neg (by omega), Bool.eq_iff_iff]
+  simp only [beq_iff_eq]
   omega
 
-theorem gdnCount_48_layers : gdnCount 48 = 36 := by decide
+/-- GDN layers strictly below `l` (the loop in gdn_point_at). -/
+def gdnBelow : Nat → Nat
+  | 0 => 0
+  | l + 1 => gdnBelow l + (if isQsaLayer l then 0 else 1)
+
+/-- QSA layers strictly below `l` (the loop in qsa_point_at). -/
+def qsaBelow : Nat → Nat
+  | 0 => 0
+  | l + 1 => qsaBelow l + (if isQsaLayer l then 1 else 0)
+
+theorem below_partition (l : Nat) : gdnBelow l + qsaBelow l = l := by
+  induction l with
+  | zero => rfl
+  | succ n ih => simp only [gdnBelow, qsaBelow]; split <;> omega
+
+/-- `gdn_point_at(layer)`: -1 for a negative or QSA layer, else its index among GDN layers. -/
+def gdnPointAt (layer : Int) : Int :=
+  if layer < 0 || isQsaLayer layer then -1 else (gdnBelow layer.toNat : Int)
+
+/-- `qsa_point_at(layer)`: -1 for a negative or GDN layer, else its index among QSA layers. -/
+def qsaPointAt (layer : Int) : Int :=
+  if layer < 0 || !isQsaLayer layer then -1 else (qsaBelow layer.toNat : Int)
+
+/-- Every non-negative layer has exactly one of the two indices. -/
+theorem point_exclusive (n : Nat) : (gdnPointAt n = -1) ≠ (qsaPointAt n = -1) := by
+  unfold gdnPointAt qsaPointAt
+  cases h : isQsaLayer (n : Int) <;> simp [h] <;> omega
+
+theorem gdnPointAt_neg (l : Int) (h : l < 0) : gdnPointAt l = -1 := by
+  unfold gdnPointAt; simp [h]
+
+theorem gdnBelow_mono (a b : Nat) (h : a ≤ b) : gdnBelow a ≤ gdnBelow b := by
+  induction b with
+  | zero => have : a = 0 := by omega
+            subst this; exact Nat.le_refl _
+  | succ n ih =>
+    rcases Nat.eq_or_lt_of_le h with rfl | hlt
+    · exact Nat.le_refl _
+    · have := ih (by omega); simp only [gdnBelow]; split <;> omega
+
+/-- Distinct GDN layers get distinct indices: gdn_point_at is a valid slot index. -/
+theorem gdnBelow_strict (a b : Nat) (h : a < b) (ha : isQsaLayer a = false) :
+    gdnBelow a < gdnBelow b := by
+  have h1 : gdnBelow (a + 1) = gdnBelow a + 1 := by simp [gdnBelow, ha]
+  have := gdnBelow_mono (a + 1) b h; omega
+
+theorem gdnBelow_48 : gdnBelow 48 = 36 := by decide
+theorem qsaBelow_48 : qsaBelow 48 = 12 := by decide
 
 -- § GDN slice
 
@@ -66,16 +184,17 @@ def recBound (base S nv : Nat) : Nat := S * (nv * S) + base
 
 theorem recConvPartition (base S nv C d : Nat) :
     recBound base S nv + C * (d - 1) = base + gdnSlice S nv C d := by
-  simp [recBound, gdnSlice]; ring
+  unfold recBound gdnSlice
+  generalize S * (nv * S) = x; generalize C * (d - 1) = y; omega
 
-theorem consecutiveSlices (i F : Nat) : (i + 1) * F = i * F + F := by ring
+theorem consecutiveSlices (i F : Nat) : (i + 1) * F = i * F + F := Nat.succ_mul i F
 
 -- § staging
 
 def headPositions (nH base pos : Nat) : List Nat := List.replicate nH (base + pos)
 
 theorem headPositions_uniform (nH b p : Nat) : ∀ x ∈ headPositions nH b p, x = b + p := by
-  intro x hx; simp [headPositions] at hx; exact hx.2
+  intro x hx; exact (List.mem_replicate.1 hx).2
 
 theorem headPositions_count (nH b p : Nat) : (headPositions nH b p).length = nH := by
   simp [headPositions]
@@ -83,7 +202,7 @@ theorem headPositions_count (nH b p : Nat) : (headPositions nH b p).length = nH 
 theorem headPositions_nonzero (nH b p : Nat) (hn : 0 < nH) (hp : 0 < p) :
     (headPositions nH b p).head? ≠ some b := by
   obtain ⟨k, rfl⟩ : ∃ k, nH = k + 1 := ⟨nH - 1, by omega⟩
-  simp [headPositions, List.replicate_succ]; omega
+  simp [headPositions, List.replicate_succ] <;> omega
 
 -- § PLE reset
 
@@ -98,7 +217,7 @@ theorem pleNull_fields : pleNull = { prev0 := -1, prev1 := -1, tok := -1 } := rf
 def initResidual (width : Nat) (v : Option Nat) : List Nat := List.replicate width (v.getD 0)
 
 theorem initResidual_uniform (w x : Nat) : ∀ y ∈ initResidual w (some x), y = x := by
-  intro y hy; simp [initResidual] at hy; exact hy.2
+  intro y hy; exact (List.mem_replicate.1 hy).2
 
 -- § graph capture
 
@@ -107,112 +226,106 @@ def captureCount (split : Bool) : Nat := if split then 9 else 2
 theorem captureCount_nosplit : captureCount false = 2 := rfl
 theorem captureCount_split : captureCount true = 9 := rfl
 
--- § doorbell loop
+-- § token graph  (session.cpp session_capture_token / session_run_token)
 
-inductive LoopStep where
-  | doPre  (layer : Nat)
-  | doRing (layer : Nat)
-  | doPool (layer : Nat)
-  | doCopy (layer : Nat)
-  | doPost (layer : Nat)
-  deriving DecidableEq
+inductive Node where
+  | embed
+  | layer (l : Nat)
+  | head
+  deriving DecidableEq, Repr
 
-def ringIdx (l : Nat) : Nat := 1 + 5 * l
-def poolIdx (l : Nat) : Nat := 2 + 5 * l
-def copyIdx (l : Nat) : Nat := 3 + 5 * l
-def postIdx (l : Nat) : Nat := 4 + 5 * l
-def priorPre (l : Nat) : Nat := if l ≠ 0 then 5 * l else 0
+/-- The captured nodes: embed, then `layer(l, 0)` for l = 0 … n_layers-1, then head. -/
+def tokenNodes (n : Nat) : List Node := Node.embed :: ((List.range n).map Node.layer ++ [Node.head])
 
-def stepAt (i : Nat) : LoopStep :=
-  if i = 0 then .doPre 0
-  else let j := i - 1
-    match j % 5 with
-    | 0 => .doRing (j / 5)
-    | 1 => .doPool (j / 5)
-    | 2 => .doCopy (j / 5)
-    | 3 => .doPost (j / 5)
-    | _ => .doPre  (j / 5 + 1)
+theorem tokenNodes_length (n : Nat) : (tokenNodes n).length = n + 2 := by
+  simp [tokenNodes]
 
-theorem stepAt_ring (l : Nat) : stepAt (ringIdx l) = .doRing l := by
-  unfold stepAt ringIdx
-  rw [if_neg (by omega)]
-  have h1 : (1 + 5 * l - 1) % 5 = 0 := by omega
-  have h2 : (1 + 5 * l - 1) / 5 = l := by omega
-  simp only [h1, h2]
+theorem tokenNodes_layer (n l : Nat) (h : l < n) : (tokenNodes n)[l + 1]? = some (Node.layer l) := by
+  simp [tokenNodes, List.getElem?_append_left, h]
 
-theorem stepAt_pool (l : Nat) : stepAt (poolIdx l) = .doPool l := by
-  unfold stepAt poolIdx
-  rw [if_neg (by omega)]
-  have h1 : (2 + 5 * l - 1) % 5 = 1 := by omega
-  have h2 : (2 + 5 * l - 1) / 5 = l := by omega
-  simp only [h1, h2]
+theorem tokenNodes_last (n : Nat) : (tokenNodes n)[n + 1]? = some Node.head := by
+  simp [tokenNodes, List.getElem?_append_right]
 
-theorem stepAt_copy (l : Nat) : stepAt (copyIdx l) = .doCopy l := by
-  unfold stepAt copyIdx
-  rw [if_neg (by omega)]
-  have h1 : (3 + 5 * l - 1) % 5 = 2 := by omega
-  have h2 : (3 + 5 * l - 1) / 5 = l := by omega
-  simp only [h1, h2]
+-- § doorbell loop  (core_session.hpp spin_boundary, session.cpp session_loop)
 
-theorem stepAt_post (l : Nat) : stepAt (postIdx l) = .doPost l := by
-  unfold stepAt postIdx
-  rw [if_neg (by omega)]
-  have h1 : (4 + 5 * l - 1) % 5 = 3 := by omega
-  have h2 : (4 + 5 * l - 1) / 5 = l := by omega
-  simp only [h1, h2]
+/-- `spin_boundary(spins)` = `(spins + 1) % 1024 == 0`: where the loop escalates and yields. -/
+def spinBoundary (s : Nat) : Bool := (s + 1) % 1024 == 0
 
-theorem stepAt_pre (l : Nat) : stepAt (priorPre l) = .doPre l := by
-  unfold stepAt priorPre
-  by_cases hl : l ≠ 0
-  · rw [if_pos hl, if_neg (by omega)]
-    have h1 : (5 * l - 1) % 5 = 4 := by omega
-    have h2 : (5 * l - 1) / 5 + 1 = l := by omega
-    simp only [h1, h2]
-  · push_neg at hl; subst hl; rfl
+/-- One run of session_loop's body. `bell s` is the doorbell value read when `spins = s`;
+    `esc s` is what `escalate()` returns there (a missing escalate behaves as `true`).
+    Layer `l` is consumed once the doorbell reaches `l + 1`. -/
+def loopFrom (bell : Nat → Nat) (esc : Nat → Bool) (n maxSpins : Nat) :
+    Nat → Nat → Nat → List Nat → Option (List Nat)
+  | 0, _, _, _ => none
+  | fuel + 1, l, spins, acc =>
+    if n ≤ l then some acc.reverse
+    else if l + 1 ≤ bell spins then loopFrom bell esc n maxSpins fuel (l + 1) spins (l :: acc)
+    else if maxSpins ≤ spins then none
+    else if spinBoundary spins && !esc spins then none
+    else loopFrom bell esc n maxSpins fuel l (spins + 1) acc
 
-theorem ring_after_pre (l : Nat) : priorPre l < ringIdx l := by
-  unfold priorPre ringIdx
-  split <;> omega
+/-- `session_loop`: false for `n_layers <= 0`, else the layers consumed (in order) or none. -/
+def sessionLoop (bell : Nat → Nat) (esc : Nat → Bool) (n maxSpins : Nat) : Option (List Nat) :=
+  if n = 0 then none else loopFrom bell esc n maxSpins (n + maxSpins + 2) 0 0 []
 
-theorem pool_after_ring (l : Nat) : ringIdx l < poolIdx l := by
-  unfold ringIdx poolIdx; omega
+/-- A successful loop consumes exactly layers l, l+1, …, n-1 after those already consumed. -/
+theorem loopFrom_ok (bell : Nat → Nat) (esc : Nat → Bool) (n maxSpins : Nat) :
+    ∀ fuel l spins acc ls, loopFrom bell esc n maxSpins fuel l spins acc = some ls →
+      ls = acc.reverse ++ List.range' l (n - l) := by
+  intro fuel
+  induction fuel with
+  | zero => intro l spins acc ls h; simp [loopFrom] at h
+  | succ f ih =>
+    intro l spins acc ls h
+    simp only [loopFrom] at h
+    split at h
+    · next hn => simp at h; subst h; simp [show n - l = 0 by omega]
+    · next hn =>
+      split at h
+      · have := ih _ _ _ _ h
+        rw [this, List.reverse_cons, List.append_assoc]
+        congr 1
+        rw [show n - l = (n - (l + 1)) + 1 by omega, List.range'_succ]
+        rfl
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · exact ih _ _ _ _ h
 
-theorem post_after_copy (l : Nat) : copyIdx l < postIdx l := by
-  unfold copyIdx postIdx; omega
+theorem sessionLoop_ok (bell : Nat → Nat) (esc : Nat → Bool) (n maxSpins : Nat) (ls : List Nat)
+    (h : sessionLoop bell esc n maxSpins = some ls) : ls = List.range n := by
+  unfold sessionLoop at h
+  split at h
+  · simp at h
+  · have := loopFrom_ok bell esc n maxSpins _ 0 0 [] ls h
+    simpa [List.range_eq_range'] using this
 
-theorem next_pre_after_post (l : Nat) : postIdx l < priorPre (l + 1) := by
-  unfold postIdx priorPre
-  rw [if_pos (Nat.succ_ne_zero l)]
-  omega
+/-- With a silent doorbell no layer is consumed. -/
+theorem loopFrom_silent (esc : Nat → Bool) (n maxSpins : Nat) (hn : 0 < n) :
+    ∀ fuel spins, loopFrom (fun _ => 0) esc n maxSpins fuel 0 spins [] = none := by
+  intro fuel
+  induction fuel with
+  | zero => intro _; rfl
+  | succ f ih =>
+    intro spins
+    simp only [loopFrom, if_neg (show ¬ n ≤ 0 by omega), if_neg (show ¬ (0 + 1 ≤ 0) by omega)]
+    split
+    · rfl
+    · split
+      · rfl
+      · exact ih _
 
--- § doorbell protocol
+theorem sessionLoop_rejects_empty (bell esc m) : sessionLoop bell esc 0 m = none := rfl
 
-def expectRing (l : Nat) : Nat := l + 1
-theorem expectRing_increases (l : Nat) : expectRing l < expectRing (l + 1) := by simp [expectRing]
+example : sessionLoop (fun s => s / 3) (fun _ => true) 4 100 = some [0, 1, 2, 3] := by decide
+example : sessionLoop (fun s => s / 3) (fun _ => true) 4 5 = none := by decide
+set_option maxRecDepth 100000 in
+example : sessionLoop (fun _ => 1) (fun _ => false) 2 5000 = none := by rfl
+set_option maxRecDepth 100000 in
+example : sessionLoop (fun s => if s < 1500 then 1 else 2) (fun _ => true) 2 5000 = some [0, 1] := by rfl
 
-def missedRing (rang done : Bool) : Option Bool :=
-  if rang then some (!done) else if done then none else some false
-
-theorem missedRing_noSignal : missedRing false true = none := rfl
-
-def syncCount (overlap : Bool) (nLayers : Nat) : Nat := if overlap then 1 else nLayers + 1
-theorem syncCount_overlap (n : Nat) : syncCount true n = 1 := rfl
-
-def seqTarget (l : Nat) : Nat := l + 1
-theorem seqTarget_eq_expect (l : Nat) : seqTarget l = expectRing l := rfl
-
-def bufferMatch (a b : Nat) : Bool := a == b
-theorem bufferMatch_neq (a b : Nat) (h : a ≠ b) : bufferMatch a b = false := by
-  simp [bufferMatch]; omega
-
-def spinChecks (s : Nat) : Nat := s / 1024
-theorem spinChecks_bound (s : Nat) : spinChecks s * 1024 ≤ s := by simp [spinChecks]; omega
-
-def timeLimit (ms : Nat) : Bool := 20000 < ms
-theorem timeLimit_safe (t : Nat) (h : t ≤ 20000) : timeLimit t = false := by
-  simp [timeLimit]; omega
-
--- § stage prefixes
+-- § stage prefixes  (session.cpp stage_diffs, stage_token, session_replay_stage_prefixes)
 
 def prefixDiff : List Int → List Int
   | [a, b, c, d, e] => [a, b - a, c - b, d - c, e - d]
@@ -220,13 +333,35 @@ def prefixDiff : List Int → List Int
 
 theorem prefixDiff_total (a b c d e : Int) :
     (prefixDiff [a, b, c, d, e]).foldr (· + ·) 0 = e := by
-  simp [prefixDiff]; omega
+  simp [prefixDiff] <;> omega
 
 theorem prefixDiff_mixer (a b c d e : Int) :
     ((prefixDiff [a, b, c, d, e]).take 3).foldr (· + ·) 0 = c := by
-  simp [prefixDiff]; omega
+  simp [prefixDiff] <;> omega
 
-def prefixRestored (k : Nat) : Bool := k > 1
-theorem prefixRestored_first : prefixRestored 1 = false := rfl
+def kSessionPrefixes : Nat := 5
+
+/-- `stage_token`'s guard: 1 ≤ stage_prefix ≤ kSessionPrefixes and that prefix graph captured. -/
+def stageTokenOk (captured : Nat → Bool) (k : Int) : Bool :=
+  decide (1 ≤ k) && decide (k ≤ kSessionPrefixes) && captured (k - 1).toNat
+
+/-- `session_replay_stage_prefixes` succeeds only if every prefix graph 1..5 is captured. -/
+def replayPrefixesOk (captured : Nat → Bool) : Bool := (List.range kSessionPrefixes).all captured
+
+theorem replay_ok_stage_ok (captured : Nat → Bool) (h : replayPrefixesOk captured = true)
+    (k : Nat) (h1 : 1 ≤ k) (h5 : k ≤ kSessionPrefixes) : stageTokenOk captured k = true := by
+  unfold replayPrefixesOk at h
+  rw [List.all_eq_true] at h
+  have hk := h (k - 1) (List.mem_range.2 (by unfold kSessionPrefixes at h5 ⊢; omega))
+  have e : ((k : Int) - 1).toNat = k - 1 := by omega
+  unfold stageTokenOk
+  rw [e, hk]
+  unfold kSessionPrefixes at h5 ⊢
+  simp only [Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨?_, ?_⟩ <;> omega
+
+theorem stageToken_rejects_zero (c : Nat → Bool) : stageTokenOk c 0 = false := by simp [stageTokenOk]
+theorem stageToken_rejects_six (c : Nat → Bool) : stageTokenOk c 6 = false := by simp [stageTokenOk, kSessionPrefixes]
+
 
 end SessionPort
