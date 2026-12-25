@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T23:01:01.532151109Z"
+    "renewed": "2026-12-25T23:04:12.801319539Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1155,9 +1155,9 @@
   "in_progress": {
     "uad0050f65f": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uad0050f65f/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:13:63-13:68: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/uad0050f65f/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:18:39-18:44: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\n-:22:43-22:48: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 2052\nwhere\n a := ↑n\n-:23:13-23:18: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  0 ≤ a ≤ 2051\n  a - b ≥ 1\nwhere\n a := ↑n\n b := ↑(n.min (2048 + 4 - 1))\n-:38:37-38:42: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  b ≥ 0\n  b - c ≥ 1\n  a ≥ 0\n  a - 4*b ≥ 0\nwhere\n a := ↑j\n b := ↑nBid\n c := ↑((j / 4).min nBid)\n-:42:37-42:42: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  0 ≤ b - 4*c ≤ 3\n  a ≥ 0\n  4*a - b ≥ 1\nwhere\n a := ↑nBid\n b := ↑j\n c := ↑j / 4\n d := ↑((j / 4).min nBid)\n-:83:28-83:33: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≤ -1\nwhere\n a := b\n-:93:42-93:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 2\n  b ≥ 0\n  0 ≤ b - 12*c ≤ 11\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑nHeads\n b := ↑q\n c := ↑q / 12\n-:154:56-155:71: error: unsolved goals\ntab : ℕ → ℕ\ncell h : ℕ\n⊢ (tab cell * 2 + h) * 1 + 0 = (tab cell * 1 + 0) * 2 + h",
+      "text": "lean_unproved: lean/uad0050f65f/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:15:75-15:80: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  0 ≤ b ≤ 31\n  b + c ≥ 1024\n  0 ≤ a ≤ 31\nwhere\n a := ↑p\n b := ↑i\n c := ↑p * ↑halfRot\nlean_unproved: lean/uad0050f65f/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:23:4-23:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 2052\nwhere\n a := ↑(n.min 2051)\n-:26:4-26:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  0 ≤ a ≤ 2051\n  a - b ≥ 1\nwhere\n a := ↑n\n b := ↑(n.min 2051)\n-:92:56-92:61: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≤ -1\nwhere\n a := b",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f",
-      "base_sha": "9aa0b1471e07f07f54dd57e44f71c90a4ce5a4a5",
+      "base_sha": "beeab4fdde48b270b932e7f51297d18982ad6269",
       "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem magicConst — the theory's magic_value under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem sumFitsI16 — the theory's bsum_fits_int16 under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem quantFraction — the theory's third_of_quants under another name"
     }
   },
