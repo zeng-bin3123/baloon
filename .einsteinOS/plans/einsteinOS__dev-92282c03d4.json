@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T01:23:10.008221294Z"
+    "renewed": "2026-12-25T01:28:55.51900529Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -966,12 +966,31 @@
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u8f88bbe0ea": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u8f88/LayerShapeChecks.lean does not check in Lean (Axle, lean-4.35.0): -:134:63-136:47: error: unsolved goals\ng : Geo\n⊢ ([{ ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all }, { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all },\n            { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hcLr, fam := Fam.all },\n            { ne0 := g.hcLr, ne1 := g.hcDim, fam := Fam.all }, { ne0 := g.hcDim, ne1 := g.hc, fam := Fam.all }] ++\n          ([{ ne0 …",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea-cont",
-      "base_sha": "aa392d384e36df3870e02baca3e0c94344a2eb67"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "b2ce190ef3216d5b4c3146bbb45cd1ef58aa7287",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-25T01:28:04.234835062Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "c0b923e1-c478-49bd-9f7f-cb73c9233cfb",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/u8f88bbe0ea/build.sh",
+        ".einsteinOS/verify/u8f88bbe0ea/test.sh",
+        "lean/u8f88/LayerShapeChecks.lean",
+        "lean/u8f88/NativeDenseLoader.lean",
+        "lean/u8f88/NativeHeadEmbed.lean",
+        "tests/u8f88/check.hpp",
+        "tests/u8f88/test_main.cpp",
+        "tests/u8f88/test_mtp_core.cpp",
+        "tests/u8f88/test_native_dense.cpp",
+        "tests/u8f88/test_native_head.cpp",
+        "tests/u8f88/test_overlap.cpp"
+      ]
     }
   },
   "infra_fails": 0,
