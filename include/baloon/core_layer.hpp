@@ -193,7 +193,15 @@ bool ple_stage_token(PleRun& r, const float* table, int64_t vocab, int64_t n);
 bool ple_finish_token(PleRun& r, float* resid, float scale);
 
 // ---- doorbell ring ------------------------------------------------------------------------------------------------------
-struct Doorbell { std::atomic<uint64_t>* word = nullptr; };
+// `word` is the sequence the router rings (reference h_seq); `flag` is the host's answer to the token graph (h_flag);
+// x_f / ids / weights are the published router output the CPU pool reads (h_x_f, h_ids, h_weights).
+struct Doorbell {
+    std::atomic<uint64_t>* word = nullptr;
+    std::atomic<uint64_t>* flag = nullptr;
+    float* x_f = nullptr;
+    int32_t* ids = nullptr;
+    float* weights = nullptr;
+};
 // Mapped-pinned bytes of the doorbell block: x_f (n_embd floats), ids (k), weights (k), seq, flag.
 uint64_t doorbell_bytes(uint64_t n_embd, uint64_t k);
 void doorbell_init(Doorbell* d);

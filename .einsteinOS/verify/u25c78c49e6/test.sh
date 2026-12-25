@@ -37,7 +37,7 @@ if check_tsv "$OUT/mut.tsv" >/dev/null 2>&1; then echo "PORT MUTANT SURVIVED"; r
 host_run() {
   local r="$1" d="$2"; mkdir -p "$d"
   local f="-std=c++17 -O1 -I$r/include -I$r/src -I$r/tests/k49_u25c"
-  $HOSTCXX $f "$r/tests/k49_u25c/test_host_u25c.cpp" "$r/src/core/mtp.cpp" "$r/src/core/verify.cpp" -o "$d/th" 2>>"$d/cc.log" || return 3
+  $HOSTCXX $f "$r/tests/k49_u25c/test_host_u25c.cpp" "$r/src/core/mtp.cpp" "$r/src/core/verify.cpp" "$r/src/core/session.cpp" "$r/src/core/layer.cpp" -pthread -o "$d/th" 2>>"$d/cc.log" || return 3
   timeout 600 "$d/th" >"$d/run.log" 2>&1
 }
 echo "== host invariants (production host code) =="
@@ -83,8 +83,8 @@ mutate_host vw_ring        $VP "inline uint64_t ring_no(uint64_t G, uint64_t l, 
 mutate_host vw_ptroff      $VP "inline uint64_t ptr_off(uint64_t cap) { return (plan_i32(cap) + 1) / 2 * 2; }" "inline uint64_t ptr_off(uint64_t cap) { return plan_i32(cap); }"
 mutate_host vw_commit      $VP "return t < n_keep ? pos0 + t : -1;" "return t <= n_keep ? pos0 + t : -1;"
 mutate_host vw_staging     $VP "inline uint64_t per(uint64_t G, uint64_t k) { return G == 2 ? k / 2 : k; }" "inline uint64_t per(uint64_t G, uint64_t k) { return k; }"
-mutate_host vw_flag        src/core/verify.cpp "while (cur < v && !flag_.compare_exchange_weak(cur, v, std::memory_order_acq_rel)) {}" "while (cur != v && !flag_.compare_exchange_weak(cur, v, std::memory_order_acq_rel)) {}"
-mutate_host vw_init        src/core/verify.cpp "c.max_t >= 1 && c.max_t <= 8" "c.max_t >= 1 && c.max_t <= 9"
+mutate_host vw_flag        include/baloon/core_verify_legacy.hpp "while (cur < v && !flag_.compare_exchange_weak(cur, v, std::memory_order_acq_rel)) {}" "while (cur != v && !flag_.compare_exchange_weak(cur, v, std::memory_order_acq_rel)) {}"
+mutate_host vw_init        include/baloon/core_verify_legacy.hpp "c.max_t >= 1 && c.max_t <= 8" "c.max_t >= 1 && c.max_t <= 9"
 mutate_host mtp_skip       src/core/mtp.cpp "cell0 + (int64_t)c + (int64_t)T <= first_needed;" "cell0 + (int64_t)c + (int64_t)T < first_needed;"
 mutate_host mtp_window     src/core/mtp.cpp "window_ = (cfg.window > 0 && cfg.window < cfg.max_cells) ? cfg.window : 0;" "window_ = (cfg.window > 0 && cfg.window <= cfg.max_cells) ? cfg.window : 0;"
 mutate_host mtp_cap        src/core/mtp.cpp "cap_ = (len + 63) / 64 * 64;" "cap_ = (len + 64) / 64 * 64;"
@@ -108,13 +108,15 @@ cuf() { echo "-x cuda --cuda-gpu-arch=ivcore10 --cuda-path=$COREX -std=c++17 -D_
 build_core() {   # host core objects + the test object, shared by all device runs
   $CLANG -std=c++17 -O2 -I"$ROOT/include" -I"$ROOT/src" -c src/core/mtp.cpp -o "$BASE/core_mtp.o" 2>>"$BASE/cc.log" || return 3
   $CLANG -std=c++17 -O2 -I"$ROOT/include" -I"$ROOT/src" -c src/core/verify.cpp -o "$BASE/core_verify.o" 2>>"$BASE/cc.log" || return 3
+  $CLANG -std=c++17 -O2 -I"$ROOT/include" -I"$ROOT/src" -c src/core/session.cpp -o "$BASE/core_session.o" 2>>"$BASE/cc.log" || return 3
+  $CLANG -std=c++17 -O2 -I"$ROOT/include" -I"$ROOT/src" -c src/core/layer.cpp -o "$BASE/core_layer.o" 2>>"$BASE/cc.log" || return 3
   $CLANG $(cuf "$ROOT") -c tests/k49_u25c/test_u25c.cu -o "$BASE/t.o" 2>>"$BASE/cc.log" || return 3
 }
 # gpu_run <root> <dir>: 3 = build failure; otherwise the test's exit code
 gpu_run() {
   local r="$1" d="$2"; mkdir -p "$d"
   $CLANG $(cuf "$r") -c "$r/$SRC.cu" -o "$d/k.o" 2>>"$d/cc.log" || return 3
-  $CLANG "$BASE/t.o" "$d/k.o" "$BASE/core_mtp.o" "$BASE/core_verify.o" -o "$d/t" -L"$COREX/lib64" -lcudart -lpthread 2>>"$d/cc.log" || return 3
+  $CLANG "$BASE/t.o" "$d/k.o" "$BASE/core_mtp.o" "$BASE/core_verify.o" "$BASE/core_session.o" "$BASE/core_layer.o" -o "$d/t" -L"$COREX/lib64" -lcudart -lpthread 2>>"$d/cc.log" || return 3
   timeout 900 "$d/t" >"$d/run.log" 2>&1
 }
 echo "== verify-window kernels on the device =="
