@@ -120,15 +120,18 @@ theorem bodyRunsOnce (k : Nat × Nat) (n : Nat) :
 
 theorem addKey_capturesEqSize (r : GRegistry) (k : Nat × Nat) (h : r.numCaptures = r.count) :
     (addKey r k).numCaptures = (addKey r k).count := by
-  unfold addKey GRegistry.count at *; split <;> [exact h; simp; omega]
+  unfold addKey GRegistry.count at *
+  split
+  · exact h
+  · simp; omega
 
 theorem familyKeysDistinct (n : Nat) : (Family.gdn.ord, n) ≠ (Family.qsa.ord, n) := by
   simp [Family.ord]
 end CaptureRegistry
 
 section SubmissionCost
-theorem layerRoundTrip : 8 * 10 ≤ 100 ∧ 100 ≤ 8 * 22 := by decide
-theorem pollCheaper : 21 < 100 := by decide
+theorem layerSubmissionBracket : 80 ≤ 100 ∧ 100 ≤ 176 := by omega
+theorem pollIsCheaper : 21 < 80 := by omega
 end SubmissionCost
 
 end Baloon.GraphCapture

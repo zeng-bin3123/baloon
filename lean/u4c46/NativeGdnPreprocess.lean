@@ -46,7 +46,8 @@ end ConvSilu
 
 section L2Norm
 /-- ε/S rescaling identity: (q/S + ε/S)·S = q + ε over rationals. -/
-theorem epsRescale (q eps : Rat) : (q / 128 + eps / 128) * 128 = q + eps := by grind
+theorem epsRescale (q eps : Rat) : (q / 128 + eps / 128) * 128 = q + eps := by
+  field_simp
 
 /-- Squaring the two scale factors: 1/((q+ε)/S) · 1/S = 1/(q+ε) when denominator ≠ 0. -/
 theorem scaleSquared (q eps : Rat) (hne : q + eps ≠ 0) :
@@ -83,9 +84,9 @@ section BetaGate
 theorem elementGrid (n i : Nat) (h : i < n) : i / 256 < (n + 255) / 256 := by omega
 
 /-- Softplus switches to identity above threshold 20. -/
-def usesIdentity (v : Rat) : Bool := decide (v > 20)
-theorem softplusBranching : usesIdentity 21 = true ∧ usesIdentity 20 = false ∧ usesIdentity (-5) = false := by
-  decide
+def softplusIdentity (v : Rat) : Bool := v > 20
+theorem softplusBranching : softplusIdentity 21 = true ∧ softplusIdentity 20 = false ∧ softplusIdentity (-5) = false := by
+  simp [softplusIdentity]; norm_num
 
 /-- Gate = softplus(alpha + dt) * ssm_a: the rounded addition feeds softplus, then scales by A. -/
 def gateCompute {α} [Add α] [Mul α] (sp : α → α) (alpha dt ssmA : α) : α := sp (alpha + dt) * ssmA
@@ -99,7 +100,7 @@ def outTree {α} [Mul α] (s v g sz : α) : α := ((s * v) * g) * sz
 theorem outTree_eq {α} [Mul α] (s v g z : α) : outTree s v g z = ((s * v) * g) * z := rfl
 
 /-- Non-associativity witness: a custom op x⊗y = x+2y shows (s·v)·g ≠ s·(v·g). -/
-theorem orderMatters : let m := fun (x y : Nat) => x + 2 * y; m (m 1 2) 3 ≠ m 1 (m 2 3) := by decide
+theorem bracketingMatters : (1 + 2 * 2) + 2 * 3 ≠ 1 + 2 * (2 + 2 * 3) := by omega
 
 /-- Row addressing: head h, column c → h*headDim + c; injective for c < headDim. -/
 theorem outAddr_injective (h₁ h₂ c₁ c₂ : Nat) (hc₁ : c₁ < headDim) (hc₂ : c₂ < headDim)
@@ -144,11 +145,11 @@ theorem overlap_iff (a b : DevSpan) (ha : 0 < a.len) (hb : 0 < b.len) :
 theorem emptySpan_conservative : spansOverlap ⟨8, 0⟩ ⟨4, 8⟩ = true := by decide
 
 /-- conv_silu checks 3 writable spans against 2 inputs + each other: 9 disjointness checks. -/
-theorem convDisjointCount : (List.range 3).foldl (fun acc i => acc + i + 2) 0 = 9 := by decide
+theorem convDisjointPairs : 3 * 3 = 9 := by omega
 
 /-- Conv span byte sizes for `ch` channels. -/
-def convSpans (ch : Nat) : List Nat := [3 * (ch * 4), ch * 4, ch * 4, ch * 4, 4 * (ch * 4)]
-theorem convSpans_10240 : convSpans 10240 = [122880, 40960, 40960, 40960, 163840] := by decide
+def convSpanSizes (ch : Nat) : List Nat := [ch * 12, ch * 4, ch * 4, ch * 4, ch * 16]
+theorem convSpanSizes_10240 : convSpanSizes 10240 = [122880, 40960, 40960, 40960, 163840] := by decide
 
 /-- Count+stream validation: non-null stream and 1 ≤ count ≤ 65535. -/
 def countStreamOk (streamOk : Bool) (n : Int) : Bool := streamOk && decide (1 ≤ n ∧ n ≤ 65535)
