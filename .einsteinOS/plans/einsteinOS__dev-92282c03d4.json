@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T09:27:10.860672587Z"
+    "renewed": "2026-12-25T09:36:16.287307644Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -462,7 +462,7 @@
         "GraphRegistryReplay.lean"
       ],
       "reason": "initial plan",
-      "conv": "3e22c2a3-4675-475e-a9d4-8ec9004efbc8"
+      "conv": "222b29fe-4f03-4117-b1e6-c77a2dc2b0f8"
     },
     {
       "id": "u24612d87cf",
@@ -866,7 +866,7 @@
     },
     "NativeMmvqQuantizedDot.lean": {
       "hash": "e07d05aa4e35",
-      "pass": false,
+      "pass": true,
       "unit_id": "uf3224cf6e5"
     },
     "NativeQsaScoreMma.lean": {
@@ -990,8 +990,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "uf3224cf6e5": 1
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1081,11 +1080,6 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "uf3224cf6e5": {
-      "kind": "port_incomplete",
-      "text": "port_incomplete: measured again when the run restarted, 87 definition(s) the reference requires of this unit have no counterpart on the branch:\n  src/kernels/cuda/native_mmvq.cu IQ4NLBlock → src/cu/native_mmvq.cu:IQ4NLBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu IQ4XSBlock → src/cu/native_mmvq.cu:IQ4XSBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu IQ4XSTraits → src/cu/native_mmvq.cu:IQ4XSTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu MAX_NCOLS → src/cu/native_mmvq.cu:MAX_NCOLS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q20Block → src/cu/native_mmvq.cu:Q20Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q20Traits → src/cu/native_mmvq.cu:Q20Traits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q3KBlock → src/cu/native_mmvq.cu:Q3KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q3KTraits → src/cu/native_mmvq.cu:Q3KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q40Block → src/cu/native_mmvq.cu:Q40Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q4KBlock → src/cu/native_mmvq.cu:Q4KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q4KTraits → src/cu/native_mmvq.cu:Q4KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q50Block → src/cu/native_mmvq.cu:Q50Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q5KBlock → src/cu/native_mmvq.cu:Q5KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q5KTraits → src/cu/native_mmvq.cu:Q5KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q6KBlock → src/cu/native_mmvq.cu:Q6KBlock: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q6KTraits → src/cu/native_mmvq.cu:Q6KTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q80Block → src/cu/native_mmvq.cu:Q80Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q81Block → src/cu/native_mmvq.cu:Q81Block: not defined in that file\n  src/kernels/cuda/native_mmvq.cu Q8K → src/cu/native_mmvq.cu:Q8K: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QI → src/cu/native_mmvq.cu:QI: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QK → src/cu/native_mmvq.cu:QK: not defined in that file\n  src/kernels/cuda/native_mmvq.cu QUANT_THREADS → src/cu/native_mmvq.cu:QUANT_THREADS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu SmallTraits → src/cu/native_mmvq.cu:SmallTraits: not defined in that file\n  src/kernels/cuda/native_mmvq.cu VDR → src/cu/native_mmvq.cu:VDR: not defined in that file\n  src/kernels/cuda/native_mmvq.cu WARP → src/cu/native_mmvq.cu:WARP: not defined in that file\n  src/kernels/cuda/native_mmvq.cu WARPS → src/cu/native_mmvq.cu:WARPS: not defined in that file\n  src/kernels/cuda/native_mmvq.cu __align__ → src/cu/native_mmvq.cu:__align__: not defined in that file\n  src/kernels/cuda/native_mmvq.cu g_multi_exact → src/cu/native_mmvq.cu:g_multi_exact: not defined in that file\n  src/kernels/cuda/native_mmvq.cu iq4_table_lookup → src/cu/native_mmvq.cu:iq4_table_lookup: not defined in that file\n  src/kernels/cuda/native_mmvq.cu iq4_xs_q8_dot → src/cu/native_mmvq.cu:iq4_xs_q8_dot: not defined in that file\n  … 57 more",
-      "base_ref": ""
     }
   },
   "in_progress": {
@@ -1120,24 +1114,6 @@
         ".einsteinOS/verify/pfcccb31b26/build.sh",
         "include/baloon/core_pinned_hw.hpp",
         "src/core/load_main.cpp",
-        "src/cu/native_mmvq.cu"
-      ]
-    },
-    "uf3224cf6e5": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "e10410a5db9ab6d88e807f85102c7af5d046dd33",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-25T09:03:44.789608102Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "a9e22614-adae-42e9-8c8f-4f358d731df9",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "37 distinct (mmvq_kernel native_iq4_xs_mmvq_kernel native_q2_0_mmvq_kernel native_q3_k_mmvq_kernel native_q4_k_mmvq_kernel native_q5_k_mmvq_kernel quantize_q8_1_kernel) in 6 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/uf3224cf6e5/build.sh",
         "src/cu/native_mmvq.cu"
       ]
     }
