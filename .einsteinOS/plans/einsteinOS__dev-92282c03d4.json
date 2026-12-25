@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T02:13:45.590438081Z"
+    "renewed": "2026-12-25T02:41:56.79156722Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -721,7 +721,7 @@
     },
     "FusedGatedDeltaNet.lean": {
       "hash": "aab1392603bc",
-      "pass": false,
+      "pass": true,
       "unit_id": "uc6b177ad17"
     },
     "FusedGatedResidual.lean": {
@@ -761,7 +761,7 @@
     },
     "IqQuantizedDotProducts.lean": {
       "hash": "34d65ddc3d4d",
-      "pass": false,
+      "pass": true,
       "unit_id": "uc6b177ad17"
     },
     "LayerComposition.lean": {
@@ -791,7 +791,7 @@
     },
     "NativeFlashAttnShort.lean": {
       "hash": "36e7ef34ece2",
-      "pass": false,
+      "pass": true,
       "unit_id": "uc6b177ad17"
     },
     "NativeGdnPreprocess.lean": {
@@ -866,7 +866,7 @@
     },
     "S2ExpertGrouped.lean": {
       "hash": "76693dfa6cdc",
-      "pass": false,
+      "pass": true,
       "unit_id": "uc6b177ad17"
     },
     "SFamilyGemv.lean": {
@@ -910,8 +910,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "uc6b177ad17": 1
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -993,42 +992,9 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "uc6b177ad17": {
-      "kind": "review_fail",
-      "text": "unit test is vacuous for block_layer/pre/post, layer_fused_gr, layer_verify_compatible (always-true checks) and never calls moe_layer; gutting all four still yields 144/144 PASSED on the real machine; reference headers existed in /tmp/ref_tar_*/include/ref/core but were never compared (said by the review of unit p30f89d64e6, whose files these are not)",
-      "base_ref": "einsteinOS/dev-92282c03d4",
-      "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  moe_layer: include/baloon/layer_block_contract.hpp, src/core/layer.cpp, tests/unit18/test_layer.cpp\n"
-    }
-  },
-  "passed_pushed": {
-    "uc6b177ad17": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "039ec21bfe85835de65fd94beae04683c0e7566e",
-      "kernel": "executable 314beea65a20",
-      "at": "2026-12-25T02:12:46.024115668Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "eb48283f-f1ce-4a2d-a0ce-5a91ea70ad8b",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "12 distinct (activation_correction_kernel add_hits_kernel attend cpu_order_quantize_kernel down_grouped_kernel down_kernel gdn_ab_kernel gdn_conv_l2_kernel gdn_step_norm_kernel gu_grouped_kernel gu_kernel swiglu_kernel) in 3 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/verify/uc6b177ad17/build.sh",
-        "tests/uc6b177ad17/test_uc6b.cu"
-      ]
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "uc6b177ad17": {
-      "compile": "pass",
-      "dev_conv": "eb48283f-f1ce-4a2d-a0ce-5a91ea70ad8b",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "uc6b177ad17": 1
   },
