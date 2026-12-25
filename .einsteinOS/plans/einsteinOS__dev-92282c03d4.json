@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T04:08:54.792747646Z"
+    "renewed": "2026-12-25T05:06:28.050897213Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1004,6 +1004,14 @@
       "text": "unit ports no reference C++; session.cpp still contradicts theory (session_loop/run_token/zero/bytes/capture) and the Lean was reshaped to model the existing stubs, gaps admitted by the dev",
       "base_ref": "einsteinOS/dev-92282c03d4",
       "copies": "definitions on einsteinOS/dev-92282c03d4 of names the verdict says, in more than one file (measured by the kernel):\n  session_loop: src/core/session.cpp, tests/k50_core_port/test_core_port.cpp, tests/u1cc/core_session_verify_weights_test.cpp, tests/unit18/test_session_mtp.cpp\n"
+    }
+  },
+  "in_progress": {
+    "u1ccad955d4": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 12 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1ccad955d4/SessionTokenLoop.lean: def align\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem align_ge\n  lean/u1ccad955d4/SessionTokenLoop.lean: def sessionBytes\n  lean/u1ccad955d4/SessionTokenLoop.lean: def isQsa\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem gdnIndex_48 — the theory's gdn_count_48 under another name\n  lean/u1ccad955d4/SessionTokenLoop.lean: def convAt — the theory's convOffset under another name\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem want_strict\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem staging_refused — the theory's staging_mismatch under another name\n  lean/u1ccad955d4/SessionTokenLoop.lean: def checks\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem checks_rare\n  lean/u1ccad955d4/SessionTokenLoop.lean: theorem not_timed_out — the theory's not_timed_out_early under another name\n  lean/u1ccad955d4/SpeculativeVerifyWindow.lean: def round256 — the theory's alignUp256 under another name",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4",
+      "base_sha": "9601c0cf1ed2297c1efac5b545f3d44a8bb729d1"
     }
   },
   "infra_fails": 0,
