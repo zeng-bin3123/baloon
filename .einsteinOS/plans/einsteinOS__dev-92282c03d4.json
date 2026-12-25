@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T13:27:58.451872926Z"
+    "renewed": "2026-12-25T13:46:58.235770441Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1083,6 +1083,23 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    }
+  },
+  "passed_pushed": {
+    "u714da3d1c1": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "d4d15a893f11f44ad15f19e9c51119467f6f54be",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-25T13:45:13.625105907Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "a359f7fa-7e6d-4432-8949-ab59d106a810",
+        "existing_code": "true",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "14 distinct (dequant_kernel dequant_s2_kernel embedding_gather_kernel gdn_beta_gate_kernel gdn_conv_kernel gdn_gate_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel rms_norm_weighted_kernel router_top10_kernel scale_kernel silu_kernel to_f16_kernel) in 4 probed executable(s)",
+        "smoke": "pass"
+      }
     }
   },
   "infra_fails": 0,
