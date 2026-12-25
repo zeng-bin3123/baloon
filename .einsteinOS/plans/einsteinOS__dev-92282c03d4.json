@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T12:31:11.402824865Z"
+    "renewed": "2026-12-25T12:40:48.045555008Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1088,9 +1088,9 @@
   "in_progress": {
     "u4c46b6500b": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u4c46/PrefillLayerKernels.lean does not check in Lean (Axle, lean-4.35.0): -:250:6-250:11: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b + c - d ≥ 1\n  a ≥ 1\nwhere\n a := ↑heads\n b := ↑(row / heads) * ↑heads\n c := ↑row % ↑heads\n d := ↑row\n-:276:60-276:63: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  ps * (p₁ * 2 + k₁) + s₁ % ps\nin the target expression\n  ((p₁ * 2 + k₁) * ps + s₁ % ps) / ps = ((p₂ * 2 + k₂) * ps + s₂ % ps) / ps\n\np₁ p₂ k₁ k₂ ps s₁ s₂ : ℕ\nhk₁ : k₁ \u003c 2\nhk₂ : k₂ \u003c 2\nhps : 0 \u003c ps\nheq : ps * (p₁ * 2 + k₁) + s₁ % ps = ps * (p₂ * 2 + k₂) + s₂…\n-:279:2-279:7: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  h ≥ 0\n  g ≥ 0\n  0 ≤ f - 2*g ≤ 1\n  e ≥ 0\n  -1 ≤ 2*e - f ≤ 0\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b - c - d ≤ 0\n  b - d ≤ -1\n  a ≥ 1\n  a - b ≥ 1\n  a - d ≥ 1\nwhere\n a := ↑ps\n b := ↑s₁ % ↑ps\n c := ↑ps * ↑(p₂ * 2 + k₂)\n d := ↑s₂ % ↑ps\n e := ↑p₁\n f :=…\n-:309:6-309:11: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  b + c - d ≥ 1\n  a ≥ 1\nwhere\n a := ↑stride\n b := ↑i % ↑stride\n c := ↑stride * ↑(i / stride)\n d := ↑i",
+      "text": "lean_unproved: lean/u4c46/PrefillLayerKernels.lean does not check in Lean (Axle, lean-4.35.0): -:250:18-250:56: error: Type mismatch\n  Eq.symm (Nat.div_add_mod row heads)\nhas type\n  row = heads * (row / heads) + row % heads\nbut is expected to have type\n  row = row / heads * heads + row % heads\n-:276:94-276:103: error: Type mismatch\n  heq\nhas type\n  (p₁ * 2 + k₁) * ps + s₁ % ps = (p₂ * 2 + k₂) * ps + s₂ % ps\nbut is expected to have type\n  ((p₁ * 2 + k₁) * ps + s₁ % ps) / ps = ((p₂ * 2 + k₂) * ps + s₂ % ps) / ps",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b-cont",
-      "base_sha": "80f088e136ca618026ee4cf46a1476a83d56c584",
+      "base_sha": "79a70cf88b18e9bfad028e3af6b059cea0a463a4",
       "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropeRowSplit — the theory's rope_row under another name\n  lean/u4c46/PrefillLayerKernels.lean: def kvRowAddr — the theory's kvRow under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem gridStrideIdx — the theory's grid_stride under another name"
     }
   },
