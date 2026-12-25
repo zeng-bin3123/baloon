@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T09:22:17.896981082Z"
+    "renewed": "2026-12-25T09:22:49.147346867Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -451,7 +451,7 @@
         "NativeMmvqQuantizedDot.lean"
       ],
       "reason": "initial plan",
-      "conv": "6b1fe111-d704-4306-a981-0e5774600ae5"
+      "conv": "a9e22614-adae-42e9-8c8f-4f358d731df9"
     },
     {
       "id": "u4c46b6500b",
@@ -1129,6 +1129,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "uf3224cf6e5": {
+      "compile": "pass",
+      "dev_conv": "a9e22614-adae-42e9-8c8f-4f358d731df9",
+      "smoke": "pass"
+    }
+  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
