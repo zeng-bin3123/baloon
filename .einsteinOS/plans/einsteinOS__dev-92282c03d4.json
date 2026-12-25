@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T06:17:26.478964814Z"
+    "renewed": "2026-12-25T06:29:00.90641161Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -655,7 +655,7 @@
         "SpeculativeVerifyWindow.lean"
       ],
       "reason": "3 fix attempts used",
-      "conv": "dddcb943-65e6-44dd-ab9f-353e6bd8396d"
+      "conv": "625d3eac-c7c6-4c1b-8275-3a0f376074b8"
     },
     {
       "id": "u4641f4fcd3",
@@ -945,7 +945,7 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "ua6e71eabeb": 1
+    "ua6e71eabeb": 2
   },
   "fail_history": {
     "p17652417b0": [
@@ -996,7 +996,8 @@
       "review_fail"
     ],
     "ua6e71eabeb": [
-      "review_fail"
+      "review_fail",
+      "port_ref_file_unknown"
     ]
   },
   "last_failure": {
@@ -1037,17 +1038,10 @@
       "base_ref": ""
     },
     "ua6e71eabeb": {
-      "kind": "review_fail",
-      "text": "port map .einsteinOS/port/ua6e71eabeb.tsv omits all 26 verify.hpp/verify.cpp definitions from the unit's reference sources, so the kernel's port gate never measured SpeculativeVerifyWindow's half of the port (counterparts exist; map must list all 73)",
-      "base_ref": "einsteinOS/dev-92282c03d4"
-    }
-  },
-  "in_progress": {
-    "ua6e71eabeb": {
       "kind": "port_ref_file_unknown",
       "text": "port_ref_file_unknown: 2 reference file(s) in .einsteinOS/port/ua6e71eabeb.tsv are not files of the reference the kernel measured — that column is the reference's, and a header written in this repository is not one of its files, whatever it is called:\n  include/ref/core/verify.hpp NativeHead → include/baloon/core_mtp.hpp:NativeHead: include/ref/core/verify.hpp is not one of the unit's reference files\n  src/core/verify.cpp Bump → src/core/verify.cpp:Bump: src/core/verify.cpp is not one of the unit's reference files\nthe unit's reference files: include/ref/core/session.hpp src/core/session.cpp",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-ua6e71eabeb",
-      "base_sha": "2102a199efd44ae0146bbfeff3a396eee2bd7a70"
+      "base_sha": "710ac8f720f2ae64137f57ceadff4e2a8a7b151c"
     }
   },
   "infra_fails": 0,
