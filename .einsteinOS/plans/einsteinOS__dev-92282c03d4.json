@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T00:05:37.600211905Z"
+    "renewed": "2026-12-25T00:19:19.729805116Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -951,6 +951,14 @@
       "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u8f88/LayerShapeChecks.lean: def req2",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u8f88bbe0ea",
       "base_sha": "418178bbfdd94bf09a30cf43838e33a351330f2b"
+    }
+  },
+  "in_progress": {
+    "u3c54588b18": {
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u3c54/NgramHashPleTable.lean does not check in Lean (Axle, lean-4.35.0): -:120:62-120:67: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u3c54588b18-cont",
+      "base_sha": "8596039416adb7680366ea78eb38053877e218c8"
     }
   },
   "infra_fails": 0,
