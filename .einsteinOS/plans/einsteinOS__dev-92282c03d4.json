@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T11:58:45.197384367Z"
+    "renewed": "2026-12-25T12:01:50.421142879Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1088,9 +1088,9 @@
   "in_progress": {
     "u4c46b6500b": {
       "kind": "lean_copied",
-      "text": "lean_copied: 22 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/ExpertCacheResidency.lean: def profileValid — the theory's profileHeaderOk under another name\n  lean/u4c46/PrefillLayerKernels.lean: def bfRound — the theory's bf16Round under another name\n  lean/u4c46/PrefillLayerKernels.lean: def gridBlocks — the theory's blocksFor under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem grSilu_count — the theory's gr_silu_count under another name\n  lean/u4c46/PrefillLayerKernels.lean: def cStep — the theory's convStep under another name\n  lean/u4c46/PrefillLayerKernels.lean: def stateUpdate — the theory's deltaUpdate under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem routeOwnership — the theory's route_expert_owner under another name\n  lean/u4c46/PrefillLayerKernels.lean: def isBetter — the theory's better under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem tenRanksInWarp — the theory's route_ranks under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem guScaleBound — the theory's blob_gu_scale_idx under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem downScaleBound — the theory's blob_down_scale_idx under another name\n  lean/u4c46/PrefillLayerKernels.lean: def moeCombination — the theory's combine under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropePairBounds — the theory's rope_pairs under another name\n  lean/u4c46/PrefillLayerKernels.lean: def rotatePairXYXY — the theory's rot under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropeExpBound — the theory's rope_exponents under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropeRowDecomp — the theory's rope_row under another name\n  lean/u4c46/PrefillLayerKernels.lean: def kvRowAddr — the theory's kvRow under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem kvPosSplit — the theory's kv_pos_split under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem kvGrid — the theory's kv_grid under another name\n  lean/u4c46/PrefillLayerKernels.lean: def int8Clamp — the theory's kvClamp under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem strideDecomp — the theory's grid_stride under another name\n  lean/u4c46/PrefillLayerKernels.lean: def willLaunch — the theory's launches under another name",
+      "text": "lean_copied: 5 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4c46/PrefillLayerKernels.lean: theorem routeOwnership — the theory's route_expert_owner under another name\n  lean/u4c46/PrefillLayerKernels.lean: def moeCombination — the theory's combine under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem ropeRowSplit — the theory's rope_row under another name\n  lean/u4c46/PrefillLayerKernels.lean: def kvClampCode — the theory's clip127 under another name\n  lean/u4c46/PrefillLayerKernels.lean: theorem gridStrideIdx — the theory's grid_stride under another name",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4c46b6500b-cont",
-      "base_sha": "102a16a9e0b98540cc0d386534d80b4d161155d9"
+      "base_sha": "aa91973fd9f1afb1fd11a60b4838228384f14ebd"
     }
   },
   "infra_fails": 0,
