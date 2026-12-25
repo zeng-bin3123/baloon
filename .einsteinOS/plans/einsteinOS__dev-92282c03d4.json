@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T07:58:09.231235716Z"
+    "renewed": "2026-12-25T08:02:34.35104076Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1047,12 +1047,39 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u714da3d1c1": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/u714/NativeGgufExpert.lean does not check in Lean (Axle, lean-4.35.0): -:128:45-128:50: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - d ≥ 1\nwhere\n a := ↑c * ↑xs.length\n b := ↑c\n d := ↑xs.length * ↑c",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u714da3d1c1",
-      "base_sha": "02c2b67c89502010e35ea6d82d88180ebb96a36e"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "efe19524b6ed75304a0032bbf61b9e7543aba321",
+      "kernel": "executable 314beea65a20",
+      "at": "2026-12-25T08:01:21.500615489Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "138a1507-233c-4799-82f4-9b4e37637928",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "14 distinct (dequant_kernel dequant_s2_kernel embedding_gather_kernel gdn_beta_gate_kernel gdn_conv_kernel gdn_gate_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel rms_norm_weighted_kernel router_top10_kernel scale_kernel silu_kernel to_f16_kernel) in 4 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u714da3d1c1.tsv",
+        ".einsteinOS/verify/u714da3d1c1/build.sh",
+        ".einsteinOS/verify/u714da3d1c1/test.sh",
+        "lean/u714/DequantS2Parity.lean",
+        "lean/u714/ElementwiseGlueParity.lean",
+        "lean/u714/GatedDeltaNetKernels.lean",
+        "lean/u714/GdnParityChecks.lean",
+        "lean/u714/NativeGgufExpert.lean",
+        "lean/u714/Q2Avx2Fallback.lean",
+        "lean/u714/RouterTopK.lean",
+        "src/kernels/cuda/elementwise.cu",
+        "src/kernels/cuda/gdn.cu",
+        "src/kernels/cuda/gdn_impl.cuh",
+        "src/kernels/gpu/router_top10_k.cu",
+        "tests/u3c54_gpu/test_u3c54_gpu.cu",
+        "tests/u714/u714_cpu_test.cpp",
+        "tests/u714/u714_gpu_parity.cu"
+      ]
     }
   },
   "infra_fails": 0,
