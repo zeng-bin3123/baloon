@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T21:57:03.161166535Z"
+    "renewed": "2026-12-25T22:04:35.239391291Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -596,6 +596,10 @@
         "S2GemvQ8ActivationParity.lean",
         "SFamilyGemvParity.lean"
       ],
+      "children": [
+        "uad0050f65f",
+        "uca47bef68d"
+      ],
       "reason": "initial plan",
       "conv": "0724f0fe-5189-400d-8565-777104bccd15"
     },
@@ -666,6 +670,27 @@
       "modules": [
         "DenseWeightLoader.lean",
         "Bf16GemvParityTest.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "uad0050f65f",
+      "parent": "ucfc23994d5",
+      "modules": [
+        "QsaCacheIndexerAttentionParity.lean",
+        "ActivationQuantizerQ8Parity.lean",
+        "NeoxRopeParity.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "uca47bef68d",
+      "parent": "ucfc23994d5",
+      "modules": [
+        "MoeRouterTopKParity.lean",
+        "S2GemvParity.lean",
+        "S2GemvQ8ActivationParity.lean",
+        "SFamilyGemvParity.lean"
       ],
       "reason": "3 fix attempts used"
     }
@@ -1017,8 +1042,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "ucfc23994d5": 3
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1121,11 +1145,10 @@
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
     },
-    "ucfc23994d5": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ucfc23994d5/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:28:54-28:59: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  0 ≤ a ≤ 31\n  a - b ≥ 0\nwhere\n a := ↑d\n b := ↑N_ROT\nlean_unproved: lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:27:42-27:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 0\n  0 ≤ a - 4*d ≤ 3\nwhere\n a := ↑j\n b := ↑nBid * ↑R\n c := ↑nBid\n d := ↑j / 4\n-:29:42-29:47: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  0 ≤ b - 4*c ≤ 3\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑nBid * ↑R\n b := ↑j\n c := ↑j / 4\n d := ↑nBid",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-ucfc23994d5",
-      "base_sha": "6c234db9c1fab3110d854215d43c24a319c594b2",
+    "uad0050f65f": {
+      "kind": "",
+      "text": "",
+      "base_ref": "",
       "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ucfc23994d5/QsaCacheIndexerAttentionParity.lean: theorem baked_position_never_completes"
     }
   },
