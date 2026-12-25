@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 17745,
     "started": "2026-12-23T19:32:36.566770383Z",
-    "renewed": "2026-12-25T05:14:39.623071031Z"
+    "renewed": "2026-12-25T05:18:52.383631829Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1008,10 +1008,10 @@
   },
   "in_progress": {
     "u1ccad955d4": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u1ccad955d4/SpeculativeVerifyWindow.lean: def blockOf — the theory's alignUp256 under another name",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u1ccad955d4/DenseWeightLoader.lean does not check in Lean (Axle, lean-4.35.0): -:228:36-228:41: error: No goals to be solved\nlean_unproved: lean/u1ccad955d4/SessionTokenLoop.lean does not check in Lean (Axle, lean-4.35.0): -:258:72-258:77: error: No goals to be solved\n-:262:81-262:86: error: No goals to be solved",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u1ccad955d4",
-      "base_sha": "fc81998745a2b45462b01a62c60a36afffc97566"
+      "base_sha": "06c9c1ed932b1f30863ba13de40c0b8f97741dc1"
     }
   },
   "infra_fails": 0,
