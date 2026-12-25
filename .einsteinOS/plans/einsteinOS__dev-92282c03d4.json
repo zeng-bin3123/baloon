@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-25T23:04:12.801319539Z"
+    "renewed": "2026-12-25T23:05:48.258462448Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1155,9 +1155,9 @@
   "in_progress": {
     "uad0050f65f": {
       "kind": "lean_unproved",
-      "text": "lean_unproved: lean/uad0050f65f/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:15:75-15:80: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  0 ≤ b ≤ 31\n  b + c ≥ 1024\n  0 ≤ a ≤ 31\nwhere\n a := ↑p\n b := ↑i\n c := ↑p * ↑halfRot\nlean_unproved: lean/uad0050f65f/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:23:4-23:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 2052\nwhere\n a := ↑(n.min 2051)\n-:26:4-26:9: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  0 ≤ a ≤ 2051\n  a - b ≥ 1\nwhere\n a := ↑n\n b := ↑(n.min 2051)\n-:92:56-92:61: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≤ -1\nwhere\n a := b",
+      "text": "lean_unproved: lean/uad0050f65f/NeoxRopeParity.lean does not check in Lean (Axle, lean-4.35.0): -:15:87-15:92: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  c - d ≥ 1\n  b ≥ 0\n  32*b + d ≥ 1024\n  a ≥ 0\n  a - b ≥ 1\nwhere\n a := ↑maxPositions\n b := ↑p\n c := ↑halfRot\n d := ↑i\nlean_unproved: lean/uad0050f65f/QsaCacheIndexerAttentionParity.lean does not check in Lean (Axle, lean-4.35.0): -:23:51-23:56: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 2052\nwhere\n a := ↑n\n-:94:19-94:73: error: unsolved goals\ncase cons\ndots : List ℤ\nb : ℤ\nhb : b ≠ 0\nx : ℤ\nxs : List ℤ\nih : ∀ (a : ℤ), List.foldl (fun x1 x2 =\u003e x1 + x2) a xs = a + List.foldl (fun x1 x2 =\u003e x1 + x2) 0 xs\na : ℤ\n⊢ a + x + List.foldl (fun x1 x2 =\u003e x1 + x2) 0 xs = a + List.foldl (fun x1 x2 =\u003e x1 + x2) x xs",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f",
-      "base_sha": "beeab4fdde48b270b932e7f51297d18982ad6269",
+      "base_sha": "ff30e6fef55c4e6a0de896d0a496799ce40f094e",
       "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem magicConst — the theory's magic_value under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem sumFitsI16 — the theory's bsum_fits_int16 under another name\n  lean/uad0050f65f/ActivationQuantizerQ8Parity.lean: theorem quantFraction — the theory's third_of_quants under another name"
     }
   },
