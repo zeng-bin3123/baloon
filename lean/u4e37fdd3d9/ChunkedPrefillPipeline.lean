@@ -98,11 +98,16 @@ theorem chunk_le_T (T fuel r : Nat) : ∀ c ∈ chunkAux T fuel r, c ≤ T := by
 theorem chunk_example : chunkAux 256 1000 1000 = [256, 256, 256, 232] := by { decide }
 theorem chunk_positions (pos0 c0 T : Nat) : (pos0 + c0) + T = pos0 + (c0 + T) := Nat.add_assoc pos0 c0 T
 def advancePrev (p : Int × Int) (tok : Int) : Int × Int := Prod.mk p.2 tok
-theorem prev_after (p : Int × Int) (xs : List Int) (a b : Int) :
-    (xs ++ [a, b]).foldl advancePrev p = (a, b) := by
-  induction xs generalizing p with
-  | nil => simp [advancePrev]
-  | cons x xs ih => simp only [List.cons_append, List.foldl_cons]; exact ih _
+/-- Folding advancePrev over a single element just shifts the pair. -/
+private theorem advancePrev_step (p : Int × Int) (t : Int) :
+    advancePrev p t = (p.2, t) := rfl
+/-- After folding a list ending in [a, b], the carried pair is exactly (a, b),
+    regardless of the prefix or the initial pair. -/
+theorem ple_pair_last_two (init : Int × Int) (prefix_ : List Int) (a b : Int) :
+    (prefix_ ++ [a, b]).foldl advancePrev init = (a, b) := by
+  induction prefix_ generalizing init with
+  | nil => simp [advancePrev_step]
+  | cons hd tl ih => simp only [List.cons_append, List.foldl_cons]; exact ih _
 theorem prev_same_when_disabled (p : Int × Int) (xs : List Int) :
     xs.foldl advancePrev p = xs.foldl (fun q t => (q.2, t)) p := by rfl
 def halfZero (isQsa : Bool) : String := if !isQsa then "GDN" else "QSA"
