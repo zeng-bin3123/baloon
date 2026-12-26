@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T03:01:22.047280725Z"
+    "renewed": "2026-12-26T03:05:07.95083708Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1195,9 +1195,9 @@
   "in_progress": {
     "uca47bef68d": {
       "kind": "lean_copied",
-      "text": "lean_copied: 9 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem sortBy_length\n  lean/uca47bef68d/S2GemvParity.lean: theorem quad_offsets\n  lean/uca47bef68d/S2GemvParity.lean: theorem zero_agrees\n  lean/uca47bef68d/S2GemvParity.lean: theorem constant_rejected\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: theorem actByte_in_block\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: theorem weight_indices\n  lean/uca47bef68d/SFamilyGemvParity.lean: theorem planePos_shift\n  lean/uca47bef68d/SFamilyGemvParity.lean: theorem q4RawByte_decode\n  lean/uca47bef68d/SFamilyGemvParity.lean: theorem term_metric_weaker",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem sortBy_length",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uca47bef68d",
-      "base_sha": "87033e283250799c785c063efe889dd9a3637aed"
+      "base_sha": "7d7cf478f60b6742fdac1f80bde8fbe52d308ad6"
     }
   },
   "infra_fails": 0,
