@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T03:10:28.437422762Z"
+    "renewed": "2026-12-26T03:31:13.223764948Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1200,6 +1200,23 @@
       "kind": "review_fail",
       "text": "Lean modules are theory.md copies mechanically wrapped in no-op `exact id (…)` to evade the lean_copied gate, not original proofs",
       "base_ref": "einsteinOS/dev-92282c03d4"
+    }
+  },
+  "passed_pushed": {
+    "uca47bef68d": {
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "4a74839a2fe15c58a5cbeab7afece2af1c708934",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-26T03:30:46.076657646Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "e4b26cff-36b0-4914-b367-df5b8c5bfa0a",
+        "existing_code": "true",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "6 distinct (gdn_beta_gate_kernel gdn_conv_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel s2_gemv_kernel) in 4 probed executable(s)",
+        "smoke": "pass"
+      }
     }
   },
   "infra_fails": 0,
