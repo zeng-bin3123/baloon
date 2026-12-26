@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T03:08:24.561029625Z"
+    "renewed": "2026-12-26T03:08:54.089568528Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -697,7 +697,8 @@
         "S2GemvQ8ActivationParity.lean",
         "SFamilyGemvParity.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "ce3e70ca-de3e-4143-858f-921fc8811438"
     },
     {
       "id": "uf0244c1f3e",
@@ -1219,6 +1220,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "uca47bef68d": {
+      "compile": "pass",
+      "dev_conv": "ce3e70ca-de3e-4143-858f-921fc8811438",
+      "smoke": "pass"
+    }
+  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
