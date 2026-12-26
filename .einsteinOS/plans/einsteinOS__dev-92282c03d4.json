@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T09:58:26.896085309Z"
+    "renewed": "2026-12-26T09:59:24.317881982Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1242,6 +1242,14 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    }
+  },
+  "in_progress": {
+    "ufa9597749c": {
+      "kind": "compile_fail",
+      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nclang-16: error: no such file or directory: 'tests/ufa9597749c_gpu/test_ufa9597749c.cu'\nclang-16: error: no input files\n\n[THE END OF build.sh'S OUTPUT]\n[cuda] tests/ufa9597749c_gpu/test_ufa9597749c.cu\nclang-16: error: no such file or directory: 'tests/ufa9597749c_gpu/test_ufa9597749c.cu'\nclang-16: error: no input files",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-ufa9597749c",
+      "base_sha": "3c0786b33b81d4039e8e18d4fbd73931305f9279"
     }
   },
   "infra_fails": 0,
