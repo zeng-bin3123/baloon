@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T02:54:29.593314816Z"
+    "renewed": "2026-12-26T02:57:54.79929106Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -954,6 +954,11 @@
       "pass": true,
       "unit_id": "u9a6a9e62a8"
     },
+    "NeoxRopeParity.lean": {
+      "hash": "53b546dd8d3d",
+      "pass": true,
+      "unit_id": "ufa1e6ee8df"
+    },
     "NgramHashPleTable.lean": {
       "hash": "c29b41fa0e2b",
       "pass": true,
@@ -1075,8 +1080,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "ufa1e6ee8df": 1
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1186,12 +1190,6 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "ufa1e6ee8df": {
-      "kind": "compile_fail",
-      "text": "build.sh exit=1: [THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files\n\n[THE END OF build.sh'S OUTPUT]\n== compiling rope.cu ==\n== compiling rope_neox_parity.cu ==\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-ufa1e6ee8df",
-      "base_sha": "981b9c4e00f94c1c1290dee3f075e6ab0c5f070f"
     }
   },
   "in_progress": {
@@ -1201,25 +1199,6 @@
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uca47bef68d",
       "base_sha": "264e24796756db54ff64e46b52261f5fd726e80f",
       "lean_copied": "lean_copied: 6 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uca47bef68d/S2GemvParity.lean: def f32BitsOfF16\n  lean/uca47bef68d/S2GemvParity.lean: def kScales\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def actScaleBits\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def f32BitsOfF16\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def localF16\n  lean/uca47bef68d/SFamilyGemvParity.lean: def forms"
-    }
-  },
-  "passed_pushed": {
-    "ufa1e6ee8df": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "ad5c64e03dddb413a2d73b4e051f36fd21ecf188",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-26T02:47:34.365749366Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "cc2caa75-8caa-47da-8722-fc4301365884",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "1 distinct (rope_neox_kernel) in 3 probed executable(s)",
-        "smoke": "pass"
-      },
-      "changed": [
-        "tests/ufa1e6/rope_neox_parity.cu"
-      ]
     }
   },
   "infra_fails": 0,
