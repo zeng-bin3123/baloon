@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T05:27:08.272591737Z"
+    "renewed": "2026-12-26T05:29:04.352670356Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1221,7 +1221,7 @@
       "kind": "ref_path_written",
       "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/bf16_bits.hpp src/prefill/prefill.cpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/bf16_bits.hpp",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9",
-      "base_sha": "ca870431e21e46211caf1320c37850b976cd3337",
+      "base_sha": "6ee093084a98229ffc0207eec27571f3e47733ad",
       "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem prev_after"
     }
   },
