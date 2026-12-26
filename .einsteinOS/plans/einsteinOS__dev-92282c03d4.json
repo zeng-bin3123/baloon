@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T02:48:38.806245335Z"
+    "renewed": "2026-12-26T02:50:45.658610857Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1197,9 +1197,9 @@
   "in_progress": {
     "uca47bef68d": {
       "kind": "lean_copied",
-      "text": "lean_copied: 35 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def before\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def topIds\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem top_sum_ge_avg\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def renormNumer\n  lean/uca47bef68d/S2GemvParity.lean: def code\n  lean/uca47bef68d/S2GemvParity.lean: def mult\n  lean/uca47bef68d/S2GemvParity.lean: def blockIndex\n  lean/uca47bef68d/S2GemvParity.lean: def scaleBytes\n  lean/uca47bef68d/S2GemvParity.lean: def f32BitsOfF16\n  lean/uca47bef68d/S2GemvParity.lean: def kScales\n  lean/uca47bef68d/S2GemvParity.lean: def narrow\n  lean/uca47bef68d/S2GemvParity.lean: def rowOk\n  lean/uca47bef68d/S2GemvParity.lean: def spreadOk\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def actByte\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: theorem actByte_in_block\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def actScaleBits\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def wcode\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def gapVisible\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def f32BitsOfF16\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def localF16\n  lean/uca47bef68d/SFamilyGemvParity.lean: def forallBelow\n  lean/uca47bef68d/SFamilyGemvParity.lean: theorem forallBelow_sound\n  lean/uca47bef68d/SFamilyGemvParity.lean: structure SForm\n  lean/uca47bef68d/SFamilyGemvParity.lean: def forms\n  lean/uca47bef68d/SFamilyGemvParity.lean: def planePos\n  lean/uca47bef68d/SFamilyGemvParity.lean: def q4RawByte\n  lean/uca47bef68d/SFamilyGemvParity.lean: def q2RawByte\n  lean/uca47bef68d/SFamilyGemvParity.lean: def asInt8\n  lean/uca47bef68d/SFamilyGemvParity.lean: def kIq4Nl\n  lean/uca47bef68d/SFamilyGemvParity.lean: def q4kByte\n  lean/uca47bef68d/SFamilyGemvParity.lean: def packSc\n  lean/uca47bef68d/SFamilyGemvParity.lean: def packLow\n  lean/uca47bef68d/SFamilyGemvParity.lean: def unpackHi\n  lean/uca47bef68d/SFamilyGemvParity.lean: def termOk\n  lean/uca47bef68d/SFamilyGemvParity.lean: theorem term_metric_weaker",
+      "text": "lean_copied: 6 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uca47bef68d/S2GemvParity.lean: def f32BitsOfF16\n  lean/uca47bef68d/S2GemvParity.lean: def kScales\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def actScaleBits\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def f32BitsOfF16\n  lean/uca47bef68d/S2GemvQ8ActivationParity.lean: def localF16\n  lean/uca47bef68d/SFamilyGemvParity.lean: def forms",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uca47bef68d",
-      "base_sha": "4195bf7fe35ce182cb5635ce0053ede088f14e99"
+      "base_sha": "4e068dc8b45c0323f657cb3b3d3ad0a05110b733"
     }
   },
   "passed_pushed": {
@@ -1222,13 +1222,6 @@
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "ufa1e6ee8df": {
-      "compile": "pass",
-      "dev_conv": "cc2caa75-8caa-47da-8722-fc4301365884",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
