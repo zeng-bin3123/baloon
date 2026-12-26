@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T03:05:07.95083708Z"
+    "renewed": "2026-12-26T03:08:24.561029625Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1192,12 +1192,30 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "uca47bef68d": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem sortBy_length",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-uca47bef68d",
-      "base_sha": "7d7cf478f60b6742fdac1f80bde8fbe52d308ad6"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "89ebc05b8019ca25a8200bb8c73b3fa415ca8a40",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-26T03:07:51.649796652Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "ce3e70ca-de3e-4143-858f-921fc8811438",
+        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
+        "gpu_kernels_launched": "6 distinct (gdn_beta_gate_kernel gdn_conv_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel s2_gemv_kernel) in 4 probed executable(s)",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/uca47bef68d.tsv",
+        ".einsteinOS/verify/uca47bef68d/build.sh",
+        ".einsteinOS/verify/uca47bef68d/test.sh",
+        "lean/uca47bef68d/MoeRouterTopKParity.lean",
+        "lean/uca47bef68d/S2GemvParity.lean",
+        "lean/uca47bef68d/S2GemvQ8ActivationParity.lean",
+        "lean/uca47bef68d/SFamilyGemvParity.lean",
+        "tests/uca47bef68d_gpu/test_uca47bef68d.cu"
+      ]
     }
   },
   "infra_fails": 0,
