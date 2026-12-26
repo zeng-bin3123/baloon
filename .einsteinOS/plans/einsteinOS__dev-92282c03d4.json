@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T14:14:37.432393961Z"
+    "renewed": "2026-12-26T14:40:19.632626948Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1281,7 +1281,7 @@
       "kind": "compile_fail",
       "text": "== model parts ==\n[cuda] src/model/qwen35_weights.cu \nsrc/model/qwen35_weights.cu:887:100: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        for (int d = 0; d \u003c nd; ++d) fprintf(stderr, \"qwen35_weights:   device %d: %.2f GiB\\n\", d, (double)mw.device_bytes[(size_t)d] / (1u \u003c\u003c 30));\n                                                                                   ~~~~            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n                                                                                   %.2f\n1 warning generated when compiling for ivcore10.\n[cuda] src/model/qwen35_gdn.cu \n[cuda] src/model/qwen35_attn.cu \nIn file included from src/model/qwen35_attn.cu:2:\nsrc/model/qwen35_attn.hpp:104:9: error: class member cannot be redeclared\n    int attend_dense(const AttnKvCache\u0026 c, int pos, cudaStream_t s);\n        ^\nsrc/model/qwen35_attn.hpp:101:9: note: previous declaration is here\n    int attend_dense(const AttnKvCache\u0026 c, int pos, cudaStream_t s);\n        ^\nsrc/model/qwen35_attn.hpp:147:12: error: duplicate member 'qdense_'\n    float* qdense_ = nullptr;  // [16][256] the normed + rotated query heads in head order, qsa_attend_kernel's q\n           ^\nsrc/model/qwen35_attn.hpp:146:12: note: previous declaration is here\n    float* qdense_ = nullptr;  // [16][256] normed + rotated query heads in head order: qsa_attend_kernel's q\n           ^\n2 errors generated when compiling for ivcore10.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uintegration0f8b5d4938ac",
-      "base_sha": "e5b9a982687b24c8a098bdc2d8dde2bd8de1e5c7"
+      "base_sha": "6e06620e0fcb43f4bc56cf059e87d134d7d14b70"
     }
   },
   "infra_fails": 0,
