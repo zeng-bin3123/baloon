@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T03:31:44.333007204Z"
+    "renewed": "2026-12-26T03:46:48.670211509Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -910,6 +910,11 @@
       "pass": true,
       "unit_id": "u24612d87cf"
     },
+    "MoeRouterTopKParity.lean": {
+      "hash": "b0630442ebf8",
+      "pass": true,
+      "unit_id": "uca47bef68d"
+    },
     "MtpDraftLayer.lean": {
       "hash": "11a4afcfa832",
       "pass": true,
@@ -1030,10 +1035,25 @@
       "pass": true,
       "unit_id": "uc6b177ad17"
     },
+    "S2GemvParity.lean": {
+      "hash": "a6ffe84ac276",
+      "pass": true,
+      "unit_id": "uca47bef68d"
+    },
+    "S2GemvQ8ActivationParity.lean": {
+      "hash": "57d7d3a877e7",
+      "pass": true,
+      "unit_id": "uca47bef68d"
+    },
     "SFamilyGemv.lean": {
       "hash": "5e18bfb14c52",
       "pass": true,
       "unit_id": "u0f4c0b89be"
+    },
+    "SFamilyGemvParity.lean": {
+      "hash": "3cebc34863aa",
+      "pass": true,
+      "unit_id": "uca47bef68d"
     },
     "SFormGemv.lean": {
       "hash": "e38135122e68",
@@ -1081,8 +1101,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "uca47bef68d": 1
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1195,39 +1214,9 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "uca47bef68d": {
-      "kind": "review_fail",
-      "text": "Lean modules are theory.md copies mechanically wrapped in no-op `exact id (…)` to evade the lean_copied gate, not original proofs",
-      "base_ref": "einsteinOS/dev-92282c03d4"
-    }
-  },
-  "passed_pushed": {
-    "uca47bef68d": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "4a74839a2fe15c58a5cbeab7afece2af1c708934",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-26T03:30:46.076657646Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "e4b26cff-36b0-4914-b367-df5b8c5bfa0a",
-        "existing_code": "true",
-        "gpu_devices_opened": "/dev/iluvatar0 /dev/iluvatar1 /dev/iluvatar2 /dev/iluvatar3",
-        "gpu_kernels_launched": "6 distinct (gdn_beta_gate_kernel gdn_conv_kernel gdn_l2_kernel gdn_out_norm_kernel gdn_step_kernel s2_gemv_kernel) in 4 probed executable(s)",
-        "smoke": "pass"
-      }
     }
   },
   "infra_fails": 0,
-  "review_pending": {
-    "uca47bef68d": {
-      "compile": "pass",
-      "dev_conv": "e4b26cff-36b0-4914-b367-df5b8c5bfa0a",
-      "existing_code": "true",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
