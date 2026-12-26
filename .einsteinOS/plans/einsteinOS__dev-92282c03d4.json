@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T10:06:58.861100903Z"
+    "renewed": "2026-12-26T10:10:34.913166406Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1244,13 +1244,27 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "ufa9597749c": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ufa9597749c/SGemvQ8KActivationParity.lean does not check in Lean (Axle, lean-4.35.0): -:86:68-86:74: error: Tactic `decide` proved that the proposition\n  42 * 1664525 + 1013904223 = 1083551903\nis false\nlean_unproved: lean/ufa9597749c/SamplerChainOrderParity.lean does not check in Lean (Axle, lean-4.35.0): -:73:57-73:63: error: Expected type must not contain free variables\n  (if 1 \u003e 0 then 1 else 0) * p = (if 999 \u003e 0 then 1 else 0) * p\n\nHint: Use the `+revert` option to automatically clean up and revert free variables\n-:92:82-92:87: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 1\n  a - b ≤ 0\nwhere\n a := ↑n\n b := ↑(if 0 \u003c n then 0 else 0)\nlean_unproved: lean/ufa9597749c/SharedExpertMoeCombineParity.lean does not check in Lean (Axle, lean-4.35.0): -:44:33-44:38: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≤ 0\n  b ≤ -1\n  a ≤ -1\nwhere\n a := sh\n b := (ws - 1) * sh\n c := ws",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-ufa9597749c",
-      "base_sha": "c77009615732a53c4a4012c7f53589e2be6ce3f6",
-      "lean_copied": "lean_copied: 33 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem q8k_block_size — the theory's q8k_block_bytes under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: def q8kBits\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem s2_refused — the theory's s2_no_q8k under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem q8k_alignment_failure — the theory's shexp_down_640 under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem hoisted_block — the theory's hoist_q8k under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem lane_decomposition — the theory's laneElem under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem lane_iter_aligned\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: def sumTo\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: def treeSum\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem tpr_power — the theory's tpr_power_test under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: inductive Stage\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def chain_order — the theory's implemented under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def penalty_fn — the theory's penalize under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def argmax_cmp — the theory's better under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def clampK\n  lean/ufa9597749c/SamplerChainOrderParity.lean: theorem clampK_bounded — the theory's clampK_le under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: theorem counter_distinct\n  lean/ufa9597749c/SamplerChainOrderParity.lean: theorem sampled_grid\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def silu_on_gate — the theory's swiglu under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem swiglu_grid\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def one_scalar — the theory's scaleRows under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem gate_overread\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def routed\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def moe_combine — the theory's combine under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem combine_grid\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: inductive Route\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def dispatch_route — the theory's route under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem down_q8k_refused — the theory's shexp_down_640 under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def align16\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def scratchBytes\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem scratch_real\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def multiOk\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem multi_range"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "3f59f64331726e7b1e8a39ccc30369faaece0737",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-26T10:09:46.749452383Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "0597ec13-8a43-4f74-a5f1-525a3f80068e",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/ufa9597749c.tsv",
+        ".einsteinOS/verify/ufa9597749c/build.sh",
+        ".einsteinOS/verify/ufa9597749c/test.sh",
+        "lean/ufa9597749c/SGemvQ8KActivationParity.lean",
+        "lean/ufa9597749c/SamplerChainOrderParity.lean",
+        "lean/ufa9597749c/SharedExpertMoeCombineParity.lean",
+        "tests/ufa9597749c_gpu/test_ufa9597749c.cu"
+      ]
     }
   },
   "infra_fails": 0,
