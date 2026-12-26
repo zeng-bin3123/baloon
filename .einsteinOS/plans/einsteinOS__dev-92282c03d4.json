@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T11:13:56.605118594Z"
+    "renewed": "2026-12-26T11:14:39.76760639Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -740,7 +740,8 @@
       "modules": [
         "ChunkedPrefillPipeline.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "06dd0bb2-5540-4794-b661-43a2fe190f25"
     }
   ],
   "state": {
@@ -1284,6 +1285,13 @@
     }
   },
   "infra_fails": 0,
+  "review_pending": {
+    "u3d2568fbd6": {
+      "compile": "pass",
+      "dev_conv": "06dd0bb2-5540-4794-b661-43a2fe190f25",
+      "smoke": "pass"
+    }
+  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
