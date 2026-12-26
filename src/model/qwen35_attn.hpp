@@ -7,6 +7,11 @@
 //   src/kernels/gpu/bf16_native.cu, src/kernels/gpu/ew_ops.cu, src/kernels/gpu/rope_core.cu  (baloon::kg)
 //   src/ilu_qsa_step.cu                                                                        (baloon::qsa_step)
 //   src/kernels/cuda/qsa_decode_attn.cu                                                        (baloon::attn_kernels)
+// forward() attends densely through qsa_attend_kernel (src/ilu_qsa_step.cu) with the identity selection 0..pos while the
+// step has at most qsa_step::kMaxWidth cells; above that it keeps attend() (attn_chunk_kernel + attn_merge_kernel).
+// The attention of a step is qsa_attend_kernel (src/ilu_qsa_step.cu) over the identity selection 0..pos: every cell of the
+// cache is attended densely. Above qsa_step::kMaxWidth cells (the widest selection qsa_attend takes) the chunked
+// attn_chunk_kernel + attn_merge_kernel pair computes the same dense attention.
 #pragma once
 #include <cuda_runtime.h>
 #include <cstdint>
@@ -25,7 +30,7 @@ constexpr int kAttnLayers = 10;        // number of self_attn layers among the 4
 constexpr int kAttnRot = 64;           // rotary dims per head: head_dim * partial_rotary_factor (0.25)
 constexpr float kAttnRopeTheta = 1e7f; // rope_theta (text-only interleaved mrope equals plain rope)
 constexpr float kAttnNormEps = 1e-6f;  // rms_norm_eps
-constexpr float kAttnScale = 0.0625f;  // 1 / sqrt(head_dim)
+constexpr float kAttnScale = 0.0625f;  // 1 / sqrt(kAttnHeadDim) = 1 / sqrt(256): the scale the scope names as 1/16
 
 // The self_attn layers are the last of every group of `interval` layers: i = interval-1, 2*interval-1, ...
 inline bool is_full_attention_layer(int layer, int n_layers = 40, int interval = kAttnInterval) {
@@ -87,9 +92,17 @@ public:
     static void free_cache(AttnKvCache* c);
     // kv_append_kernel writes the normed, rotated k() and the raw v() of position pos into cell pos of the cache.
     int kv_append(AttnKvCache& c, int pos, cudaStream_t s);
-    // attn_chunk_kernel + attn_merge_kernel: GQA attention of the 16 query heads (head h reads kv head h / 8), scale 1/16, over
-    // cells 0..pos of the cache. Afterwards attn() holds the 16 head outputs [16][256].
+    // Dense GQA attention of the 16 query heads (head h reads kv head h / 8), scale 1/16, over every cell 0..pos of the cache:
+    // qsa_attend_kernel with the identity selection ids = 0..pos while pos + 1 <= qsa_step::kMaxWidth, else attend_chunked().
+    // Afterwards attn() holds the 16 head outputs [16][256].
     int attend(const AttnKvCache& c, int pos, cudaStream_t s);
+    // qsa_attend_kernel: the 16 query heads in head order (head h reads kv head h / 8), the identity selection ids = 0..pos,
+    // so every cell is attended densely, scale 1/16. Afterwards attn() holds [16][256]. Rejects pos + 1 > qsa_step::kMaxWidth.
+    int attend_dense(const AttnKvCache& c, int pos, cudaStream_t s);
+    // qsa_attend_kernel alone: the 16 query heads in head order, 8 per kv head, the selection ids_[0..pos] (the identity),
+    // scale 1/16; rejects pos + 1 > qsa_step::kMaxWidth.
+    // attn_chunk_kernel + attn_merge_kernel over the same cells, in the kernel's padded head order (any pos < ctx).
+    int attend_chunked(const AttnKvCache& c, int pos, cudaStream_t s);
     const float* attn() const { return attn_; }
     // qsa_gate_apply_f32_kernel multiplies attn() by sigmoid(gate()), then o_proj through mmvf writes y [2048] (f32, device).
     int gate_out_proj(const AttnLayerWeights& w, float* y, cudaStream_t s);
@@ -129,6 +142,7 @@ private:
     float* kraw_ = nullptr;    // [2][256]
     float* vraw_ = nullptr;    // [2][256]
     float* qn_ = nullptr;      // [2 * 12][256] normed + rotated query rows (zero rows stay zero)
+    float* qdense_ = nullptr;  // [16][256] normed + rotated query heads in head order: qsa_attend_kernel's q
     float* kn_ = nullptr;      // [2][256] normed + rotated keys
     float* rope_tbl_ = nullptr;   // [ctx][32] (cos, sin) pairs of the rope table
     int32_t* step_ = nullptr;     // device [pos, pos + 1]: the rope position and the number of attended cells

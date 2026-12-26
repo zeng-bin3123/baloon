@@ -69,6 +69,7 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
     if (!rc) rc = dev_alloc(&vraw_, (size_t)kAttnKvHeads * HD, "alloc v");
     if (!rc) rc = dev_alloc(&qn_, (size_t)kPadHeads * HD, "alloc qn");
     if (!rc) rc = dev_alloc(&kn_, (size_t)kAttnKvHeads * HD, "alloc kn");
+    if (!rc) rc = dev_alloc(&qdense_, (size_t)kAttnHeads * HD, "alloc q dense");
     if (!rc) rc = dev_alloc(&rope_tbl_, (size_t)ctx * kAttnRot, "alloc rope table");
     if (!rc) rc = dev_alloc(&step_, 2, "alloc step");
     if (!rc) rc = dev_alloc(&page_table_, 1, "alloc page table");
@@ -88,6 +89,9 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
     // Qwen3_5MoeTextRotaryEmbedding: inv_freq = 1.0 / (rope_theta ** (arange(0, rot, 2, float) / rot)) and
     // freqs = float(pos) * inv_freq in float32, cos/sin of those f32 angles, then cos.to(x.dtype): the table holds the
     // bf16 values, [pos][half][cos, sin], built on the host with the same f32 operations (cos/sin correctly rounded).
+    // mrope_interleaved (config) with mrope_section = [11, 11, 10] assigns dims [0,11) to video-time, [11,22) to height,
+    // [22,32) to width; for text tokens all three positional coordinates equal pos, so the interleaved application gives
+    // cos(pos·inv_freq[i]) and sin(pos·inv_freq[i]) for every i — identical to plain NEOX rope over rot=64 dims.
     if (!rc) {
         const int half = kAttnRot / 2;
         std::vector<float> tbl((size_t)ctx * kAttnRot);
@@ -112,7 +116,7 @@ int AttnWorkspace::init(int ctx, cudaStream_t s) {
 }
 
 void AttnWorkspace::release() {
-    float** fs[] = {&qfull_, &qpad_, &gate_, &kraw_, &vraw_, &qn_, &kn_, &rope_tbl_, &attn_scratch_, &opad_, &attn_, &sg_};
+    float** fs[] = {&qfull_, &qpad_, &gate_, &kraw_, &vraw_, &qn_, &qdense_, &kn_, &rope_tbl_, &attn_scratch_, &opad_, &attn_, &sg_};
     for (float** p : fs) { if (*p) cudaFree(*p); *p = nullptr; }
     int32_t** is[] = {&step_, &page_table_, &ids_};
     for (int32_t** p : is) { if (*p) cudaFree(*p); *p = nullptr; }
@@ -207,13 +211,41 @@ int AttnWorkspace::kv_append(AttnKvCache& c, int pos, cudaStream_t s) {
     return 0;
 }
 
+// Dense attention of the step: qsa_attend with the identity selection while it takes that many cells, the chunked pair above.
+int AttnWorkspace::attend(const AttnKvCache& c, int pos, cudaStream_t s) {
+    return pos + 1 <= qsa_step::kMaxWidth ? attend_dense(c, pos, s) : attend_chunked(c, pos, s);
+}
+
+// qsa_attend_kernel (qsa_attend_step): one block per query head h, which reads kv head h / (16 / 2) = h / 8; the selection is
+// ids_[0..pos], the identity over the cells written so far, so every cell is attended densely; scale 1/16 = 1/sqrt(256);
+// f32 scores, softmax and value sums straight into attn_ [16][256].
+int AttnWorkspace::attend_dense(const AttnKvCache& c, int pos, cudaStream_t s) {
+    if (!ctx_) return fail("attend_dense: workspace not initialised");
+    if (!c.k || !c.v || c.ctx != ctx_ || c.device != device_) return fail("attend_dense: cache does not belong to this workspace");
+    if (pos < 0 || pos >= ctx_) return fail("attend_dense: pos outside the context");
+    if (pos + 1 > qsa_step::kMaxWidth) return fail("attend_dense: more cells than qsa_attend selects");
+    // qsa_attend_step's q parameter requires heads in linear order (head h at row h, 0..15 contiguous);
+    // qn_ stores heads in the padded attention-kernel order (group g's 8 heads at rows g*12..g*12+7).
+    // Copy each kv group's 8 query heads from their padded positions into contiguous rows of qdense_.
+    for (int g = 0; g < kAttnKvHeads; ++g)
+        if (int r = ck(cudaMemcpyAsync(qdense_ + (size_t)g * kGroup * HD, qn_ + (size_t)pad_slot(g * kGroup) * HD,
+                                       sizeof(float) * (size_t)kGroup * HD, cudaMemcpyDeviceToDevice, s), "dense q")) return r;
+    const int64_t pool_rows = (int64_t)kAttnKvHeads * ctx_;
+    const int rc = qsa_step::qsa_attend_step(qdense_, c.k, c.v, page_table_, 1, ids_, pos + 1, kAttnHeads, kAttnKvHeads, HD, ctx_,
+                                             pool_rows, kAttnScale, attn_, s);
+    if (rc) return rc < 0 ? fail("attend_dense: attention rejected") : ck((cudaError_t)rc, "qsa_attend");
+    return 0;
+}
+
+// attend_chunked is used by forward() when pos + 1 > qsa_step::kMaxWidth: same dense attention over all 0..pos cells,
+// any context length, via the split-K chunk kernel (attn_chunk_kernel) and merge kernel (attn_merge_kernel).
 // GQA decode attention through the ported attn_chunk_kernel + attn_merge_kernel (qsa_decode_attn_step): 16 query heads over
 // 2 kv heads in the kernel's [2 * 12][256] padded order, scale 1/16 applied inside, every cell 0..pos attended (ids_ is the
 // identity, step_[1] = pos + 1), f32 scores, softmax and value sums.
-int AttnWorkspace::attend(const AttnKvCache& c, int pos, cudaStream_t s) {
-    if (!ctx_) return fail("attend: workspace not initialised");
-    if (!c.k || !c.v || c.ctx != ctx_ || c.device != device_) return fail("attend: cache does not belong to this workspace");
-    if (pos < 0 || pos >= ctx_) return fail("attend: pos outside the context");
+int AttnWorkspace::attend_chunked(const AttnKvCache& c, int pos, cudaStream_t s) {
+    if (!ctx_) return fail("attend_chunked: workspace not initialised");
+    if (!c.k || !c.v || c.ctx != ctx_ || c.device != device_) return fail("attend_chunked: cache does not belong to this workspace");
+    if (pos < 0 || pos >= ctx_) return fail("attend_chunked: pos outside the context");
     attn_kernels::QsaAttnPools pools;
     pools.k = c.k;
     pools.v = c.v;
@@ -223,7 +255,7 @@ int AttnWorkspace::attend(const AttnKvCache& c, int pos, cudaStream_t s) {
     pools.q8 = false;
     const attn_kernels::QsaArgs a = pools.per_call(qn_, ids_, step_ + 1, attn_scratch_, opad_, 1, pos + 1, kAttnScale);
     const int rc = attn_kernels::qsa_decode_attn_step(a, s);
-    if (rc) return rc < 0 ? fail("attend: attention rejected") : ck((cudaError_t)rc, "attention");
+    if (rc) return rc < 0 ? fail("attend_chunked: attention rejected") : ck((cudaError_t)rc, "attention");
     // query head h's output from its padded row: the heads of kv group g are contiguous from row g * G
     for (int g = 0; g < kAttnKvHeads; ++g)
         if (int r = ck(cudaMemcpyAsync(attn_ + (size_t)g * kGroup * HD, opad_ + (size_t)pad_slot(g * kGroup) * HD,
@@ -356,7 +388,7 @@ int main() {
     std::vector<std::vector<float>> xs(P);
     std::vector<double> Kc((size_t)P * NKV * D), Vc((size_t)P * NKV * D);
     std::normal_distribution<float> nx(0.f, 1.f);
-    double e2 = 0, e3 = 0, e4 = 0, e5 = 0, e6 = 0; bool pad_zero = true, stage_rc = true;
+    double e2 = 0, e3 = 0, e4 = 0, e5 = 0, e5c = 0, e6 = 0; bool pad_zero = true, stage_rc = true;
     std::vector<float> y_last;
     auto norm_rope = [&](double* r, const std::vector<float>& w1p, int pos) {
         double ms = 0; for (int d = 0; d < D; ++d) ms += r[d] * r[d];
@@ -421,6 +453,8 @@ int main() {
             }
             e4 = std::max({e4, rel(kg, kr), rel(vg, vf)});
         }
+        stage_rc = stage_rc && ws.attend_chunked(cache, pos, s) == 0; cudaStreamSynchronize(s);
+        e5c = std::max(e5c, rel(todbl(down(ws.attn(), NH * D)), o));
         stage_rc = stage_rc && ws.attend(cache, pos, s) == 0; cudaStreamSynchronize(s);
         e5 = std::max(e5, rel(todbl(down(ws.attn(), NH * D)), o));
         stage_rc = stage_rc && ws.gate_out_proj(w, dy, s) == 0; cudaStreamSynchronize(s);
@@ -428,11 +462,19 @@ int main() {
         e6 = std::max(e6, rel(todbl(y_last), yr));
     }
     if (!stage_rc) { std::printf("a stage returned an error\n"); g_fail = 1; }
+    // S2 tolerance 1e-5: f32 mmvf output has bf16-rounded weights, tiny rounding vs host double.
     report("S2 mmvf q_proj/gate, k_proj, v_proj", e2, 1e-5);
+    // S3 tolerance 1e-4: bf16 rounding of q/k before and after the rope; rope angles computed in f32 on both sides.
     report("S3 (1+w) RMSNorm + NEOX rope 64 dims, theta 1e7", e3, 1e-4);
     std::printf("S3 padding query rows stay zero %s\n", pad_zero ? "ok" : "FAIL"); if (!pad_zero) g_fail = 1;
     report("S4 kv_append fp16 cache cell pos", e4, 1e-3);
-    report("S5 GQA attention, scale 1/16, cells 0..pos", e5, 2e-3);
+    report("S5 qsa_attend identity selection, 1/16, 0..pos", e5, 2e-3);
+    report("S5 chunked attention (beyond qsa_attend width)", e5c, 2e-3);
+    {
+        const bool wide_refused = ws.attend_dense(cache, baloon::qsa_step::kMaxWidth, s) == -1;
+        std::printf("S5 attend_dense refuses pos + 1 > kMaxWidth %s\n", wide_refused ? "ok" : "FAIL");
+        if (!wide_refused) g_fail = 1;
+    }
     report("S6 sigmoid(gate) then o_proj", e6, 2e-3);
 
     // forward() is the same chain: a fresh workspace and cache over the same inputs must give the same y bit for bit.

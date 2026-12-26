@@ -121,6 +121,10 @@ struct ModelWeights {
     size_t tensors_loaded = 0, tensors_unloaded = 0;
     size_t tensors_unloaded_unmeasured = 0;  // of tensors_unloaded: visual.* / mtp.* names skipped_groups() does not list
     std::vector<std::pair<int, void*>> allocations;  // (device, pointer), released by free_weights
+    // Every loaded text-path group as uploaded BF16, by its exact checkpoint name: the matrices are the pointers above; each
+    // vector group (norms, A_log, dt_bias, conv1d, linear_attn.norm) also gets its raw BF16 bytes uploaded beside its f32
+    // derived form, with the same GDN value-head permutation applied.
+    std::map<std::string, const uint16_t*> bf16_groups;
 };
 
 // ============================================================ the text-path groups, by exact name
@@ -200,6 +204,8 @@ struct LoadOptions {
 // measured one, fails the load with err naming it. On any failure everything allocated is released and false is returned.
 bool load_weights(const std::string& model_dir, const LoadOptions& opt, ModelWeights& mw, std::string& err);
 void free_weights(ModelWeights& mw);
+// The BF16 device copy of group g in layer `layer` (ignored for a global group), nullptr when it was not loaded.
+const uint16_t* bf16_group(const ModelWeights& mw, Group g, int layer);
 // Per-layer views keyed by layer_types: the loaded layers whose config.json layer_types entry is `type`
 // ("linear_attention" / "full_attention"), ascending; empty for a type no layer has.
 std::vector<const LayerWeights*> layers_of_type(const ModelWeights& mw, const std::string& type);

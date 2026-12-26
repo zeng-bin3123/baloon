@@ -592,6 +592,7 @@ public:
             if (!read(*t, 0, t->bytes, h.data())) return nullptr;
             fix(h.data());
             if (!cu(cudaMemcpy(d, h.data(), t->bytes, cudaMemcpyHostToDevice), name)) return nullptr;
+            mw_.bf16_groups[name] = (const uint16_t*)d;
             return (const uint16_t*)d;
         }
         const uint64_t chunk = (uint64_t)64 << 20;
@@ -601,15 +602,26 @@ public:
             if (!read(*t, o, n, buf_.data())) return nullptr;
             if (!cu(cudaMemcpy((char*)d + o, buf_.data(), (size_t)n, cudaMemcpyHostToDevice), name)) return nullptr;
         }
+        mw_.bf16_groups[name] = (const uint16_t*)d;
         return (const uint16_t*)d;
     }
 
-    // A vector / small tensor converted to f32 (BF16, F16 or F32 on disk), then fixed on the host.
-    const float* f32(int dev, const std::string& name, const std::vector<int64_t>& shape, const FloatFix& fix = nullptr) {
+    // A vector / small tensor converted to f32 (BF16, F16 or F32 on disk), then fixed on the host. A BF16 one is also
+    // uploaded as is (after raw_fix, the same layout permutation as the f32 copy) and recorded in bf16_groups.
+    const float* f32(int dev, const std::string& name, const std::vector<int64_t>& shape, const FloatFix& fix = nullptr,
+                     const ByteFix& raw_fix = nullptr) {
         const TensorInfo* t = find(name, shape);
         if (!t) return nullptr;
         std::vector<uint8_t> raw(t->bytes);
         if (!read(*t, 0, t->bytes, raw.data())) return nullptr;
+        if (t->dtype == "BF16") {
+            std::vector<uint8_t> b(raw);
+            if (raw_fix) raw_fix(b.data());
+            void* db = alloc(dev, b.size());
+            if (!db) return nullptr;
+            if (!cu(cudaMemcpy(db, b.data(), b.size(), cudaMemcpyHostToDevice), name)) return nullptr;
+            mw_.bf16_groups[name] = (const uint16_t*)db;
+        }
         std::vector<float> h;
         std::string e;
         if (!to_f32(*t, raw.data(), h, e)) { err_ = "tensor " + name + ": " + e; return nullptr; }
@@ -718,7 +730,10 @@ bool load_gdn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::ve
     GdnWeights& g = L.gdn;
     ByteFix qkv_fix, z_fix, ab_fix, out_fix;
     FloatFix conv_fix, head_fix;
+    ByteFix conv_raw_fix, head_raw_fix;  // the same permutations on the BF16 copies
     if (perm) {
+        conv_raw_fix = [&](uint8_t* d) { permute_row_blocks(d, (size_t)K * 2, v_first, hv, (size_t)DV, *perm); };
+        head_raw_fix = [&](uint8_t* d) { permute_row_blocks(d, 2, 0, hv, 1, *perm); };
         qkv_fix = [&](uint8_t* d) { permute_row_blocks(d, row, v_first, hv, (size_t)DV, *perm); };
         z_fix = [&](uint8_t* d) { permute_row_blocks(d, row, 0, hv, (size_t)DV, *perm); };
         ab_fix = [&](uint8_t* d) { permute_row_blocks(d, row, 0, hv, 1, *perm); };
@@ -731,9 +746,9 @@ bool load_gdn(Loader& ld, const ModelWeights& mw, LayerWeights& L, const std::ve
     NEED(g.in_proj_a = ld.bf16(L.device, group_name(G_LA_IN_PROJ_A, L.index, mw.prefix), {HV, H}, ab_fix));
     NEED(g.in_proj_b = ld.bf16(L.device, group_name(G_LA_IN_PROJ_B, L.index, mw.prefix), {HV, H}, ab_fix));
     NEED(g.out_proj = ld.bf16(L.device, group_name(G_LA_OUT_PROJ, L.index, mw.prefix), {H, VD}, out_fix));
-    NEED(g.conv1d = ld.f32(L.device, group_name(G_LA_CONV1D, L.index, mw.prefix), {QKV, 1, K}, fix_of(G_LA_CONV1D, conv_fix)));
-    NEED(g.dt_bias = ld.f32(L.device, group_name(G_LA_DT_BIAS, L.index, mw.prefix), {HV}, fix_of(G_LA_DT_BIAS, head_fix)));
-    NEED(g.ssm_a = ld.f32(L.device, group_name(G_LA_A_LOG, L.index, mw.prefix), {HV}, fix_of(G_LA_A_LOG, head_fix)));
+    NEED(g.conv1d = ld.f32(L.device, group_name(G_LA_CONV1D, L.index, mw.prefix), {QKV, 1, K}, fix_of(G_LA_CONV1D, conv_fix), conv_raw_fix));
+    NEED(g.dt_bias = ld.f32(L.device, group_name(G_LA_DT_BIAS, L.index, mw.prefix), {HV}, fix_of(G_LA_DT_BIAS, head_fix), head_raw_fix));
+    NEED(g.ssm_a = ld.f32(L.device, group_name(G_LA_A_LOG, L.index, mw.prefix), {HV}, fix_of(G_LA_A_LOG, head_fix), head_raw_fix));
     g.a_neg = g.ssm_a;  // the GDN forward (qwen35_gdn.cu) reads -exp(A_log) as a_neg and refuses a null one
     NEED(g.norm = ld.f32(L.device, group_name(G_LA_NORM, L.index, mw.prefix), {DV}, fix_of(G_LA_NORM)));
     return true;
@@ -886,6 +901,11 @@ BALOON_Q35W_DEF std::vector<const LayerWeights*> layers_of_type(const ModelWeigh
     for (int l : it->second)
         if (l >= 0 && (size_t)l < mw.layers.size()) out.push_back(&mw.layers[(size_t)l]);
     return out;
+}
+
+BALOON_Q35W_DEF const uint16_t* bf16_group(const ModelWeights& mw, Group g, int layer) {
+    const auto it = mw.bf16_groups.find(group_name(g, layer, mw.prefix));
+    return it == mw.bf16_groups.end() ? nullptr : it->second;
 }
 
 BALOON_Q35W_DEF void free_weights(ModelWeights& mw) {

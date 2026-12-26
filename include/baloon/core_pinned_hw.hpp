@@ -96,7 +96,6 @@ LoadStats load_experts(PinnedArena& a, const ReaderFactory& open, uint64_t layer
                        unsigned workers = 1);
 // Single-handle form: `rd` must then be callable from several threads.
 LoadStats load_experts(PinnedArena& a, const Reader& rd, uint64_t layers, uint64_t bpl, uint64_t blob, uint64_t chunk,
-                       unsigned workers = 1);
 LoadStats load_experts_ranges(PinnedArena& a, const Reader& rd, const std::vector<std::pair<uint64_t, uint64_t>>& ranges,
                               uint64_t chunk);
 

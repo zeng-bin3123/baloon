@@ -67,7 +67,6 @@ int32_t* g_next_dev = nullptr;
 qwen35::MoeModel g_moe;
 qwen35::ModelWeights g_mw;
 
-int dev_of(int l) { return l * g_ngpu / NL; }
 
 void hop(int da, const float* pa, int db, float* pb, size_t bytes) {
     static std::vector<char> st; st.resize(bytes);
@@ -75,19 +74,57 @@ void hop(int da, const float* pa, int db, float* pb, size_t bytes) {
     CK(cudaSetDevice(db)); CK(cudaMemcpy(pb, st.data(), bytes, cudaMemcpyHostToDevice));
 }
 
+// ============================================================ diagnostics (steps at position >= g_diag_pos)
+int g_diag_pos = 1 << 30;
+std::string g_diag_line;
+std::vector<std::string> g_diag_hidden, g_diag_logits;
+
+double rms_of(const PerDevice& D, const float* p) {
+    std::vector<float> h(H);
+    CK(cudaStreamSynchronize(D.stream));
+    CK(cudaMemcpy(h.data(), p, H * sizeof(float), cudaMemcpyDeviceToHost));
+    double ss = 0; for (float v : h) ss += (double)v * v;
+    return std::sqrt(ss / H);
+}
+void diag_add(const char* name, const PerDevice& D, const float* p, int pos) {
+    if (pos < g_diag_pos) return;
+    char b[64]; snprintf(b, sizeof b, "%s%s:%.6g", g_diag_line.empty() ? "" : " ", name, rms_of(D, p));
+    g_diag_line += b;
+}
+void diag_finish(const PerDevice& D, int pos) {
+    if (pos < g_diag_pos) return;
+    g_diag_hidden.push_back(g_diag_line); g_diag_line.clear();
+    std::vector<float> lg(VOC);
+    CK(cudaStreamSynchronize(D.stream));
+    CK(cudaMemcpy(lg.data(), g_logits_dev, VOC * sizeof(float), cudaMemcpyDeviceToHost));
+    std::vector<int> id(VOC); for (int i = 0; i < VOC; ++i) id[i] = i;
+    std::partial_sort(id.begin(), id.begin() + 8, id.end(), [&](int a, int b) { return lg[a] > lg[b] || (lg[a] == lg[b] && a < b); });
+    std::string line;
+    for (int k = 0; k < 8; ++k) { char b[48]; snprintf(b, sizeof b, "%s%d:%.6g", k ? " " : "", id[k], lg[id[k]]); line += b; }
+    g_diag_logits.push_back(line);
+}
+
 // ============================================================ forward
+int g_last_dev = 0;   // the device whose x holds the residual stream after the last layer
 int forward_one(int tok, int pos) {
-    CK(cudaSetDevice(g_devs[0].id));
-    CK(kern::dequant_f32(30, g_embed + (size_t)tok * H, g_devs[0].x, H, g_devs[0].stream));
+    // embed: bf16 row gather of token TOK, on the device holding embed_tokens
+    const int ed = g_mw.embed_device;
+    CK(cudaSetDevice(g_devs[ed].id));
+    CK(kern::dequant_f32(30, g_embed + (size_t)tok * H, g_devs[ed].x, H, g_devs[ed].stream));
+    diag_add("embed", g_devs[ed], g_devs[ed].x, pos);
+    int cur = ed;   // the device whose x holds the residual stream
 
+    // the 40 layers in config layer_types order: x += mixer(input_layernorm(x)); x += moe(post_attention_layernorm(x))
     for (int l = 0; l < NL; ++l) {
-        const int d = dev_of(l);
-        PerDevice& D = g_devs[d];
         LayerState& L = g_L[l];
+        const int d = L.dev;   // the device holding layer l's weights
+        PerDevice& D = g_devs[d];
+        if (d != cur) {
+            CK(cudaSetDevice(g_devs[cur].id)); CK(cudaStreamSynchronize(g_devs[cur].stream));
+            hop(g_devs[cur].id, g_devs[cur].x, D.id, D.x, H * sizeof(float));
+            cur = d;
+        }
         CK(cudaSetDevice(D.id));
-
-        if (l > 0 && dev_of(l) != dev_of(l - 1))
-            hop(g_devs[dev_of(l - 1)].id, g_devs[dev_of(l - 1)].x, D.id, D.x, H * sizeof(float));
 
         CK(kg::rms_norm_weighted(D.x, L.input_norm, D.xn, 1, H, EPS, D.stream));
 
@@ -107,15 +144,24 @@ int forward_one(int tok, int pos) {
         if (me != cudaSuccess) { fprintf(stderr, "moe forward layer %d: %s\n", l, cudaGetErrorString(me)); exit(1); }
 
         CK(kg::add_inplace(D.x, D.moe_out, H, D.stream));
+        if (pos >= g_diag_pos) { char nm[24]; snprintf(nm, sizeof nm, "layer%d.out", l); diag_add(nm, D, D.x, pos); }
     }
+    g_last_dev = cur;
 
-    const int ld = dev_of(NL - 1);
-    PerDevice& DL = g_devs[ld];
+    // final norm, lm_head over VOC and greedy argmax on head_device, where final_norm and lm_head live
+    const int hd = g_mw.head_device;
+    PerDevice& DL = g_devs[hd];
+    if (g_last_dev != hd) {
+        CK(cudaSetDevice(g_devs[g_last_dev].id)); CK(cudaStreamSynchronize(g_devs[g_last_dev].stream));
+        hop(g_devs[g_last_dev].id, g_devs[g_last_dev].x, DL.id, DL.x, H * sizeof(float));
+    }
     CK(cudaSetDevice(DL.id));
     CK(kg::rms_norm_weighted(DL.x, g_fnorm, DL.xn, 1, H, EPS, DL.stream));
+    diag_add("norm.out", DL, DL.xn, pos);
     CK(kg::f32_to_bf16_bulk(DL.xn, (uint16_t*)g_sample_ws, H, DL.stream));
     CK(kg::bf16_gemv((uint16_t*)g_sample_ws, g_head, g_logits_dev, H, VOC, DL.stream));
 
+    diag_finish(DL, pos);
     kern::SamplerParams sp;
     sp.temperature = 0.f;
     sp.repeat_penalty = 1.f;
@@ -226,7 +272,14 @@ void load_model(const std::string& dir, int maxctx) {
 
 void reset_state() {
     for (int l = 0; l < NL; ++l) {
-        if (g_L[l].full_attn) continue;
+        if (g_L[l].full_attn) {   // a new sequence: zero the layer's K/V cache, [2 * ctx][256] fp16 each
+            const qwen35::AttnKvCache& c = g_L[l].attn_cache;
+            const size_t bytes = (size_t)2 * c.ctx * 256 * sizeof(uint16_t);
+            CK(cudaSetDevice(g_L[l].dev));
+            CK(cudaMemsetAsync(c.k, 0, bytes, g_devs[g_L[l].dev].stream));
+            CK(cudaMemsetAsync(c.v, 0, bytes, g_devs[g_L[l].dev].stream));
+            continue;
+        }
         CK(cudaSetDevice(g_L[l].dev));
         int rc = qwen35::gdn_state_reset(g_L[l].gdn_state, g_devs[g_L[l].dev].stream);
         if (rc) { fprintf(stderr, "gdn_state_reset layer %d: %d\n", l, rc); exit(1); }
@@ -241,6 +294,9 @@ void init(const std::string& dir, int maxctx) { ::load_model(dir, maxctx); }
 void reset() { ::reset_state(); }
 int step(int tok, int pos) { return ::forward_one(tok, pos); }
 void batch(const int* toks, int n, int p0, std::vector<float>* logits) { ::forward_batch(toks, n, p0, logits); }
+void diag_from(int pos) { ::g_diag_pos = pos; ::g_diag_hidden.clear(); ::g_diag_logits.clear(); ::g_diag_line.clear(); }
+const std::vector<std::string>& diag_hidden() { return ::g_diag_hidden; }
+const std::vector<std::string>& diag_logits() { return ::g_diag_logits; }
 }}
 
 // ============================================================ standalone driver
