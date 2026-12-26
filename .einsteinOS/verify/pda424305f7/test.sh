@@ -38,7 +38,7 @@ mutate(){
 }
 PK=include/baloon/port_kernels_ref.hpp
 PS=include/baloon/port_scalar.hpp
-mutate bf16_round  $PK 's|0x7FFFu + lsb|0x7FFEu + lsb|'
+mutate bf16_round  $PS 's|0x7FFFu + lsb|0x7FFEu + lsb|'
 mutate s2_level    $PK 's|cb\.levels\[s2_code(codes, e)\]|cb.levels[0]|'
 mutate s2q8_dot    $PK 's|(int32_t)cb\.levels\[s2_code(row, e)\] \* (int32_t)xq\[e\]|(int32_t)0|'
 mutate gdnab_beta  $PK 's|beta\[i\] = sigmoid(b\[i\])|beta[i] = 1.f|'
