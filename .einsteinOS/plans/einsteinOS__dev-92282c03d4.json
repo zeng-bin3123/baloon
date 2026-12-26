@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T02:36:48.805748262Z"
+    "renewed": "2026-12-26T02:41:47.248477491Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1200,6 +1200,12 @@
       "text": "lean_copied: 105 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem geometry\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def before\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def insertBy\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def sortBy\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def topIds\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem sortBy_length\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem topIds_length\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem all_equal_ids\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem twelve_way_tie\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem dominant_first\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem geq_rival_differs\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def sumL\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def maxL\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem sum_le_len_mul_max\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem top_sum_ge_avg\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem clamp_value\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem clamp_margin\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem clamp_margin_weak\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem clamp_inactive\n  lean/uca47bef68d/MoeRouterTopKParity.lean: def renormNumer\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem weights_sum_one\n  lean/uca47bef68d/MoeRouterTopKParity.lean: theorem clamped_sum_below_one\n  lean/uca47bef68d/S2GemvParity.lean: theorem raw_bytes\n  lean/uca47bef68d/S2GemvParity.lean: def code\n  lean/uca47bef68d/S2GemvParity.lean: theorem code_range\n  lean/uca47bef68d/S2GemvParity.lean: def mult\n  lean/uca47bef68d/S2GemvParity.lean: theorem mult_values\n  lean/uca47bef68d/S2GemvParity.lean: theorem block_bytes\n  lean/uca47bef68d/S2GemvParity.lean: theorem quad_offsets\n  lean/uca47bef68d/S2GemvParity.lean: def blockIndex\n  lean/uca47bef68d/S2GemvParity.lean: theorem blockIndex_injective\n  lean/uca47bef68d/S2GemvParity.lean: theorem real_shapes\n  lean/uca47bef68d/S2GemvParity.lean: def scaleBytes\n  lean/uca47bef68d/S2GemvParity.lean: theorem scaleBytes_roundtrip\n  lean/uca47bef68d/S2GemvParity.lean: def f32BitsOfF16\n  lean/uca47bef68d/S2GemvParity.lean: def kScales\n  lean/uca47bef68d/S2GemvParity.lean: def narrow\n  lean/uca47bef68d/S2GemvParity.lean: theorem narrow_exact\n  lean/uca47bef68d/S2GemvParity.lean: theorem full_mantissas\n  lean/uca47bef68d/S2GemvParity.lean: theorem pow2_group\n  (+65 more)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uca47bef68d",
       "base_sha": "993c1e3c44afce63521cb9930dd09e276b7b0c1e"
+    },
+    "ufa1e6ee8df": {
+      "kind": "compile_fail",
+      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files\n\n[THE END OF build.sh'S OUTPUT]\n== compiling rope.cu ==\n== compiling rope_neox_parity.cu ==\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-ufa1e6ee8df-cont",
+      "base_sha": "ffac035a531665aa4ce741b6399cc21631b7a894"
     }
   },
   "infra_fails": 0,
