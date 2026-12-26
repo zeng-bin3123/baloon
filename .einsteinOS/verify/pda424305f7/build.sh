@@ -30,9 +30,13 @@ for h in include/baloon/*.hpp; do
     $HOSTCXX $HF -fsyntax-only "$OUT/h.cpp"
   fi
 done
-for f in src/core/*.cpp src/prefill/*.cpp src/prefill_port/*.cpp src/rt/*.cpp; do
+for f in src/core/*.cpp src/prefill/*.cpp src/prefill_port/*.cpp; do
   [ -f "$f" ] || continue
   echo "[obj] $f"; $HOSTCXX $HF -fsyntax-only "$f"
+for f in src/rt/*.cpp; do
+  [ -f "$f" ] || continue
+  echo "[obj] $f"; $HOSTCXX $HF -I$COREX/include -fsyntax-only "$f"
+done
 done
 for f in src/cpu/*.cpp; do
   [ -f "$f" ] || continue
