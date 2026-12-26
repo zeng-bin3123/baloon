@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T00:48:20.005285445Z"
+    "renewed": "2026-12-26T02:10:07.437097376Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -681,6 +681,10 @@
         "ActivationQuantizerQ8Parity.lean",
         "NeoxRopeParity.lean"
       ],
+      "children": [
+        "uf0244c1f3e",
+        "ufa1e6ee8df"
+      ],
       "reason": "3 fix attempts used",
       "conv": "f39b8113-52fc-4c09-8736-6b7f92beb4e7"
     },
@@ -692,6 +696,23 @@
         "S2GemvParity.lean",
         "S2GemvQ8ActivationParity.lean",
         "SFamilyGemvParity.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "uf0244c1f3e",
+      "parent": "uad0050f65f",
+      "modules": [
+        "QsaCacheIndexerAttentionParity.lean",
+        "ActivationQuantizerQ8Parity.lean"
+      ],
+      "reason": "3 fix attempts used"
+    },
+    {
+      "id": "ufa1e6ee8df",
+      "parent": "uad0050f65f",
+      "modules": [
+        "NeoxRopeParity.lean"
       ],
       "reason": "3 fix attempts used"
     }
@@ -1043,8 +1064,7 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1,
-    "uad0050f65f": 3
+    "pb75eec7375": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1151,12 +1171,6 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    },
-    "uad0050f65f": {
-      "kind": "existing_code_fails",
-      "text": "the conversation wrote no file, and the code already on the branch for this unit fails on the real machine:\nkernel_unported: 1 file(s) define __global__ kernels and are neither test files nor files the unit's port map .einsteinOS/port/uad0050f65f.tsv writes a counterpart into: src/kernels/cuda/uad_qsa_quant_parity.cu (uad_touch)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-uad0050f65f",
-      "base_sha": "b98b46c77940664e1f48e45df71c96ca7b76eb6f"
     }
   },
   "infra_fails": 0,
