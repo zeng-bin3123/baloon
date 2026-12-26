@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T11:14:39.76760639Z"
+    "renewed": "2026-12-26T11:19:53.258749656Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -760,6 +760,11 @@
       "pass": true,
       "unit_id": "u72bc4d03e6"
     },
+    "ChunkedPrefillPipeline.lean": {
+      "hash": "6596ea624cb7",
+      "pass": true,
+      "unit_id": "u3d2568fbd6"
+    },
     "ConcurrentBandwidthProbe.lean": {
       "hash": "4a0a77008611",
       "pass": true,
@@ -1261,37 +1266,7 @@
       "base_ref": ""
     }
   },
-  "passed_pushed": {
-    "u3d2568fbd6": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "f5f7308b1b46e6e5f3a3f8a85deb9d6aefea7b21",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-26T11:13:14.969959962Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "06dd0bb2-5540-4794-b661-43a2fe190f25",
-        "gpu_devices_opened": "/dev/iluvatar2 /dev/iluvatar3",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/u3d2568fbd6.tsv",
-        ".einsteinOS/verify/u3d2568fbd6/build.sh",
-        ".einsteinOS/verify/u3d2568fbd6/test.sh",
-        "lean/ChunkedPrefillPipeline.lean",
-        "src/prefill_port/chunked_prefill.cpp",
-        "tests/u3d2568fbd6_gpu/test_u3d2568fbd6.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "u3d2568fbd6": {
-      "compile": "pass",
-      "dev_conv": "06dd0bb2-5540-4794-b661-43a2fe190f25",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
