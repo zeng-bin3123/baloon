@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T02:10:07.437097376Z"
+    "renewed": "2026-12-26T02:10:46.167849759Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -718,6 +718,11 @@
     }
   ],
   "state": {
+    "ActivationQuantizerQ8Parity.lean": {
+      "hash": "a5c27b0dc28f",
+      "pass": true,
+      "unit_id": "uf0244c1f3e"
+    },
     "Bf16GemvParityTest.lean": {
       "hash": "4d9e24f7f17e",
       "pass": true,
@@ -992,6 +997,11 @@
       "hash": "53b2f138cc86",
       "pass": true,
       "unit_id": "u71ef63b603"
+    },
+    "QsaCacheIndexerAttentionParity.lean": {
+      "hash": "7d6efb70783f",
+      "pass": true,
+      "unit_id": "uf0244c1f3e"
     },
     "QsaDecodeAttnSplitK.lean": {
       "hash": "2b426c83b4ea",
