@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T06:17:46.162142267Z"
+    "renewed": "2026-12-26T06:25:19.197537979Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1226,6 +1226,14 @@
       "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/bf16_bits.hpp src/prefill/prefill.cpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/bf16_bits.hpp",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9",
       "base_sha": "2374f09c84313e4cc4790fd0929e427a2e3b94c8"
+    }
+  },
+  "in_progress": {
+    "u4e37fdd3d9": {
+      "kind": "ref_path_written",
+      "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/bf16_bits.hpp src/prefill/prefill.cpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/bf16_bits.hpp",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9-cont",
+      "base_sha": "af0b0583a9ef070de2fed7b21c6a1fc90194441c"
     }
   },
   "infra_fails": 0,
