@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T10:43:10.47944062Z"
+    "renewed": "2026-12-26T10:47:16.36712867Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1263,9 +1263,9 @@
   "in_progress": {
     "u3d2568fbd6": {
       "kind": "lean_copied",
-      "text": "lean_copied: 40 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: theorem widths\n  lean/ChunkedPrefillPipeline.lean: theorem alpha_beta_columns\n  lean/ChunkedPrefillPipeline.lean: def rounded\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_aligned\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_headroom\n  lean/ChunkedPrefillPipeline.lean: def take\n  lean/ChunkedPrefillPipeline.lean: theorem take_within\n  lean/ChunkedPrefillPipeline.lean: theorem takes_disjoint\n  lean/ChunkedPrefillPipeline.lean: def takeAll\n  lean/ChunkedPrefillPipeline.lean: def countAll\n  lean/ChunkedPrefillPipeline.lean: theorem init_uses_count\n  lean/ChunkedPrefillPipeline.lean: theorem count_fits\n  lean/ChunkedPrefillPipeline.lean: theorem slack_value\n  lean/ChunkedPrefillPipeline.lean: def chunkAux\n  lean/ChunkedPrefillPipeline.lean: theorem chunks_cover\n  lean/ChunkedPrefillPipeline.lean: theorem chunk_le_T\n  lean/ChunkedPrefillPipeline.lean: theorem chunk_example\n  lean/ChunkedPrefillPipeline.lean: theorem chunk_positions\n  lean/ChunkedPrefillPipeline.lean: def advancePrev\n  lean/ChunkedPrefillPipeline.lean: theorem prev_after\n  lean/ChunkedPrefillPipeline.lean: theorem prev_same_when_disabled\n  lean/ChunkedPrefillPipeline.lean: def halfZero\n  lean/ChunkedPrefillPipeline.lean: theorem layer_counters\n  lean/ChunkedPrefillPipeline.lean: theorem gdn_layout\n  lean/ChunkedPrefillPipeline.lean: def cnt\n  lean/ChunkedPrefillPipeline.lean: def sumBelow\n  lean/ChunkedPrefillPipeline.lean: theorem sumBelow_indicator\n  lean/ChunkedPrefillPipeline.lean: theorem sumBelow_add\n  lean/ChunkedPrefillPipeline.lean: theorem counts_total\n  lean/ChunkedPrefillPipeline.lean: def off\n  lean/ChunkedPrefillPipeline.lean: theorem off_succ\n  lean/ChunkedPrefillPipeline.lean: theorem src_token\n  lean/ChunkedPrefillPipeline.lean: def idOk\n  lean/ChunkedPrefillPipeline.lean: theorem idOk_bounds\n  lean/ChunkedPrefillPipeline.lean: def stageSlot\n  lean/ChunkedPrefillPipeline.lean: theorem stage_distinct\n  lean/ChunkedPrefillPipeline.lean: theorem lookahead_fits\n  lean/ChunkedPrefillPipeline.lean: theorem dq_alternates\n  lean/ChunkedPrefillPipeline.lean: theorem qsa_batches\n  lean/ChunkedPrefillPipeline.lean: theorem selection_cap",
+      "text": "lean_copied: 13 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: def rounded\n  lean/ChunkedPrefillPipeline.lean: def take\n  lean/ChunkedPrefillPipeline.lean: def takeAll\n  lean/ChunkedPrefillPipeline.lean: def countAll\n  lean/ChunkedPrefillPipeline.lean: def chunkAux\n  lean/ChunkedPrefillPipeline.lean: def advancePrev\n  lean/ChunkedPrefillPipeline.lean: def halfZero\n  lean/ChunkedPrefillPipeline.lean: theorem gdn_layout\n  lean/ChunkedPrefillPipeline.lean: def cnt\n  lean/ChunkedPrefillPipeline.lean: def sumBelow\n  lean/ChunkedPrefillPipeline.lean: def off\n  lean/ChunkedPrefillPipeline.lean: def idOk\n  lean/ChunkedPrefillPipeline.lean: def stageSlot",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3d2568fbd6",
-      "base_sha": "ed389102355211441d4a56aa11a14454bd05cfd6"
+      "base_sha": "c9be3d479cde2d298f39d29215645aa96bcbca53"
     }
   },
   "infra_fails": 0,
