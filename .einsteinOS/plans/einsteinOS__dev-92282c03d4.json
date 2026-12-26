@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T04:53:41.470411001Z"
+    "renewed": "2026-12-26T04:57:31.885889355Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1218,10 +1218,11 @@
   },
   "in_progress": {
     "u4e37fdd3d9": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/SamplerChainOrderParity.lean: theorem temp0_fixture",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean does not check in Lean (Axle, lean-4.35.0): -:34:2-34:28: error: No goals to be solved\n-:50:54-50:66: error: Type mismatch\n  Eq.symm h\nhas type\n  some u = some used\nbut is expected to have type\n  u = used\n-:103:51-104:60: error: unsolved goals\np : ℤ × ℤ\nxs : List ℤ\na b : ℤ\n⊢ advancePrev (advancePrev (List.foldl advancePrev p xs) a) b = (a, b)\n-:112:32-112:69: error: Tactic `simp` failed with a nested error:\nmaximum recursion depth has been reached\nuse `set_option maxRecDepth \u003cnum\u003e` to increase limit\nuse `set_option diagnostics true` to get diagnostic information\n-:134:49-134:54: error: No goals to be solved\n-:149:17-156:27: error: unsolved goals\ncase cons\nx : ℕ\nxs : List ℕ\nih : (∀ x ∈ xs, x \u003c NE) → sumBelow (cnt xs) NE = xs.length\nh : ∀ x_1 ∈ x :: xs, x_1 \u003c NE\nhx : x \u003c NE\nhcnt : cnt (x :: xs) = fun e =\u003e (if x = e then 1 else 0) + cnt xs e\n⊢ 1 + xs.length = xs.length + 1\n-:157:0-157:70: error: type of theorem `Ref.Prefill.off` is not a proposition\n  List ℕ → ℕ → ℕ\n-:158:46-158:61: error: Function expected at\n  off\nbut this term has type\n  ?m.1\n\nNote: Expected a function because this term is being applied to the argument\n  ids\n\nHint: The identifier `off` is unknown, and Lean's `autoImplicit` option causes an unknown identifier to be treated as an implicitly bound variable with an unknown type. However, the unknown type cannot be a function, and a function is…\n-:158:64-158:73: error: Function expected at\n  off\nbut this term has type\n  ?m.1\n\nNote: Expected a function because this term is being applied to the argument\n  ids\n\nHint: The identifier `off` is unknown, and Lean's `autoImplicit` option causes an unknown identifier to be treated as an implicitly bound variable with an unknown type. However, the unknown type cannot be a function, and a function is…\n-:159:13-159:16: error: Invalid argument: Variable `off` is not a proposition or let-declaration\n-:167:32-167:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b - c ≤ -1\nwhere\n a := ↑j\n b := ↑i\n c := ↑STAGE\n d := ↑(j.mod 8)\nlean_unproved: lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean does not check in Lean (Axle, lean-4.35.0): -:23:60-24:28: error: unsolved goals\ncode : ℕ\nbias s : ℤ\n⊢ Int.ofNat code * s + bias * s = bias * s + s * ↑code\n-:26:69-27:31: error: unsolved goals\ncode : ℕ\nbias scale off : ℤ\n⊢ (if false = true then intValue code bias * scale + off else intValue code bias * scale) = intValue code bias * scale\nlean_unproved: lean/u4e37fdd3d9/SamplerChainOrderParity.lean does not check in Lean (Axle, lean-4.35.0): -:49:38-49:43: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.\nlean_unproved: lean/u4e37fdd3d9/SharedExpertMoeCombineParity.lean does not check in Lean (Axle, lean-4.35.0): -:69:60-69:61: error: Application type mismatch: The argument\n  h\nhas type\n  x ≤ floor\nbut is expected to have type\n  ¬x \u003e floor\nin the application\n  decide_eq_false h",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9",
-      "base_sha": "a406ac64a7f9398d92444029d04233de18200dae"
+      "base_sha": "cd7470ebb3ce5d6e49ce74fcfe98358860abb95f",
+      "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/SamplerChainOrderParity.lean: theorem temp0_fixture"
     }
   },
   "infra_fails": 0,
