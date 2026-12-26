@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T02:24:17.229355898Z"
+    "renewed": "2026-12-26T02:33:23.776408323Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -714,7 +714,8 @@
       "modules": [
         "NeoxRopeParity.lean"
       ],
-      "reason": "3 fix attempts used"
+      "reason": "3 fix attempts used",
+      "conv": "685b5e47-fdef-4da6-b960-b7c857602898"
     }
   ],
   "state": {
@@ -1074,7 +1075,8 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1
+    "pb75eec7375": 1,
+    "ufa1e6ee8df": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1144,6 +1146,9 @@
       "smoke_fail",
       "lean_unproved",
       "lean_unproved"
+    ],
+    "ufa1e6ee8df": [
+      "compile_fail"
     ]
   },
   "last_failure": {
@@ -1181,14 +1186,12 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    }
-  },
-  "in_progress": {
+    },
     "ufa1e6ee8df": {
       "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files\n\n[THE END OF build.sh'S OUTPUT]\n== compiling rope.cu ==\n== compiling rope_neox_parity.cu ==\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files",
+      "text": "build.sh exit=1: [THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files\n\n[THE END OF build.sh'S OUTPUT]\n== compiling rope.cu ==\n== compiling rope_neox_parity.cu ==\nclang-16: error: no such file or directory: 'tests/ufa1e6/rope_neox_parity.cu'\nclang-16: error: no input files",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-ufa1e6ee8df",
-      "base_sha": "53738b99a07d44a1ab5a8d40ca66747e335fec1e"
+      "base_sha": "981b9c4e00f94c1c1290dee3f075e6ab0c5f070f"
     }
   },
   "infra_fails": 0,
