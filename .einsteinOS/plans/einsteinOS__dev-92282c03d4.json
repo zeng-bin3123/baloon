@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T13:58:00.44736588Z"
+    "renewed": "2026-12-26T13:59:20.685410827Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1274,6 +1274,14 @@
       "kind": "review_fail",
       "text": "the review changed the unit's files (.einsteinOS/verify/pda424305f7/build.sh, .einsteinOS/verify/pda424305f7/test.sh), so its PASS was not of the tree the kernel verified; what it changed:\n--- .einsteinOS/verify/pda424305f7/build.sh\n-for f in src/core/*.cpp src/prefill/*.cpp src/prefill_port/*.cpp; do\n-for f in src/rt/*.cpp; do\n-  echo \"[obj] $f\"; $HOSTCXX $HF -I$COREX/include -fsyntax-only \"$f\"\n-  [ -f \"$f\" ] || continue\n-done\n+for f in src/core/*.cpp src/prefill/*.cpp src/prefill_port/*.cpp src/rt/*.cpp; do\n--- .einsteinOS/verify/pda424305f7/test.sh\n-mutate bf16_round  $PS 's|0x7FFFu + lsb|0x7FFEu + lsb|'\n+echo \"== port table ==\"\n+TSV=\".einsteinOS/port/pda424305f7.tsv\"\n+[ -f \"$TSV\" ] || { echo \"MISSING TSV\"; exit 2; }\n+ok=1\n+while IFS=$'\\t' read -r _ _ f n; do\n+  grep -qw \"$n\" \"$f\" 2\u003e/dev/null || { echo \"PORT FAIL: $n in $f\"; ok=0; rc=1; }\n+done \u003c \"$TSV\"\n+[ \"$ok\" = 1 ] \u0026\u0026 echo \"76/76 OK\"\n+mutate bf16_round  $PK 's|0x7FFFu + lsb|0x7FFEu + lsb|'",
       "base_ref": ""
+    }
+  },
+  "in_progress": {
+    "uintegration0f8b5d4938ac": {
+      "kind": "",
+      "text": "",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-uintegration0f8b5d4938ac",
+      "base_sha": "84cadb9560784849dc50d9c7f972073b7244aa88"
     }
   },
   "infra_fails": 0,
