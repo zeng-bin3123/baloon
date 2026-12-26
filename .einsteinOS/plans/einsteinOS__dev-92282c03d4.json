@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T09:59:24.317881982Z"
+    "renewed": "2026-12-26T10:02:59.311494395Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1246,10 +1246,10 @@
   },
   "in_progress": {
     "ufa9597749c": {
-      "kind": "compile_fail",
-      "text": "[THE COMPILER'S ERRORS — every 'error:' line of build.sh's whole output, each with the two lines after it and the notes that follow it, each with its two]\nclang-16: error: no such file or directory: 'tests/ufa9597749c_gpu/test_ufa9597749c.cu'\nclang-16: error: no input files\n\n[THE END OF build.sh'S OUTPUT]\n[cuda] tests/ufa9597749c_gpu/test_ufa9597749c.cu\nclang-16: error: no such file or directory: 'tests/ufa9597749c_gpu/test_ufa9597749c.cu'\nclang-16: error: no input files",
+      "kind": "lean_copied",
+      "text": "lean_copied: 33 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem q8k_block_size — the theory's q8k_block_bytes under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: def q8kBits\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem s2_refused — the theory's s2_no_q8k under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem q8k_alignment_failure — the theory's shexp_down_640 under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem hoisted_block — the theory's hoist_q8k under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem lane_decomposition — the theory's laneElem under another name\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem lane_iter_aligned\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: def sumTo\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: def treeSum\n  lean/ufa9597749c/SGemvQ8KActivationParity.lean: theorem tpr_power — the theory's tpr_power_test under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: inductive Stage\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def chain_order — the theory's implemented under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def penalty_fn — the theory's penalize under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def argmax_cmp — the theory's better under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: def clampK\n  lean/ufa9597749c/SamplerChainOrderParity.lean: theorem clampK_bounded — the theory's clampK_le under another name\n  lean/ufa9597749c/SamplerChainOrderParity.lean: theorem counter_distinct\n  lean/ufa9597749c/SamplerChainOrderParity.lean: theorem sampled_grid\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def silu_on_gate — the theory's swiglu under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem swiglu_grid\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def one_scalar — the theory's scaleRows under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem gate_overread\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def routed\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def moe_combine — the theory's combine under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem combine_grid\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: inductive Route\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def dispatch_route — the theory's route under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem down_q8k_refused — the theory's shexp_down_640 under another name\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def align16\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def scratchBytes\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem scratch_real\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: def multiOk\n  lean/ufa9597749c/SharedExpertMoeCombineParity.lean: theorem multi_range",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-ufa9597749c",
-      "base_sha": "3c0786b33b81d4039e8e18d4fbd73931305f9279"
+      "base_sha": "d6b88758f8f99a01ea797647626a677236f12361"
     }
   },
   "infra_fails": 0,
