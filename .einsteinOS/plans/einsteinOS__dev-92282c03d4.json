@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T12:05:02.733492897Z"
+    "renewed": "2026-12-26T12:06:05.973681702Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1264,6 +1264,14 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    }
+  },
+  "in_progress": {
+    "pda424305f7": {
+      "kind": "compile_fail",
+      "text": "…_in, n_out, ncols, worst);\n                                                                                          ~~~~                               ^~~~~\n                                                                                          %.3f\n1 warning generated when compiling for ivcore10.\n[cuda] tests/k14gpu_mmvq/test_named_kernels.cu\ntests/k14gpu_mmvq/test_named_kernels.cu:131:63: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"FAIL %s: got=%g ref=%g diff=%g\\n\", name, got, ref, got - ref);\n                                  ~~                          ^~~\n                                  %f\ntests/k14gpu_mmvq/test_named_kernels.cu:131:68: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"FAIL %s: got=%g ref=%g diff=%g\\n\", name, got, ref, got - ref);\n                                         ~~                        ^~~\n                                         %f\ntests/k14gpu_mmvq/test_named_kernels.cu:131:73: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        std::printf(\"FAIL %s: got=%g ref=%g diff=%g\\n\", name, got, ref, got - ref);\n                                                 ~~                     ^~~~~~~~~\n                                                 %f\ntests/k14gpu_mmvq/test_named_kernels.cu:198:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok0) std::printf(\"FAIL mmvq_multi row0: got=%g ref=%g\\n\", (double)yg[0], ref0);\n                                                         ~~            ^~~~~~~~~~~~~\n                                                         %f\ntests/k14gpu_mmvq/test_named_kernels.cu:198:87: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok0) std::printf(\"FAIL mmvq_multi row0: got=%g ref=%g\\n\", (double)yg[0], ref0);\n                                                                ~~                    ^~~~\n                                                                %f\ntests/k14gpu_mmvq/test_named_kernels.cu:199:72: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok1) std::printf(\"FAIL mmvq_multi row1: got=%g ref=%g\\n\", (double)yg[1], ref1);\n                                                         ~~            ^~~~~~~~~~~~~\n                                                         %f\ntests/k14gpu_mmvq/test_named_kernels.cu:199:87: warning: format specifies type 'float' but the argument has type 'double' [-Wformat]\n        if (!ok1) std::printf(\"FAIL mmvq_multi row1: got=%g ref=%g\\n\", (double)yg[1], ref1);\n                                                                ~~                    ^~~~\n                                                                %f\n7 warnings generated when compiling for ivcore10.\n.einsteinOS/verify/pda424305f7/build.sh: line 62: syntax error near unexpected token `}'",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-pda424305f7",
+      "base_sha": "d67870f959ba0bda0eab49d1fd0047e37d68d114"
     }
   },
   "infra_fails": 0,
