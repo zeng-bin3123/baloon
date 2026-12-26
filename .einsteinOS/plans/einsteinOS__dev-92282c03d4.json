@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T04:50:23.660570394Z"
+    "renewed": "2026-12-26T04:53:41.470411001Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1219,9 +1219,9 @@
   "in_progress": {
     "u4e37fdd3d9": {
       "kind": "lean_copied",
-      "text": "lean_copied: 10 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem chunk_example\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem chunk_positions\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem gdn_layout\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: theorem cases_shape\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: theorem identical_caught\n  lean/u4e37fdd3d9/SamplerChainOrderParity.lean: theorem scale_preserves_order\n  lean/u4e37fdd3d9/SamplerChainOrderParity.lean: theorem unseen_untouched\n  lean/u4e37fdd3d9/SamplerChainOrderParity.lean: theorem temp0_fixture\n  lean/u4e37fdd3d9/SamplerChainOrderParity.lean: theorem batch_eq_singles\n  lean/u4e37fdd3d9/SharedExpertMoeCombineParity.lean: theorem fixture_codes",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/SamplerChainOrderParity.lean: theorem temp0_fixture",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9",
-      "base_sha": "6090b0839d5166759b2a3f252e2f562c262ecd7d"
+      "base_sha": "a406ac64a7f9398d92444029d04233de18200dae"
     }
   },
   "infra_fails": 0,
