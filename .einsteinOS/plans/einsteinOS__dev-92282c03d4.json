@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T16:21:24.221276604Z"
+    "renewed": "2026-12-26T17:16:20.594478419Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1147,7 +1147,8 @@
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
     "pb75eec7375": 1,
-    "pda424305f7": 2
+    "pda424305f7": 2,
+    "uintegration0f8b5d4938ac": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1232,6 +1233,9 @@
     ],
     "ufa1e6ee8df": [
       "compile_fail"
+    ],
+    "uintegration0f8b5d4938ac": [
+      "smoke_fail"
     ]
   },
   "last_failure": {
@@ -1274,14 +1278,12 @@
       "kind": "review_fail",
       "text": "the review changed the unit's files (.einsteinOS/verify/pda424305f7/build.sh, .einsteinOS/verify/pda424305f7/test.sh), so its PASS was not of the tree the kernel verified; what it changed:\n--- .einsteinOS/verify/pda424305f7/build.sh\n-for f in src/core/*.cpp src/prefill/*.cpp src/prefill_port/*.cpp; do\n-for f in src/rt/*.cpp; do\n-  echo \"[obj] $f\"; $HOSTCXX $HF -I$COREX/include -fsyntax-only \"$f\"\n-  [ -f \"$f\" ] || continue\n-done\n+for f in src/core/*.cpp src/prefill/*.cpp src/prefill_port/*.cpp src/rt/*.cpp; do\n--- .einsteinOS/verify/pda424305f7/test.sh\n-mutate bf16_round  $PS 's|0x7FFFu + lsb|0x7FFEu + lsb|'\n+echo \"== port table ==\"\n+TSV=\".einsteinOS/port/pda424305f7.tsv\"\n+[ -f \"$TSV\" ] || { echo \"MISSING TSV\"; exit 2; }\n+ok=1\n+while IFS=$'\\t' read -r _ _ f n; do\n+  grep -qw \"$n\" \"$f\" 2\u003e/dev/null || { echo \"PORT FAIL: $n in $f\"; ok=0; rc=1; }\n+done \u003c \"$TSV\"\n+[ \"$ok\" = 1 ] \u0026\u0026 echo \"76/76 OK\"\n+mutate bf16_round  $PK 's|0x7FFFu + lsb|0x7FFEu + lsb|'",
       "base_ref": ""
-    }
-  },
-  "in_progress": {
+    },
     "uintegration0f8b5d4938ac": {
-      "kind": "",
-      "text": "",
+      "kind": "smoke_fail",
+      "text": "test.sh exit=1: [THE LINES OF test.sh'S OUTPUT THAT TELL OF A FAILURE — every one of its whole output, each under the last \"== \" line before it]\n== bf16_gemv_parity: bf16_gemv_parity --selftest\n  FAIL bf16_gemv_parity\n== controller_test: controller_test\n  FAIL controller_test\n== cuda_device_selftest: ref-device --selftest\n  FAIL cuda_device_selftest\n== dequant_s2_parity: dequant_s2_parity --selftest\n  FAIL dequant_s2_parity\n== elementwise_parity: elementwise_parity --selftest\n  FAIL elementwise_parity\n== expert_multi_test: expert_multi_test\n  FAIL expert_multi_test\n== expert_parity: expert_parity --selftest WORKING_DIRECTORY \n  FAIL expert_parity\n== gdn_parity: gdn_parity --selftest\n  FAIL gdn_parity\n== gr_parity: gr_parity --selftest\n  FAIL gr_parity\n== graph_registry_test: graph_registry_test\n  FAIL graph_registry_test\n== kv_q8_parity: kv_q8_parity\n  FAIL kv_q8_parity\n== native_mmvq_multi: native_mmvq_multi --selftest\n  FAIL native_mmvq_multi\n== pinned_capture: pinned_capture\n  FAIL pinned_capture\n== platform_memory_test: platform_memory_test\n  FAIL platform_memory_test\n== ple_parity: ple_parity --selftest --in /ple_in.bin --out /ple_out.bin WORKING_DIRECTORY \n  FAIL ple_parity\n== ple_reader_selftest: ple_reader_test --selftest\n  FAIL ple_reader_selftest\n== pool_test: pool_test --selftest WORKING_DIRECTORY \n  FAIL pool_test\n== qsa_parity: qsa_parity --selftest\n  FAIL qsa_parity\n== quantize_act_parity: quantize_act_parity --selftest\n  FAIL quantize_act_parity\n== rope_parity: rope_parity --selftest\n  FAIL rope_parity\n== router_top10_parity: router_top10_parity --selftest\n  FAIL router_top10_parity\n== s2_gemv_parity: s2_gemv_parity --selftest\n  FAIL s2_gemv_parity\n== s2_gemv_q8_parity: s2_gemv_q8_parity --selftest\n  FAIL s2_gemv_q8_parity\n== s_gemv_parity: s_gemv_parity --selftest\n  FAIL s_gemv_parity\n== s_gemv_q8k_parity: s_gemv_q8k_parity --selftest\n  FAIL s_gemv_q8k_parity\n== sampler_parity: sampler_parity --selftest\n  FAIL sampler_parity\n== shared_expert_parity: shared_expert_parity --selftest\n  FAIL shared_expert_parity\n== suffix_drafter_test: suffix_drafter_test\n  FAIL suffix_drafter_test\n[THE END OF test.sh'S OUTPUT]\n…8_parity: kv_q8_parity\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 27: kv_q8_parity: command not found\nFAIL kv_q8_parity\n== native_mmvq_multi: native_mmvq_multi --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 29: native_mmvq_multi: command not found\nFAIL native_mmvq_multi\n== pinned_capture: pinned_capture\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 31: pinned_capture: command not found\nFAIL pinned_capture\n== platform_memory_test: platform_memory_test\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 33: platform_memory_test: command not found\nFAIL platform_memory_test\n== ple_parity: ple_parity --selftest --in /ple_in.bin --out /ple_out.bin WORKING_DIRECTORY \n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 35: ple_parity: command not found\nFAIL ple_parity\n== ple_reader_selftest: ple_reader_test --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 37: ple_reader_test: command not found\nFAIL ple_reader_selftest\n== pool_test: pool_test --selftest WORKING_DIRECTORY \n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 39: pool_test: command not found\nFAIL pool_test\n== qsa_parity: qsa_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 41: qsa_parity: command not found\nFAIL qsa_parity\n== quantize_act_parity: quantize_act_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 43: quantize_act_parity: command not found\nFAIL quantize_act_parity\n== rope_parity: rope_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 45: rope_parity: command not found\nFAIL rope_parity\n== router_top10_parity: router_top10_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 47: router_top10_parity: command not found\nFAIL router_top10_parity\n== s2_gemv_parity: s2_gemv_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 49: s2_gemv_parity: command not found\nFAIL s2_gemv_parity\n== s2_gemv_q8_parity: s2_gemv_q8_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 51: s2_gemv_q8_parity: command not found\nFAIL s2_gemv_q8_parity\n== s_gemv_parity: s_gemv_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 53: s_gemv_parity: command not found\nFAIL s_gemv_parity\n== s_gemv_q8k_parity: s_gemv_q8k_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 55: s_gemv_q8k_parity: command not found\nFAIL s_gemv_q8k_parity\n== sampler_parity: sampler_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 57: sampler_parity: command not found\nFAIL sampler_parity\n== shared_expert_parity: shared_expert_parity --selftest\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 59: shared_expert_parity: command not found\nFAIL shared_expert_parity\n== suffix_drafter_test: suffix_drafter_test\n.einsteinOS/verify/uintegration0f8b5d4938ac/test.sh: line 61: suffix_drafter_test: command not found\nFAIL suffix_drafter_test",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-uintegration0f8b5d4938ac",
-      "base_sha": "862754f6e0de1d3960ca4f46a08c6eb607256024"
+      "base_sha": "9946c8662c830b240f3f5325a6e3e2298feeedbc"
     }
   },
   "infra_fails": 0,
