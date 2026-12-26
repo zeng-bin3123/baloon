@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T10:11:13.403227758Z"
+    "renewed": "2026-12-26T10:22:09.462874935Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1084,10 +1084,20 @@
       "pass": true,
       "unit_id": "u855ff13cb9"
     },
+    "SGemvQ8KActivationParity.lean": {
+      "hash": "a7747a20ae56",
+      "pass": true,
+      "unit_id": "ufa9597749c"
+    },
     "SamplerChain.lean": {
       "hash": "e952da6ac758",
       "pass": true,
       "unit_id": "u0f4c0b89be"
+    },
+    "SamplerChainOrderParity.lean": {
+      "hash": "614bc5a65bf4",
+      "pass": true,
+      "unit_id": "ufa9597749c"
     },
     "SessionTokenLoop.lean": {
       "hash": "4aba1f83241c",
@@ -1098,6 +1108,11 @@
       "hash": "d93020dbdef0",
       "pass": true,
       "unit_id": "u855ff13cb9"
+    },
+    "SharedExpertMoeCombineParity.lean": {
+      "hash": "43f07eb7cc4d",
+      "pass": true,
+      "unit_id": "ufa9597749c"
     },
     "SpeculativeVerifyKernels.lean": {
       "hash": "c7c8cc5faa61",
@@ -1245,37 +1260,7 @@
       "base_ref": ""
     }
   },
-  "passed_pushed": {
-    "ufa9597749c": {
-      "pushed": "einsteinOS/dev-92282c03d4",
-      "sha": "3f59f64331726e7b1e8a39ccc30369faaece0737",
-      "kernel": "executable 5b26c459b92d",
-      "at": "2026-12-26T10:09:46.749452383Z",
-      "status": {
-        "compile": "pass",
-        "compile_source": "kernel build.sh exit code on the real machine",
-        "dev_conv": "0597ec13-8a43-4f74-a5f1-525a3f80068e",
-        "smoke": "pass"
-      },
-      "changed": [
-        ".einsteinOS/port/ufa9597749c.tsv",
-        ".einsteinOS/verify/ufa9597749c/build.sh",
-        ".einsteinOS/verify/ufa9597749c/test.sh",
-        "lean/ufa9597749c/SGemvQ8KActivationParity.lean",
-        "lean/ufa9597749c/SamplerChainOrderParity.lean",
-        "lean/ufa9597749c/SharedExpertMoeCombineParity.lean",
-        "tests/ufa9597749c_gpu/test_ufa9597749c.cu"
-      ]
-    }
-  },
   "infra_fails": 0,
-  "review_pending": {
-    "ufa9597749c": {
-      "compile": "pass",
-      "dev_conv": "0597ec13-8a43-4f74-a5f1-525a3f80068e",
-      "smoke": "pass"
-    }
-  },
   "reopen_count": {
     "p29442642b2": 1,
     "uc6b177ad17": 1,
