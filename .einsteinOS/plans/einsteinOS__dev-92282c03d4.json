@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T11:08:18.750175295Z"
+    "renewed": "2026-12-26T11:11:41.122443096Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1262,11 +1262,10 @@
   },
   "in_progress": {
     "u3d2568fbd6": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ChunkedPrefillPipeline.lean does not check in Lean (Axle, lean-4.35.0): -:240:44-240:49: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c - d ≤ -1\n  b ≥ 0\n  b + 8*c - 8*d ≥ 1\n  a ≥ 0\n  0 ≤ a - 8*c ≤ 7\n  0 ≤ a - 8*c ≤ 7\n  a - 8*c + 8*d ≥ 0\nwhere\n a := ↑i\n b := ↑STAGE\n c := ↑i / 8\n d := ↑j / 8",
+      "kind": "lean_copied",
+      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: theorem stage_distinct",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3d2568fbd6",
-      "base_sha": "3c4d210318cfe1b0bab44c022c472c91ab447810",
-      "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_aligned\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_headroom\n  lean/ChunkedPrefillPipeline.lean: theorem takes_disjoint"
+      "base_sha": "5b7e4af66021b0bca497623b32f91860743ec503"
     }
   },
   "infra_fails": 0,
