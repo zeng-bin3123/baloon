@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T10:56:19.654730376Z"
+    "renewed": "2026-12-26T10:58:28.853955446Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1262,10 +1262,11 @@
   },
   "in_progress": {
     "u3d2568fbd6": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_aligned\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_headroom\n  lean/ChunkedPrefillPipeline.lean: theorem takes_disjoint",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/ChunkedPrefillPipeline.lean does not check in Lean (Axle, lean-4.35.0): -:69:8-69:60: error: unsolved goals\ncase nil\ncap u used : ℕ\nval_eq✝ : used = u\n⊢ u = used\n-:193:45-193:48: error: Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  sumBelow (fun e =\u003e if m = e then 1 else 0) m\nin the target expression\n  (sumBelow (fun e =\u003e if m + 1 = e then 1 else 0) m + if m + 1 = m then 1 else 0) = 0\n\ncase succ\nm : ℕ\nihm :\n  (m \u003c m → sumBelow (fun e =\u003e if m = e then 1 else 0) m = 1) →\n    m \u003c m + 1 → sumBelow (fun e =\u003e if m = e then 1 else 0…\n-:239:32-239:37: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b - c ≤ -1\nwhere\n a := ↑j\n b := ↑i\n c := ↑STAGE\n d := ↑(j.mod 8)",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3d2568fbd6",
-      "base_sha": "28ab4bc157c355fc75fa84bb6aedfd20452e40ce"
+      "base_sha": "1e07e9220706a62f79db4913212e8f913c250a72",
+      "lean_copied": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_aligned\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_headroom\n  lean/ChunkedPrefillPipeline.lean: theorem takes_disjoint"
     }
   },
   "infra_fails": 0,
