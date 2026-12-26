@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T11:11:41.122443096Z"
+    "renewed": "2026-12-26T11:13:56.605118594Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1260,12 +1260,27 @@
       "base_ref": ""
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "u3d2568fbd6": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: theorem stage_distinct",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-u3d2568fbd6",
-      "base_sha": "5b7e4af66021b0bca497623b32f91860743ec503"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "f5f7308b1b46e6e5f3a3f8a85deb9d6aefea7b21",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-26T11:13:14.969959962Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "06dd0bb2-5540-4794-b661-43a2fe190f25",
+        "gpu_devices_opened": "/dev/iluvatar2 /dev/iluvatar3",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/port/u3d2568fbd6.tsv",
+        ".einsteinOS/verify/u3d2568fbd6/build.sh",
+        ".einsteinOS/verify/u3d2568fbd6/test.sh",
+        "lean/ChunkedPrefillPipeline.lean",
+        "src/prefill_port/chunked_prefill.cpp",
+        "tests/u3d2568fbd6_gpu/test_u3d2568fbd6.cu"
+      ]
     }
   },
   "infra_fails": 0,
