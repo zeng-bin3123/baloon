@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T04:21:54.846203051Z"
+    "renewed": "2026-12-26T04:22:26.748265919Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1214,6 +1214,14 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
+    }
+  },
+  "in_progress": {
+    "u4e37fdd3d9": {
+      "kind": "lean_copied",
+      "text": "lean_copied: 104 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem widths\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem alpha_beta_columns\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def rounded\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem rounded_aligned\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem rounded_headroom\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def take\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem takes_disjoint\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def takeAll\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def countAll\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem slack_value\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def chunkAux\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem chunk_example\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem chunk_positions\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def advancePrev\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem prev_after\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem prev_same_when_disabled\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem layer_counters\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem gdn_layout\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def cnt\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def sumBelow\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem sumBelow_add\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def off\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem off_succ\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem src_token\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def idOk\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem idOk_bounds\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: def stageSlot\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem stage_distinct\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem lookahead_fits\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem dq_alternates\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem qsa_batches\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem selection_cap\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: structure DenseForm\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: def cases\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: theorem cases_shape\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: theorem test_width\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: def intValue\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: theorem one_multiply\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: def weight\n  lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean: theorem no_offset\n  (+64 more)",
+      "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9",
+      "base_sha": "a0ed5918bb49e3ca653bd0bae7783ab676db8a14"
     }
   },
   "infra_fails": 0,
