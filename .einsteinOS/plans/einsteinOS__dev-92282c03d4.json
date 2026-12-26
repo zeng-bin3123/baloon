@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T13:02:56.573818441Z"
+    "renewed": "2026-12-26T13:10:39.029013298Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1276,12 +1276,23 @@
       "base_sha": "2f0c4ee3dbf8bd3e67cf7f70ec867e2cdc42659c"
     }
   },
-  "in_progress": {
+  "passed_pushed": {
     "pda424305f7": {
-      "kind": "port_count_in_script",
-      "text": "port_count_in_script: .einsteinOS/verify/pda424305f7/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pda424305f7.tsv against the 76 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
-      "base_ref": "einsteinOS/dev-92282c03d4-wip-pda424305f7-cont",
-      "base_sha": "35c52bbf384947f7aff76592e9eea3ee16cce261"
+      "pushed": "einsteinOS/dev-92282c03d4",
+      "sha": "c01b0b30f327c36a95d328560106700e6d5e98a2",
+      "kernel": "executable 5b26c459b92d",
+      "at": "2026-12-26T13:04:49.347815995Z",
+      "status": {
+        "compile": "pass",
+        "compile_source": "kernel build.sh exit code on the real machine",
+        "dev_conv": "a6daddb0-d4fb-49c8-b1d1-9c8839901732",
+        "smoke": "pass"
+      },
+      "changed": [
+        ".einsteinOS/verify/pda424305f7/build.sh",
+        ".einsteinOS/verify/pda424305f7/test.sh",
+        "tests/kpda_kernels_port/test_kernels_port.cpp"
+      ]
     }
   },
   "infra_fails": 0,
