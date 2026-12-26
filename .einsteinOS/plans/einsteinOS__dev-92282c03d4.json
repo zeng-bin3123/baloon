@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T05:29:04.352670356Z"
+    "renewed": "2026-12-26T05:49:32.881174392Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -611,7 +611,8 @@
         "SharedExpertMoeCombineParity.lean",
         "ChunkedPrefillPipeline.lean"
       ],
-      "reason": "initial plan"
+      "reason": "initial plan",
+      "conv": "d2c66df9-c73d-4081-96e9-d0ac7ddcad72"
     },
     {
       "id": "u71ef63b603",
@@ -1101,7 +1102,8 @@
     "p29442642b2": 1,
     "p45808a8a9c": 1,
     "p71c0367d2e": 1,
-    "pb75eec7375": 1
+    "pb75eec7375": 1,
+    "u4e37fdd3d9": 1
   },
   "fail_history": {
     "p17652417b0": [
@@ -1134,6 +1136,9 @@
     ],
     "u3c54588b18": [
       "lean_unproved"
+    ],
+    "u4e37fdd3d9": [
+      "ref_path_written"
     ],
     "u58578348a3": [
       "review_fail",
@@ -1214,14 +1219,12 @@
       "kind": "port_count_in_script",
       "text": "port_count_in_script: .einsteinOS/verify/pb7e2533792/test.sh (line 16) read the port map — the kernel checks .einsteinOS/port/pb7e2533792.tsv against the 11 definitions it measured from the reference, and a count a script checks is the conversation's own number (remove the port check from the scripts; they test the code)",
       "base_ref": ""
-    }
-  },
-  "in_progress": {
+    },
     "u4e37fdd3d9": {
       "kind": "ref_path_written",
       "text": "ref_path_written: 1 file(s) the unit wrote are at the path of a reference file as it is shown here (include/ref/kernels/bf16_bits.hpp src/prefill/prefill.cpp) — the reference's files are the kernel's to read, not this repository's; the unit's counterparts are files of its own:\ninclude/ref/kernels/bf16_bits.hpp",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9",
-      "base_sha": "6ee093084a98229ffc0207eec27571f3e47733ad",
+      "base_sha": "a38b78b0bb0d881b3f1c7f73091c6b6ffad1aa1c",
       "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem prev_after"
     }
   },
