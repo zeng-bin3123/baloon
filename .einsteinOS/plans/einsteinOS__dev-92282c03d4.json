@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T05:05:03.064017229Z"
+    "renewed": "2026-12-26T05:06:29.870498228Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1218,10 +1218,11 @@
   },
   "in_progress": {
     "u4e37fdd3d9": {
-      "kind": "lean_copied",
-      "text": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem prev_after",
+      "kind": "lean_unproved",
+      "text": "lean_unproved: lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean does not check in Lean (Axle, lean-4.35.0): -:80:41-80:51: error: No goals to be solved\n-:79:9-80:56: error: unsolved goals\ncase zero\nT : ℕ\nhT : 0 \u003c T\nr : ℕ\nhf : r ≤ 0\nacc : ℕ\nthis : r = 0\n⊢ List.foldl (fun x1 x2 =\u003e x1 + x2) acc (chunkAux T 0 r) = acc + r\n-:115:56-115:61: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d - e ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\nwhere\n a := ↑(List.filter (fun b =\u003e !b) bs).length\n b := ↑bs.length\n c := ↑(false :: bs).length\n d := ↑(if false = true then false :: List.filter id bs else List.filter id bs).length\n e := ↑(if True…\n-:116:55-116:60: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  d ≥ 0\n  c ≥ 0\n  c - d - e ≥ 1\n  b ≥ 0\n  a ≥ 0\n  a - b ≤ 0\nwhere\n a := ↑(List.filter (fun b =\u003e !b) bs).length\n b := ↑bs.length\n c := ↑(true :: bs).length\n d := ↑(if True then true :: List.filter id bs else List.filter id bs).length\n e := ↑(if false = true t…\n-:139:49-139:53: error: No goals to be solved\n-:172:26-172:31: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 0\n  c ≥ 0\n  b ≥ 0\n  a ≥ 0\n  a - b ≥ 1\n  a - b - c ≤ -1\nwhere\n a := ↑j\n b := ↑i\n c := ↑STAGE\n d := ↑(j.mod 8)\nlean_unproved: lean/u4e37fdd3d9/SGemvQ8KActivationParity.lean does not check in Lean (Axle, lean-4.35.0): -:23:60-24:39: error: unsolved goals\ncode : ℕ\nbias s : ℤ\n⊢ Int.ofNat code * s + bias * s = bias * s + s * ↑code\n-:26:69-27:30: error: unsolved goals\ncode : ℕ\nbias scale off : ℤ\n⊢ (if false = true then intValue code bias * scale + off else intValue code bias * scale) = intValue code bias * scale\nlean_unproved: lean/u4e37fdd3d9/SamplerChainOrderParity.lean does not check in Lean (Axle, lean-4.35.0): -:50:38-50:43: error: omega could not prove the goal:\nNo usable constraints found. You may need to unfold definitions so `omega` can see linear arithmetic facts about `Nat` and `Int`, which may also involve multiplication, division, and modular remainder by constants.",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u4e37fdd3d9",
-      "base_sha": "76da250c1a040edcebaf3c0c5a3c616dd6c79f41"
+      "base_sha": "8a2362229e0c3f908e5e2ce3908c603f7ecf9240",
+      "lean_copied": "lean_copied: 1 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/u4e37fdd3d9/ChunkedPrefillPipeline.lean: theorem prev_after"
     }
   },
   "infra_fails": 0,
