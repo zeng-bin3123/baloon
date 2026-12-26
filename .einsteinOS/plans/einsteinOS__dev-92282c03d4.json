@@ -3,7 +3,7 @@
     "host": "cc-a2c4a1f8-3d0e-4eba-be98-3bff22408254-0",
     "pid": 1077,
     "started": "2026-12-25T08:17:10.275283718Z",
-    "renewed": "2026-12-26T10:50:28.809240418Z"
+    "renewed": "2026-12-26T10:56:19.654730376Z"
   },
   "version": 1,
   "ref": "Niko1221/Strata",
@@ -1262,11 +1262,10 @@
   },
   "in_progress": {
     "u3d2568fbd6": {
-      "kind": "lean_unproved",
-      "text": "lean_unproved: lean/ChunkedPrefillPipeline.lean does not check in Lean (Axle, lean-4.35.0): -:41:18-41:23: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  a ≥ 0\n  1 ≤ a - 256*c ≤ 255\nwhere\n a := ↑(have aligned := b + 511;\n  aligned - aligned % 256)\n c := ↑(have aligned := b + 511;\n    aligned - aligned % 256) /\n  256\n-:44:18-44:23: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c ≥ 0\n  a ≥ 0\n  a - c ≥ -255\nwhere\n a := ↑b\n c := ↑(have aligned := b + 511;\n  aligned - aligned % 256)\n-:53:2-53:12: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (have next := used + rounded b;\n    if next \u003e cap then none else some next) =\n    some u'\nof `h`\n\nHint: Use `set_option trace.split.failure true` to display additional diagnostic information\n\ncap used b u' : ℕ\nh :\n  (have next := used + rounded b;\n    if next \u003e cap then none else some next) =\n…\n-:58:20-58:30: error: Tactic `split` failed: Could not split an `if` or `match` expression in the type\n  (have next := used + rounded b;\n    if next \u003e cap then none else some next) =\n    some u'\nof `h`\n\nHint: Use `set_option trace.split.failure true` to display additional diagnostic information\n\ncap used b u' : ℕ\nh :\n  (have next := used + rounded b;\n    if next \u003e cap then none else some next) =…\n-:79:54-79:61: error: Type mismatch\n  h\nhas type\n  some used = some u\nbut is expected to have type\n  u = used\n-:205:33-205:38: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 1\n  a ≥ 0\nwhere\n a := ↑m\n b := ↑(sumBelow (fun e =\u003e if m + 1 = e then 1 else 0) m)\n-:222:20-222:42: error: Function expected at\n  List.mem_cons_self\nbut this term has type\n  ?m.57 ∈ ?m.57 :: ?m.58\n\nNote: Expected a function because this term is being applied to the argument\n  _\n-:234:92-234:95: error: Tactic `rfl` failed: The left-hand side\n  off ids (e + 1)\nis not definitionally equal to the right-hand side\n  off ids e + cnt ids e\n\nids : List ℕ\ne : ℕ\n⊢ off ids (e + 1) = off ids e + cnt ids e\n-:244:69-244:74: error: No goals to be solved\n-:253:19-253:24: error: Tactic `unfold` failed to unfold `STAGE` in\n  i % 8 ≠ j % 8",
+      "kind": "lean_copied",
+      "text": "lean_copied: 3 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_aligned\n  lean/ChunkedPrefillPipeline.lean: theorem rounded_headroom\n  lean/ChunkedPrefillPipeline.lean: theorem takes_disjoint",
       "base_ref": "einsteinOS/dev-92282c03d4-wip-u3d2568fbd6",
-      "base_sha": "099e984791863d0496e1c22f1eaad4b239365a7b",
-      "lean_copied": "lean_copied: 13 declaration(s) of the unit's Lean are the theory's own text, not the unit's (.einsteinOS/theory.md holds each, comments and white space aside):\n  lean/ChunkedPrefillPipeline.lean: def rounded\n  lean/ChunkedPrefillPipeline.lean: def take\n  lean/ChunkedPrefillPipeline.lean: def takeAll\n  lean/ChunkedPrefillPipeline.lean: def countAll\n  lean/ChunkedPrefillPipeline.lean: def chunkAux\n  lean/ChunkedPrefillPipeline.lean: def advancePrev\n  lean/ChunkedPrefillPipeline.lean: def halfZero\n  lean/ChunkedPrefillPipeline.lean: theorem gdn_layout\n  lean/ChunkedPrefillPipeline.lean: def cnt\n  lean/ChunkedPrefillPipeline.lean: def sumBelow\n  lean/ChunkedPrefillPipeline.lean: def off\n  lean/ChunkedPrefillPipeline.lean: def idOk\n  lean/ChunkedPrefillPipeline.lean: def stageSlot"
+      "base_sha": "28ab4bc157c355fc75fa84bb6aedfd20452e40ce"
     }
   },
   "infra_fails": 0,
